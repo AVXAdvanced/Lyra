@@ -1,0 +1,180 @@
+import { Theme } from "theme.slint";
+import { Field, InkButton, QuietButton, Toggle } from "widgets.slint";
+
+// The "seal" dialog: package name, location, password, options.
+export component Sheet inherits Rectangle {
+    in property <bool> open;
+    in property <bool> decrypt-mode;
+    in property <string> heading;
+    in property <string> note;
+    in property <string> action;
+    in-out property <string> pkg-name;
+    in property <string> folder;
+    in-out property <string> password;
+    in-out property <string> confirm;
+    in-out property <bool> reveal;
+    in property <string> error;
+    callback choose-folder();
+    callback submit();
+    callback cancel();
+
+    visible: self.opacity > 0.01;
+    opacity: root.open ? 1 : 0;
+    animate opacity { duration: 220ms; }
+
+    changed open => {
+        if self.open {
+            pw.focus-input();
+        }
+    }
+
+    // scrim swallows clicks so nothing behind reacts
+    Rectangle {
+        background: #0a0806.with-alpha(0.74);
+    }
+
+    TouchArea { }
+
+    keys := FocusScope {
+        key-pressed(event) => {
+            if event.text == Key.Escape {
+                root.cancel();
+                return accept;
+            }
+            reject
+        }
+
+        panel := Rectangle {
+            width: 470px;
+            height: layout.preferred-height;
+            x: (root.width - self.width) / 2;
+            y: (root.height - self.height) / 2 + (root.open ? 0px : 40px);
+            animate y { duration: 340ms; easing: cubic-bezier(0.2, 0.9, 0.25, 1); }
+            background: Theme.ink-raised;
+            border-width: 1px;
+            border-color: Theme.rule;
+            border-radius: 3px;
+
+            // brass seal strip
+            Rectangle {
+                x: 0px;
+                y: 0px;
+                width: 64px;
+                height: 3px;
+                background: Theme.brass;
+            }
+
+            layout := VerticalLayout {
+                padding: 30px;
+                padding-top: 28px;
+                spacing: 16px;
+
+                Text {
+                    text: root.heading;
+                    font-family: Theme.serif;
+                    font-size: 34px;
+                    color: Theme.bone;
+                    overflow: elide;
+                }
+
+                Text {
+                    text: root.note;
+                    font-size: 11px;
+                    color: Theme.bone-dim;
+                    wrap: word-wrap;
+                }
+
+                Rectangle {
+                    height: 4px;
+                }
+
+                if !root.decrypt-mode: Field {
+                    label: "PACKAGE NAME";
+                    text <=> root.pkg-name;
+                    suffix: ".lyra";
+                    accepted => { root.submit(); }
+                }
+
+                // location
+                VerticalLayout {
+                    spacing: 6px;
+
+                    Text {
+                        text: root.decrypt-mode ? "EXTRACT INTO" : "SAVE IN";
+                        font-size: 10px;
+                        letter-spacing: 1.6px;
+                        color: Theme.bone-faint;
+                    }
+
+                    HorizontalLayout {
+                        spacing: 12px;
+
+                        Text {
+                            text: root.folder;
+                            font-size: 13px;
+                            color: Theme.bone;
+                            overflow: elide;
+                            vertical-alignment: center;
+                            horizontal-stretch: 1;
+                        }
+
+                        QuietButton {
+                            text: "change…";
+                            clicked => { root.choose-folder(); }
+                        }
+                    }
+
+                    Rectangle {
+                        height: 1px;
+                        background: Theme.rule;
+                    }
+                }
+
+                pw := Field {
+                    label: "PASSWORD";
+                    text <=> root.password;
+                    password: true;
+                    accepted => { root.submit(); }
+                }
+
+                if !root.decrypt-mode: Field {
+                    label: "CONFIRM PASSWORD";
+                    text <=> root.confirm;
+                    password: true;
+                    accepted => { root.submit(); }
+                }
+
+                Toggle {
+                    text: "Show the result when done";
+                    checked <=> root.reveal;
+                }
+
+                Text {
+                    visible: root.error != "";
+                    height: root.error != "" ? self.preferred-height : 0px;
+                    text: root.error;
+                    font-size: 12px;
+                    color: Theme.brick.brighter(0.15);
+                    wrap: word-wrap;
+                }
+
+                HorizontalLayout {
+                    padding-top: 6px;
+                    spacing: 18px;
+                    alignment: end;
+
+                    QuietButton {
+                        y: 11px;
+                        text: "cancel";
+                        clicked => { root.cancel(); }
+                    }
+
+                    InkButton {
+                        text: root.action;
+                        clicked => { root.submit(); }
+                    }
+                }
+            }
+        }
+    }
+}

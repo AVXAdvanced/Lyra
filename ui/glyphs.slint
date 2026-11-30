@@ -1,0 +1,169 @@
+import { Theme } from "theme.slint";
+import { StagedItem } from "types.slint";
+
+// A staged file or folder: drawn icon + name in a small speech bubble.
+// Springs out from the centre when created, then drifts on its own orbit.
+export component Floater inherits Rectangle {
+    in property <StagedItem> item;
+    in property <int> index;
+    in property <int> count;
+    in property <length> cx;
+    in property <length> cy;
+    in property <length> rx;
+    in property <length> ry;
+    in property <float> t;        // seconds
+    in property <float> pull;     // 0 floating .. 1 drawn into the centre (sealing)
+    in property <bool> excited;   // files hovering over the window
+    in property <color> accent: Theme.brass;
+
+    width: 124px;
+    height: 104px;
+
+    property <duration> born;
+    init => {
+        self.born = animation-tick();
+    }
+
+    // birth: 0..1 over 850ms, with an overshooting "pop"
+    property <float> p: Math.clamp((animation-tick() - root.born) / 850ms, 0, 1);
+    property <float> ease: 1 - (1 - p) * (1 - p) * (1 - p);
+    property <float> pop: p >= 1 ? 1 : 1 + 2.70158 * Math.pow(p - 1, 3) + 1.70158 * Math.pow(p - 1, 2);
+
+    // home position: centred for one, a ring for a few, a sunflower spiral for many
+    property <float> ring: root.count <= 1 ? 0
+        : root.count <= 7 ? 0.62
+        : 0.26 + 0.74 * Math.sqrt(root.index / (root.count - 1));
+    property <angle> ang: root.count <= 7
+        ? (root.index / Math.max(root.count, 1)) * 360deg + (root.count == 2 ? 0deg : -90deg)
+        : root.index * 137.508deg;
+    property <length> hx: root.cx + root.rx * ring * Math.cos(ang);
+    property <length> hy: root.cy + root.ry * ring * Math.sin(ang);
+    animate hx, hy { duration: 900ms; easing: cubic-bezier(0.34, 1.4, 0.64, 1); }
+
+    property <float> s: root.item.seed;
+    property <float> amp: root.excited ? 1.9 : 1;
+    animate amp { duration: 400ms; }
+    property <length> dx: (Math.sin((root.t * 0.13 + s) * 360deg) * 16px + Math.sin((root.t * 0.29 + s * 7) * 360deg) * 5px) * amp;
+    property <length> dy: (Math.cos((root.t * 0.11 + s * 3) * 360deg) * 12px + Math.sin((root.t * 0.37 + s * 5) * 360deg) * 4px) * amp;
+
+    property <length> fx: root.cx + (hx - root.cx) * ease + dx * ease;
+    property <length> fy: root.cy + (hy - root.cy) * ease + dy * ease;
+
+    x: fx + (root.cx - fx) * root.pull - self.width / 2;
+    y: fy + (root.cy - fy) * root.pull - self.height / 2;
+    opacity: (1 - root.pull) * Math.min(1, p * 3);
+    transform-scale: pop * (1 - root.pull * 0.6);
+
+    // icon
+    Rectangle {
+        x: (root.width - 56px) / 2;
+        y: 0px;
+        width: 56px;
+        height: 58px;
+
+        if !root.item.is-dir: Rectangle {
+            Path {
+                x: 6px;
+                y: 1px;
+                width: 44px;
+                height: 56px;
+                viewbox-width: 44;
+                viewbox-height: 56;
+                commands: "M 1 1 L 30 1 L 43 14 L 43 55 L 1 55 Z";
+                fill: Theme.ink-raised;
+                stroke: root.accent;
+                stroke-width: 1.2px;
+            }
+
+            Path {
+                x: 6px;
+                y: 1px;
+                width: 44px;
+                height: 56px;
+                viewbox-width: 44;
+                viewbox-height: 56;
+                commands: "M 30 1 L 30 14 L 43 14";
+                fill: transparent;
+                stroke: root.accent;
+                stroke-width: 1.2px;
+            }
+
+            for w[k] in [20px, 26px, 16px]: Rectangle {
+                x: 14px;
+                y: 38px + k * 5px;
+                width: w;
+                height: 1px;
+                background: root.accent.with-alpha(0.35);
+            }
+        }
+
+        if root.item.is-dir: Path {
+            x: 0px;
+            y: 8px;
+            width: 56px;
+            height: 46px;
+            viewbox-width: 56;
+            viewbox-height: 46;
+            commands: "M 1 4 L 20 4 L 25 10 L 55 10 L 55 45 L 1 45 Z";
+            fill: Theme.ink-raised;
+            stroke: root.accent;
+            stroke-width: 1.2px;
+        }
+
+        Text {
+            x: 0px;
+            y: root.item.is-dir ? 26px : 18px;
+            width: parent.width;
+            text: root.item.tag;
+            font-size: 9px;
+            font-weight: 600;
+            letter-spacing: 0.8px;
+            color: root.accent;
+            horizontal-alignment: center;
+        }
+    }
+
+    // name bubble
+    bubble := Rectangle {
+        y: 70px;
+        height: 24px;
+        width: Math.min(root.width + 36px, label.preferred-width + 18px);
+        x: (root.width - self.width) / 2;
+        background: Theme.ink-raised;
+        border-radius: 3px;
+        border-width: 1px;
+        border-color: Theme.rule;
+
+        Rectangle {
+            x: (parent.width - 8px) / 2;
+            y: -4px;
+            width: 8px;
+            height: 8px;
+            background: Theme.ink-raised;
+            border-width: 1px;
+            border-color: Theme.rule;
+            transform-rotation: 45deg;
+        }
+
+        // hides the lower half of the notch's outline
+        Rectangle {
+            x: (parent.width - 12px) / 2;
+            y: 1px;
+            width: 12px;
+            height: 5px;
+            background: Theme.ink-raised;
+        }
+
+        label := Text {
+            x: 9px;
+            width: parent.width - 18px;
+            height: parent.height;
+            text: root.item.name;
+            font-size: 11px;
+            color: Theme.bone;
+            overflow: elide;
+            vertical-alignment: center;
+            horizontal-alignment: center;
+        }
+    }
+}

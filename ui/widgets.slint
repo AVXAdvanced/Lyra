@@ -1,0 +1,227 @@
+import { Theme } from "theme.slint";
+
+// Solid, square-shouldered button with a serif label.
+export component InkButton inherits Rectangle {
+    in property <string> text;
+    in property <bool> enabled: true;
+    in property <color> fill: Theme.brass;
+    in property <length> font-size: 20px;
+    callback clicked();
+
+    width: label.preferred-width + 52px;
+    height: 50px;
+    border-radius: 2px;
+    background: !root.enabled ? Theme.rule
+        : touch.pressed ? root.fill.darker(0.18)
+        : touch.has-hover ? root.fill.brighter(0.07) : root.fill;
+    animate background { duration: 120ms; }
+
+    label := Text {
+        text: root.text;
+        font-family: Theme.serif;
+        font-size: root.font-size;
+        color: Theme.ink;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+
+    touch := TouchArea {
+        enabled: root.enabled;
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}
+
+// Text-only button; a rule draws in underneath on hover.
+export component QuietButton inherits Rectangle {
+    in property <string> text;
+    in property <color> tone: Theme.bone-dim;
+    callback clicked();
+
+    width: t.preferred-width + 8px;
+    height: 28px;
+
+    t := Text {
+        text: root.text;
+        font-size: 12px;
+        color: touch.has-hover ? Theme.bone : root.tone;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+
+    Rectangle {
+        x: 4px;
+        y: parent.height - 5px;
+        height: 1px;
+        width: touch.has-hover ? parent.width - 8px : 0px;
+        background: Theme.bone-dim;
+        animate width { duration: 160ms; easing: ease-out; }
+    }
+
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}
+
+// Underlined form field, like writing on a ruled card.
+export component Field inherits Rectangle {
+    in property <string> label;
+    in-out property <string> text;
+    in property <bool> password: false;
+    in property <string> suffix;
+    callback accepted();
+
+    public function focus-input() {
+        input.focus();
+    }
+
+    property <bool> show-text: false;
+    property <length> right-room: root.password ? 52px : (root.suffix != "" ? sfx.preferred-width + 8px : 0px);
+
+    height: 58px;
+
+    Text {
+        x: 0px;
+        y: 0px;
+        text: root.label;
+        font-size: 10px;
+        letter-spacing: 1.6px;
+        color: input.has-focus ? Theme.brass : Theme.bone-faint;
+        animate color { duration: 150ms; }
+    }
+
+    input := TextInput {
+        x: 0px;
+        y: 20px;
+        width: root.width - root.right-room;
+        height: 30px;
+        text <=> root.text;
+        font-size: 15px;
+        color: Theme.bone;
+        vertical-alignment: center;
+        single-line: true;
+        selection-background-color: Theme.brass.with-alpha(0.35);
+        selection-foreground-color: Theme.bone;
+        input-type: root.password && !root.show-text ? InputType.password : InputType.text;
+        accepted => { root.accepted(); }
+    }
+
+    sfx := Text {
+        visible: root.suffix != "" && !root.password;
+        x: root.width - self.width;
+        y: 20px;
+        height: 30px;
+        text: root.suffix;
+        font-size: 15px;
+        color: Theme.bone-faint;
+        vertical-alignment: center;
+    }
+
+    if root.password: QuietButton {
+        x: root.width - self.width;
+        y: 21px;
+        text: root.show-text ? "hide" : "show";
+        clicked => { root.show-text = !root.show-text; }
+    }
+
+    Rectangle {
+        y: 52px;
+        height: 1px;
+        background: input.has-focus ? Theme.brass : Theme.rule;
+        animate background { duration: 150ms; }
+    }
+}
+
+// Square check, filled from the centre when on.
+export component Toggle inherits Rectangle {
+    in property <string> text;
+    in-out property <bool> checked;
+    callback toggled();
+
+    height: 26px;
+    width: 26px + t.preferred-width;
+
+    Rectangle {
+        x: 0px;
+        y: (parent.height - 14px) / 2;
+        width: 14px;
+        height: 14px;
+        border-width: 1px;
+        border-color: root.checked ? Theme.brass : Theme.bone-faint;
+        animate border-color { duration: 140ms; }
+
+        Rectangle {
+            width: root.checked ? 6px : 0px;
+            height: self.width;
+            x: (parent.width - self.width) / 2;
+            y: (parent.height - self.height) / 2;
+            background: Theme.brass;
+            animate width { duration: 160ms; easing: ease-out; }
+        }
+    }
+
+    t := Text {
+        x: 26px;
+        height: root.height;
+        text: root.text;
+        font-size: 13px;
+        color: Theme.bone;
+        vertical-alignment: center;
+    }
+
+    TouchArea {
+        mouse-cursor: pointer;
+        clicked => {
+            root.checked = !root.checked;
+            root.toggled();
+        }
+    }
+}
+
+// Two-or-more option switch; the selection slides between cells.
+export component Segmented inherits Rectangle {
+    in property <[string]> options;
+    in-out property <int> selected;
+    callback changed(int);
+
+    property <length> cell: self.width / Math.max(1, root.options.length);
+
+    height: 34px;
+    border-width: 1px;
+    border-color: Theme.rule;
+
+    Rectangle {
+        x: root.cell * root.selected;
+        width: root.cell;
+        height: root.height;
+        background: Theme.brass.with-alpha(0.12);
+        border-width: 1px;
+        border-color: Theme.brass;
+        animate x { duration: 200ms; easing: ease-out; }
+    }
+
+    for opt[i] in root.options: Rectangle {
+        x: root.cell * i;
+        width: root.cell;
+        height: root.height;
+
+        Text {
+            width: parent.width;
+            height: parent.height;
+            text: opt;
+            font-size: 12px;
+            color: i == root.selected ? Theme.bone : Theme.bone-dim;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+        }
+
+        TouchArea {
+            mouse-cursor: pointer;
+            clicked => {
+                root.selected = i;
+                root.changed(i);
+            }
+        }
+    }
+}

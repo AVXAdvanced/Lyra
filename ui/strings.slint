@@ -1,0 +1,251 @@
+import { Theme } from "theme.slint";
+import { Phase } from "types.slint";
+
+// One cubic segment from peg to bridge. Control-point offsets give the shape:
+// equal offsets = fundamental (a bow), opposite offsets = 2nd harmonic (an S).
+// `u` draws only the first part of the curve (0..1), split exactly with
+// de Casteljau, so the lit progress segment follows the vibrating string.
+component StringPath inherits Path {
+    in property <float> x0;
+    in property <float> x1;
+    in property <float> y0;
+    in property <float> c1;
+    in property <float> c2;
+    in property <float> u: 1;
+
+    property <float> len: root.x1 - root.x0;
+    property <float> v: 1 - root.u;
+
+    viewbox-x: 0;
+    viewbox-y: 0;
+    viewbox-width: self.width / 1px;
+    viewbox-height: self.height / 1px;
+    fill: transparent;
+
+    MoveTo {
+        x: root.x0;
+        y: root.y0;
+    }
+
+    CubicTo {
+        control-1-x: root.x0 + root.u * root.len / 3;
+        control-1-y: root.y0 + root.u * root.c1;
+        control-2-x: root.x0 + 2 * root.u * root.len / 3;
+        control-2-y: root.y0 + 2 * root.u * root.v * root.c1 + root.u * root.u * root.c2;
+        x: root.x0 + root.u * root.len;
+        y: root.y0 + 3 * root.u * root.v * root.v * root.c1 + 3 * root.u * root.u * root.v * root.c2;
+    }
+}
+
+component LyreString inherits Rectangle {
+    in property <int> index;
+    in property <length> x0;
+    in property <length> x1;
+    in property <length> y0;
+    in property <float> t;       // seconds
+    in property <float> since;   // seconds since last pluck
+    in property <float> power;   // pluck strength
+    in property <float> hum;     // resting vibration in px
+    in property <float> slack;   // 0 taut .. 1 sagging
+    in property <color> tone;
+    in property <color> lit-color;
+    in property <float> lit;     // 0..1 lit from the left (progress)
+
+    // A strum: each string is plucked slightly after the one above it.
+    property <float> s: root.since - root.index * 0.045;
+    property <float> env: (s > 0 && s < 2.4) ? root.power * (1 - s / 2.4) * (1 - s / 2.4) : 0;
+    property <float> freq: 2.1 + root.index * 0.33;
+    property <float> a1: (root.hum + env * (11 - root.index * 0.6)) * Math.sin((root.t * freq * 360 + root.index * 47) * 1deg);
+    property <float> a2: (root.hum * 0.45 + env * 4) * Math.sin((root.t * freq * 720 + root.index * 91) * 1deg);
+    property <float> sag: root.slack * (18 + root.index * 4.5);
+    property <float> c1: (a1 + sag) * 1.33 + a2 * 1.6;
+    property <float> c2: (a1 + sag) * 1.33 - a2 * 1.6;
+
+    StringPath {
+        width: root.width;
+        height: root.height;
+        x0: root.x0 / 1px;
+        x1: root.x1 / 1px;
+        y0: root.y0 / 1px;
+        c1: root.c1;
+        c2: root.c2;
+        stroke: root.tone;
+        stroke-width: 1px;
+    }
+
+    // The lit part of the string, revealed left to right.
+    StringPath {
+        visible: root.lit > 0.001;
+        width: root.width;
+        height: root.height;
+        x0: root.x0 / 1px;
+        x1: root.x1 / 1px;
+        y0: root.y0 / 1px;
+        c1: root.c1;
+        c2: root.c2;
+        u: root.lit;
+        stroke: root.lit-color;
+        stroke-width: 1.7px;
+    }
+}
+
+// The instrument behind everything: pegs on the left, a bridge on the right.
+export component Strings inherits Rectangle {
+    in property <Phase> phase;
+    in property <bool> drag-over;
+    in property <float> progress;
+    in property <bool> reduce-motion;
+    in property <length> right-inset;
+
+    out property <length> peg-x: 40px;
+    out property <length> first-y: self.height * 0.24;
+    property <int> count: 8;
+    property <length> gap: self.height * 0.52 / (root.count - 1);
+
+    property <duration> pluck-at: -100s;
+    property <float> pluck-power: 0;
+
+    public function pluck(power: float) {
+        root.pluck-at = animation-tick();
+        root.pluck-power = power;
+    }
+
+    property <float> t: root.reduce-motion ? 0 : animation-tick() / 1s;
+    property <float> since: root.reduce-motion ? 100 : (animation-tick() - root.pluck-at) / 1s;
+
+    property <float> hum: root.phase == Phase.failure ? 0
+        : root.drag-over ? 2.6
+        : root.phase == Phase.working ? 1.3
+        : root.phase == Phase.idle ? 0.35 : 0.8;
+    animate hum { duration: 600ms; }
+
+    // Failure: the strings lose tension and droop, with a heavy little bounce.
+    property <float> slack: root.phase == Phase.failure ? 1 : 0;
+    animate slack { duration: 1700ms; easing: cubic-bezier(0.3, 1.35, 0.4, 1); }
+
+    property <color> base: root.phase == Phase.failure ? Theme.brick.darker(0.3)
+        : root.phase == Phase.success ? Theme.verdigris
+        : root.phase == Phase.working ? Theme.bone-faint
+        : root.phase == Phase.staged ? (root.drag-over ? Theme.brass : Theme.brass.darker(0.3))
+        : root.drag-over ? Theme.bone-dim : Theme.bone-faint;
+    animate base { duration: 700ms; }
+
+    property <color> lit-color: root.phase == Phase.success ? Theme.verdigris : Theme.brass;
+    property <float> lit: root.phase == Phase.working ? root.progress
+        : root.phase == Phase.success ? 1 : 0;
+
+    property <length> x0: root.peg-x + 5px;
+    property <length> x1: root.width - root.right-inset - 34px;
+
+    for i in root.count: LyreString {
+        width: root.width;
+        height: root.height;
+        index: i;
+        x0: root.x0;
+        x1: root.x1;
+        y0: root.first-y + root.gap * i;
+        t: root.t;
+        since: root.since;
+        power: root.pluck-power;
+        hum: root.hum;
+        slack: root.slack;
+        tone: root.base;
+        lit-color: root.lit-color;
+        lit: root.lit;
+    }
+
+    // Pegs. The first one is the settings key, drawn by the app on top.
+    for i in root.count: Rectangle {
+        visible: i > 0;
+        x: root.peg-x - 5px;
+        y: root.first-y + root.gap * i - 5px;
+        width: 10px;
+        height: 10px;
+        border-radius: 5px;
+        border-width: 1px;
+        border-color: root.base;
+        background: Theme.ink;
+    }
+
+    // Bridge.
+    Rectangle {
+        x: root.x1;
+        y: root.first-y - 16px;
+        width: 1px;
+        height: root.gap * (root.count - 1) + 32px;
+        background: root.base;
+        opacity: 0.8;
+    }
+}
+
+// Little notes rising off the strings (success), or dust settling (failure).
+export component Drift inherits Rectangle {
+    in property <bool> active;
+    in property <bool> falling;
+    in property <color> tone;
+    in property <bool> reduce-motion;
+
+    property <duration> started;
+    changed active => {
+        if self.active {
+            self.started = animation-tick();
+        }
+    }
+
+    visible: !root.reduce-motion;
+    opacity: root.active ? 1 : 0;
+    animate opacity { duration: 500ms; }
+
+    for i in 18: Rectangle {
+        property <float> e: (animation-tick() - root.started) / 1ms;
+        property <float> period: root.falling ? 3600 + Math.mod(i * 517, 1500) : 2300 + Math.mod(i * 373, 1100);
+        property <float> raw: e - Math.mod(i * 211, 900);
+        property <float> p: raw < 0 ? 0 : Math.mod(raw, period) / period;
+        property <float> lane: Math.mod(i * 0.6180339, 1);
+        property <float> fade: raw < 0 ? 0 : (p < 0.12 ? p / 0.12 : 1 - (p - 0.12) / 0.88);
+
+        x: root.width * (0.14 + lane * 0.72) + Math.sin((p * 2 + lane) * 360deg) * (root.falling ? 4px : 11px);
+        y: root.falling ? root.height * (0.40 + p * 0.52) : root.height * (0.74 - p * 0.6);
+        width: 12px;
+        height: 20px;
+        opacity: root.active ? fade * (root.falling ? 0.55 : 0.95) : 0;
+
+        // a quaver: head, stem, flag
+        if !root.falling: Rectangle {
+            Rectangle {
+                x: 0px;
+                y: 14px;
+                width: 8px;
+                height: 6px;
+                border-radius: 3px;
+                background: root.tone;
+                transform-rotation: -20deg;
+            }
+
+            Rectangle {
+                x: 7px;
+                y: 1px;
+                width: 1.2px;
+                height: 16px;
+                background: root.tone;
+            }
+
+            if Math.mod(i, 3) != 0: Rectangle {
+                x: 7px;
+                y: 1px;
+                width: 5px;
+                height: 1.5px;
+                background: root.tone;
+                transform-rotation: 25deg;
+            }
+        }
+
+        if root.falling: Rectangle {
+            x: 5px;
+            y: 9px;
+            width: 2px;
+            height: 2px;
+            background: root.tone;
+        }
+    }
+}

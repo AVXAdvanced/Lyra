@@ -1,0 +1,29 @@
+[package]
+name = "lyra"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+age = "0.12.1"
+dirs = "7.0.0"
+rfd = "0.18.0"
+# `unstable-winit-030` exposes raw winit window events, which is how we receive
+# files dragged in from Finder/Explorer (Slint has no built-in OS file drop).
+slint = { version = "1.19.1", features = ["unstable-winit-030"] }
+tar = "0.4.46"
+tempfile = "3.27.0"
+thiserror = "2.0.21"
+walkdir = "2.5.1"
+
+[dev-dependencies]
+age = "0.12.1"
+tar = "0.4.46"
+tempfile = "3.27.0"
+
+[build-dependencies]
+slint-build = "1.19.1"
+
+# scrypt and ChaCha20 are painfully slow unoptimised; optimise dependencies
+# even in debug builds so `cargo run` behaves like the real thing.
+[profile.dev.package."*"]
+opt-level = 3

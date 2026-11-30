@@ -1,0 +1,151 @@
+import { Theme } from "theme.slint";
+import { StagedItem } from "types.slint";
+import { QuietButton } from "widgets.slint";
+
+// Right-hand list of everything staged.
+export component StagePane inherits Rectangle {
+    in property <[StagedItem]> items;
+    in property <string> summary;
+    callback remove(int);
+    callback clear();
+
+    property <length> row-h: 46px;
+
+    background: Theme.ink-raised;
+
+    Rectangle {
+        x: 0px;
+        width: 1px;
+        background: Theme.rule;
+    }
+
+    Text {
+        x: 26px;
+        y: 22px;
+        text: "Staged";
+        font-family: Theme.serif;
+        font-size: 32px;
+        color: Theme.bone;
+    }
+
+    Text {
+        x: 27px;
+        y: 64px;
+        text: root.summary;
+        font-size: 11px;
+        color: Theme.bone-dim;
+    }
+
+    Rectangle {
+        x: 26px;
+        y: 92px;
+        width: root.width - 52px;
+        height: 1px;
+        background: Theme.rule;
+    }
+
+    list := Flickable {
+        x: 0px;
+        y: 93px;
+        width: root.width;
+        height: root.height - 93px - 58px;
+        content-height: root.items.length * root.row-h;
+
+        for item[i] in root.items: row := Rectangle {
+            y: i * root.row-h;
+            height: root.row-h;
+            width: list.width;
+            background: hover.has-hover ? Theme.ink.with-alpha(0.55) : transparent;
+
+            hover := TouchArea { }
+
+            // type tag
+            Rectangle {
+                x: 26px;
+                y: (parent.height - 20px) / 2;
+                width: 40px;
+                height: 20px;
+                border-width: 1px;
+                border-color: item.is-dir ? Theme.bone-faint : Theme.brass.darker(0.2);
+
+                Text {
+                    text: item.tag;
+                    font-size: 9px;
+                    font-weight: 600;
+                    letter-spacing: 0.6px;
+                    color: item.is-dir ? Theme.bone-dim : Theme.brass;
+                    horizontal-alignment: center;
+                    vertical-alignment: center;
+                }
+            }
+
+            Text {
+                x: 78px;
+                width: parent.width - 78px - 92px;
+                height: parent.height;
+                text: item.name;
+                font-size: 12px;
+                color: Theme.bone;
+                overflow: elide;
+                vertical-alignment: center;
+            }
+
+            Text {
+                x: parent.width - 26px - 80px;
+                width: 80px;
+                height: parent.height;
+                text: item.size;
+                font-size: 11px;
+                color: Theme.bone-faint;
+                horizontal-alignment: right;
+                vertical-alignment: center;
+                opacity: hover.has-hover ? 0 : 1;
+            }
+
+            // remove
+            Rectangle {
+                x: parent.width - 26px - 22px;
+                y: (parent.height - 22px) / 2;
+                width: 22px;
+                height: 22px;
+                opacity: hover.has-hover ? 1 : 0;
+                animate opacity { duration: 120ms; }
+
+                x-touch := TouchArea {
+                    mouse-cursor: pointer;
+                    clicked => { root.remove(i); }
+                }
+
+                for r in [45deg, -45deg]: Rectangle {
+                    width: 12px;
+                    height: 1.2px;
+                    background: x-touch.has-hover ? Theme.brick : Theme.bone-dim;
+                    transform-rotation: r;
+                }
+            }
+
+            Rectangle {
+                x: 26px;
+                y: parent.height - 1px;
+                width: parent.width - 52px;
+                height: 1px;
+                background: Theme.rule.with-alpha(0.5);
+            }
+        }
+    }
+
+    Rectangle {
+        x: 26px;
+        y: root.height - 58px;
+        width: root.width - 52px;
+        height: 1px;
+        background: Theme.rule;
+    }
+
+    QuietButton {
+        x: 22px;
+        y: root.height - 44px;
+        text: "clear all";
+        clicked => { root.clear(); }
+    }
+}

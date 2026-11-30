@@ -1,0 +1,12 @@
+export enum Phase { idle, staged, working, success, failure }
+
+export struct StagedItem {
+    id: int,
+    name: string,
+    // short type label shown on the icon: "PDF", "DIR", "LYRA", ...
+    tag: string,
+    is-dir: bool,
+    size: string,
+    // 0..1, gives each floating icon its own drift
+    seed: float,
+}

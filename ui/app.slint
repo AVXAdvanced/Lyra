@@ -1,0 +1,402 @@
+import "fonts/InstrumentSerif-Regular.ttf";
+import "fonts/InstrumentSerif-Italic.ttf";
+import "fonts/IBMPlexMono-Regular.ttf";
+import "fonts/IBMPlexMono-Medium.ttf";
+
+import { Theme } from "theme.slint";
+import { Phase, StagedItem } from "types.slint";
+import { Strings, Drift } from "strings.slint";
+import { Floater } from "glyphs.slint";
+import { StagePane } from "pane.slint";
+import { Sheet } from "sheet.slint";
+import { Tuning, TuningKey } from "tuning.slint";
+import { InkButton } from "widgets.slint";
+
+export { Phase, StagedItem }
+
+export component AppWindow inherits Window {
+    title: "Lyra";
+    preferred-width: 1040px;
+    preferred-height: 680px;
+    min-width: 800px;
+    min-height: 580px;
+    background: Theme.ink;
+    default-font-family: Theme.mono;
+
+    // ---- state from Rust ----
+    in property <[StagedItem]> items;
+    in property <Phase> phase: Phase.idle;
+    in property <bool> drag-over;
+    in property <float> progress;
+    in property <string> summary;
+    in property <string> action-label;
+    in property <string> work-caption;
+    in property <string> result-title;
+    in property <string> result-detail;
+
+    // ---- seal dialog ----
+    in-out property <bool> sheet-open;
+    in property <bool> decrypt-mode;
+    in property <string> sheet-heading;
+    in property <string> sheet-note;
+    in property <string> sheet-action;
+    in-out property <string> pkg-name;
+    in property <string> folder;
+    in-out property <string> password;
+    in-out property <string> confirm;
+    in-out property <bool> reveal;
+    in property <string> sheet-error;
+
+    // ---- settings ----
+    in-out property <bool> tuning-open;
+    in-out property <bool> reduce-motion;
+    in-out property <bool> reveal-after: true;
+    in-out property <bool> save-on-desktop;
+
+    callback browse();
+    callback remove-item(int);
+    callback clear-all();
+    callback open-sheet();
+    callback choose-folder();
+    callback submit();
+    callback cancel-sheet();
+    callback dismiss();
+    callback settings-changed();
+
+    public function pluck(power: float) {
+        strings.pluck(power);
+    }
+
+    // ---- derived ----
+    property <int> max-floating: 28;
+    property <bool> show-pane: root.items.length > 0 && (root.phase == Phase.staged || root.phase == Phase.failure);
+    property <length> pane-w: root.show-pane ? 320px : 0px;
+    animate pane-w { duration: 440ms; easing: cubic-bezier(0.2, 0.9, 0.25, 1); }
+    property <length> zone-w: root.width - root.pane-w;
+    property <length> mid-y: root.height * 0.47;
+    property <float> t: root.reduce-motion ? 0 : animation-tick() / 1s;
+    // Files are drawn into the centre while sealing and stay tucked away on the
+    // result screens; after a failure they float back out when OK is pressed.
+    property <float> pull: (root.phase == Phase.working || root.phase == Phase.success || root.phase == Phase.failure) ? 1 : 0;
+    animate pull { duration: 900ms; easing: cubic-bezier(0.55, 0, 0.75, 0.3); }
+
+    // ---- the instrument ----
+    strings := Strings {
+        width: root.width;
+        height: root.height;
+        phase: root.phase;
+        drag-over: root.drag-over;
+        progress: root.progress;
+        reduce-motion: root.reduce-motion;
+        right-inset: root.pane-w;
+    }
+
+    Drift {
+        width: root.zone-w;
+        height: root.height;
+        active: root.phase == Phase.success;
+        falling: false;
+        tone: Theme.verdigris;
+        reduce-motion: root.reduce-motion;
+    }
+
+    Drift {
+        width: root.zone-w;
+        height: root.height;
+        active: root.phase == Phase.failure;
+        falling: true;
+        tone: Theme.brick;
+        reduce-motion: root.reduce-motion;
+    }
+
+    // wordmark
+    Text {
+        x: 30px;
+        y: 16px;
+        text: "Lyra";
+        font-family: Theme.serif;
+        font-italic: true;
+        font-size: 36px;
+        color: Theme.bone;
+    }
+
+    Text {
+        x: 98px;
+        y: 34px;
+        text: "SEALED PACKAGES";
+        font-size: 9px;
+        letter-spacing: 2px;
+        color: Theme.bone-faint;
+    }
+
+    // click anywhere in the open area to choose files
+    TouchArea {
+        width: root.zone-w;
+        height: root.height;
+        enabled: root.phase == Phase.idle || root.phase == Phase.staged;
+        mouse-cursor: root.phase == Phase.idle ? MouseCursor.pointer : MouseCursor.default;
+        clicked => { root.browse(); }
+    }
+
+    // ---- floating staged items ----
+    for item[i] in root.items: Floater {
+        visible: i < root.max-floating;
+        item: item;
+        index: i;
+        count: Math.min(root.items.length, root.max-floating);
+        cx: root.zone-w / 2;
+        cy: root.mid-y;
+        rx: root.zone-w * 0.33;
+        ry: root.height * 0.25;
+        t: root.t;
+        pull: root.pull;
+        excited: root.drag-over;
+        accent: root.drag-over ? Theme.bone : Theme.brass;
+    }
+
+    Text {
+        visible: root.items.length > root.max-floating;
+        x: 0px;
+        y: root.height - 128px;
+        width: root.zone-w;
+        horizontal-alignment: center;
+        text: "+ " + (root.items.length - root.max-floating) + " more in the list";
+        font-size: 11px;
+        color: Theme.bone-faint;
+        opacity: root.phase == Phase.staged ? 1 : 0;
+    }
+
+    // ---- centre: idle ----
+    Rectangle {
+        x: 0px;
+        y: root.mid-y - 64px;
+        width: root.zone-w;
+        height: 128px;
+        opacity: root.phase == Phase.idle ? 1 : 0;
+        animate opacity { duration: 320ms; }
+
+        Text {
+            y: 0px;
+            width: parent.width;
+            horizontal-alignment: center;
+            text: root.drag-over ? "Let go." : "Drop files here";
+            font-family: Theme.serif;
+            font-italic: root.drag-over;
+            font-size: 64px;
+            color: Theme.bone;
+        }
+
+        Text {
+            y: 92px;
+            width: parent.width;
+            horizontal-alignment: center;
+            text: root.drag-over ? "they'll be staged, nothing is written yet" : "files or folders  ·  or click to choose";
+            font-size: 12px;
+            color: Theme.bone-dim;
+        }
+    }
+
+    // ---- centre: working ----
+    Rectangle {
+        x: 0px;
+        y: root.mid-y - 90px;
+        width: root.zone-w;
+        height: 180px;
+        // fade in slowly once the files have gone in, fade out fast for the result
+        opacity: root.phase == Phase.working ? 1 : 0;
+        animate opacity { duration: root.phase == Phase.working ? 700ms : 120ms; easing: ease-in; }
+
+        Text {
+            y: 0px;
+            width: parent.width;
+            horizontal-alignment: center;
+            text: Math.round(root.progress * 100) + "%";
+            font-family: Theme.serif;
+            font-size: 124px;
+            color: Theme.bone;
+        }
+
+        Text {
+            y: 150px;
+            width: parent.width;
+            horizontal-alignment: center;
+            text: root.progress < 0.002 ? "deriving key from password…" : root.work-caption;
+            font-size: 12px;
+            color: Theme.bone-dim;
+        }
+    }
+
+    // ---- centre: success (rises into place) ----
+    Rectangle {
+        property <bool> shown: root.phase == Phase.success;
+        x: 0px;
+        width: root.zone-w;
+        height: 240px;
+        y: root.mid-y - 110px + (self.shown ? 0px : 34px);
+        animate y { duration: 1100ms; easing: cubic-bezier(0.2, 0.9, 0.25, 1); }
+        opacity: self.shown ? 1 : 0;
+        animate opacity { duration: 600ms; delay: 200ms; }
+
+        Text {
+            y: 0px;
+            width: parent.width;
+            horizontal-alignment: center;
+            text: root.result-title;
+            font-family: Theme.serif;
+            font-italic: true;
+            font-size: 76px;
+            color: Theme.verdigris;
+        }
+
+        Text {
+            x: parent.width * 0.15;
+            y: 104px;
+            width: parent.width * 0.7;
+            horizontal-alignment: center;
+            text: root.result-detail;
+            font-size: 12px;
+            color: Theme.bone-dim;
+            wrap: word-wrap;
+        }
+
+        InkButton {
+            x: (parent.width - self.width) / 2;
+            y: 164px;
+            width: 132px;
+            text: "OK";
+            fill: Theme.verdigris;
+            enabled: parent.shown;
+            opacity: parent.shown ? 1 : 0;
+            animate opacity { duration: 400ms; delay: 800ms; }
+            clicked => { root.dismiss(); }
+        }
+    }
+
+    // ---- centre: failure (sinks into place) ----
+    Rectangle {
+        property <bool> shown: root.phase == Phase.failure;
+        x: 0px;
+        width: root.zone-w;
+        height: 240px;
+        y: root.mid-y - 110px + (self.shown ? 0px : -34px);
+        animate y { duration: 1400ms; easing: cubic-bezier(0.3, 1.3, 0.4, 1); }
+        opacity: self.shown ? 1 : 0;
+        animate opacity { duration: 700ms; delay: 300ms; }
+
+        Text {
+            y: 0px;
+            width: parent.width;
+            horizontal-alignment: center;
+            text: root.result-title;
+            font-family: Theme.serif;
+            font-italic: true;
+            font-size: 64px;
+            color: Theme.brick.brighter(0.15);
+        }
+
+        Text {
+            x: parent.width * 0.15;
+            y: 96px;
+            width: parent.width * 0.7;
+            horizontal-alignment: center;
+            text: root.result-detail;
+            font-size: 12px;
+            color: Theme.bone-dim;
+            wrap: word-wrap;
+        }
+
+        InkButton {
+            x: (parent.width - self.width) / 2;
+            y: 164px;
+            width: 132px;
+            text: "OK";
+            fill: Theme.brick;
+            enabled: parent.shown;
+            opacity: parent.shown ? 1 : 0;
+            animate opacity { duration: 400ms; delay: 1000ms; }
+            clicked => { root.dismiss(); }
+        }
+    }
+
+    // ---- action ----
+    Text {
+        x: 0px;
+        y: root.height - 118px;
+        width: root.zone-w;
+        horizontal-alignment: center;
+        text: "drop more to add  ·  click to browse";
+        font-size: 10px;
+        color: Theme.bone-faint;
+        opacity: root.phase == Phase.staged && root.items.length <= root.max-floating ? 1 : 0;
+        animate opacity { duration: 300ms; }
+    }
+
+    InkButton {
+        x: (root.zone-w - self.width) / 2;
+        y: root.height - 90px + (root.phase == Phase.staged ? 0px : 36px);
+        animate y { duration: 420ms; easing: cubic-bezier(0.2, 0.9, 0.25, 1); }
+        text: root.action-label;
+        font-size: 22px;
+        enabled: root.phase == Phase.staged;
+        opacity: root.phase == Phase.staged ? 1 : 0;
+        animate opacity { duration: 260ms; }
+        clicked => { root.open-sheet(); }
+    }
+
+    // ---- side pane ----
+    StagePane {
+        x: root.width - root.pane-w;
+        width: 320px;
+        height: root.height;
+        visible: root.pane-w > 1px;
+        items: root.items;
+        summary: root.summary;
+        remove(i) => { root.remove-item(i); }
+        clear => { root.clear-all(); }
+    }
+
+    // ---- settings: the top peg is the key ----
+    if root.tuning-open: TouchArea {
+        clicked => {
+            root.tuning-open = false;
+        }
+    }
+
+    Tuning {
+        x: strings.peg-x + 22px;
+        y: strings.first-y - 30px;
+        height: Math.min(560px, root.height - self.y - 24px);
+        open <=> root.tuning-open;
+        reduce-motion <=> root.reduce-motion;
+        reveal-after <=> root.reveal-after;
+        save-on-desktop <=> root.save-on-desktop;
+        changed => { root.settings-changed(); }
+    }
+
+    TuningKey {
+        x: strings.peg-x - 11px;
+        y: strings.first-y - 11px;
+        open: root.tuning-open;
+        clicked => { root.tuning-open = !root.tuning-open; }
+    }
+
+    // ---- seal dialog ----
+    Sheet {
+        width: root.width;
+        height: root.height;
+        open: root.sheet-open;
+        decrypt-mode: root.decrypt-mode;
+        heading: root.sheet-heading;
+        note: root.sheet-note;
+        action: root.sheet-action;
+        pkg-name <=> root.pkg-name;
+        folder: root.folder;
+        password <=> root.password;
+        confirm <=> root.confirm;
+        reveal <=> root.reveal;
+        error: root.sheet-error;
+        choose-folder => { root.choose-folder(); }
+        submit => { root.submit(); }
+        cancel => { root.cancel-sheet(); }
+    }
+}
