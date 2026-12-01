@@ -8,9 +8,25 @@ use std::time::Duration;
 
 use slint::ComponentHandle;
 
-use super::{AppWindow, with_app};
+use super::{AppWindow, Theme, with_app};
 
 type Step = (u64, Box<dyn FnOnce(&AppWindow)>);
+
+/// The tour's throwaway history key: one per run, so reopening works.
+pub fn history_key() -> age::x25519::Identity {
+    static KEY: std::sync::OnceLock<age::x25519::Identity> = std::sync::OnceLock::new();
+    KEY.get_or_init(age::x25519::Identity::generate).clone()
+}
+
+/// Where the tour keeps its throwaway history; starts fresh every run.
+pub fn history_path() -> Option<PathBuf> {
+    let path = PathBuf::from(std::env::var_os("LYRA_TOUR")?).join("history.age");
+    static FRESH: std::sync::Once = std::sync::Once::new();
+    FRESH.call_once(|| {
+        let _ = fs::remove_file(&path);
+    });
+    Some(path)
+}
 
 pub fn start_if_requested() {
     let Some(dir) = std::env::var_os("LYRA_TOUR").map(PathBuf::from) else { return };
@@ -53,8 +69,126 @@ pub fn start_if_requested() {
         (100, Box::new(|_| with_app(|app| app.submit()))),
         (4200, Box::new(snap("10-failure", &dir))),
         (100, Box::new(|_| with_app(|app| app.dismiss()))),
-        (100, Box::new(|ui| ui.set_tuning_open(true))),
-        (900, Box::new(snap("11-tuning", &dir))),
+        (100, Box::new(|ui| ui.set_tab(1))),
+        (700, Box::new(snap("10b-history", &dir))),
+        (100, Box::new(|ui| ui.set_history_expanded(1))),
+        (500, Box::new(snap("10c-history-open", &dir))),
+        (100, Box::new(|ui| {
+            ui.set_history_query("zzz".into());
+            ui.invoke_history_search("zzz".into());
+        })),
+        (400, Box::new(snap("10d-history-no-match", &dir))),
+        (100, Box::new(|_| {
+            with_app(|app| {
+                app.history_opened(Err(super::history::OpenError::NoKeychain {
+                    reason: format!(
+                        "Lyra wasn't given access to {}, where the key that locks your history is kept.",
+                        super::history::KEY_STORE
+                    ),
+                    detail: "Couldn't access platform secure storage: User interaction is not allowed. (-25308)".into(),
+                }))
+            })
+        })),
+        (500, Box::new(snap("10e-history-unavailable", &dir))),
+        (100, Box::new(|ui| ui.invoke_history_retry())),
+        (900, Box::new(snap("10f-history-after-retry", &dir))),
+        (100, Box::new(|ui| {
+            ui.set_history_query("".into());
+            ui.invoke_history_search("".into());
+        })),
+        (100, Box::new(|ui| ui.set_tab(2))),
+        (700, Box::new(snap("11-keys", &dir))),
+        (100, Box::new(|ui| ui.set_tab(3))),
+        (900, Box::new(snap("12-settings-general", &dir))),
+        (100, Box::new(|ui| ui.set_settings_page(1))),
+        (500, Box::new(snap("13-settings-appearance", &dir))),
+        (100, Box::new(|ui| ui.set_settings_page(2))),
+        (500, Box::new(snap("14-settings-files", &dir))),
+        (100, Box::new(|ui| ui.set_settings_page(3))),
+        (500, Box::new(snap("15a-settings-updates", &dir))),
+        (100, Box::new(|ui| {
+            ui.set_mock_update(true);
+            with_app(|app| app.show_update_status());
+        })),
+        (500, Box::new(snap("15b-settings-updates-mock", &dir))),
+        (100, Box::new(|ui| {
+            ui.set_mock_update(false);
+            with_app(|app| app.show_update_status());
+            ui.set_settings_page(4);
+        })),
+        (500, Box::new(snap("15c-settings-about", &dir))),
+        (100, Box::new(|ui| {
+            ui.set_confirm_kind(1);
+            ui.set_confirm_open(true);
+        })),
+        (500, Box::new(snap("15c2-confirm-settings-file", &dir))),
+        (100, Box::new(|ui| ui.set_confirm_open(false))),
+        (300, Box::new(|ui| {
+            ui.set_confirm_kind(2);
+            ui.set_confirm_open(true);
+        })),
+        (500, Box::new(snap("15c3-confirm-clear-history", &dir))),
+        (100, Box::new(|ui| ui.set_confirm_open(false))),
+        (300, Box::new(|ui| {
+            ui.set_confirm_kind(3);
+            ui.set_confirm_open(true);
+        })),
+        (500, Box::new(snap("15c4-confirm-history-off", &dir))),
+        (100, Box::new(|ui| ui.set_confirm_open(false))),
+        (300, Box::new(|ui| {
+            ui.set_confirm_kind(4);
+            ui.set_confirm_open(true);
+        })),
+        (500, Box::new(snap("15c5-confirm-start-over", &dir))),
+        (100, Box::new(|ui| ui.set_confirm_open(false))),
+        (100, Box::new(|ui| ui.set_settings_page(0))),
+        (500, Box::new(snap("15d-settings-general", &dir))),
+        (100, Box::new(|ui| ui.set_tab(0))),
+        (900, Box::new(snap("16-home-again", &dir))),
+        // light mode, another accent (not saved: only the settings page saves)
+        (100, Box::new(|ui| {
+            let theme = ui.global::<Theme>();
+            theme.set_mode(1);
+            theme.set_accent_index(3);
+        })),
+        (900, Box::new(snap("17-home-light", &dir))),
+        (100, Box::new(|ui| {
+            ui.set_tab(3);
+            ui.set_settings_page(1);
+        })),
+        (900, Box::new(snap("18-appearance-light", &dir))),
+        (100, Box::new(|_| with_app(|app| app.open_sheet()))),
+        (600, Box::new(snap("19-sheet-light", &dir))),
+        // the same pages at the smallest and a large window size
+        (100, Box::new(|ui| {
+            ui.set_sheet_open(false);
+            let theme = ui.global::<Theme>();
+            theme.set_mode(2);
+            theme.set_accent_index(0);
+            ui.window().set_size(slint::LogicalSize::new(920.0, 580.0));
+            ui.set_tab(1);
+            ui.set_history_expanded(1);
+        })),
+        (900, Box::new(snap("20-narrow-history", &dir))),
+        (100, Box::new(|ui| {
+            ui.set_tab(3);
+            ui.set_settings_page(0);
+        })),
+        (700, Box::new(snap("21-narrow-general", &dir))),
+        (100, Box::new(|ui| ui.set_tab(2))),
+        (700, Box::new(snap("22-narrow-keys", &dir))),
+        (100, Box::new(|ui| {
+            ui.window().set_size(slint::LogicalSize::new(1600.0, 940.0));
+            ui.set_tab(1);
+        })),
+        (900, Box::new(snap("23-wide-history", &dir))),
+        (100, Box::new(|ui| {
+            ui.set_tab(3);
+            ui.set_settings_page(3);
+        })),
+        (700, Box::new(snap("24-wide-updates", &dir))),
+        (100, Box::new(|ui| ui.set_tab(2))),
+        (700, Box::new(snap("25-wide-keys", &dir))),
         (100, Box::new(|_| {
             let _ = slint::quit_event_loop();
         })),

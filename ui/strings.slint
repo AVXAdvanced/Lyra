@@ -39,27 +39,74 @@ component StringPath inherits Path {
 
 component LyreString inherits Rectangle {
     in property <int> index;
+    // 0 for the top string .. 1 for the bottom one
+    in property <float> pos;
+    // a coloured marker string, like a harp's C strings
+    in property <bool> marked;
+    // fainter towards the top and bottom of the instrument
+    in property <float> fade: 1;
     in property <length> x0;
     in property <length> x1;
     in property <length> y0;
     in property <float> t;       // seconds
-    in property <float> since;   // seconds since last pluck
-    in property <float> power;   // pluck strength
+    in property <float> since;   // seconds since the last strum
+    in property <float> power;   // strum strength
     in property <float> hum;     // resting vibration in px
     in property <float> slack;   // 0 taut .. 1 sagging
     in property <color> tone;
     in property <color> lit-color;
     in property <float> lit;     // 0..1 lit from the left (progress)
 
+    // pointer, shared by all strings
+    in property <bool> playable;
+    in property <bool> pointer-in;
+    in property <length> pointer-x;
+    in property <length> pointer-y;
+    in property <float> reach;   // px either side that counts as "near"
+
     // A strum: each string is plucked slightly after the one above it.
-    property <float> s: root.since - root.index * 0.045;
+    property <float> s: root.since - root.pos * 0.36;
     property <float> env: (s > 0 && s < 2.4) ? root.power * (1 - s / 2.4) * (1 - s / 2.4) : 0;
-    property <float> freq: 2.1 + root.index * 0.33;
-    property <float> a1: (root.hum + env * (11 - root.index * 0.6)) * Math.sin((root.t * freq * 360 + root.index * 47) * 1deg);
+    property <float> freq: 2.1 + root.pos * 2.4;
+    property <float> a1: (root.hum + env * (11 - root.pos * 4)) * Math.sin((root.t * freq * 360 + root.index * 47) * 1deg);
     property <float> a2: (root.hum * 0.45 + env * 4) * Math.sin((root.t * freq * 720 + root.index * 91) * 1deg);
-    property <float> sag: root.slack * (18 + root.index * 4.5);
-    property <float> c1: (a1 + sag) * 1.33 + a2 * 1.6;
-    property <float> c2: (a1 + sag) * 1.33 - a2 * 1.6;
+    property <float> sag: root.slack * (18 + root.pos * 20);
+
+    // A pluck by hand: the string is pulled at `hit-pos` towards `hit-dir`
+    // and rings down from there, faster than a strum so it feels tight.
+    property <duration> hit-at: -100s;
+    property <float> hit-power;
+    property <float> hit-pos: 0.5;
+    property <float> hit-dir: 1;
+    property <float> hs: (animation-tick() - root.hit-at) / 1s;
+    property <float> henv: root.hs < 1.6 ? root.hit-power * (1 - root.hs / 1.6) * (1 - root.hs / 1.6) : 0;
+    property <float> hfreq: 5.5 + root.pos * 4.2;
+    property <float> ha: root.henv * root.hit-dir * Math.cos(root.hs * root.hfreq * 360deg) * 14;
+
+    property <float> c1: (a1 + sag) * 1.33 + a2 * 1.6 + ha * 2.66 * (1 - root.hit-pos);
+    property <float> c2: (a1 + sag) * 1.33 - a2 * 1.6 + ha * 2.66 * root.hit-pos;
+
+    property <bool> on-span: root.pointer-x > root.x0 && root.pointer-x < root.x1;
+    property <bool> near: root.playable && root.pointer-in && root.on-span
+        && Math.abs((root.pointer-y - root.y0) / 1px) < root.reach;
+    property <float> glow: Math.max(root.near ? 0.35 : 0, Math.min(1, root.henv * 1.2));
+    animate glow { duration: 180ms; }
+
+    property <length> last-y: -1px;
+    changed pointer-in => {
+        root.last-y = root.pointer-y;
+    }
+    changed pointer-y => {
+        if root.playable && root.pointer-in && root.on-span && root.last-y >= 0px {
+            if (root.last-y < root.y0) != (root.pointer-y < root.y0) {
+                root.hit-at = animation-tick();
+                root.hit-pos = Math.clamp((root.pointer-x - root.x0) / (root.x1 - root.x0), 0.08, 0.92);
+                root.hit-dir = root.pointer-y > root.last-y ? 1 : -1;
+                root.hit-power = Math.clamp(Math.abs((root.pointer-y - root.last-y) / 1px) / 14, 0.35, 1);
+            }
+        }
+        root.last-y = root.pointer-y;
+    }
 
     StringPath {
         width: root.width;
@@ -69,8 +116,10 @@ component LyreString inherits Rectangle {
         y0: root.y0 / 1px;
         c1: root.c1;
         c2: root.c2;
-        stroke: root.tone;
-        stroke-width: 1px;
+        stroke: root.tone.mix(Theme.bone, 1 - root.glow * 0.6);
+        // heavier towards the bottom, like bass strings
+        stroke-width: 0.8px + root.pos * 0.7px + (root.marked ? 0.2px : 0px) + root.glow * 0.6px;
+        opacity: Math.max(root.fade, root.glow);
     }
 
     // The lit part of the string, revealed left to right.
@@ -96,11 +145,19 @@ export component Strings inherits Rectangle {
     in property <float> progress;
     in property <bool> reduce-motion;
     in property <length> right-inset;
+    in property <bool> pointer-in;
+    in property <length> pointer-x;
+    in property <length> pointer-y;
+    in property <bool> playable: true;
 
     out property <length> peg-x: 40px;
-    out property <length> first-y: self.height * 0.24;
-    property <int> count: 8;
-    property <length> gap: self.height * 0.52 / (root.count - 1);
+    // The instrument fills the window: from just under the wordmark to just
+    // above the tab bar, with about one string every 38px.
+    property <length> top: 108px;
+    property <length> bottom: root.height - 120px;
+    property <int> count: Math.clamp(Math.round((root.bottom - root.top) / 38px) + 1, 9, 17);
+    property <length> gap: (root.bottom - root.top) / (root.count - 1);
+    out property <length> first-y: root.top;
 
     property <duration> pluck-at: -100s;
     property <float> pluck-power: 0;
@@ -123,14 +180,21 @@ export component Strings inherits Rectangle {
     property <float> slack: root.phase == Phase.failure ? 1 : 0;
     animate slack { duration: 1700ms; easing: cubic-bezier(0.3, 1.35, 0.4, 1); }
 
-    property <color> base: root.phase == Phase.failure ? Theme.brick.darker(0.3)
+    property <color> base: root.phase == Phase.failure ? Theme.brick.mix(Theme.ink, 0.7)
         : root.phase == Phase.success ? Theme.verdigris
         : root.phase == Phase.working ? Theme.bone-faint
-        : root.phase == Phase.staged ? (root.drag-over ? Theme.brass : Theme.brass.darker(0.3))
+        : root.phase == Phase.staged ? (root.drag-over ? Theme.accent : Theme.accent.mix(Theme.ink, 0.7))
         : root.drag-over ? Theme.bone-dim : Theme.bone-faint;
     animate base { duration: 700ms; }
 
-    property <color> lit-color: root.phase == Phase.success ? Theme.verdigris : Theme.brass;
+    // Marker strings take the accent colour while nothing has gone right or
+    // wrong yet; on the result screens they match the rest.
+    property <color> marked-tone: root.phase == Phase.failure || root.phase == Phase.success ? root.base
+        : root.phase == Phase.staged || root.drag-over ? Theme.accent
+        : Theme.accent.mix(Theme.ink, 0.55);
+    animate marked-tone { duration: 700ms; }
+
+    property <color> lit-color: root.phase == Phase.success ? Theme.verdigris : Theme.accent;
     property <float> lit: root.phase == Phase.working ? root.progress
         : root.phase == Phase.success ? 1 : 0;
 
@@ -138,9 +202,14 @@ export component Strings inherits Rectangle {
     property <length> x1: root.width - root.right-inset - 34px;
 
     for i in root.count: LyreString {
+        property <float> p: i / Math.max(1, root.count - 1);
         width: root.width;
         height: root.height;
         index: i;
+        pos: self.p;
+        marked: Math.mod(i, 7) == 3;
+        // ends of the instrument at 55%, the middle at full strength
+        fade: 1 - 0.45 * Math.pow(Math.abs(self.p * 2 - 1), 3);
         x0: root.x0;
         x1: root.x1;
         y0: root.first-y + root.gap * i;
@@ -149,14 +218,18 @@ export component Strings inherits Rectangle {
         power: root.pluck-power;
         hum: root.hum;
         slack: root.slack;
-        tone: root.base;
+        tone: self.marked ? root.marked-tone : root.base;
         lit-color: root.lit-color;
         lit: root.lit;
+        playable: root.playable && !root.reduce-motion && root.phase != Phase.failure;
+        pointer-in: root.pointer-in;
+        pointer-x: root.pointer-x;
+        pointer-y: root.pointer-y;
+        reach: root.gap / 2px;
     }
 
-    // Pegs. The first one is the settings key, drawn by the app on top.
+    // Pegs.
     for i in root.count: Rectangle {
-        visible: i > 0;
         x: root.peg-x - 5px;
         y: root.first-y + root.gap * i - 5px;
         width: 10px;
@@ -167,7 +240,7 @@ export component Strings inherits Rectangle {
         background: Theme.ink;
     }
 
-    // Bridge.
+    // Bridge, with a pin where each string ends.
     Rectangle {
         x: root.x1;
         y: root.first-y - 16px;
@@ -175,6 +248,54 @@ export component Strings inherits Rectangle {
         height: root.gap * (root.count - 1) + 32px;
         background: root.base;
         opacity: 0.8;
+    }
+
+    for i in root.count: Rectangle {
+        x: root.x1 - 1px;
+        y: root.first-y + root.gap * i - 1.5px;
+        width: 3px;
+        height: 3px;
+        border-radius: 1.5px;
+        background: root.base;
+    }
+}
+
+// Fades the strings out behind text so it reads cleanly; they show again
+// either side of it. Place it under the text, sized to the text block.
+// The fade also feathers above and below the block, so a curved string
+// crossing its edge fades instead of being cut.
+export component Clearing inherits Rectangle {
+    in property <float> strength: 0.92;
+    in property <length> feather: 30px;
+    property <int> steps: 10;
+    property <length> step: root.feather / root.steps;
+
+    background: @linear-gradient(90deg,
+            Theme.ink.with-alpha(0) 0%,
+            Theme.ink.with-alpha(root.strength) 18%,
+            Theme.ink.with-alpha(root.strength) 82%,
+            Theme.ink.with-alpha(0) 100%);
+
+    for i in root.steps: Rectangle {
+        property <float> a: root.strength * (i + 1) / (root.steps + 1);
+        y: -root.feather + i * root.step;
+        height: root.step;
+        background: @linear-gradient(90deg,
+            Theme.ink.with-alpha(0) 0%,
+            Theme.ink.with-alpha(self.a) 18%,
+            Theme.ink.with-alpha(self.a) 82%,
+            Theme.ink.with-alpha(0) 100%);
+    }
+
+    for i in root.steps: Rectangle {
+        property <float> a: root.strength * (i + 1) / (root.steps + 1);
+        y: root.height + root.feather - (i + 1) * root.step;
+        height: root.step;
+        background: @linear-gradient(90deg,
+            Theme.ink.with-alpha(0) 0%,
+            Theme.ink.with-alpha(self.a) 18%,
+            Theme.ink.with-alpha(self.a) 82%,
+            Theme.ink.with-alpha(0) 100%);
     }
 }
 

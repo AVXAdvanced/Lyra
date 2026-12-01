@@ -1,13 +1,16 @@
 import { Theme } from "theme.slint";
 import { StagedItem } from "types.slint";
-import { QuietButton } from "widgets.slint";
+import { InkButton, QuietButton } from "widgets.slint";
 
 // Right-hand list of everything staged.
 export component StagePane inherits Rectangle {
     in property <[StagedItem]> items;
     in property <string> summary;
+    in property <string> action;
+    in property <bool> can-act;
     callback remove(int);
     callback clear();
+    callback act();
 
     property <length> row-h: 46px;
 
@@ -20,8 +23,8 @@ export component StagePane inherits Rectangle {
     }
 
     Text {
-        x: 26px;
-        y: 22px;
+        x: 24px;
+        y: 18px;
         text: "Staged";
         font-family: Theme.serif;
         font-size: 32px;
@@ -29,17 +32,17 @@ export component StagePane inherits Rectangle {
     }
 
     Text {
-        x: 27px;
-        y: 64px;
+        x: 24px;
+        y: 60px;
         text: root.summary;
-        font-size: 11px;
+        font-size: 13px;
         color: Theme.bone-dim;
     }
 
     Rectangle {
-        x: 26px;
+        x: 24px;
         y: 92px;
-        width: root.width - 52px;
+        width: root.width - 48px;
         height: 1px;
         background: Theme.rule;
     }
@@ -48,7 +51,7 @@ export component StagePane inherits Rectangle {
         x: 0px;
         y: 93px;
         width: root.width;
-        height: root.height - 93px - 58px;
+        height: root.height - 93px - 79px;
         content-height: root.items.length * root.row-h;
 
         for item[i] in root.items: row := Rectangle {
@@ -61,40 +64,42 @@ export component StagePane inherits Rectangle {
 
             // type tag
             Rectangle {
-                x: 26px;
+                x: 24px;
                 y: (parent.height - 20px) / 2;
                 width: 40px;
                 height: 20px;
+                border-radius: 4px;
                 border-width: 1px;
-                border-color: item.is-dir ? Theme.bone-faint : Theme.brass.darker(0.2);
+                border-color: item.is-dir ? Theme.bone-faint : Theme.accent.mix(Theme.ink, 0.8);
 
                 Text {
                     text: item.tag;
+                    font-family: Theme.mono;
                     font-size: 9px;
                     font-weight: 600;
-                    letter-spacing: 0.6px;
-                    color: item.is-dir ? Theme.bone-dim : Theme.brass;
+                    color: item.is-dir ? Theme.bone-dim : Theme.accent;
                     horizontal-alignment: center;
                     vertical-alignment: center;
                 }
             }
 
             Text {
-                x: 78px;
-                width: parent.width - 78px - 92px;
+                x: 76px;
+                width: parent.width - 76px - 92px;
                 height: parent.height;
                 text: item.name;
-                font-size: 12px;
+                font-size: 13px;
                 color: Theme.bone;
                 overflow: elide;
                 vertical-alignment: center;
             }
 
             Text {
-                x: parent.width - 26px - 80px;
+                x: parent.width - 24px - 80px;
                 width: 80px;
                 height: parent.height;
                 text: item.size;
+                font-family: Theme.mono;
                 font-size: 11px;
                 color: Theme.bone-faint;
                 horizontal-alignment: right;
@@ -104,7 +109,7 @@ export component StagePane inherits Rectangle {
 
             // remove
             Rectangle {
-                x: parent.width - 26px - 22px;
+                x: parent.width - 24px - 22px;
                 y: (parent.height - 22px) / 2;
                 width: 22px;
                 height: 22px;
@@ -125,27 +130,36 @@ export component StagePane inherits Rectangle {
             }
 
             Rectangle {
-                x: 26px;
+                x: 24px;
                 y: parent.height - 1px;
-                width: parent.width - 52px;
+                width: parent.width - 48px;
                 height: 1px;
                 background: Theme.rule.with-alpha(0.5);
             }
         }
     }
 
+    QuietButton {
+        x: root.width - self.width - 20px;
+        y: 26px;
+        text: "Clear all";
+        clicked => { root.clear(); }
+    }
+
     Rectangle {
-        x: 26px;
-        y: root.height - 58px;
-        width: root.width - 52px;
+        x: 24px;
+        y: root.height - 79px;
+        width: root.width - 48px;
         height: 1px;
         background: Theme.rule;
     }
 
-    QuietButton {
-        x: 22px;
-        y: root.height - 44px;
-        text: "clear all";
-        clicked => { root.clear(); }
+    InkButton {
+        x: 24px;
+        y: root.height - 55px;
+        width: root.width - 48px;
+        text: root.action;
+        enabled: root.can-act;
+        clicked => { root.act(); }
     }
 }

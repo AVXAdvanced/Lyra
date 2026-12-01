@@ -30,7 +30,7 @@ export component Sheet inherits Rectangle {
 
     // scrim swallows clicks so nothing behind reacts
     Rectangle {
-        background: #0a0806.with-alpha(0.74);
+        background: Theme.scrim;
     }
 
     TouchArea { }
@@ -45,7 +45,7 @@ export component Sheet inherits Rectangle {
         }
 
         panel := Rectangle {
-            width: 470px;
+            width: Math.min(460px, root.width - 48px);
             height: layout.preferred-height;
             x: (root.width - self.width) / 2;
             y: (root.height - self.height) / 2 + (root.open ? 0px : 40px);
@@ -53,20 +53,10 @@ export component Sheet inherits Rectangle {
             background: Theme.ink-raised;
             border-width: 1px;
             border-color: Theme.rule;
-            border-radius: 3px;
-
-            // brass seal strip
-            Rectangle {
-                x: 0px;
-                y: 0px;
-                width: 64px;
-                height: 3px;
-                background: Theme.brass;
-            }
+            border-radius: 10px;
 
             layout := VerticalLayout {
-                padding: 30px;
-                padding-top: 28px;
+                padding: 28px;
                 spacing: 16px;
 
                 Text {
@@ -79,17 +69,13 @@ export component Sheet inherits Rectangle {
 
                 Text {
                     text: root.note;
-                    font-size: 11px;
+                    font-size: 13px;
                     color: Theme.bone-dim;
                     wrap: word-wrap;
                 }
 
-                Rectangle {
-                    height: 4px;
-                }
-
                 if !root.decrypt-mode: Field {
-                    label: "PACKAGE NAME";
+                    label: "Package name";
                     text <=> root.pkg-name;
                     suffix: ".lyra";
                     accepted => { root.submit(); }
@@ -100,10 +86,9 @@ export component Sheet inherits Rectangle {
                     spacing: 6px;
 
                     Text {
-                        text: root.decrypt-mode ? "EXTRACT INTO" : "SAVE IN";
-                        font-size: 10px;
-                        letter-spacing: 1.6px;
-                        color: Theme.bone-faint;
+                        text: root.decrypt-mode ? "Extract into" : "Save in";
+                        font-size: 12px;
+                        color: Theme.bone-dim;
                     }
 
                     HorizontalLayout {
@@ -119,7 +104,7 @@ export component Sheet inherits Rectangle {
                         }
 
                         QuietButton {
-                            text: "change…";
+                            text: "Change…";
                             clicked => { root.choose-folder(); }
                         }
                     }
@@ -131,21 +116,21 @@ export component Sheet inherits Rectangle {
                 }
 
                 pw := Field {
-                    label: "PASSWORD";
+                    label: "Password";
                     text <=> root.password;
                     password: true;
                     accepted => { root.submit(); }
                 }
 
                 if !root.decrypt-mode: Field {
-                    label: "CONFIRM PASSWORD";
+                    label: "Confirm password";
                     text <=> root.confirm;
                     password: true;
                     accepted => { root.submit(); }
                 }
 
                 Toggle {
-                    text: "Show the result when done";
+                    text: root.decrypt-mode ? "Show the files when done" : "Show the package when done";
                     checked <=> root.reveal;
                 }
 
@@ -154,7 +139,7 @@ export component Sheet inherits Rectangle {
                     height: root.error != "" ? self.preferred-height : 0px;
                     text: root.error;
                     font-size: 12px;
-                    color: Theme.brick.brighter(0.15);
+                    color: Theme.brick;
                     wrap: word-wrap;
                 }
 
@@ -164,8 +149,8 @@ export component Sheet inherits Rectangle {
                     alignment: end;
 
                     QuietButton {
-                        y: 11px;
-                        text: "cancel";
+                        y: 7px;
+                        text: "Cancel";
                         clicked => { root.cancel(); }
                     }
 

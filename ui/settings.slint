@@ -1,0 +1,574 @@
+import { Theme, Page } from "theme.slint";
+import { InkButton, Segmented, SecondaryButton, Slider, Switch } from "widgets.slint";
+
+// One setting: label and a one-line explanation on the left, its control on
+// the right. Every row is the same height so the separators line up evenly.
+component Row inherits VerticalLayout {
+    in property <string> label;
+    in property <string> note;
+
+    HorizontalLayout {
+        height: 72px;
+        spacing: 32px;
+
+        VerticalLayout {
+            alignment: center;
+            spacing: 3px;
+            horizontal-stretch: 1;
+
+            Text {
+                text: root.label;
+                font-size: 14px;
+                color: Theme.bone;
+            }
+
+            if root.note != "": Text {
+                text: root.note;
+                font-size: 12px;
+                color: Theme.bone-dim;
+                overflow: elide;
+            }
+        }
+
+        VerticalLayout {
+            alignment: center;
+            horizontal-stretch: 0;
+            @children
+        }
+    }
+
+    Rectangle {
+        height: 1px;
+        background: Theme.rule;
+    }
+}
+
+component Value inherits Text {
+    font-size: 13px;
+    color: Theme.bone-dim;
+    horizontal-alignment: right;
+}
+
+component Gap inherits Rectangle {
+    in property <length> size: 20px;
+    height: root.size;
+}
+
+export component SettingsPage inherits Rectangle {
+    in property <int> page;
+
+    // general
+    in-out property <bool> clear-after;
+    in-out property <int> min-password;
+    in-out property <bool> keep-history;
+    in-out property <bool> history-names;
+    in-out property <int> history-keep;
+    // appearance
+    in-out property <bool> reduce-motion;
+    in-out property <bool> playable;
+    // files
+    in-out property <bool> save-on-desktop;
+    in-out property <bool> extract-on-desktop;
+    in-out property <bool> reveal-after;
+    // updates
+    in property <bool> updates-locked;
+    in-out property <bool> auto-check;
+    // 0 never checked, 1 checking, 2 up to date, 3 update available, 4 failed
+    in property <int> update-state;
+    in property <string> update-version;
+    in property <string> update-date;
+    in property <string> update-notes;
+    in property <string> update-error;
+    in property <string> last-checked;
+    in property <bool> dev-tools;
+    in-out property <bool> mock-update;
+    // about
+    in property <string> version;
+    in property <string> config-path;
+
+    callback changed();
+    // switching history off erases it, so it's confirmed first
+    callback history-off-requested();
+    callback open-source();
+    callback open-settings-file();
+    callback check-updates();
+    callback download-update();
+    callback mock-changed();
+
+    property <[string]> titles: ["General", "Appearance", "Files", "Updates", "About"];
+    property <length> col-w: Math.min(Page.max-width, root.width - Page.margin * 2);
+
+    clip: true;
+
+    Flickable {
+        width: root.width;
+        height: root.height;
+        content-height: body.preferred-height;
+
+        body := VerticalLayout {
+            x: (root.width - root.col-w) / 2;
+            width: root.col-w;
+            height: self.preferred-height;
+            padding-top: Page.title-y;
+            padding-bottom: 24px;
+            alignment: start;
+
+            Text {
+                height: Page.title-h;
+                text: root.titles[root.page];
+                font-family: Theme.serif;
+                font-size: Page.title-size;
+                color: Theme.bone;
+            }
+
+            Gap {
+                size: Page.rule-y - Page.title-y - Page.title-h;
+            }
+
+            Rectangle {
+                height: 1px;
+                background: Theme.rule;
+            }
+
+            // ---- general ----
+            if root.page == 0: VerticalLayout {
+                Row {
+                    label: "Clear the list when done";
+                    note: "Remove staged files after they're encrypted or extracted.";
+
+                    Switch {
+                        checked <=> root.clear-after;
+                        toggled => { root.changed(); }
+                    }
+                }
+
+                Row {
+                    label: "Minimum password length";
+                    note: "Applies when encrypting. Longer is harder to guess.";
+
+                    HorizontalLayout {
+                        spacing: 14px;
+
+                        Text {
+                            width: 96px;
+                            text: root.min-password + " characters";
+                            font-size: 13px;
+                            color: Theme.bone;
+                            horizontal-alignment: right;
+                            vertical-alignment: center;
+                        }
+
+                        Slider {
+                            width: 180px;
+                            minimum: 4;
+                            maximum: 32;
+                            value <=> root.min-password;
+                            changed => { root.changed(); }
+                        }
+                    }
+                }
+
+                Row {
+                    label: "Keep a history";
+                    note: "List the packages you make. The list is encrypted on this computer.";
+
+                    Switch {
+                        checked <=> root.keep-history;
+                        toggled => {
+                            if root.keep-history {
+                                root.changed();
+                            } else {
+                                // stay on until the user confirms
+                                root.keep-history = true;
+                                root.history-off-requested();
+                            }
+                        }
+                    }
+                }
+
+                Row {
+                    label: "Remember file names";
+                    note: root.history-names ? "Show what went into each package. Off erases saved names." : "History shows counts and sizes only.";
+
+                    Switch {
+                        checked <=> root.history-names;
+                        enabled: root.keep-history;
+                        toggled => { root.changed(); }
+                    }
+                }
+
+                Row {
+                    label: "Keep entries for";
+                    note: "Older entries are removed automatically.";
+
+                    Segmented {
+                        width: 290px;
+                        options: ["30 days", "1 year", "Forever"];
+                        selected: root.history-keep;
+                        enabled: root.keep-history;
+                        changed(i) => {
+                            root.history-keep = i;
+                            root.changed();
+                        }
+                    }
+                }
+            }
+
+            // ---- appearance ----
+            if root.page == 1: VerticalLayout {
+                Row {
+                    label: "Theme";
+                    note: "System matches your computer.";
+
+                    Segmented {
+                        width: 290px;
+                        options: ["System", "Light", "Dark"];
+                        selected: Theme.mode;
+                        changed(i) => {
+                            Theme.mode = i;
+                            root.changed();
+                        }
+                    }
+                }
+
+                Row {
+                    label: "Accent colour";
+                    note: Theme.accent-names[Theme.accent-index];
+
+                    HorizontalLayout {
+                        spacing: 6px;
+
+                        for c[i] in Theme.accents: Rectangle {
+                            width: 32px;
+                            height: 32px;
+                            border-radius: 8px;
+                            border-width: 1.5px;
+                            border-color: i == Theme.accent-index ? Theme.bone : swatch.has-hover ? Theme.rule : transparent;
+                            animate border-color { duration: 140ms; }
+
+                            Rectangle {
+                                width: 22px;
+                                height: 22px;
+                                border-radius: 5px;
+                                background: c;
+                            }
+
+                            swatch := TouchArea {
+                                mouse-cursor: pointer;
+                                clicked => {
+                                    Theme.accent-index = i;
+                                    root.changed();
+                                }
+                            }
+                        }
+                    }
+                }
+
+                Row {
+                    label: "Motion";
+                    note: "Reduced keeps the strings and files still.";
+
+                    Segmented {
+                        width: 200px;
+                        options: ["Animated", "Reduced"];
+                        selected: root.reduce-motion ? 1 : 0;
+                        changed(i) => {
+                            root.reduce-motion = i == 1;
+                            root.changed();
+                        }
+                    }
+                }
+
+                Row {
+                    label: "Playable strings";
+                    note: root.reduce-motion ? "Needs animated motion." : "Sweep the cursor across the strings to pluck them.";
+
+                    Switch {
+                        checked <=> root.playable;
+                        enabled: !root.reduce-motion;
+                        toggled => { root.changed(); }
+                    }
+                }
+            }
+
+            // ---- files ----
+            if root.page == 2: VerticalLayout {
+                Row {
+                    label: "Save new packages";
+                    note: "You can still choose another folder each time.";
+
+                    Segmented {
+                        width: 290px;
+                        options: ["Next to the files", "On the desktop"];
+                        selected: root.save-on-desktop ? 1 : 0;
+                        changed(i) => {
+                            root.save-on-desktop = i == 1;
+                            root.changed();
+                        }
+                    }
+                }
+
+                Row {
+                    label: "Extract packages";
+                    note: "Contents always go into a new folder.";
+
+                    Segmented {
+                        width: 290px;
+                        options: ["Next to the package", "On the desktop"];
+                        selected: root.extract-on-desktop ? 1 : 0;
+                        changed(i) => {
+                            root.extract-on-desktop = i == 1;
+                            root.changed();
+                        }
+                    }
+                }
+
+                Row {
+                    label: "Open the folder when done";
+                    note: "Show the new package or extracted files.";
+
+                    Switch {
+                        checked <=> root.reveal-after;
+                        toggled => { root.changed(); }
+                    }
+                }
+            }
+
+            // ---- updates ----
+            if root.page == 3: VerticalLayout {
+                Row {
+                    label: "Installed version";
+
+                    Value {
+                        text: root.version;
+                    }
+                }
+
+                Row {
+                    label: "Check automatically";
+                    note: "Look for a new version on GitHub when Lyra starts.";
+
+                    Switch {
+                        checked <=> root.auto-check;
+                        enabled: !root.updates-locked;
+                        toggled => { root.changed(); }
+                    }
+                }
+
+                Row {
+                    label: "Last checked";
+                    note: root.last-checked;
+
+                    SecondaryButton {
+                        text: root.update-state == 1 ? "Checking…" : "Check for updates";
+                        enabled: !root.updates-locked && root.update-state != 1;
+                        clicked => { root.check-updates(); }
+                    }
+                }
+
+                Gap { }
+
+                if root.updates-locked: VerticalLayout {
+                    Rectangle {
+                        height: notice.preferred-height + 24px;
+                        border-radius: 8px;
+                        border-width: 1px;
+                        border-color: Theme.rule;
+                        background: Theme.neutral.with-alpha(0.5);
+
+                        notice := Text {
+                            x: 16px;
+                            width: parent.width - 32px;
+                            text: "Update checks aren't available yet. For now, new versions are posted on GitHub.";
+                            font-size: 12px;
+                            color: Theme.bone-dim;
+                            wrap: word-wrap;
+                        }
+                    }
+
+                    Gap {
+                        size: 12px;
+                    }
+                }
+
+                // Status. Normally a quiet message; when there is an update it
+                // becomes the release, its notes and a download button.
+                Rectangle {
+                    height: Math.max(168px, card.preferred-height);
+                    border-radius: 10px;
+                    border-width: 1px;
+                    border-color: Theme.rule;
+                    background: Theme.ink-raised;
+
+                    card := VerticalLayout {
+                    y: (parent.height - self.height) / 2;
+                    height: self.preferred-height;
+                    padding: 24px;
+                    alignment: center;
+
+                    if root.update-state != 3: VerticalLayout {
+                        spacing: 6px;
+
+                        Text {
+                            text: root.update-state == 1 ? "Checking…"
+                                : root.update-state == 2 ? "You're up to date"
+                                : root.update-state == 4 ? "Couldn't check for updates"
+                                : "Not checked yet";
+                            font-family: Theme.serif;
+                            font-size: 30px;
+                            color: root.update-state == 4 ? Theme.brick : Theme.bone;
+                            horizontal-alignment: center;
+                        }
+
+                        Text {
+                            text: root.update-state == 2 ? "Lyra " + root.version + " is the newest version."
+                                : root.update-state == 4 ? root.update-error
+                                : root.update-state == 1 ? "Asking GitHub for the latest release."
+                                : "Updates will show up here.";
+                            font-size: 13px;
+                            color: Theme.bone-dim;
+                            horizontal-alignment: center;
+                            wrap: word-wrap;
+                        }
+                    }
+
+                    if root.update-state == 3: VerticalLayout {
+                        spacing: 6px;
+
+                        HorizontalLayout {
+                            Text {
+                                text: "Lyra " + root.update-version;
+                                font-family: Theme.serif;
+                                font-size: 32px;
+                                color: Theme.bone;
+                                horizontal-stretch: 1;
+                            }
+
+                            Text {
+                                text: root.update-date;
+                                font-size: 12px;
+                                color: Theme.bone-dim;
+                                vertical-alignment: center;
+                            }
+                        }
+
+                        Text {
+                            text: "A new version is available. You have " + root.version + ".";
+                            font-size: 13px;
+                            color: Theme.accent;
+                        }
+
+                        Gap {
+                            size: 8px;
+                        }
+
+                        Text {
+                            text: root.update-notes;
+                            font-size: 13px;
+                            color: Theme.bone;
+                            wrap: word-wrap;
+                        }
+
+                        Gap {
+                            size: 14px;
+                        }
+
+                        InkButton {
+                            text: "Download Lyra " + root.update-version;
+                            clicked => { root.download-update(); }
+                        }
+                    }
+                    }
+                }
+
+                if root.dev-tools: VerticalLayout {
+                    Gap {
+                        size: 28px;
+                    }
+
+                    Rectangle {
+                        height: 1px;
+                        background: Theme.rule;
+                    }
+
+                    Row {
+                        label: "Show a mock update";
+                        note: "Testing only, debug builds. Previews the update card.";
+
+                        Switch {
+                            checked <=> root.mock-update;
+                            toggled => { root.mock-changed(); }
+                        }
+                    }
+                }
+            }
+
+            // ---- about ----
+            if root.page == 4: VerticalLayout {
+                Row {
+                    label: "Version";
+
+                    Value {
+                        text: root.version;
+                    }
+                }
+
+                Row {
+                    label: "Package format";
+                    note: "age: scrypt for the password, ChaCha20-Poly1305 for the data.";
+
+                    Value {
+                        text: "v1";
+                    }
+                }
+
+                Row {
+                    label: "License";
+
+                    Value {
+                        text: "AGPL-3.0";
+                    }
+                }
+
+                Row {
+                    label: "Settings file";
+                    note: root.config-path;
+
+                    InkButton {
+                        text: "Open";
+                        clicked => { root.open-settings-file(); }
+                    }
+                }
+
+                Row {
+                    label: "Source";
+                    note: "github.com/AVXAdvanced/Lyra";
+
+                    InkButton {
+                        text: "Open";
+                        clicked => { root.open-source(); }
+                    }
+                }
+
+                Gap { }
+
+                Rectangle {
+                    height: warn.preferred-height + 28px;
+                    border-radius: 8px;
+                    border-width: 1px;
+                    border-color: Theme.brick.with-alpha(0.45);
+                    background: Theme.brick.with-alpha(0.08);
+
+                    warn := Text {
+                        x: 16px;
+                        width: parent.width - 32px;
+                        text: "Lyra is in early development. Keep other copies of anything important you encrypt with it, since a lost or damaged package can't be recovered.";
+                        font-size: 12px;
+                        color: Theme.bone;
+                        wrap: word-wrap;
+                    }
+                }
+            }
+        }
+    }
+}

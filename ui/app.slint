@@ -3,25 +3,27 @@ import "fonts/InstrumentSerif-Italic.ttf";
 import "fonts/IBMPlexMono-Regular.ttf";
 import "fonts/IBMPlexMono-Medium.ttf";
 
-import { Theme } from "theme.slint";
-import { Phase, StagedItem } from "types.slint";
-import { Strings, Drift } from "strings.slint";
+import { Theme, Page } from "theme.slint";
+import { Phase, StagedItem, HistoryEntry, HistoryItem } from "types.slint";
+import { Strings, Drift, Clearing } from "strings.slint";
 import { Floater } from "glyphs.slint";
 import { StagePane } from "pane.slint";
 import { Sheet } from "sheet.slint";
-import { Tuning, TuningKey } from "tuning.slint";
+import { SettingsPage } from "settings.slint";
+import { HistoryPage } from "history.slint";
+import { TabBar } from "tabs.slint";
+import { Confirm } from "confirm.slint";
 import { InkButton } from "widgets.slint";
 
-export { Phase, StagedItem }
+export { Phase, StagedItem, HistoryEntry, HistoryItem, Theme }
 
 export component AppWindow inherits Window {
     title: "Lyra";
     preferred-width: 1040px;
     preferred-height: 680px;
-    min-width: 800px;
+    min-width: 920px;
     min-height: 580px;
     background: Theme.ink;
-    default-font-family: Theme.mono;
 
     // ---- state from Rust ----
     in property <[StagedItem]> items;
@@ -47,11 +49,53 @@ export component AppWindow inherits Window {
     in-out property <bool> reveal;
     in property <string> sheet-error;
 
+    // ---- navigation ----
+    // 0 home, 1 history, 2 keys, 3 settings
+    in-out property <int> tab;
+    in-out property <int> settings-page;
+
     // ---- settings ----
-    in-out property <bool> tuning-open;
     in-out property <bool> reduce-motion;
+    in-out property <bool> playable-strings: true;
+    in-out property <bool> clear-after: true;
     in-out property <bool> reveal-after: true;
     in-out property <bool> save-on-desktop;
+    in-out property <bool> extract-on-desktop;
+    in-out property <int> min-password: 8;
+    in-out property <bool> keep-history: true;
+    in-out property <bool> history-names: true;
+    in-out property <int> history-keep: 2;
+    in-out property <bool> auto-check-updates;
+    in property <string> version;
+    in property <string> config-path;
+
+    // ---- history ----
+    // 0 opening, 1 ready, 2 off, 3 can't be kept, 4 can't be read
+    in property <int> history-state;
+    in property <string> history-error;
+    in property <string> history-error-detail;
+    in property <[HistoryEntry]> history;
+    in property <int> history-total;
+    in property <string> reveal-label: "Show in folder";
+    in-out property <string> history-query;
+    in-out property <int> history-expanded: -1;
+
+    // ---- confirmation ----
+    // 1 open the settings file, 2 clear history, 3 turn history off,
+    // 4 start a new history after the old one couldn't be read
+    in-out property <int> confirm-kind;
+    in-out property <bool> confirm-open;
+
+    // ---- updates ----
+    in property <bool> updates-locked: true;
+    in property <int> update-state;
+    in property <string> update-version;
+    in property <string> update-date;
+    in property <string> update-notes;
+    in property <string> update-error;
+    in property <string> last-checked: "Never";
+    in property <bool> dev-tools;
+    in-out property <bool> mock-update;
 
     callback browse();
     callback remove-item(int);
@@ -62,6 +106,28 @@ export component AppWindow inherits Window {
     callback cancel-sheet();
     callback dismiss();
     callback settings-changed();
+    callback open-source();
+    callback open-settings-file();
+    callback check-updates();
+    callback download-update();
+    callback mock-update-changed();
+    callback history-shown();
+    callback history-search(string);
+    callback history-decrypt(int);
+    callback history-reveal(int);
+    callback history-remove(int);
+    callback clear-history();
+    callback history-off();
+    callback history-start-over();
+    callback history-retry();
+    callback history-help();
+
+    // re-check which packages still exist each time the list is shown
+    changed tab => {
+        if self.tab == 1 {
+            root.history-shown();
+        }
+    }
 
     public function pluck(power: float) {
         strings.pluck(power);
@@ -70,7 +136,8 @@ export component AppWindow inherits Window {
     // ---- derived ----
     property <int> max-floating: 28;
     property <bool> show-pane: root.items.length > 0 && (root.phase == Phase.staged || root.phase == Phase.failure);
-    property <length> pane-w: root.show-pane ? 320px : 0px;
+    property <length> pane-full: Math.clamp(root.width * 0.3, 280px, 360px);
+    property <length> pane-w: root.show-pane ? root.pane-full : 0px;
     animate pane-w { duration: 440ms; easing: cubic-bezier(0.2, 0.9, 0.25, 1); }
     property <length> zone-w: root.width - root.pane-w;
     property <length> mid-y: root.height * 0.47;
@@ -80,304 +147,488 @@ export component AppWindow inherits Window {
     property <float> pull: (root.phase == Phase.working || root.phase == Phase.success || root.phase == Phase.failure) ? 1 : 0;
     animate pull { duration: 900ms; easing: cubic-bezier(0.55, 0, 0.75, 0.3); }
 
-    // ---- the instrument ----
-    strings := Strings {
+    // ---- home ----
+    Rectangle {
         width: root.width;
         height: root.height;
-        phase: root.phase;
-        drag-over: root.drag-over;
-        progress: root.progress;
-        reduce-motion: root.reduce-motion;
-        right-inset: root.pane-w;
+        opacity: root.tab == 0 ? 1 : 0;
+        visible: self.opacity > 0.01;
+        animate opacity { duration: 220ms; }
+
+        // ---- the instrument ----
+        strings := Strings {
+            width: root.width;
+            height: root.height;
+            phase: root.phase;
+            drag-over: root.drag-over;
+            progress: root.progress;
+            reduce-motion: root.reduce-motion;
+            right-inset: root.pane-w;
+            pointer-in: zone.has-hover;
+            pointer-x: zone.mouse-x;
+            pointer-y: zone.mouse-y;
+            playable: root.playable-strings;
+        }
+
+        Drift {
+            width: root.zone-w;
+            height: root.height;
+            active: root.phase == Phase.success;
+            falling: false;
+            tone: Theme.verdigris;
+            reduce-motion: root.reduce-motion;
+        }
+
+        Drift {
+            width: root.zone-w;
+            height: root.height;
+            active: root.phase == Phase.failure;
+            falling: true;
+            tone: Theme.brick;
+            reduce-motion: root.reduce-motion;
+        }
+
+        // Click anywhere in the open area to choose files. Always tracks the
+        // pointer so the strings can be played in every state.
+        zone := TouchArea {
+            width: root.zone-w;
+            height: root.height;
+            mouse-cursor: root.phase == Phase.idle ? MouseCursor.pointer : MouseCursor.default;
+            clicked => {
+                if root.phase == Phase.idle || root.phase == Phase.staged {
+                    root.browse();
+                }
+            }
+        }
+
+        // ---- floating staged items ----
+        for item[i] in root.items: Floater {
+            visible: i < root.max-floating;
+            item: item;
+            index: i;
+            count: Math.min(root.items.length, root.max-floating);
+            cx: root.zone-w / 2;
+            cy: root.mid-y;
+            rx: root.zone-w * 0.33;
+            ry: root.height * 0.25;
+            t: root.t;
+            pull: root.pull;
+            excited: root.drag-over;
+            accent: root.drag-over ? Theme.bone : Theme.accent;
+        }
+
+        Text {
+            visible: root.items.length > root.max-floating;
+            x: 0px;
+            y: root.height - 100px;
+            width: root.zone-w;
+            horizontal-alignment: center;
+            text: (root.items.length - root.max-floating) + " more in the list";
+            font-size: 12px;
+            color: Theme.bone-faint;
+            opacity: root.phase == Phase.staged ? 1 : 0;
+        }
+
+        // ---- centre: idle ----
+        Rectangle {
+            x: 0px;
+            y: root.mid-y - 52px;
+            width: root.zone-w;
+            height: 104px;
+            opacity: root.phase == Phase.idle ? 1 : 0;
+            animate opacity { duration: 320ms; }
+
+            Clearing {
+                property <length> w: Math.min(parent.width, Math.max(headline.preferred-width, subline.preferred-width) + 260px);
+                x: (parent.width - self.w) / 2;
+                y: -10px;
+                width: self.w;
+                height: parent.height + 16px;
+            }
+
+            headline := Text {
+                y: 0px;
+                width: parent.width;
+                horizontal-alignment: center;
+                text: root.drag-over ? "Release to add" : "Drop files to encrypt";
+                font-family: Theme.serif;
+                font-size: Math.clamp(root.zone-w / 14, 44px, 64px);
+                color: Theme.bone;
+            }
+
+            subline := Text {
+                y: 76px;
+                width: parent.width;
+                horizontal-alignment: center;
+                text: root.drag-over ? "Nothing is written until you confirm" : "Or click anywhere to choose. Drop a .lyra file to open it.";
+                font-size: 14px;
+                color: Theme.bone-dim;
+            }
+        }
+
+        // ---- centre: working ----
+        Rectangle {
+            x: 0px;
+            y: root.mid-y - 80px;
+            width: root.zone-w;
+            height: 160px;
+            // fade in slowly once the files have gone in, fade out fast for the result
+            opacity: root.phase == Phase.working ? 1 : 0;
+            animate opacity { duration: root.phase == Phase.working ? 700ms : 120ms; easing: ease-in; }
+
+            Clearing {
+                x: (parent.width - self.width) / 2;
+                y: 8px;
+                width: Math.min(parent.width, 520px);
+                height: parent.height;
+                strength: 0.8;
+            }
+
+            Text {
+                y: 0px;
+                width: parent.width;
+                horizontal-alignment: center;
+                text: Math.round(root.progress * 100) + "%";
+                font-family: Theme.serif;
+                font-size: 112px;
+                color: Theme.bone;
+            }
+
+            Text {
+                y: 136px;
+                width: parent.width;
+                horizontal-alignment: center;
+                text: root.progress < 0.002 ? "Deriving key from password" : root.work-caption;
+                font-size: 14px;
+                color: Theme.bone-dim;
+            }
+        }
+
+        // ---- centre: success ----
+        Rectangle {
+            property <bool> shown: root.phase == Phase.success;
+            x: (root.zone-w - self.width) / 2;
+            width: Math.min(root.zone-w - 80px, 460px);
+            height: self.preferred-height;
+            y: root.mid-y - self.height / 2 + (self.shown ? 0px : 20px);
+            animate y { duration: 700ms; easing: cubic-bezier(0.2, 0.9, 0.25, 1); }
+            opacity: self.shown ? 1 : 0;
+            animate opacity { duration: 400ms; delay: 150ms; }
+
+            Clearing {
+                x: -140px;
+                width: parent.width + 280px;
+                height: parent.height;
+            }
+
+            VerticalLayout {
+                padding: 28px;
+                spacing: 10px;
+
+                Text {
+                    text: root.result-title;
+                    font-family: Theme.serif;
+                    font-size: 56px;
+                    color: Theme.verdigris;
+                    horizontal-alignment: center;
+                }
+
+                Text {
+                    text: root.result-detail;
+                    font-size: 14px;
+                    color: Theme.bone-dim;
+                    horizontal-alignment: center;
+                    wrap: word-wrap;
+                }
+
+                HorizontalLayout {
+                    padding-top: 14px;
+                    alignment: center;
+
+                    InkButton {
+                        width: 120px;
+                        text: "Done";
+                        fill: Theme.verdigris;
+                        enabled: root.phase == Phase.success;
+                        clicked => { root.dismiss(); }
+                    }
+                }
+            }
+        }
+
+        // ---- centre: failure ----
+        Rectangle {
+            property <bool> shown: root.phase == Phase.failure;
+            x: (root.zone-w - self.width) / 2;
+            width: Math.min(root.zone-w - 80px, 460px);
+            height: self.preferred-height;
+            y: root.mid-y - self.height / 2 + (self.shown ? 0px : -20px);
+            animate y { duration: 900ms; easing: cubic-bezier(0.3, 1.3, 0.4, 1); }
+            opacity: self.shown ? 1 : 0;
+            animate opacity { duration: 400ms; delay: 150ms; }
+
+            Clearing {
+                x: -140px;
+                width: parent.width + 280px;
+                height: parent.height;
+            }
+
+            VerticalLayout {
+                padding: 28px;
+                spacing: 10px;
+
+                Text {
+                    text: root.result-title;
+                    font-family: Theme.serif;
+                    font-size: 56px;
+                    color: Theme.brick;
+                    horizontal-alignment: center;
+                }
+
+                Text {
+                    text: root.result-detail;
+                    font-size: 14px;
+                    color: Theme.bone-dim;
+                    horizontal-alignment: center;
+                    wrap: word-wrap;
+                }
+
+                HorizontalLayout {
+                    padding-top: 14px;
+                    alignment: center;
+
+                    InkButton {
+                        width: 120px;
+                        text: "Try again";
+                        fill: Theme.brick;
+                        enabled: root.phase == Phase.failure;
+                        clicked => { root.dismiss(); }
+                    }
+                }
+            }
+        }
+
+        // ---- action ----
+        Text {
+            x: 0px;
+            y: root.height - 100px;
+            width: root.zone-w;
+            horizontal-alignment: center;
+            text: "Drop or click to add more";
+            font-size: 12px;
+            color: Theme.bone-faint;
+            opacity: root.phase == Phase.staged && root.items.length <= root.max-floating ? 1 : 0;
+            animate opacity { duration: 300ms; }
+        }
+
+        // ---- side pane ----
+        StagePane {
+            x: root.width - root.pane-w;
+            width: root.pane-full;
+            height: root.height;
+            visible: root.pane-w > 1px;
+            items: root.items;
+            summary: root.summary;
+            action: root.action-label;
+            can-act: root.phase == Phase.staged;
+            remove(i) => { root.remove-item(i); }
+            clear => { root.clear-all(); }
+            act => { root.open-sheet(); }
+        }
     }
 
-    Drift {
-        width: root.zone-w;
-        height: root.height;
-        active: root.phase == Phase.success;
-        falling: false;
-        tone: Theme.verdigris;
-        reduce-motion: root.reduce-motion;
+    // ---- history ----
+    HistoryPage {
+        // pinned to the top; otherwise Slint centres it in the window
+        y: 0px;
+        width: root.width;
+        height: root.height - 68px;
+        opacity: root.tab == 1 ? 1 : 0;
+        visible: self.opacity > 0.01;
+        animate opacity { duration: 220ms; }
+        state: root.history-state;
+        error: root.history-error;
+        error-detail: root.history-error-detail;
+        retry => { root.history-retry(); }
+        help => { root.history-help(); }
+        entries: root.history;
+        total: root.history-total;
+        reveal-label: root.reveal-label;
+        query <=> root.history-query;
+        expanded <=> root.history-expanded;
+        search(q) => { root.history-search(q); }
+        decrypt(id) => { root.history-decrypt(id); }
+        reveal(id) => { root.history-reveal(id); }
+        remove(id) => { root.history-remove(id); }
+        clear => {
+            root.confirm-kind = 2;
+            root.confirm-open = true;
+        }
+        open-settings => {
+            root.settings-page = 0;
+            root.tab = 3;
+        }
+        start-over => {
+            root.confirm-kind = 4;
+            root.confirm-open = true;
+        }
     }
 
-    Drift {
-        width: root.zone-w;
+    // ---- keys ----
+    Rectangle {
+        width: root.width;
         height: root.height;
-        active: root.phase == Phase.failure;
-        falling: true;
-        tone: Theme.brick;
-        reduce-motion: root.reduce-motion;
+        opacity: root.tab == 2 ? 1 : 0;
+        visible: self.opacity > 0.01;
+        animate opacity { duration: 220ms; }
+
+        property <length> col-w: Math.min(Page.max-width, root.width - Page.margin * 2);
+        property <length> col-x: (root.width - self.col-w) / 2;
+
+        Text {
+            x: parent.col-x;
+            y: Page.title-y;
+            height: Page.title-h;
+            text: "Keys";
+            font-family: Theme.serif;
+            font-size: Page.title-size;
+            color: Theme.bone;
+        }
+
+        Rectangle {
+            x: parent.col-x;
+            y: Page.rule-y;
+            width: parent.col-w;
+            height: 1px;
+            background: Theme.rule;
+        }
+
+        VerticalLayout {
+            x: parent.col-x;
+            y: Page.rule-y;
+            width: parent.col-w;
+            height: root.height - 68px - Page.rule-y;
+            alignment: center;
+            spacing: 8px;
+            padding-bottom: 40px;
+
+            Text {
+                text: "Not available";
+                font-family: Theme.serif;
+                font-size: 34px;
+                color: Theme.bone;
+                horizontal-alignment: center;
+            }
+
+            Text {
+                text: "Key management isn't part of Lyra yet.";
+                font-size: 13px;
+                color: Theme.bone-dim;
+                horizontal-alignment: center;
+            }
+        }
+    }
+
+    // ---- settings ----
+    SettingsPage {
+        // pinned to the top; otherwise Slint centres it in the window
+        y: 0px;
+        width: root.width;
+        height: root.height - 68px;
+        opacity: root.tab == 3 ? 1 : 0;
+        visible: self.opacity > 0.01;
+        animate opacity { duration: 220ms; }
+        page: root.settings-page;
+        keep-history <=> root.keep-history;
+        history-names <=> root.history-names;
+        history-keep <=> root.history-keep;
+        history-off-requested => {
+            root.confirm-kind = 3;
+            root.confirm-open = true;
+        }
+        reduce-motion <=> root.reduce-motion;
+        playable <=> root.playable-strings;
+        clear-after <=> root.clear-after;
+        min-password <=> root.min-password;
+        updates-locked: root.updates-locked;
+        auto-check <=> root.auto-check-updates;
+        update-state: root.update-state;
+        update-version: root.update-version;
+        update-date: root.update-date;
+        update-notes: root.update-notes;
+        update-error: root.update-error;
+        last-checked: root.last-checked;
+        dev-tools: root.dev-tools;
+        mock-update <=> root.mock-update;
+        check-updates => { root.check-updates(); }
+        download-update => { root.download-update(); }
+        mock-changed => { root.mock-update-changed(); }
+        save-on-desktop <=> root.save-on-desktop;
+        extract-on-desktop <=> root.extract-on-desktop;
+        reveal-after <=> root.reveal-after;
+        version: root.version;
+        config-path: root.config-path;
+        changed => { root.settings-changed(); }
+        open-source => { root.open-source(); }
+        open-settings-file => {
+            root.confirm-kind = 1;
+            root.confirm-open = true;
+        }
     }
 
     // wordmark
     Text {
         x: 30px;
-        y: 16px;
+        y: 18px;
         text: "Lyra";
         font-family: Theme.serif;
         font-italic: true;
-        font-size: 36px;
+        font-size: 34px;
         color: Theme.bone;
     }
 
-    Text {
-        x: 98px;
-        y: 34px;
-        text: "SEALED PACKAGES";
-        font-size: 9px;
-        letter-spacing: 2px;
-        color: Theme.bone-faint;
+    TabBar {
+        x: 0px;
+        y: root.height - self.height;
+        width: root.tab == 0 ? root.zone-w : root.width;
+        tabs: ["Home", "History", "Keys", "Settings"];
+        current <=> root.tab;
+        subs: ["General", "Appearance", "Files", "Updates", "About"];
+        split: root.tab == 3;
+        sub <=> root.settings-page;
+        reduce-motion: root.reduce-motion;
     }
 
-    // click anywhere in the open area to choose files
-    TouchArea {
-        width: root.zone-w;
+    Confirm {
+        width: root.width;
         height: root.height;
-        enabled: root.phase == Phase.idle || root.phase == Phase.staged;
-        mouse-cursor: root.phase == Phase.idle ? MouseCursor.pointer : MouseCursor.default;
-        clicked => { root.browse(); }
-    }
-
-    // ---- floating staged items ----
-    for item[i] in root.items: Floater {
-        visible: i < root.max-floating;
-        item: item;
-        index: i;
-        count: Math.min(root.items.length, root.max-floating);
-        cx: root.zone-w / 2;
-        cy: root.mid-y;
-        rx: root.zone-w * 0.33;
-        ry: root.height * 0.25;
-        t: root.t;
-        pull: root.pull;
-        excited: root.drag-over;
-        accent: root.drag-over ? Theme.bone : Theme.brass;
-    }
-
-    Text {
-        visible: root.items.length > root.max-floating;
-        x: 0px;
-        y: root.height - 128px;
-        width: root.zone-w;
-        horizontal-alignment: center;
-        text: "+ " + (root.items.length - root.max-floating) + " more in the list";
-        font-size: 11px;
-        color: Theme.bone-faint;
-        opacity: root.phase == Phase.staged ? 1 : 0;
-    }
-
-    // ---- centre: idle ----
-    Rectangle {
-        x: 0px;
-        y: root.mid-y - 64px;
-        width: root.zone-w;
-        height: 128px;
-        opacity: root.phase == Phase.idle ? 1 : 0;
-        animate opacity { duration: 320ms; }
-
-        Text {
-            y: 0px;
-            width: parent.width;
-            horizontal-alignment: center;
-            text: root.drag-over ? "Let go." : "Drop files here";
-            font-family: Theme.serif;
-            font-italic: root.drag-over;
-            font-size: 64px;
-            color: Theme.bone;
+        // the kind stays set while the dialog fades out, so its text doesn't change
+        open: root.confirm-open;
+        heading: root.confirm-kind == 1 ? "Open the settings file?"
+            : root.confirm-kind == 2 ? "Clear your history?"
+            : root.confirm-kind == 3 ? "Turn off history?"
+            : "Start a new history?";
+        message: root.confirm-kind == 1 ? "It's a plain text file that Lyra reads when it starts. A mistake while editing it can reset your settings, and Lyra rewrites it whenever you change something here. Close Lyra before you edit it."
+            : root.confirm-kind == 2 ? "Lyra forgets every package in the list. The packages themselves stay where they are, and you can still decrypt them."
+            : root.confirm-kind == 3 ? "Lyra deletes the list and the key that protects it, and stops keeping track of new packages. Your packages aren't touched."
+            : "The old list can't be read, so it's deleted along with its key and a new one begins. Your packages aren't touched.";
+        action: root.confirm-kind == 1 ? "Show file"
+            : root.confirm-kind == 2 ? "Clear history"
+            : root.confirm-kind == 3 ? "Turn off"
+            : "Start over";
+        confirm => {
+            root.confirm-open = false;
+            if root.confirm-kind == 1 {
+                root.open-settings-file();
+            } else if root.confirm-kind == 2 {
+                root.clear-history();
+            } else if root.confirm-kind == 3 {
+                root.history-off();
+            } else if root.confirm-kind == 4 {
+                root.history-start-over();
+            }
         }
-
-        Text {
-            y: 92px;
-            width: parent.width;
-            horizontal-alignment: center;
-            text: root.drag-over ? "they'll be staged, nothing is written yet" : "files or folders  ·  or click to choose";
-            font-size: 12px;
-            color: Theme.bone-dim;
-        }
-    }
-
-    // ---- centre: working ----
-    Rectangle {
-        x: 0px;
-        y: root.mid-y - 90px;
-        width: root.zone-w;
-        height: 180px;
-        // fade in slowly once the files have gone in, fade out fast for the result
-        opacity: root.phase == Phase.working ? 1 : 0;
-        animate opacity { duration: root.phase == Phase.working ? 700ms : 120ms; easing: ease-in; }
-
-        Text {
-            y: 0px;
-            width: parent.width;
-            horizontal-alignment: center;
-            text: Math.round(root.progress * 100) + "%";
-            font-family: Theme.serif;
-            font-size: 124px;
-            color: Theme.bone;
-        }
-
-        Text {
-            y: 150px;
-            width: parent.width;
-            horizontal-alignment: center;
-            text: root.progress < 0.002 ? "deriving key from password…" : root.work-caption;
-            font-size: 12px;
-            color: Theme.bone-dim;
-        }
-    }
-
-    // ---- centre: success (rises into place) ----
-    Rectangle {
-        property <bool> shown: root.phase == Phase.success;
-        x: 0px;
-        width: root.zone-w;
-        height: 240px;
-        y: root.mid-y - 110px + (self.shown ? 0px : 34px);
-        animate y { duration: 1100ms; easing: cubic-bezier(0.2, 0.9, 0.25, 1); }
-        opacity: self.shown ? 1 : 0;
-        animate opacity { duration: 600ms; delay: 200ms; }
-
-        Text {
-            y: 0px;
-            width: parent.width;
-            horizontal-alignment: center;
-            text: root.result-title;
-            font-family: Theme.serif;
-            font-italic: true;
-            font-size: 76px;
-            color: Theme.verdigris;
-        }
-
-        Text {
-            x: parent.width * 0.15;
-            y: 104px;
-            width: parent.width * 0.7;
-            horizontal-alignment: center;
-            text: root.result-detail;
-            font-size: 12px;
-            color: Theme.bone-dim;
-            wrap: word-wrap;
-        }
-
-        InkButton {
-            x: (parent.width - self.width) / 2;
-            y: 164px;
-            width: 132px;
-            text: "OK";
-            fill: Theme.verdigris;
-            enabled: parent.shown;
-            opacity: parent.shown ? 1 : 0;
-            animate opacity { duration: 400ms; delay: 800ms; }
-            clicked => { root.dismiss(); }
-        }
-    }
-
-    // ---- centre: failure (sinks into place) ----
-    Rectangle {
-        property <bool> shown: root.phase == Phase.failure;
-        x: 0px;
-        width: root.zone-w;
-        height: 240px;
-        y: root.mid-y - 110px + (self.shown ? 0px : -34px);
-        animate y { duration: 1400ms; easing: cubic-bezier(0.3, 1.3, 0.4, 1); }
-        opacity: self.shown ? 1 : 0;
-        animate opacity { duration: 700ms; delay: 300ms; }
-
-        Text {
-            y: 0px;
-            width: parent.width;
-            horizontal-alignment: center;
-            text: root.result-title;
-            font-family: Theme.serif;
-            font-italic: true;
-            font-size: 64px;
-            color: Theme.brick.brighter(0.15);
-        }
-
-        Text {
-            x: parent.width * 0.15;
-            y: 96px;
-            width: parent.width * 0.7;
-            horizontal-alignment: center;
-            text: root.result-detail;
-            font-size: 12px;
-            color: Theme.bone-dim;
-            wrap: word-wrap;
-        }
-
-        InkButton {
-            x: (parent.width - self.width) / 2;
-            y: 164px;
-            width: 132px;
-            text: "OK";
-            fill: Theme.brick;
-            enabled: parent.shown;
-            opacity: parent.shown ? 1 : 0;
-            animate opacity { duration: 400ms; delay: 1000ms; }
-            clicked => { root.dismiss(); }
-        }
-    }
-
-    // ---- action ----
-    Text {
-        x: 0px;
-        y: root.height - 118px;
-        width: root.zone-w;
-        horizontal-alignment: center;
-        text: "drop more to add  ·  click to browse";
-        font-size: 10px;
-        color: Theme.bone-faint;
-        opacity: root.phase == Phase.staged && root.items.length <= root.max-floating ? 1 : 0;
-        animate opacity { duration: 300ms; }
-    }
-
-    InkButton {
-        x: (root.zone-w - self.width) / 2;
-        y: root.height - 90px + (root.phase == Phase.staged ? 0px : 36px);
-        animate y { duration: 420ms; easing: cubic-bezier(0.2, 0.9, 0.25, 1); }
-        text: root.action-label;
-        font-size: 22px;
-        enabled: root.phase == Phase.staged;
-        opacity: root.phase == Phase.staged ? 1 : 0;
-        animate opacity { duration: 260ms; }
-        clicked => { root.open-sheet(); }
-    }
-
-    // ---- side pane ----
-    StagePane {
-        x: root.width - root.pane-w;
-        width: 320px;
-        height: root.height;
-        visible: root.pane-w > 1px;
-        items: root.items;
-        summary: root.summary;
-        remove(i) => { root.remove-item(i); }
-        clear => { root.clear-all(); }
-    }
-
-    // ---- settings: the top peg is the key ----
-    if root.tuning-open: TouchArea {
-        clicked => {
-            root.tuning-open = false;
-        }
-    }
-
-    Tuning {
-        x: strings.peg-x + 22px;
-        y: strings.first-y - 30px;
-        height: Math.min(560px, root.height - self.y - 24px);
-        open <=> root.tuning-open;
-        reduce-motion <=> root.reduce-motion;
-        reveal-after <=> root.reveal-after;
-        save-on-desktop <=> root.save-on-desktop;
-        changed => { root.settings-changed(); }
-    }
-
-    TuningKey {
-        x: strings.peg-x - 11px;
-        y: strings.first-y - 11px;
-        open: root.tuning-open;
-        clicked => { root.tuning-open = !root.tuning-open; }
+        cancel => { root.confirm-open = false; }
     }
 
     // ---- seal dialog ----

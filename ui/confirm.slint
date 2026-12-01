@@ -1,0 +1,104 @@
+import { Theme } from "theme.slint";
+import { InkButton } from "widgets.slint";
+
+// Small advisory dialog: a heading, an explanation and two choices. Cancel is
+// the highlighted, default choice (right side, Enter); going ahead takes a
+// deliberate click on the plain button.
+export component Confirm inherits Rectangle {
+    in property <bool> open;
+    in property <string> heading;
+    in property <string> message;
+    in property <string> action;
+    callback confirm();
+    callback cancel();
+
+    visible: self.opacity > 0.01;
+    opacity: root.open ? 1 : 0;
+    animate opacity { duration: 180ms; }
+
+    changed open => {
+        if self.open {
+            keys.focus();
+        }
+    }
+
+    Rectangle {
+        background: Theme.scrim;
+    }
+
+    // clicking outside the panel is the same as cancel
+    TouchArea {
+        clicked => { root.cancel(); }
+    }
+
+    keys := FocusScope {
+        key-pressed(event) => {
+            if event.text == Key.Escape {
+                root.cancel();
+                return accept;
+            }
+            if event.text == Key.Return {
+                root.cancel();
+                return accept;
+            }
+            reject
+        }
+
+        Rectangle {
+            width: Math.min(440px, root.width - 48px);
+            height: layout.preferred-height;
+            x: (root.width - self.width) / 2;
+            y: (root.height - self.height) / 2 + (root.open ? 0px : 24px);
+            animate y { duration: 260ms; easing: cubic-bezier(0.2, 0.9, 0.25, 1); }
+            background: Theme.ink-raised;
+            border-width: 1px;
+            border-color: Theme.rule;
+            border-radius: 10px;
+
+            TouchArea { }
+
+            layout := VerticalLayout {
+                padding: 28px;
+                spacing: 12px;
+
+                Text {
+                    text: root.heading;
+                    font-family: Theme.serif;
+                    font-size: 30px;
+                    color: Theme.bone;
+                    wrap: word-wrap;
+                }
+
+                Text {
+                    text: root.message;
+                    font-size: 13px;
+                    color: Theme.bone-dim;
+                    wrap: word-wrap;
+                }
+
+                HorizontalLayout {
+                    padding-top: 10px;
+                    spacing: 12px;
+
+                    InkButton {
+                        min-width: 0px;
+                        preferred-width: 0px;
+                        horizontal-stretch: 1;
+                        text: root.action;
+                        fill: Theme.neutral;
+                        label-color: Theme.bone;
+                        clicked => { root.confirm(); }
+                    }
+
+                    InkButton {
+                        min-width: 0px;
+                        preferred-width: 0px;
+                        horizontal-stretch: 1;
+                        text: "Cancel";
+                        clicked => { root.cancel(); }
+                    }
+                }
+            }
+        }
+    }
+}

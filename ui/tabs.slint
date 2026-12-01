@@ -1,0 +1,127 @@
+import { Theme } from "theme.slint";
+
+component Tab inherits Rectangle {
+    in property <string> text;
+    in property <bool> active;
+    in property <color> active-color;
+    in property <length> inset: 4px;
+    callback clicked();
+
+    // dim, colourless preview of the selector while hovering another tab
+    Rectangle {
+        y: root.inset;
+        width: root.width;
+        height: root.height - root.inset * 2;
+        border-radius: 5px;
+        background: Theme.bone.with-alpha(touch.has-hover && !root.active ? 0.07 : 0);
+        animate background { duration: 140ms; }
+    }
+
+    Text {
+        text: root.text;
+        font-family: Theme.serif;
+        font-size: 19px;
+        letter-spacing: 0.4px;
+        color: root.active ? root.active-color : touch.has-hover ? Theme.bone : Theme.bone-dim;
+        animate color { duration: 160ms; }
+    }
+
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}
+
+// Bottom navigation. The main tabs sit centred on their own; when the current
+// page has sub-pages they slide left into a box and the sub-tabs appear on
+// the right. The main selection is filled with the accent colour, the sub
+// selection with neutral grey, so the two levels never read as one row.
+export component TabBar inherits Rectangle {
+    in property <[string]> tabs;
+    in-out property <int> current;
+    in property <[string]> subs;
+    in property <bool> split;
+    in-out property <int> sub;
+    in property <bool> reduce-motion;
+
+    property <length> cell: 96px;
+    // shrink the sub-tabs a little on narrow windows rather than overlap
+    property <length> sub-cell: Math.clamp(
+        (root.width - root.cell * root.tabs.length - root.pad * 4 - 64px) / Math.max(1, root.subs.length), 92px, 104px);
+    property <length> pad: 4px;
+    property <length> box-h: 44px;
+    property <duration> slide: root.reduce-motion ? 0ms : 420ms;
+    property <duration> hop: root.reduce-motion ? 0ms : 260ms;
+
+    height: 68px;
+    // opaque, so scrolled page content slides under the bar instead of through it
+    background: Theme.ink;
+
+    // the bar itself never passes clicks to whatever is behind it
+    TouchArea { }
+
+    Rectangle {
+        width: root.cell * root.tabs.length + root.pad * 2;
+        height: root.box-h;
+        y: (root.height - self.height) / 2;
+        x: root.split ? 20px : (root.width - self.width) / 2;
+        animate x { duration: root.slide; easing: cubic-bezier(0.2, 0.9, 0.25, 1); }
+        border-radius: 8px;
+        border-width: 1px;
+        background: root.split ? Theme.ink-raised : Theme.ink-raised.with-alpha(0);
+        border-color: root.split ? Theme.rule : Theme.rule.with-alpha(0);
+        animate background, border-color { duration: 280ms; }
+
+        Rectangle {
+            x: root.pad + root.cell * root.current;
+            y: root.pad;
+            width: root.cell;
+            height: parent.height - root.pad * 2;
+            border-radius: 5px;
+            background: Theme.accent;
+            animate x { duration: root.hop; easing: cubic-bezier(0.3, 1.15, 0.5, 1); }
+            animate background { duration: 200ms; }
+        }
+
+        for t[i] in root.tabs: Tab {
+            x: root.pad + root.cell * i;
+            width: root.cell;
+            height: parent.height;
+            text: t;
+            active: i == root.current;
+            active-color: Theme.on-accent;
+            clicked => { root.current = i; }
+        }
+    }
+
+    Rectangle {
+        width: root.sub-cell * root.subs.length + root.pad * 2;
+        height: root.box-h;
+        y: (root.height - self.height) / 2;
+        x: root.width - self.width - 20px + (root.split ? 0px : 28px);
+        opacity: root.split ? 1 : 0;
+        visible: self.opacity > 0.01;
+        animate x { duration: root.slide; easing: cubic-bezier(0.2, 0.9, 0.25, 1); delay: root.split ? 80ms : 0ms; }
+        animate opacity { duration: 240ms; delay: root.split ? 120ms : 0ms; }
+
+        Rectangle {
+            x: root.pad + root.sub-cell * root.sub;
+            y: root.pad;
+            width: root.sub-cell;
+            height: parent.height - root.pad * 2;
+            border-radius: 5px;
+            background: Theme.neutral;
+            animate x { duration: root.hop; easing: cubic-bezier(0.3, 1.15, 0.5, 1); }
+        }
+
+        for s[i] in root.subs: Tab {
+            x: root.pad + root.sub-cell * i;
+            width: root.sub-cell;
+            height: parent.height;
+            text: s;
+            active: i == root.sub;
+            active-color: Theme.bone;
+            clicked => { root.sub = i; }
+        }
+    }
+}

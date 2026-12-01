@@ -1,16 +1,18 @@
 import { Theme } from "theme.slint";
 
-// Solid, square-shouldered button with a serif label.
+// Solid primary button.
 export component InkButton inherits Rectangle {
     in property <string> text;
     in property <bool> enabled: true;
-    in property <color> fill: Theme.brass;
-    in property <length> font-size: 20px;
+    in property <color> fill: Theme.accent;
+    in property <length> font-size: 15px;
+    in property <color> label-color: Theme.on-accent;
     callback clicked();
 
-    width: label.preferred-width + 52px;
-    height: 50px;
-    border-radius: 2px;
+    preferred-width: label.preferred-width + 40px;
+    min-width: label.preferred-width + 24px;
+    height: 42px;
+    border-radius: 6px;
     background: !root.enabled ? Theme.rule
         : touch.pressed ? root.fill.darker(0.18)
         : touch.has-hover ? root.fill.brighter(0.07) : root.fill;
@@ -18,9 +20,9 @@ export component InkButton inherits Rectangle {
 
     label := Text {
         text: root.text;
-        font-family: Theme.serif;
         font-size: root.font-size;
-        color: Theme.ink;
+        font-weight: 600;
+        color: root.enabled ? root.label-color : Theme.bone-faint;
         horizontal-alignment: center;
         vertical-alignment: center;
     }
@@ -32,7 +34,7 @@ export component InkButton inherits Rectangle {
     }
 }
 
-// Text-only button; a rule draws in underneath on hover.
+// Text-only button; underlined on hover.
 export component QuietButton inherits Rectangle {
     in property <string> text;
     in property <color> tone: Theme.bone-dim;
@@ -43,7 +45,7 @@ export component QuietButton inherits Rectangle {
 
     t := Text {
         text: root.text;
-        font-size: 12px;
+        font-size: 13px;
         color: touch.has-hover ? Theme.bone : root.tone;
         horizontal-alignment: center;
         vertical-alignment: center;
@@ -64,7 +66,7 @@ export component QuietButton inherits Rectangle {
     }
 }
 
-// Underlined form field, like writing on a ruled card.
+// Labelled single-line field with an underline.
 export component Field inherits Rectangle {
     in property <string> label;
     in-out property <string> text;
@@ -85,9 +87,8 @@ export component Field inherits Rectangle {
         x: 0px;
         y: 0px;
         text: root.label;
-        font-size: 10px;
-        letter-spacing: 1.6px;
-        color: input.has-focus ? Theme.brass : Theme.bone-faint;
+        font-size: 12px;
+        color: input.has-focus ? Theme.accent : Theme.bone-dim;
         animate color { duration: 150ms; }
     }
 
@@ -101,7 +102,7 @@ export component Field inherits Rectangle {
         color: Theme.bone;
         vertical-alignment: center;
         single-line: true;
-        selection-background-color: Theme.brass.with-alpha(0.35);
+        selection-background-color: Theme.accent.with-alpha(0.35);
         selection-foreground-color: Theme.bone;
         input-type: root.password && !root.show-text ? InputType.password : InputType.text;
         accepted => { root.accepted(); }
@@ -121,19 +122,19 @@ export component Field inherits Rectangle {
     if root.password: QuietButton {
         x: root.width - self.width;
         y: 21px;
-        text: root.show-text ? "hide" : "show";
+        text: root.show-text ? "Hide" : "Show";
         clicked => { root.show-text = !root.show-text; }
     }
 
     Rectangle {
         y: 52px;
         height: 1px;
-        background: input.has-focus ? Theme.brass : Theme.rule;
+        background: input.has-focus ? Theme.accent : Theme.rule;
         animate background { duration: 150ms; }
     }
 }
 
-// Square check, filled from the centre when on.
+// Checkbox.
 export component Toggle inherits Rectangle {
     in property <string> text;
     in-out property <bool> checked;
@@ -147,8 +148,9 @@ export component Toggle inherits Rectangle {
         y: (parent.height - 14px) / 2;
         width: 14px;
         height: 14px;
+        border-radius: 3px;
         border-width: 1px;
-        border-color: root.checked ? Theme.brass : Theme.bone-faint;
+        border-color: root.checked ? Theme.accent : Theme.bone-faint;
         animate border-color { duration: 140ms; }
 
         Rectangle {
@@ -156,7 +158,8 @@ export component Toggle inherits Rectangle {
             height: self.width;
             x: (parent.width - self.width) / 2;
             y: (parent.height - self.height) / 2;
-            background: Theme.brass;
+            border-radius: 1px;
+            background: Theme.accent;
             animate width { duration: 160ms; easing: ease-out; }
         }
     }
@@ -179,15 +182,19 @@ export component Toggle inherits Rectangle {
     }
 }
 
-// Two-or-more option switch; the selection slides between cells.
+// Segmented control; the selection slides between cells.
 export component Segmented inherits Rectangle {
     in property <[string]> options;
     in-out property <int> selected;
+    in property <bool> enabled: true;
     callback changed(int);
+
+    opacity: root.enabled ? 1 : 0.4;
 
     property <length> cell: self.width / Math.max(1, root.options.length);
 
-    height: 34px;
+    height: 32px;
+    border-radius: 6px;
     border-width: 1px;
     border-color: Theme.rule;
 
@@ -195,9 +202,10 @@ export component Segmented inherits Rectangle {
         x: root.cell * root.selected;
         width: root.cell;
         height: root.height;
-        background: Theme.brass.with-alpha(0.12);
+        background: Theme.accent.with-alpha(0.12);
+        border-radius: 6px;
         border-width: 1px;
-        border-color: Theme.brass;
+        border-color: Theme.accent;
         animate x { duration: 200ms; easing: ease-out; }
     }
 
@@ -210,18 +218,183 @@ export component Segmented inherits Rectangle {
             width: parent.width;
             height: parent.height;
             text: opt;
-            font-size: 12px;
+            font-size: 13px;
             color: i == root.selected ? Theme.bone : Theme.bone-dim;
             horizontal-alignment: center;
             vertical-alignment: center;
         }
 
         TouchArea {
-            mouse-cursor: pointer;
+            enabled: root.enabled;
+            mouse-cursor: root.enabled ? MouseCursor.pointer : MouseCursor.default;
             clicked => {
                 root.selected = i;
                 root.changed(i);
             }
+        }
+    }
+}
+
+// On/off switch.
+export component Switch inherits Rectangle {
+    in-out property <bool> checked;
+    in property <bool> enabled: true;
+    callback toggled();
+
+    width: 36px;
+    height: 20px;
+    border-radius: 10px;
+    opacity: root.enabled ? 1 : 0.4;
+    background: root.checked ? Theme.accent : Theme.rule;
+    animate background { duration: 160ms; }
+
+    Rectangle {
+        x: root.checked ? 18px : 2px;
+        y: 2px;
+        width: 16px;
+        height: 16px;
+        border-radius: 8px;
+        background: root.checked ? Theme.on-accent : Theme.bone-dim;
+        animate x { duration: 180ms; easing: ease-out; }
+    }
+
+    TouchArea {
+        enabled: root.enabled;
+        mouse-cursor: pointer;
+        clicked => {
+            root.checked = !root.checked;
+            root.toggled();
+        }
+    }
+}
+
+// Outlined button for secondary actions.
+export component SecondaryButton inherits Rectangle {
+    in property <string> text;
+    in property <bool> enabled: true;
+    // adds a small arrow: the button opens something outside Lyra
+    in property <bool> external;
+    in property <length> font-size: 13px;
+    callback clicked();
+
+    property <length> arrow: root.external ? 15px : 0px;
+
+    width: t.preferred-width + root.arrow + 28px;
+    height: 32px;
+    border-radius: 6px;
+    border-width: 1px;
+    border-color: Theme.rule;
+    background: root.enabled && touch.has-hover ? Theme.neutral : Theme.neutral.with-alpha(0);
+    opacity: root.enabled ? 1 : 0.45;
+    animate background { duration: 120ms; }
+
+    t := Text {
+        x: 14px;
+        text: root.text;
+        font-size: root.font-size;
+        color: Theme.bone;
+    }
+
+    if root.external: Path {
+        x: 14px + t.preferred-width + 6px;
+        y: (root.height - self.height) / 2;
+        width: 9px;
+        height: 9px;
+        viewbox-width: 9;
+        viewbox-height: 9;
+        commands: "M 1 8 L 8 1 M 3 1 L 8 1 L 8 6";
+        stroke: touch.has-hover ? Theme.bone : Theme.bone-dim;
+        stroke-width: 1.3px;
+        fill: transparent;
+    }
+
+    touch := TouchArea {
+        enabled: root.enabled;
+        mouse-cursor: root.enabled ? MouseCursor.pointer : MouseCursor.default;
+        clicked => { root.clicked(); }
+    }
+}
+
+// Whole-number slider: drag or click anywhere on the track, or use the arrow
+// keys once it has focus.
+export component Slider inherits Rectangle {
+    in property <int> minimum: 0;
+    in property <int> maximum: 10;
+    in-out property <int> value;
+    callback changed(int);
+
+    property <length> knob: 16px;
+    property <float> frac: (root.value - root.minimum) / Math.max(1, root.maximum - root.minimum);
+
+    width: 200px;
+    height: 24px;
+
+    function set-value(v: int) {
+        if v != root.value {
+            root.value = v;
+            root.changed(v);
+        }
+    }
+
+    function set-from(x: length) {
+        root.set-value(Math.round(root.minimum
+            + Math.clamp((x - root.knob / 2) / (root.width - root.knob), 0, 1) * (root.maximum - root.minimum)));
+    }
+
+    Rectangle {
+        y: (root.height - self.height) / 2;
+        height: 4px;
+        border-radius: 2px;
+        background: Theme.rule;
+    }
+
+    Rectangle {
+        x: 0px;
+        y: (root.height - self.height) / 2;
+        width: root.frac * (root.width - root.knob) + root.knob / 2;
+        height: 4px;
+        border-radius: 2px;
+        background: Theme.accent;
+    }
+
+    Rectangle {
+        x: root.frac * (root.width - root.knob);
+        y: (root.height - self.height) / 2;
+        width: root.knob;
+        height: root.knob;
+        border-radius: root.knob / 2;
+        border-width: 2px;
+        border-color: Theme.accent;
+        background: touch.pressed || keys.has-focus ? Theme.accent : Theme.ink-raised;
+        animate background { duration: 120ms; }
+    }
+
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        pointer-event(e) => {
+            if e.kind == PointerEventKind.down {
+                keys.focus();
+                root.set-from(self.mouse-x);
+            }
+        }
+        moved => {
+            if self.pressed {
+                root.set-from(self.mouse-x);
+            }
+        }
+    }
+
+    keys := FocusScope {
+        key-pressed(event) => {
+            if event.text == Key.LeftArrow || event.text == Key.DownArrow {
+                root.set-value(Math.max(root.minimum, root.value - 1));
+                return accept;
+            }
+            if event.text == Key.RightArrow || event.text == Key.UpArrow {
+                root.set-value(Math.min(root.maximum, root.value + 1));
+                return accept;
+            }
+            reject
         }
     }
 }

@@ -10,3 +10,28 @@ export struct StagedItem {
     // 0..1, gives each floating icon its own drift
     seed: float,
 }
+
+// One top-level file or folder inside a package in History.
+export struct HistoryItem {
+    name: string,
+    tag: string,
+    is-dir: bool,
+    size: string,
+}
+
+export struct HistoryEntry {
+    id: int,
+    // package file name, e.g. "Taxes 2026.lyra"
+    name: string,
+    // "Today, 14:02"
+    when: string,
+    // "6 items, 23.6 MiB, in ~/Desktop", or why it can't be found
+    detail: string,
+    // the package is no longer where it was made
+    missing: bool,
+    items: [HistoryItem],
+    // items not listed (beyond the shown ones)
+    more: int,
+    // names weren't remembered for this package
+    names-hidden: bool,
+}

@@ -1,22 +1,55 @@
-// Palette and type. Warm ink and bone, like a dark wood instrument under
-// lamplight, with one metal accent per state. No gradients, no glass.
+import { Palette } from "std-widgets.slint";
+
+// Palette and type. Warm ink and bone in the dark, paper and ink in the light,
+// with one accent colour the user picks. Success and failure keep their own
+// colours so they always read the same.
 
 export global Theme {
+    // 0 follows the system, 1 light, 2 dark
+    in-out property <int> mode: 0;
+    in-out property <int> accent-index: 0;
+
+    out property <bool> dark: self.mode == 2 || (self.mode == 0 && Palette.color-scheme != ColorScheme.light);
+
     // surfaces
-    out property <color> ink: #14110d;
-    out property <color> ink-raised: #1b1712;
-    out property <color> rule: #2f2921;
+    out property <color> ink: self.dark ? #14110d : #f3eee4;
+    out property <color> ink-raised: self.dark ? #1b1712 : #fbf8f2;
+    out property <color> rule: self.dark ? #2f2921 : #dcd4c5;
+    // neutral fill for secondary selections
+    out property <color> neutral: self.dark ? #342f28 : #e2dbcd;
+    out property <color> scrim: self.dark ? #0a0806.with-alpha(0.74) : #2a241c.with-alpha(0.35);
 
     // text
-    out property <color> bone: #ebe3d2;
-    out property <color> bone-dim: #9d927f;
-    out property <color> bone-faint: #5c5447;
+    out property <color> bone: self.dark ? #ebe3d2 : #1f1b16;
+    out property <color> bone-dim: self.dark ? #9d927f : #6b6256;
+    out property <color> bone-faint: self.dark ? #5c5447 : #a49b8c;
 
-    // state accents
-    out property <color> brass: #d6a54e;     // staged / working
-    out property <color> verdigris: #86c4a0; // sealed
-    out property <color> brick: #d45a3f;     // failed
+    // accent, plus the text colour that sits on top of any filled accent
+    out property <[string]> accent-names: ["Brass", "Ember", "Rose", "Iris", "Tide", "Bone"];
+    out property <[color]> accents-dark: [#d6a54e, #e07a55, #d98aa6, #a596e3, #6fb6c9, #d9d1c1];
+    out property <[color]> accents-light: [#a8781f, #b8522c, #b04c72, #6a58c4, #2b7a90, #3d372f];
+    out property <[color]> accents: self.dark ? self.accents-dark : self.accents-light;
+    out property <color> accent: self.accents[self.accent-index];
+    out property <color> on-accent: self.dark ? #14110d : #fbf8f2;
+
+    // states
+    out property <color> verdigris: self.dark ? #86c4a0 : #2f8a5e; // done
+    out property <color> brick: self.dark ? #e0664a : #c0452b;     // failed
 
     out property <string> serif: "Instrument Serif";
     out property <string> mono: "IBM Plex Mono";
+}
+
+// Shared frame for every page except Home, so titles, rules and content line
+// up exactly when switching tabs. The content edge matches the wordmark, and
+// titles sit just below it.
+export global Page {
+    out property <length> margin: 32px;
+    // past this the column stops growing and centres, so rows stay readable
+    out property <length> max-width: 1240px;
+    out property <length> title-y: 92px;
+    out property <length> title-size: 40px;
+    out property <length> title-h: 48px;
+    // y of the rule under the title
+    out property <length> rule-y: self.title-y + self.title-h + 14px;
 }

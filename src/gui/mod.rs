@@ -1,6 +1,8 @@
 //! Slint frontend. All state lives here; the `.slint` files only render it.
 
+mod history;
 mod settings;
+mod updates;
 #[cfg(debug_assertions)]
 mod tour;
 
@@ -11,17 +13,34 @@ use std::rc::Rc;
 use std::thread;
 use std::time::{Duration, Instant};
 
+use chrono::{DateTime, Datelike, Local, TimeZone};
 use lyra::{EXTENSION, EncryptOptions, LyraError, SecretString};
 use slint::winit_030::{EventResult, WinitWindowAccessor, winit::event::WindowEvent};
 use slint::{ComponentHandle, Model, ModelRc, SharedString, VecModel};
 
+use history::{OpenError, Record, Store};
 use settings::Settings;
+use updates::Release;
 
 slint::include_modules!();
 
 /// Keeps the "working" screen up long enough for its animation to read,
 /// even when sealing a tiny file is near-instant.
 const MIN_WORK_TIME: Duration = Duration::from_millis(1200);
+
+/// Explains how History is protected and what to do when it can't be kept.
+/// Points at the repository until that page is written.
+const HISTORY_HELP_URL: &str = updates::REPO_URL;
+
+/// How many of a package's items History lists before "and N more".
+const HISTORY_ITEMS_SHOWN: usize = 12;
+
+#[cfg(target_os = "macos")]
+const REVEAL_LABEL: &str = "Show in Finder";
+#[cfg(target_os = "windows")]
+const REVEAL_LABEL: &str = "Show in Explorer";
+#[cfg(all(unix, not(target_os = "macos")))]
+const REVEAL_LABEL: &str = "Open folder";
 
 struct Entry {
     id: i32,
@@ -42,11 +61,39 @@ struct State {
     pending_drop: Vec<PathBuf>,
     /// After success, OK clears the stage; after failure it keeps it for a retry.
     clear_on_dismiss: bool,
+    /// Result of the last real update check; the mock never touches this.
+    update: UpdateStatus,
+    history: HistoryState,
+    history_query: String,
+}
+
+#[derive(Default)]
+enum HistoryState {
+    #[default]
+    Off,
+    Opening,
+    Ready(Store),
+    /// No safe place for the key: a sentence for the UI, and the system's
+    /// own error text.
+    Unavailable { reason: String, detail: String },
+    /// The history exists but can't be decrypted.
+    Unreadable,
+}
+
+#[derive(Default, Clone)]
+enum UpdateStatus {
+    #[default]
+    NotChecked,
+    Checking,
+    UpToDate,
+    Available(Release),
+    Failed(String),
 }
 
 struct App {
     ui: slint::Weak<AppWindow>,
     model: Rc<VecModel<StagedItem>>,
+    history_model: Rc<VecModel<HistoryEntry>>,
     state: RefCell<State>,
 }
 
@@ -63,7 +110,7 @@ fn with_app(f: impl FnOnce(&Rc<App>)) {
 }
 
 enum Outcome {
-    Sealed { output: PathBuf, items: usize },
+    Sealed { output: PathBuf, items: usize, files: u64, bytes: u64 },
     Opened { dest: PathBuf, files: u64 },
     Failed(LyraError),
 }
@@ -72,19 +119,46 @@ pub fn run() -> Result<(), slint::PlatformError> {
     let ui = AppWindow::new()?;
     let model = Rc::new(VecModel::<StagedItem>::default());
     ui.set_items(ModelRc::from(model.clone()));
+    let history_model = Rc::new(VecModel::<HistoryEntry>::default());
+    ui.set_history(ModelRc::from(history_model.clone()));
 
     let settings = Settings::load();
+    let theme = ui.global::<Theme>();
+    theme.set_mode(settings.theme_mode.clamp(0, 2));
+    let accents = theme.get_accents_dark().row_count() as i32;
+    theme.set_accent_index(settings.accent.clamp(0, accents - 1));
     ui.set_reduce_motion(settings.reduce_motion);
+    ui.set_playable_strings(settings.playable_strings);
+    ui.set_clear_after(settings.clear_after);
     ui.set_reveal_after(settings.reveal_after);
     ui.set_save_on_desktop(settings.save_on_desktop);
+    ui.set_extract_on_desktop(settings.extract_on_desktop);
+    ui.set_min_password(settings.min_password);
+    ui.set_auto_check_updates(settings.auto_check_updates);
+    ui.set_keep_history(settings.keep_history);
+    ui.set_history_names(settings.history_names);
+    ui.set_history_keep(settings.history_keep.clamp(0, 2));
+    ui.set_reveal_label(REVEAL_LABEL.into());
+    let keep_history = settings.keep_history;
+    ui.set_updates_locked(!updates::CHECKS_ENABLED);
+    ui.set_dev_tools(cfg!(debug_assertions));
+    let auto_check = settings.auto_check_updates;
+    ui.set_version(env!("CARGO_PKG_VERSION").into());
+    ui.set_config_path(Settings::path().map(|p| display_path(&p)).unwrap_or_default().into());
 
     let app = Rc::new(App {
         ui: ui.as_weak(),
         model,
+        history_model,
         state: RefCell::new(State { settings, ..Default::default() }),
     });
     APP.with(|a| *a.borrow_mut() = Some(app.clone()));
     app.refresh();
+    if keep_history {
+        app.open_history();
+    } else {
+        app.refresh_history();
+    }
 
     ui.on_browse(|| {
         if let Some(paths) = rfd::FileDialog::new().set_title("Choose files to stage").pick_files() {
@@ -106,6 +180,29 @@ pub fn run() -> Result<(), slint::PlatformError> {
     });
     ui.on_dismiss(|| with_app(|app| app.dismiss()));
     ui.on_settings_changed(|| with_app(|app| app.save_settings()));
+    ui.on_open_source(|| open_url(updates::REPO_URL));
+    ui.on_open_settings_file(open_settings_file);
+    ui.on_check_updates(|| with_app(|app| app.check_updates()));
+    ui.on_download_update(|| with_app(|app| app.download_update()));
+    ui.on_mock_update_changed(|| with_app(|app| app.show_update_status()));
+    ui.on_history_shown(|| with_app(|app| app.refresh_history()));
+    ui.on_history_search(|query| {
+        with_app(|app| {
+            app.state.borrow_mut().history_query = query.to_string();
+            app.refresh_history();
+        })
+    });
+    ui.on_history_decrypt(|id| with_app(|app| app.history_decrypt(id as u64)));
+    ui.on_history_reveal(|id| with_app(|app| app.history_reveal(id as u64)));
+    ui.on_history_remove(|id| with_app(|app| app.edit_history(|s| s.remove(id as u64))));
+    ui.on_clear_history(|| with_app(|app| app.clear_history()));
+    ui.on_history_off(|| with_app(|app| app.history_off()));
+    ui.on_history_start_over(|| with_app(|app| app.history_start_over()));
+    ui.on_history_retry(|| with_app(|app| app.history_retry()));
+    ui.on_history_help(|| open_url(HISTORY_HELP_URL));
+    if auto_check {
+        app.check_updates();
+    }
 
     // Slint has no OS-level file drop yet, so listen to winit directly.
     ui.window().on_winit_window_event(|_window, event| {
@@ -135,7 +232,13 @@ impl App {
     }
 
     fn set_drag_over(&self, over: bool) {
-        self.ui().set_drag_over(over && self.accepting_files());
+        let ui = self.ui();
+        let over = over && self.accepting_files();
+        // Files dragged over any page land on Home, so show it.
+        if over {
+            ui.set_tab(0);
+        }
+        ui.set_drag_over(over);
     }
 
     /// winit delivers one `DroppedFile` per file; batch them so a drop of
@@ -159,6 +262,7 @@ impl App {
             return;
         }
         let ui = self.ui();
+        ui.set_tab(0);
         if ui.get_phase() == Phase::Success {
             self.clear();
         }
@@ -235,12 +339,12 @@ impl App {
 
         let total: Option<u64> = st.entries.iter().map(|e| e.size).sum();
         let size = total.map_or_else(|| "measuring…".to_string(), human_bytes);
-        ui.set_summary(format!("{} · {}", plural(n, "item", "items"), size).into());
+        ui.set_summary(format!("{}, {}", plural(n, "item", "items"), size).into());
 
         let label = if decrypt {
-            format!("Open {}", file_name(&st.entries[0].path))
+            "Decrypt".to_string()
         } else {
-            format!("Encrypt {}", describe_counts(&st.entries))
+            format!("Encrypt {}", plural(n, "item", "items"))
         };
         ui.set_action_label(label.into());
     }
@@ -252,9 +356,13 @@ impl App {
 
         if is_decrypt_mode(&st.entries) {
             let name = file_name(&first.path);
-            st.target_dir = parent_of(&first.path);
-            ui.set_sheet_heading(format!("Open {name}").into());
-            ui.set_sheet_note("Enter the password this package was sealed with. Its contents go into a new folder; nothing is overwritten.".into());
+            st.target_dir = if st.settings.extract_on_desktop {
+                dirs::desktop_dir().unwrap_or_else(|| parent_of(&first.path))
+            } else {
+                parent_of(&first.path)
+            };
+            ui.set_sheet_heading(format!("Decrypt {name}").into());
+            ui.set_sheet_note("Enter the password used to encrypt this package. The contents go into a new folder, so nothing is overwritten.".into());
             ui.set_sheet_action("Decrypt".into());
         } else {
             st.target_dir = if st.settings.save_on_desktop {
@@ -264,9 +372,9 @@ impl App {
             };
             let name = unique_stem(&st.target_dir, &default_package_name(&st.entries));
             ui.set_pkg_name(name.into());
-            ui.set_sheet_heading(format!("Seal {}", describe_counts(&st.entries).to_lowercase()).into());
-            ui.set_sheet_note("Everything goes into one encrypted .lyra file. Without the password it can't be opened, and there is no recovery.".into());
-            ui.set_sheet_action(ui.get_action_label());
+            ui.set_sheet_heading(format!("Encrypt {}", describe_counts(&st.entries)).into());
+            ui.set_sheet_note("Everything goes into one .lyra file. If you lose the password, the files can't be recovered.".into());
+            ui.set_sheet_action("Encrypt".into());
         }
 
         ui.set_folder(display_path(&st.target_dir).into());
@@ -304,9 +412,15 @@ impl App {
             let package = inputs[0].clone();
             let stem = package.file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
             let dest = target_dir.join(unique_stem(&target_dir, &stem));
-            ui.set_work_caption(format!("opening {}", file_name(&package)).into());
+            ui.set_work_caption(format!("Decrypting {}", file_name(&package)).into());
             Job::Decrypt { package, dest }
         } else {
+            let min = self.state.borrow().settings.min_password.max(0) as usize;
+            if password.chars().count() < min {
+                return fail(&format!(
+                    "Use at least {min} characters. You can change the minimum in Settings, General."
+                ));
+            }
             if password != ui.get_confirm() {
                 return fail("The passwords don't match.");
             }
@@ -322,7 +436,7 @@ impl App {
             if output.exists() {
                 return fail(&format!("{name}.{EXTENSION} already exists in that folder."));
             }
-            ui.set_work_caption(format!("sealing {}", describe_counts_paths(&inputs).to_lowercase()).into());
+            ui.set_work_caption(format!("Encrypting {}", describe_counts_paths(&inputs)).into());
             Job::Encrypt { inputs, output }
         };
 
@@ -367,13 +481,15 @@ impl App {
     fn finish(&self, outcome: Outcome, reveal: bool) {
         let ui = self.ui();
         let mut st = self.state.borrow_mut();
+        let mut sealed = None;
         match outcome {
-            Outcome::Sealed { output, items } => {
+            Outcome::Sealed { output, items, files, bytes } => {
+                sealed = Some((output.clone(), files, bytes));
                 let size = fs::metadata(&output).map(|m| human_bytes(m.len())).unwrap_or_default();
-                ui.set_result_title("Sealed.".into());
+                ui.set_result_title("Encrypted".into());
                 ui.set_result_detail(
                     format!(
-                        "{} · {} · {} inside\n{}",
+                        "{} ({}, {})\nin {}",
                         file_name(&output),
                         size,
                         plural(items, "item", "items"),
@@ -384,32 +500,32 @@ impl App {
                 if reveal {
                     reveal_in_file_manager(&output);
                 }
-                st.clear_on_dismiss = true;
+                st.clear_on_dismiss = st.settings.clear_after;
                 ui.set_phase(Phase::Success);
                 ui.invoke_pluck(1.5);
             }
             Outcome::Opened { dest, files } => {
-                ui.set_result_title("Opened.".into());
+                ui.set_result_title("Decrypted".into());
                 ui.set_result_detail(
-                    format!("{} restored into\n{}", plural(files as usize, "file", "files"), display_path(&dest)).into(),
+                    format!("{} extracted to\n{}", plural(files as usize, "file", "files"), display_path(&dest)).into(),
                 );
                 if reveal {
                     reveal_in_file_manager(&dest);
                 }
-                st.clear_on_dismiss = true;
+                st.clear_on_dismiss = st.settings.clear_after;
                 ui.set_phase(Phase::Success);
                 ui.invoke_pluck(1.5);
             }
             Outcome::Failed(e) => {
                 let title = match e {
-                    LyraError::WrongPassphrase => "Wrong password.",
-                    LyraError::Corrupted => "It's damaged.",
-                    LyraError::NotAPackage => "Not a Lyra package.",
-                    _ => "That didn't work.",
+                    LyraError::WrongPassphrase => "Wrong password",
+                    LyraError::Corrupted => "This package is damaged",
+                    LyraError::NotAPackage => "Not a Lyra package",
+                    _ => "Couldn't finish",
                 };
                 let detail = match e {
                     LyraError::WrongPassphrase => {
-                        "The package wasn't touched. Press OK and try again.".to_string()
+                        "The package is unchanged. Try again with the right password.".to_string()
                     }
                     other => capitalize(&other.to_string()),
                 };
@@ -418,6 +534,10 @@ impl App {
                 st.clear_on_dismiss = false;
                 ui.set_phase(Phase::Failure);
             }
+        }
+        drop(st);
+        if let Some((output, files, bytes)) = sealed {
+            self.record_package(output, files, bytes);
         }
     }
 
@@ -432,13 +552,310 @@ impl App {
         }
     }
 
+    fn check_updates(&self) {
+        if !updates::CHECKS_ENABLED {
+            return;
+        }
+        {
+            let mut st = self.state.borrow_mut();
+            if matches!(st.update, UpdateStatus::Checking) {
+                return;
+            }
+            st.update = UpdateStatus::Checking;
+        }
+        self.show_update_status();
+        thread::spawn(|| {
+            let status = match updates::check(env!("CARGO_PKG_VERSION")) {
+                Ok(Some(release)) => UpdateStatus::Available(release),
+                Ok(None) => UpdateStatus::UpToDate,
+                Err(e) => UpdateStatus::Failed(e),
+            };
+            let _ = slint::invoke_from_event_loop(move || {
+                with_app(|app| {
+                    app.state.borrow_mut().update = status;
+                    app.ui().set_last_checked("This session".into());
+                    app.show_update_status();
+                })
+            });
+        });
+    }
+
+    /// Pushes the update status to the UI. With the mock switch on, a fake
+    /// release is shown instead, without forgetting the real result.
+    fn show_update_status(&self) {
+        let ui = self.ui();
+        let status = if ui.get_mock_update() {
+            UpdateStatus::Available(updates::mock())
+        } else {
+            self.state.borrow().update.clone()
+        };
+        let (state, release, error) = match status {
+            UpdateStatus::NotChecked => (0, None, String::new()),
+            UpdateStatus::Checking => (1, None, String::new()),
+            UpdateStatus::UpToDate => (2, None, String::new()),
+            UpdateStatus::Available(r) => (3, Some(r), String::new()),
+            UpdateStatus::Failed(e) => (4, None, e),
+        };
+        let r = release.unwrap_or_else(|| Release {
+            version: String::new(),
+            date: String::new(),
+            notes: String::new(),
+            url: String::new(),
+        });
+        ui.set_update_state(state);
+        ui.set_update_version(r.version.into());
+        ui.set_update_date(r.date.into());
+        ui.set_update_notes(r.notes.into());
+        ui.set_update_error(error.into());
+    }
+
+    fn download_update(&self) {
+        let url = if self.ui().get_mock_update() {
+            updates::mock().url
+        } else {
+            match &self.state.borrow().update {
+                UpdateStatus::Available(r) => r.url.clone(),
+                _ => return,
+            }
+        };
+        open_url(&url);
+    }
+
     fn save_settings(&self) {
         let ui = self.ui();
         let mut st = self.state.borrow_mut();
+        let theme = ui.global::<Theme>();
+        st.settings.theme_mode = theme.get_mode();
+        st.settings.accent = theme.get_accent_index();
         st.settings.reduce_motion = ui.get_reduce_motion();
+        st.settings.playable_strings = ui.get_playable_strings();
+        st.settings.clear_after = ui.get_clear_after();
         st.settings.reveal_after = ui.get_reveal_after();
         st.settings.save_on_desktop = ui.get_save_on_desktop();
+        st.settings.extract_on_desktop = ui.get_extract_on_desktop();
+        st.settings.min_password = ui.get_min_password();
+        st.settings.auto_check_updates = ui.get_auto_check_updates();
+
+        let was_on = st.settings.keep_history;
+        let had_names = st.settings.history_names;
+        let old_days = st.settings.history_days();
+        st.settings.keep_history = ui.get_keep_history();
+        st.settings.history_names = ui.get_history_names();
+        st.settings.history_keep = ui.get_history_keep();
+        let (on, names, days) = (st.settings.keep_history, st.settings.history_names, st.settings.history_days());
         st.settings.save();
+        drop(st);
+
+        // Turning history off goes through `history_off`, which erases it.
+        if on && !was_on {
+            self.open_history();
+        }
+        if (had_names && !names) || days != old_days {
+            self.edit_history(|s| {
+                let pruned = s.prune(days, Local::now().timestamp());
+                let forgot = !names && s.forget_names();
+                pruned || forgot
+            });
+        }
+    }
+
+    // ---- history ----
+
+    /// Loads the history off the UI thread: reading the key can make the
+    /// system ask for permission.
+    fn open_history(&self) {
+        {
+            let mut st = self.state.borrow_mut();
+            if matches!(st.history, HistoryState::Opening | HistoryState::Ready(_)) {
+                return;
+            }
+            st.history = HistoryState::Opening;
+        }
+        self.refresh_history();
+        let throwaway = throwaway_history_path();
+        thread::spawn(move || {
+            let result = match throwaway {
+                Some(path) => Store::open_with(path, throwaway_history_key()),
+                None => Store::open(),
+            };
+            let _ = slint::invoke_from_event_loop(move || with_app(|app| app.history_opened(result)));
+        });
+    }
+
+    fn history_opened(&self, result: Result<Store, OpenError>) {
+        let mut st = self.state.borrow_mut();
+        if !st.settings.keep_history {
+            // switched off while it was opening
+            if let Ok(store) = result {
+                report(store.erase());
+            }
+            st.history = HistoryState::Off;
+        } else {
+            st.history = match result {
+                Ok(mut store) => {
+                    let pruned = store.prune(st.settings.history_days(), Local::now().timestamp());
+                    let forgot = !st.settings.history_names && store.forget_names();
+                    if pruned || forgot {
+                        report(store.save().map_err(|e| e.to_string()));
+                    }
+                    HistoryState::Ready(store)
+                }
+                Err(OpenError::NoKeychain { reason, detail }) => HistoryState::Unavailable { reason, detail },
+                Err(OpenError::Unreadable) => HistoryState::Unreadable,
+            };
+        }
+        drop(st);
+        self.refresh_history();
+    }
+
+    /// Runs `f` on the open history and saves if it reports a change.
+    fn edit_history(&self, f: impl FnOnce(&mut Store) -> bool) {
+        let mut st = self.state.borrow_mut();
+        if let HistoryState::Ready(store) = &mut st.history
+            && f(store)
+        {
+            report(store.save().map_err(|e| e.to_string()));
+        }
+        drop(st);
+        self.refresh_history();
+    }
+
+    fn record_package(&self, package: PathBuf, files: u64, bytes: u64) {
+        let st = self.state.borrow();
+        let items: Vec<history::Item> = if st.settings.history_names {
+            st.entries
+                .iter()
+                .map(|e| history::Item { name: file_name(&e.path), is_dir: e.is_dir, size: e.size })
+                .collect()
+        } else {
+            Vec::new()
+        };
+        let item_count = st.entries.len();
+        let days = st.settings.history_days();
+        drop(st);
+
+        let size = fs::metadata(&package).map(|m| m.len()).unwrap_or(0);
+        let now = Local::now().timestamp();
+        self.edit_history(|s| {
+            let id = s.next_id();
+            s.add(Record { id, package, created: now, size, item_count, files, bytes, items });
+            s.prune(days, now);
+            true
+        });
+    }
+
+    /// Pushes the history (filtered by the search) to the UI. Also re-checks
+    /// which packages are still where they were made.
+    fn refresh_history(&self) {
+        let ui = self.ui();
+        let st = self.state.borrow();
+        let (state, error, detail) = match &st.history {
+            HistoryState::Opening => (0, "", ""),
+            HistoryState::Ready(_) => (1, "", ""),
+            HistoryState::Off => (2, "", ""),
+            HistoryState::Unavailable { reason, detail } => (3, reason.as_str(), detail.as_str()),
+            HistoryState::Unreadable => (4, "", ""),
+        };
+        let records: &[Record] = match &st.history {
+            HistoryState::Ready(store) => &store.records,
+            _ => &[],
+        };
+        let query = st.history_query.trim().to_lowercase();
+        let now = Local::now();
+        let rows: Vec<HistoryEntry> = records
+            .iter()
+            .filter(|r| query.is_empty() || history_matches(r, &query))
+            .map(|r| history_row(r, now))
+            .collect();
+
+        ui.set_history_state(state);
+        ui.set_history_error(error.into());
+        ui.set_history_error_detail(detail.into());
+        ui.set_history_total(records.len() as i32);
+        let expanded = ui.get_history_expanded();
+        if !rows.iter().any(|r| r.id == expanded) {
+            ui.set_history_expanded(-1);
+        }
+        self.history_model.set_vec(rows);
+    }
+
+    fn history_package(&self, id: u64) -> Option<PathBuf> {
+        match &self.state.borrow().history {
+            HistoryState::Ready(store) => store.records.iter().find(|r| r.id == id).map(|r| r.package.clone()),
+            _ => None,
+        }
+    }
+
+    /// Stages the package on Home and asks for its password.
+    fn history_decrypt(&self, id: u64) {
+        let Some(package) = self.history_package(id) else { return };
+        if !package.is_file() {
+            return self.refresh_history();
+        }
+        if !self.accepting_files() {
+            return;
+        }
+        let ui = self.ui();
+        if matches!(ui.get_phase(), Phase::Success | Phase::Failure) {
+            self.state.borrow_mut().clear_on_dismiss = false;
+            ui.set_phase(Phase::Staged);
+        }
+        self.clear();
+        self.stage(vec![package]);
+        self.open_sheet();
+    }
+
+    fn history_reveal(&self, id: u64) {
+        match self.history_package(id) {
+            Some(package) if package.is_file() => reveal_in_file_manager(&package),
+            _ => self.refresh_history(),
+        }
+    }
+
+    fn clear_history(&self) {
+        self.state.borrow_mut().history_query.clear();
+        self.ui().set_history_query(SharedString::new());
+        self.edit_history(|s| {
+            let had = !s.records.is_empty();
+            s.records.clear();
+            had
+        });
+    }
+
+    /// Turns history off and deletes the list and its key.
+    fn history_off(&self) {
+        self.ui().set_keep_history(false);
+        self.save_settings();
+        let old = std::mem::take(&mut self.state.borrow_mut().history);
+        match old {
+            HistoryState::Ready(store) => report(store.erase()),
+            // nothing open to erase through; remove whatever is on disk
+            _ if throwaway_history_path().is_none() => report(history::erase_default()),
+            _ => {}
+        }
+        self.state.borrow_mut().history_query.clear();
+        self.ui().set_history_query(SharedString::new());
+        self.refresh_history();
+    }
+
+    /// Tries the keychain again after it couldn't be used.
+    fn history_retry(&self) {
+        let mut st = self.state.borrow_mut();
+        if !matches!(st.history, HistoryState::Unavailable { .. }) {
+            return;
+        }
+        st.history = HistoryState::Off;
+        drop(st);
+        self.open_history();
+    }
+
+    /// After an unreadable history: delete it and begin a new one.
+    fn history_start_over(&self) {
+        if throwaway_history_path().is_none() {
+            report(history::erase_default());
+        }
+        self.state.borrow_mut().history = HistoryState::Off;
+        self.open_history();
     }
 }
 
@@ -453,7 +870,7 @@ impl Job {
             Job::Encrypt { inputs, output } => {
                 let items = inputs.len();
                 match lyra::encrypt_paths(&inputs, &output, pass, &EncryptOptions::default(), progress) {
-                    Ok(_) => Outcome::Sealed { output, items },
+                    Ok(r) => Outcome::Sealed { output, items, files: r.files, bytes: r.bytes },
                     Err(e) => Outcome::Failed(e),
                 }
             }
@@ -479,15 +896,7 @@ fn spawn_folder_size(id: i32, path: PathBuf) {
 }
 
 fn item_for(e: &Entry) -> StagedItem {
-    let tag = if e.is_dir {
-        "DIR".to_string()
-    } else {
-        e.path
-            .extension()
-            .map(|x| x.to_string_lossy().to_uppercase())
-            .filter(|x| !x.is_empty() && x.len() <= 5)
-            .unwrap_or_else(|| "FILE".to_string())
-    };
+    let tag = type_tag(&e.path, e.is_dir);
     StagedItem {
         id: e.id,
         name: file_name(&e.path).into(),
@@ -497,6 +906,17 @@ fn item_for(e: &Entry) -> StagedItem {
         // golden-ratio sequence: well spread, stable per item
         seed: (e.id as f32 * 0.618_034).fract(),
     }
+}
+
+/// Short label for a file's type icon: "PDF", "DIR", "FILE"...
+fn type_tag(path: &Path, is_dir: bool) -> String {
+    if is_dir {
+        return "DIR".to_string();
+    }
+    path.extension()
+        .map(|x| x.to_string_lossy().to_uppercase())
+        .filter(|x| !x.is_empty() && x.len() <= 5)
+        .unwrap_or_else(|| "FILE".to_string())
 }
 
 /// One `.lyra` file on its own means "open it"; anything else gets sealed.
@@ -517,9 +937,9 @@ fn describe_counts_paths(paths: &[PathBuf]) -> String {
 
 fn counts_text(files: usize, dirs: usize) -> String {
     match (files, dirs) {
-        (f, 0) => plural(f, "File", "Files"),
-        (0, d) => plural(d, "Folder", "Folders"),
-        (f, d) => format!("{} + {}", plural(f, "File", "Files"), plural(d, "Folder", "Folders")),
+        (f, 0) => plural(f, "file", "files"),
+        (0, d) => plural(d, "folder", "folders"),
+        (f, d) => format!("{} and {}", plural(f, "file", "files"), plural(d, "folder", "folders")),
     }
 }
 
@@ -592,4 +1012,108 @@ fn reveal_in_file_manager(path: &Path) {
     let _ = Command::new("explorer").arg(format!("/select,{}", path.display())).spawn();
     #[cfg(all(unix, not(target_os = "macos")))]
     let _ = Command::new("xdg-open").arg(parent_of(path)).spawn();
+}
+
+/// Shows the settings file in the file manager. Before anything has been saved
+/// it doesn't exist yet, so open the folder it will live in instead.
+fn open_settings_file() {
+    let Some(path) = Settings::path() else { return };
+    if path.exists() {
+        reveal_in_file_manager(&path);
+    } else if let Some(dir) = path.parent() {
+        let _ = fs::create_dir_all(dir);
+        open_url(&dir.to_string_lossy());
+    }
+}
+
+fn open_url(url: &str) {
+    use std::process::Command;
+    #[cfg(target_os = "macos")]
+    let _ = Command::new("open").arg(url).spawn();
+    #[cfg(target_os = "windows")]
+    let _ = Command::new("cmd").args(["/C", "start", "", url]).spawn();
+    #[cfg(all(unix, not(target_os = "macos")))]
+    let _ = Command::new("xdg-open").arg(url).spawn();
+}
+
+/// The debug tour keeps its history in its own folder with a throwaway key, so
+/// it never touches the real history or keychain.
+fn throwaway_history_path() -> Option<PathBuf> {
+    #[cfg(debug_assertions)]
+    {
+        tour::history_path()
+    }
+    #[cfg(not(debug_assertions))]
+    {
+        None
+    }
+}
+
+#[cfg(debug_assertions)]
+fn throwaway_history_key() -> age::x25519::Identity {
+    tour::history_key()
+}
+
+#[cfg(not(debug_assertions))]
+fn throwaway_history_key() -> age::x25519::Identity {
+    unreachable!("there is no throwaway history outside debug builds")
+}
+
+fn report(result: Result<(), String>) {
+    if let Err(e) = result {
+        eprintln!("lyra: {e}");
+    }
+}
+
+fn history_matches(r: &Record, query: &str) -> bool {
+    file_name(&r.package).to_lowercase().contains(query)
+        || display_path(&parent_of(&r.package)).to_lowercase().contains(query)
+        || r.items.iter().any(|i| i.name.to_lowercase().contains(query))
+}
+
+fn history_row(r: &Record, now: DateTime<Local>) -> HistoryEntry {
+    let missing = !r.package.is_file();
+    let folder = display_path(&parent_of(&r.package));
+    let detail = if missing {
+        format!("Moved or deleted. It was in {folder}")
+    } else {
+        let mut what = plural(r.item_count, "item", "items");
+        if r.files as usize != r.item_count {
+            what.push_str(&format!(" ({})", plural(r.files as usize, "file", "files")));
+        }
+        format!("{what}, {}, in {folder}", human_bytes(r.size))
+    };
+    let items: Vec<HistoryItem> = r
+        .items
+        .iter()
+        .take(HISTORY_ITEMS_SHOWN)
+        .map(|i| HistoryItem {
+            name: i.name.clone().into(),
+            tag: type_tag(Path::new(&i.name), i.is_dir).into(),
+            is_dir: i.is_dir,
+            size: i.size.map(human_bytes).unwrap_or_default().into(),
+        })
+        .collect();
+    HistoryEntry {
+        id: r.id as i32,
+        name: file_name(&r.package).into(),
+        when: when_text(r.created, now).into(),
+        detail: detail.into(),
+        missing,
+        items: ModelRc::new(VecModel::from(items)),
+        more: r.items.len().saturating_sub(HISTORY_ITEMS_SHOWN) as i32,
+        names_hidden: r.items.is_empty() && r.item_count > 0,
+    }
+}
+
+/// "Today, 14:02", "Yesterday, 09:15", "Monday, 18:40", "3 Mar", "3 Mar 2025".
+fn when_text(timestamp: i64, now: DateTime<Local>) -> String {
+    let Some(t) = Local.timestamp_opt(timestamp, 0).single() else { return String::new() };
+    match (now.date_naive() - t.date_naive()).num_days() {
+        0 => t.format("Today, %H:%M").to_string(),
+        1 => t.format("Yesterday, %H:%M").to_string(),
+        2..=6 => t.format("%A, %H:%M").to_string(),
+        _ if t.year() == now.year() => t.format("%-d %b").to_string(),
+        _ => t.format("%-d %b %Y").to_string(),
+    }
 }

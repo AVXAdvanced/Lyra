@@ -1,0 +1,458 @@
+import { Theme, Page } from "theme.slint";
+import { HistoryEntry } from "types.slint";
+import { InkButton, QuietButton, SecondaryButton } from "widgets.slint";
+
+// Small chevron drawn with a path; points down when closed, up when open.
+component Chevron inherits Path {
+    in property <bool> up;
+    width: 10px;
+    height: 6px;
+    viewbox-width: 10;
+    viewbox-height: 6;
+    commands: root.up ? "M 1 5 L 5 1 L 9 5" : "M 1 1 L 5 5 L 9 1";
+    stroke-width: 1.4px;
+    fill: transparent;
+}
+
+// Type tag, as in the staged list.
+component Tag inherits Rectangle {
+    in property <string> text;
+    in property <bool> strong;
+    width: 44px;
+    height: 22px;
+    border-radius: 4px;
+    border-width: 1px;
+    border-color: root.strong ? Theme.accent.mix(Theme.ink, 0.8) : Theme.bone-faint;
+
+    Text {
+        text: root.text;
+        font-family: Theme.mono;
+        font-size: 9px;
+        font-weight: 600;
+        color: root.strong ? Theme.accent : Theme.bone-dim;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+}
+
+component HistoryRow inherits VerticalLayout {
+    in property <HistoryEntry> entry;
+    // the contents list uses columns on wide windows instead of one long list
+    property <int> cols: self.width >= 1060px ? 3 : self.width >= 720px ? 2 : 1;
+    property <length> col-gap: 40px;
+    property <length> item-h: 28px;
+    in property <bool> open;
+    in property <string> reveal-label;
+    callback toggle();
+    callback decrypt();
+    callback reveal();
+    callback remove();
+
+    property <length> text-x: 72px;
+
+    Rectangle {
+        height: 68px;
+        border-radius: 6px;
+        background: Theme.bone.with-alpha(head.has-hover || root.open ? 0.035 : 0);
+        animate background { duration: 120ms; }
+
+        head := TouchArea {
+            mouse-cursor: pointer;
+            clicked => { root.toggle(); }
+        }
+
+        Tag {
+            x: 14px;
+            y: (parent.height - self.height) / 2;
+            text: "LYRA";
+            strong: !root.entry.missing;
+        }
+
+        Text {
+            x: root.text-x;
+            y: 15px;
+            width: parent.width - root.text-x - 190px;
+            text: root.entry.name;
+            font-size: 14px;
+            color: root.entry.missing ? Theme.bone-dim : Theme.bone;
+            overflow: elide;
+        }
+
+        Text {
+            x: root.text-x;
+            y: 37px;
+            width: parent.width - root.text-x - 60px;
+            text: root.entry.detail;
+            font-size: 12px;
+            color: root.entry.missing ? Theme.brick : Theme.bone-dim;
+            overflow: elide;
+        }
+
+        Text {
+            x: parent.width - self.width - 16px;
+            y: 15px;
+            width: 170px;
+            text: root.entry.when;
+            font-size: 12px;
+            color: Theme.bone-dim;
+            horizontal-alignment: right;
+        }
+
+        Chevron {
+            x: parent.width - self.width - 18px;
+            y: 43px;
+            up: root.open;
+            stroke: head.has-hover || root.open ? Theme.bone : Theme.bone-faint;
+        }
+    }
+
+    if root.open: VerticalLayout {
+        padding-left: root.text-x;
+        padding-right: 16px;
+        padding-top: 6px;
+        padding-bottom: 18px;
+
+        Rectangle {
+            height: Math.ceil(root.entry.items.length / root.cols) * root.item-h;
+
+            for item[i] in root.entry.items: Rectangle {
+            property <length> w: (parent.width - root.col-gap * (root.cols - 1)) / root.cols;
+            x: Math.mod(i, root.cols) * (self.w + root.col-gap);
+            y: Math.floor(i / root.cols) * root.item-h;
+            width: self.w;
+            height: root.item-h;
+
+            Text {
+                x: 0px;
+                width: 40px;
+                height: parent.height;
+                text: item.tag;
+                font-family: Theme.mono;
+                font-size: 9px;
+                font-weight: 600;
+                color: Theme.bone-faint;
+                vertical-alignment: center;
+            }
+
+            Text {
+                x: 48px;
+                width: parent.width - 48px - 96px;
+                height: parent.height;
+                text: item.name;
+                font-size: 13px;
+                color: Theme.bone;
+                overflow: elide;
+                vertical-alignment: center;
+            }
+
+            Text {
+                x: parent.width - self.width;
+                width: 90px;
+                height: parent.height;
+                text: item.size;
+                font-family: Theme.mono;
+                font-size: 11px;
+                color: Theme.bone-faint;
+                horizontal-alignment: right;
+                vertical-alignment: center;
+            }
+            }
+        }
+
+        if root.entry.more > 0: Text {
+            height: 26px;
+            text: "and " + root.entry.more + " more";
+            font-size: 12px;
+            color: Theme.bone-faint;
+            vertical-alignment: center;
+        }
+
+        if root.entry.names-hidden: Text {
+            height: 26px;
+            text: "File names weren't saved for this package.";
+            font-size: 12px;
+            color: Theme.bone-faint;
+            vertical-alignment: center;
+        }
+
+        Rectangle {
+            height: 14px;
+        }
+
+        HorizontalLayout {
+            spacing: 10px;
+
+            InkButton {
+                height: 32px;
+                font-size: 13px;
+                text: "Decrypt";
+                enabled: !root.entry.missing;
+                clicked => { root.decrypt(); }
+            }
+
+            SecondaryButton {
+                text: root.reveal-label;
+                enabled: !root.entry.missing;
+                clicked => { root.reveal(); }
+            }
+
+            Rectangle {
+                horizontal-stretch: 1;
+            }
+
+            VerticalLayout {
+                alignment: center;
+
+                QuietButton {
+                    text: "Remove from history";
+                    clicked => { root.remove(); }
+                }
+            }
+        }
+    }
+
+    Rectangle {
+        height: 1px;
+        background: Theme.rule;
+    }
+}
+
+// Centred message for the states without a list.
+component Notice inherits VerticalLayout {
+    in property <string> heading;
+    in property <string> body;
+    // small technical line under the explanation, for troubleshooting
+    in property <string> detail;
+    in property <color> tone: Theme.bone;
+
+    alignment: center;
+    spacing: 8px;
+    // messages keep a comfortable line length, however wide the page is
+    padding-left: Math.max(0px, (self.width - 560px) / 2);
+    padding-right: Math.max(0px, (self.width - 560px) / 2);
+
+    Text {
+        text: root.heading;
+        font-family: Theme.serif;
+        font-size: 34px;
+        color: root.tone;
+        horizontal-alignment: center;
+    }
+
+    Text {
+        text: root.body;
+        font-size: 13px;
+        color: Theme.bone-dim;
+        horizontal-alignment: center;
+        wrap: word-wrap;
+    }
+
+    if root.detail != "": Text {
+        text: root.detail;
+        font-family: Theme.mono;
+        font-size: 11px;
+        color: Theme.bone-faint;
+        horizontal-alignment: center;
+        wrap: word-wrap;
+    }
+
+    @children
+}
+
+export component HistoryPage inherits Rectangle {
+    // 0 opening, 1 ready, 2 turned off, 3 can't be kept here, 4 can't be read
+    in property <int> state;
+    in property <string> error;
+    in property <string> error-detail;
+    in property <[HistoryEntry]> entries;
+    // entries before searching
+    in property <int> total;
+    in property <string> reveal-label;
+    in-out property <string> query;
+    in-out property <int> expanded: -1;
+
+    callback search(string);
+    callback decrypt(int);
+    callback reveal(int);
+    callback remove(int);
+    callback clear();
+    callback open-settings();
+    callback start-over();
+    callback retry();
+    callback help();
+
+    property <length> col-w: Math.min(Page.max-width, root.width - Page.margin * 2);
+    property <length> col-x: (root.width - root.col-w) / 2;
+    property <length> head-h: Page.rule-y;
+    property <bool> listing: root.state == 1 && root.total > 0;
+
+    clip: true;
+
+    // ---- header ----
+    Text {
+        x: root.col-x;
+        y: Page.title-y;
+        height: Page.title-h;
+        text: "History";
+        font-family: Theme.serif;
+        font-size: Page.title-size;
+        color: Theme.bone;
+    }
+
+    if root.listing: HorizontalLayout {
+        x: root.col-x + root.col-w - self.width;
+        y: Page.title-y + (Page.title-h - 32px) / 2;
+        width: self.preferred-width;
+        height: 32px;
+        spacing: 10px;
+
+        // search
+        Rectangle {
+            width: Math.clamp(root.col-w * 0.3, 220px, 340px);
+            border-radius: 6px;
+            border-width: 1px;
+            border-color: input.has-focus ? Theme.accent : Theme.rule;
+            animate border-color { duration: 150ms; }
+
+            Text {
+                x: 12px;
+                width: parent.width - 24px;
+                height: parent.height;
+                visible: input.text == "";
+                text: "Search " + root.total + (root.total == 1 ? " package" : " packages");
+                font-size: 13px;
+                color: Theme.bone-faint;
+                vertical-alignment: center;
+                overflow: elide;
+            }
+
+            input := TextInput {
+                x: 12px;
+                width: parent.width - 24px;
+                height: parent.height;
+                text <=> root.query;
+                font-size: 13px;
+                color: Theme.bone;
+                vertical-alignment: center;
+                single-line: true;
+                selection-background-color: Theme.accent.with-alpha(0.35);
+                selection-foreground-color: Theme.bone;
+                edited => { root.search(self.text); }
+            }
+        }
+
+        SecondaryButton {
+            text: "Clear history";
+            clicked => { root.clear(); }
+        }
+    }
+
+    Rectangle {
+        x: root.col-x;
+        y: root.head-h;
+        width: root.col-w;
+        height: 1px;
+        background: Theme.rule;
+    }
+
+    // ---- list ----
+    if root.listing: Flickable {
+        x: 0px;
+        y: root.head-h + 1px;
+        width: root.width;
+        height: root.height - root.head-h - 1px;
+        content-height: list.preferred-height;
+
+        list := VerticalLayout {
+            x: root.col-x;
+            width: root.col-w;
+            height: self.preferred-height;
+            padding-top: 6px;
+            padding-bottom: 28px;
+            alignment: start;
+
+            for e in root.entries: HistoryRow {
+                entry: e;
+                open: root.expanded == e.id;
+                reveal-label: root.reveal-label;
+                toggle => { root.expanded = root.expanded == e.id ? -1 : e.id; }
+                decrypt => { root.decrypt(e.id); }
+                reveal => { root.reveal(e.id); }
+                remove => { root.remove(e.id); }
+            }
+
+            if root.entries.length == 0: Notice {
+                padding-top: 72px;
+                heading: "No matches";
+                body: "Nothing in your history matches \u{201c}" + root.query + "\u{201d}.";
+            }
+
+            Text {
+                height: 56px;
+                text: "This list is encrypted and only readable on this computer.";
+                font-size: 12px;
+                color: Theme.bone-faint;
+                horizontal-alignment: center;
+                vertical-alignment: bottom;
+            }
+        }
+    }
+
+    // ---- states without a list ----
+    if !root.listing: Notice {
+        x: root.col-x;
+        y: root.head-h;
+        width: root.col-w;
+        height: root.height - root.head-h;
+        padding-bottom: 40px;
+        heading: root.state == 0 ? "Opening history\u{2026}"
+            : root.state == 2 ? "History is off"
+            : root.state == 3 ? "History can't be kept right now"
+            : root.state == 4 ? "Your history couldn't be read"
+            : "Nothing here yet";
+        body: root.state == 0 ? ""
+            : root.state == 2 ? "Turn it on in Settings to keep a list of the packages you make."
+            : root.state == 3 ? root.error + " Until that's fixed, nothing is added to your history. Your packages aren't affected, and encrypting and decrypting work as usual."
+            : root.state == 4 ? "Its key is missing or the file is damaged. Starting over deletes the old list. Your packages aren't affected."
+            : "Packages you encrypt will be listed here. The list is encrypted and only readable on this computer.";
+        detail: root.state == 3 ? root.error-detail : "";
+        tone: root.state == 4 ? Theme.brick : Theme.bone;
+
+        if root.state == 3: HorizontalLayout {
+            padding-top: 14px;
+            spacing: 10px;
+            alignment: center;
+
+            InkButton {
+                height: 36px;
+                font-size: 14px;
+                text: "Retry";
+                clicked => { root.retry(); }
+            }
+
+            SecondaryButton {
+                height: 36px;
+                font-size: 14px;
+                text: "Learn more";
+                external: true;
+                clicked => { root.help(); }
+            }
+        }
+
+        if root.state == 2 || root.state == 4: HorizontalLayout {
+            padding-top: 14px;
+            alignment: center;
+
+            InkButton {
+                text: root.state == 2 ? "Open settings" : "Start over";
+                clicked => {
+                    if root.state == 2 {
+                        root.open-settings();
+                    } else {
+                        root.start-over();
+                    }
+                }
+            }
+        }
+    }
+}
