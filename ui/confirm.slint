@@ -9,6 +9,9 @@ export component Confirm inherits Rectangle {
     in property <string> heading;
     in property <string> message;
     in property <string> action;
+    // a notice rather than a question: one button that just closes it
+    in property <bool> single;
+    in property <color> heading-color: Theme.bone;
     callback confirm();
     callback cancel();
 
@@ -65,7 +68,7 @@ export component Confirm inherits Rectangle {
                     text: root.heading;
                     font-family: Theme.serif;
                     font-size: 30px;
-                    color: Theme.bone;
+                    color: root.heading-color;
                     wrap: word-wrap;
                 }
 
@@ -80,7 +83,7 @@ export component Confirm inherits Rectangle {
                     padding-top: 10px;
                     spacing: 12px;
 
-                    InkButton {
+                    if !root.single: InkButton {
                         min-width: 0px;
                         preferred-width: 0px;
                         horizontal-stretch: 1;
@@ -94,7 +97,7 @@ export component Confirm inherits Rectangle {
                         min-width: 0px;
                         preferred-width: 0px;
                         horizontal-stretch: 1;
-                        text: "Cancel";
+                        text: root.single ? "OK" : "Cancel";
                         clicked => { root.cancel(); }
                     }
                 }

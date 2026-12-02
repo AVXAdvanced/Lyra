@@ -1,5 +1,6 @@
 //! Slint frontend. All state lives here; the `.slint` files only render it.
 
+mod dev;
 mod history;
 mod settings;
 mod updates;
@@ -116,6 +117,9 @@ enum Outcome {
 }
 
 pub fn run() -> Result<(), slint::PlatformError> {
+    // Started by "Run roundtrip tests": run them before the window opens.
+    let roundtrip = dev::requested().then(dev::run_roundtrip);
+
     let ui = AppWindow::new()?;
     let model = Rc::new(VecModel::<StagedItem>::default());
     ui.set_items(ModelRc::from(model.clone()));
@@ -142,6 +146,8 @@ pub fn run() -> Result<(), slint::PlatformError> {
     let keep_history = settings.keep_history;
     ui.set_updates_locked(!updates::CHECKS_ENABLED);
     ui.set_dev_tools(cfg!(debug_assertions));
+    ui.set_dev_options(settings.dev_options);
+    ui.set_roundtrip_available(dev::roundtrip_available());
     let auto_check = settings.auto_check_updates;
     ui.set_version(env!("CARGO_PKG_VERSION").into());
     ui.set_config_path(Settings::path().map(|p| display_path(&p)).unwrap_or_default().into());
@@ -200,6 +206,22 @@ pub fn run() -> Result<(), slint::PlatformError> {
     ui.on_history_start_over(|| with_app(|app| app.history_start_over()));
     ui.on_history_retry(|| with_app(|app| app.history_retry()));
     ui.on_history_help(|| open_url(HISTORY_HELP_URL));
+    ui.on_run_roundtrip(|| {
+        with_app(|app| app.save_settings());
+        match dev::relaunch_for_roundtrip() {
+            Ok(()) => {
+                let _ = slint::quit_event_loop();
+            }
+            Err(e) => eprintln!("lyra: couldn't relaunch for the roundtrip tests: {e}"),
+        }
+    });
+    if let Some(result) = roundtrip {
+        ui.set_notice_heading(if result.passed { "Roundtrip tests passed" } else { "Roundtrip tests failed" }.into());
+        ui.set_notice_passed(result.passed);
+        ui.set_notice_message(result.summary.into());
+        ui.set_confirm_kind(8);
+        ui.set_confirm_open(true);
+    }
     if auto_check {
         app.check_updates();
     }
@@ -635,6 +657,7 @@ impl App {
         st.settings.extract_on_desktop = ui.get_extract_on_desktop();
         st.settings.min_password = ui.get_min_password();
         st.settings.auto_check_updates = ui.get_auto_check_updates();
+        st.settings.dev_options = ui.get_dev_options();
 
         let was_on = st.settings.keep_history;
         let had_names = st.settings.history_names;

@@ -3352,7 +3352,7 @@ dependencies = [
 
 [[package]]
 name = "lyra"
-version = "0.2.100"
+version = "0.2.171"
 dependencies = [
  "age",
  "chrono",

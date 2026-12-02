@@ -21,7 +21,8 @@ export component AppWindow inherits Window {
     title: "Lyra";
     preferred-width: 1040px;
     preferred-height: 680px;
-    min-width: 920px;
+    // the extra Development sub-tab needs a little more room
+    min-width: root.dev-options ? 1000px : 920px;
     min-height: 580px;
     background: Theme.ink;
 
@@ -52,7 +53,14 @@ export component AppWindow inherits Window {
     // ---- navigation ----
     // 0 home, 1 history, 2 keys, 3 settings
     in-out property <int> tab;
+    // 0 general, 1 appearance, 2 files, 3 updates, 4 about, 5 development.
+    // Development sits right of General in the tab bar, so tab positions
+    // and page numbers differ while it's shown.
     in-out property <int> settings-page;
+    property <int> settings-tab-pos: !root.dev-options ? root.settings-page
+        : root.settings-page == 5 ? 1
+        : root.settings-page == 0 ? 0
+        : root.settings-page + 1;
 
     // ---- settings ----
     in-out property <bool> reduce-motion;
@@ -66,6 +74,8 @@ export component AppWindow inherits Window {
     in-out property <bool> history-names: true;
     in-out property <int> history-keep: 2;
     in-out property <bool> auto-check-updates;
+    in-out property <bool> dev-options;
+    in property <bool> roundtrip-available;
     in property <string> version;
     in property <string> config-path;
 
@@ -82,9 +92,14 @@ export component AppWindow inherits Window {
 
     // ---- confirmation ----
     // 1 open the settings file, 2 clear history, 3 turn history off,
-    // 4 start a new history after the old one couldn't be read
+    // 4 start a new history after the old one couldn't be read,
+    // 5 turn on development options, 6 run the roundtrip tests,
+    // 7 open GitHub in the browser, 8 roundtrip result (a notice)
     in-out property <int> confirm-kind;
     in-out property <bool> confirm-open;
+    in property <string> notice-heading;
+    in property <string> notice-message;
+    in property <bool> notice-passed;
 
     // ---- updates ----
     in property <bool> updates-locked: true;
@@ -121,6 +136,7 @@ export component AppWindow inherits Window {
     callback history-start-over();
     callback history-retry();
     callback history-help();
+    callback run-roundtrip();
 
     // re-check which packages still exist each time the list is shown
     changed tab => {
@@ -568,12 +584,51 @@ export component AppWindow inherits Window {
         reveal-after <=> root.reveal-after;
         version: root.version;
         config-path: root.config-path;
-        changed => { root.settings-changed(); }
-        open-source => { root.open-source(); }
+        dev-options <=> root.dev-options;
+        roundtrip-available: root.roundtrip-available;
+        dev-options-requested => {
+            root.confirm-kind = 5;
+            root.confirm-open = true;
+        }
+        roundtrip-requested => {
+            root.confirm-kind = 6;
+            root.confirm-open = true;
+        }
+        changed => {
+            // leaving the Development page if it was just hidden
+            if !root.dev-options && root.settings-page == 5 {
+                root.settings-page = 0;
+            }
+            root.settings-changed();
+        }
+        open-source => {
+            root.confirm-kind = 7;
+            root.confirm-open = true;
+        }
         open-settings-file => {
             root.confirm-kind = 1;
             root.confirm-open = true;
         }
+    }
+
+    // Top band behind the wordmark. Scrolled page content fades out beneath
+    // it rather than running into "Lyra". It ends above Page.title-y, so a
+    // page at rest is never covered. Home has nothing that scrolls, and the
+    // strings should stay visible to the top.
+    Rectangle {
+        x: 0px;
+        y: 0px;
+        width: root.width;
+        height: 86px;
+        opacity: root.tab == 0 ? 0 : 1;
+        visible: self.opacity > 0.01;
+        animate opacity { duration: 220ms; }
+        background: @linear-gradient(180deg,
+            Theme.ink 0%,
+            Theme.ink 62%,
+            Theme.ink.with-alpha(0.85) 74%,
+            Theme.ink.with-alpha(0.45) 87%,
+            Theme.ink.with-alpha(0) 100%);
     }
 
     // wordmark
@@ -593,9 +648,17 @@ export component AppWindow inherits Window {
         width: root.tab == 0 ? root.zone-w : root.width;
         tabs: ["Home", "History", "Keys", "Settings"];
         current <=> root.tab;
-        subs: ["General", "Appearance", "Files", "Updates", "About"];
+        subs: root.dev-options
+            ? ["General", "Development", "Appearance", "Files", "Updates", "About"]
+            : ["General", "Appearance", "Files", "Updates", "About"];
         split: root.tab == 3;
-        sub <=> root.settings-page;
+        sub: root.settings-tab-pos;
+        sub-clicked(i) => {
+            root.settings-page = !root.dev-options ? i
+                : i == 1 ? 5
+                : i == 0 ? 0
+                : i - 1;
+        }
         reduce-motion: root.reduce-motion;
     }
 
@@ -604,17 +667,30 @@ export component AppWindow inherits Window {
         height: root.height;
         // the kind stays set while the dialog fades out, so its text doesn't change
         open: root.confirm-open;
+        single: root.confirm-kind == 8;
+        heading-color: root.confirm-kind == 8 ? (root.notice-passed ? Theme.verdigris : Theme.brick) : Theme.bone;
         heading: root.confirm-kind == 1 ? "Open the settings file?"
             : root.confirm-kind == 2 ? "Clear your history?"
             : root.confirm-kind == 3 ? "Turn off history?"
+            : root.confirm-kind == 5 ? "Turn on development options?"
+            : root.confirm-kind == 6 ? "Run the roundtrip tests?"
+            : root.confirm-kind == 7 ? "Open GitHub?"
+            : root.confirm-kind == 8 ? root.notice-heading
             : "Start a new history?";
         message: root.confirm-kind == 1 ? "It's a plain text file that Lyra reads when it starts. A mistake while editing it can reset your settings, and Lyra rewrites it whenever you change something here. Close Lyra before you edit it."
             : root.confirm-kind == 2 ? "Lyra forgets every package in the list. The packages themselves stay where they are, and you can still decrypt them."
             : root.confirm-kind == 3 ? "Lyra deletes the list and the key that protects it, and stops keeping track of new packages. Your packages aren't touched."
+            : root.confirm-kind == 5 ? "These are tools for testing Lyra while it's being built. Some of them quit or restart the app. They aren't needed for everyday use."
+            : root.confirm-kind == 6 ? "Lyra will quit, run tests/roundtrip.rs with cargo, and open again with the result. Anything staged or unsaved is lost. The tests can take a while if Lyra needs to be rebuilt."
+            : root.confirm-kind == 7 ? "This opens Lyra's GitHub page in your web browser."
+            : root.confirm-kind == 8 ? root.notice-message
             : "The old list can't be read, so it's deleted along with its key and a new one begins. Your packages aren't touched.";
         action: root.confirm-kind == 1 ? "Show file"
             : root.confirm-kind == 2 ? "Clear history"
             : root.confirm-kind == 3 ? "Turn off"
+            : root.confirm-kind == 5 ? "Turn on"
+            : root.confirm-kind == 6 ? "Quit and run"
+            : root.confirm-kind == 7 ? "Open browser"
             : "Start over";
         confirm => {
             root.confirm-open = false;
@@ -626,6 +702,13 @@ export component AppWindow inherits Window {
                 root.history-off();
             } else if root.confirm-kind == 4 {
                 root.history-start-over();
+            } else if root.confirm-kind == 5 {
+                root.dev-options = true;
+                root.settings-changed();
+            } else if root.confirm-kind == 6 {
+                root.run-roundtrip();
+            } else if root.confirm-kind == 7 {
+                root.open-source();
             }
         }
         cancel => { root.confirm-open = false; }

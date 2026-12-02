@@ -82,6 +82,9 @@ export component SettingsPage inherits Rectangle {
     in property <string> last-checked;
     in property <bool> dev-tools;
     in-out property <bool> mock-update;
+    // development
+    in-out property <bool> dev-options;
+    in property <bool> roundtrip-available;
     // about
     in property <string> version;
     in property <string> config-path;
@@ -94,8 +97,12 @@ export component SettingsPage inherits Rectangle {
     callback check-updates();
     callback download-update();
     callback mock-changed();
+    // turning development options on is confirmed first
+    callback dev-options-requested();
+    callback roundtrip-requested();
 
-    property <[string]> titles: ["General", "Appearance", "Files", "Updates", "About"];
+    // indexed by page number; Development is 5 so the others never move
+    property <[string]> titles: ["General", "Appearance", "Files", "Updates", "About", "Development"];
     property <length> col-w: Math.min(Page.max-width, root.width - Page.margin * 2);
 
     clip: true;
@@ -210,6 +217,40 @@ export component SettingsPage inherits Rectangle {
                             root.history-keep = i;
                             root.changed();
                         }
+                    }
+                }
+
+                Row {
+                    label: "Development options";
+                    note: "Adds a Development page with tools for testing Lyra.";
+
+                    Switch {
+                        checked <=> root.dev-options;
+                        toggled => {
+                            if root.dev-options {
+                                // stay off until the user confirms
+                                root.dev-options = false;
+                                root.dev-options-requested();
+                            } else {
+                                root.changed();
+                            }
+                        }
+                    }
+                }
+            }
+
+            // ---- development ----
+            if root.page == 5: VerticalLayout {
+                Row {
+                    label: "Run roundtrip tests";
+                    note: root.roundtrip-available
+                        ? "Quits Lyra, runs tests/roundtrip.rs with cargo, then reopens."
+                        : "Needs the source checkout Lyra was built from.";
+
+                    InkButton {
+                        text: "Run";
+                        enabled: root.roundtrip-available;
+                        clicked => { root.roundtrip-requested(); }
                     }
                 }
             }

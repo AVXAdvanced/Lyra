@@ -41,13 +41,16 @@ export component TabBar inherits Rectangle {
     in-out property <int> current;
     in property <[string]> subs;
     in property <bool> split;
-    in-out property <int> sub;
+    // position of the selected sub-tab; clicks are reported, not applied,
+    // so the owner can map positions to its own page numbers
+    in property <int> sub;
+    callback sub-clicked(int);
     in property <bool> reduce-motion;
 
     property <length> cell: 96px;
     // shrink the sub-tabs a little on narrow windows rather than overlap
     property <length> sub-cell: Math.clamp(
-        (root.width - root.cell * root.tabs.length - root.pad * 4 - 64px) / Math.max(1, root.subs.length), 92px, 104px);
+        (root.width - root.cell * root.tabs.length - root.pad * 4 - 64px) / Math.max(1, root.subs.length), 88px, 104px);
     property <length> pad: 4px;
     property <length> box-h: 44px;
     property <duration> slide: root.reduce-motion ? 0ms : 420ms;
@@ -121,7 +124,7 @@ export component TabBar inherits Rectangle {
             text: s;
             active: i == root.sub;
             active-color: Theme.bone;
-            clicked => { root.sub = i; }
+            clicked => { root.sub-clicked(i); }
         }
     }
 }

@@ -28,6 +28,8 @@ pub struct Settings {
     pub theme_mode: i32,
     /// Index into the accent list in `ui/theme.slint`.
     pub accent: i32,
+    /// Show the Development settings page.
+    pub dev_options: bool,
 }
 
 impl Default for Settings {
@@ -46,6 +48,7 @@ impl Default for Settings {
             history_keep: 2,
             theme_mode: 0,
             accent: 0,
+            dev_options: false,
         }
     }
 }
@@ -93,6 +96,7 @@ impl Settings {
                 }
                 "auto_check_updates" => s.auto_check_updates = value,
                 "history" => s.keep_history = value,
+                "dev_options" => s.dev_options = value,
                 "history_names" => s.history_names = value,
                 "history_keep" => {
                     s.history_keep = match raw {
@@ -118,7 +122,7 @@ impl Settings {
             _ => "system",
         };
         let text = format!(
-            "theme={theme}\naccent={}\nreduce_motion={}\nplayable_strings={}\nclear_after={}\nreveal_after={}\nsave_on_desktop={}\nextract_on_desktop={}\nmin_password={}\nauto_check_updates={}\nhistory={}\nhistory_names={}\nhistory_keep={}\n",
+            "theme={theme}\naccent={}\nreduce_motion={}\nplayable_strings={}\nclear_after={}\nreveal_after={}\nsave_on_desktop={}\nextract_on_desktop={}\nmin_password={}\nauto_check_updates={}\nhistory={}\nhistory_names={}\nhistory_keep={}\ndev_options={}\n",
             self.accent,
             self.reduce_motion,
             self.playable_strings,
@@ -134,7 +138,8 @@ impl Settings {
                 0 => "30d",
                 1 => "1y",
                 _ => "forever",
-            }
+            },
+            self.dev_options,
         );
         let _ = fs::write(path, text);
     }
