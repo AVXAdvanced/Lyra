@@ -3,13 +3,13 @@
 use std::collections::HashSet;
 use std::fs::{self, File};
 use std::io::{BufWriter, Write};
-use std::iter;
 use std::path::{Path, PathBuf};
 use std::time::UNIX_EPOCH;
 
 use age::secrecy::{ExposeSecret, SecretString};
 use walkdir::WalkDir;
 
+use crate::Lock;
 use crate::error::{LyraError, Result};
 use crate::format;
 use crate::progress::{TrackedReader, Tracker};
@@ -58,9 +58,43 @@ pub fn encrypt_paths(
     options: &EncryptOptions,
     progress: &mut dyn FnMut(u64, u64),
 ) -> Result<EncryptReport> {
-    if passphrase.expose_secret().is_empty() {
-        return Err(LyraError::EmptyPassphrase);
-    }
+    encrypt_paths_with(inputs, output, Lock::Password(passphrase), options, progress)
+}
+
+/// Like [`encrypt_paths`], locked with a password or with keys.
+pub fn encrypt_paths_with(
+    inputs: &[PathBuf],
+    output: &Path,
+    lock: Lock,
+    options: &EncryptOptions,
+    progress: &mut dyn FnMut(u64, u64),
+) -> Result<EncryptReport> {
+    let mut recipients: Vec<Box<dyn age::Recipient>> = Vec::new();
+    let version = match lock {
+        Lock::Password(passphrase) => {
+            if passphrase.expose_secret().is_empty() {
+                return Err(LyraError::EmptyPassphrase);
+            }
+            let mut recipient = age::scrypt::Recipient::new(passphrase);
+            if let Some(log_n) = options.scrypt_work_factor {
+                recipient.set_work_factor(log_n);
+            }
+            recipients.push(Box::new(recipient));
+            format::VERSION_PASSWORD
+        }
+        Lock::Keys(keys) => {
+            let mut seen = HashSet::new();
+            for key in keys {
+                if seen.insert(key.to_string()) {
+                    recipients.push(Box::new(key.recipient().clone()));
+                }
+            }
+            if recipients.is_empty() {
+                return Err(LyraError::NoRecipients);
+            }
+            format::VERSION_KEYS
+        }
+    };
     if !options.overwrite && output.exists() {
         return Err(LyraError::OutputExists(output.to_path_buf()));
     }
@@ -86,13 +120,9 @@ pub fn encrypt_paths(
         .tempfile_in(out_dir)?;
 
     let mut file_out = BufWriter::new(tmp.as_file());
-    format::write_header(&mut file_out)?;
+    format::write_header(&mut file_out, version)?;
 
-    let mut recipient = age::scrypt::Recipient::new(passphrase);
-    if let Some(log_n) = options.scrypt_work_factor {
-        recipient.set_work_factor(log_n);
-    }
-    let encryptor = age::Encryptor::with_recipients(iter::once(&recipient as _))?;
+    let encryptor = age::Encryptor::with_recipients(recipients.iter().map(|r| r.as_ref() as _))?;
     let age_out = encryptor.wrap_output(file_out)?;
 
     let mut tar = tar::Builder::new(age_out);

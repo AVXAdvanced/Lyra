@@ -1,0 +1,1054 @@
+import { Theme, Page } from "theme.slint";
+import { KeyRow, ContactRow } from "types.slint";
+import { Field, InkButton, QuietButton, SecondaryButton, Segmented } from "widgets.slint";
+import { Chevron, Tag, Notice } from "history.slint";
+
+// Square check or round radio with a name and a fingerprint, for picking keys.
+export component CheckRow inherits Rectangle {
+    in property <string> name;
+    in property <string> fingerprint;
+    in property <bool> checked;
+    in property <bool> radio;
+    // "You" next to the user's own keys
+    in property <string> badge;
+    callback toggled();
+
+    height: 38px;
+    border-radius: 5px;
+    background: Theme.bone.with-alpha(touch.has-hover ? 0.04 : 0);
+    animate background { duration: 120ms; }
+
+    Rectangle {
+        x: 8px;
+        y: (parent.height - 14px) / 2;
+        width: 14px;
+        height: 14px;
+        border-radius: root.radio ? 7px : 3px;
+        border-width: 1px;
+        border-color: root.checked ? Theme.accent : Theme.bone-faint;
+        animate border-color { duration: 140ms; }
+
+        Rectangle {
+            width: root.checked ? 6px : 0px;
+            height: self.width;
+            x: (parent.width - self.width) / 2;
+            y: (parent.height - self.height) / 2;
+            border-radius: root.radio ? 3px : 1px;
+            background: Theme.accent;
+            animate width { duration: 160ms; easing: ease-out; }
+        }
+    }
+
+    HorizontalLayout {
+        x: 34px;
+        width: parent.width - 42px;
+        spacing: 10px;
+
+        Text {
+            text: root.name;
+            font-size: 13px;
+            color: Theme.bone;
+            vertical-alignment: center;
+            overflow: elide;
+            horizontal-stretch: 1;
+        }
+
+        if root.badge != "": VerticalLayout {
+            alignment: center;
+
+            Rectangle {
+                width: badge-text.preferred-width + 12px;
+                height: 18px;
+                border-radius: 4px;
+                background: Theme.accent.with-alpha(0.14);
+
+                badge-text := Text {
+                    text: root.badge;
+                    font-size: 10px;
+                    color: Theme.accent;
+                }
+            }
+        }
+
+        Text {
+            text: root.fingerprint;
+            font-family: Theme.mono;
+            font-size: 11px;
+            color: Theme.bone-faint;
+            vertical-alignment: center;
+            horizontal-stretch: 0;
+        }
+    }
+
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.toggled(); }
+    }
+}
+
+// A read-only block of text that can still be selected and copied by hand,
+// for secrets shown once: generated passphrases and recovery keys.
+component SecretBox inherits Rectangle {
+    in property <string> label;
+    in property <string> text;
+    in property <length> font-size: 13px;
+
+    height: lay.preferred-height;
+
+    lay := VerticalLayout {
+        spacing: 6px;
+
+        Text {
+            text: root.label;
+            font-size: 12px;
+            color: Theme.bone-dim;
+        }
+
+        Rectangle {
+            height: Math.max(44px, body.preferred-height + 22px);
+            border-radius: 6px;
+            border-width: 1px;
+            border-color: Theme.rule;
+            background: Theme.ink;
+
+            body := TextInput {
+                x: 12px;
+                width: parent.width - 24px;
+                text: root.text;
+                read-only: true;
+                single-line: false;
+                wrap: word-wrap;
+                font-family: Theme.mono;
+                font-size: root.font-size;
+                color: Theme.bone;
+                vertical-alignment: center;
+                selection-background-color: Theme.accent.with-alpha(0.35);
+                selection-foreground-color: Theme.bone;
+            }
+        }
+    }
+}
+
+// Every key-related dialog: creating, renaming, exporting, importing, recovery
+// and contacts. Which parts show depends on `kind`:
+// 1 new key, 2 rename key, 3 rename contact, 4 export a key file,
+// 5 import a key file, 6 show a recovery key, 7 enter a recovery key,
+// 8 add a contact.
+export component KeyDialog inherits Rectangle {
+    in property <bool> open;
+    in property <int> kind;
+    in property <string> heading;
+    in property <string> note;
+    in property <string> action;
+    in-out property <string> name;
+    in-out property <string> secret;
+    in-out property <string> confirm;
+    // export: 0 generated passphrase, 1 the user's own password
+    in-out property <int> mode;
+    // a generated passphrase or a recovery key, shown read-only
+    in property <string> shown;
+    in property <string> fingerprint;
+    in property <string> error;
+    in property <bool> busy;
+    // export: which key, when there's more than one
+    in property <[string]> choices;
+    in-out property <int> choice;
+    in property <int> focus-token;
+
+    callback submit();
+    callback cancel();
+    callback mode-changed(int);
+    callback choice-changed(int);
+    callback key-edited(string);
+    callback open-file();
+
+    property <bool> has-name: root.kind == 1 || root.kind == 2 || root.kind == 3 || root.kind == 7 || root.kind == 8;
+
+    visible: self.opacity > 0.01;
+    opacity: root.open ? 1 : 0;
+    animate opacity { duration: 220ms; }
+
+    Rectangle {
+        background: Theme.scrim;
+    }
+
+    TouchArea { }
+
+    FocusScope {
+        key-pressed(event) => {
+            if event.text == Key.Escape && !root.busy {
+                root.cancel();
+                return accept;
+            }
+            reject
+        }
+
+        Rectangle {
+            width: Math.min(500px, root.width - 48px);
+            height: layout.preferred-height;
+            x: (root.width - self.width) / 2;
+            y: (root.height - self.height) / 2 + (root.open ? 0px : 40px);
+            animate y { duration: 340ms; easing: cubic-bezier(0.2, 0.9, 0.25, 1); }
+            background: Theme.ink-raised;
+            border-width: 1px;
+            border-color: Theme.rule;
+            border-radius: 10px;
+
+            layout := VerticalLayout {
+                padding: 28px;
+                spacing: 16px;
+
+                Text {
+                    text: root.heading;
+                    font-family: Theme.serif;
+                    font-size: 34px;
+                    color: Theme.bone;
+                    overflow: elide;
+                }
+
+                if root.note != "": Text {
+                    text: root.note;
+                    font-size: 13px;
+                    color: Theme.bone-dim;
+                    wrap: word-wrap;
+                }
+
+                // ---- export: which key ----
+                if root.kind == 4 && root.choices.length > 1: VerticalLayout {
+                    spacing: 2px;
+
+                    Text {
+                        text: "Key";
+                        font-size: 12px;
+                        color: Theme.bone-dim;
+                    }
+
+                    for c[i] in root.choices: CheckRow {
+                        name: c;
+                        radio: true;
+                        checked: i == root.choice;
+                        toggled => {
+                            root.choice = i;
+                            root.choice-changed(i);
+                        }
+                    }
+                }
+
+                // ---- export: how it's protected ----
+                if root.kind == 4: Segmented {
+                    options: ["Generated passphrase", "My own password"];
+                    selected: root.mode;
+                    changed(i) => {
+                        root.mode = i;
+                        root.mode-changed(i);
+                    }
+                }
+
+                if root.kind == 4 && root.mode == 0: VerticalLayout {
+                    spacing: 8px;
+
+                    SecretBox {
+                        label: "Passphrase";
+                        text: root.shown;
+                        font-size: 18px;
+                    }
+
+                    Text {
+                        text: "Write it down or put it in a password manager, and keep it away from the key file. You'll type it on the other computer.";
+                        font-size: 12px;
+                        color: Theme.bone-dim;
+                        wrap: word-wrap;
+                    }
+                }
+
+                if root.kind == 4 && root.mode == 1: Field {
+                    label: "Password";
+                    text <=> root.secret;
+                    password: true;
+                    autofocus: true;
+                    focus-token: root.focus-token;
+                    accepted => { root.submit(); }
+                }
+
+                if root.kind == 4 && root.mode == 1: Field {
+                    label: "Confirm password";
+                    text <=> root.confirm;
+                    password: true;
+                    accepted => { root.submit(); }
+                }
+
+                // ---- name ----
+                if root.has-name: Field {
+                    label: "Name";
+                    text <=> root.name;
+                    autofocus: root.kind != 8;
+                    focus-token: root.focus-token;
+                    accepted => { root.submit(); }
+                }
+
+                // ---- import a key file ----
+                if root.kind == 5: Field {
+                    label: "Passphrase or password";
+                    text <=> root.secret;
+                    password: true;
+                    mono: true;
+                    autofocus: true;
+                    focus-token: root.focus-token;
+                    accepted => { root.submit(); }
+                }
+
+                // ---- show a recovery key ----
+                if root.kind == 6: VerticalLayout {
+                    spacing: 10px;
+
+                    SecretBox {
+                        label: "Recovery key";
+                        text: root.shown;
+                    }
+
+                    Rectangle {
+                        height: warn.preferred-height + 20px;
+                        border-radius: 6px;
+                        border-width: 1px;
+                        border-color: Theme.brick.with-alpha(0.45);
+                        background: Theme.brick.with-alpha(0.08);
+
+                        warn := Text {
+                            x: 12px;
+                            width: parent.width - 24px;
+                            text: "Anyone who sees this can open every package locked to this key. Write it on paper and keep it somewhere safe. Don't photograph it or paste it into a chat.";
+                            font-size: 12px;
+                            color: Theme.bone;
+                            wrap: word-wrap;
+                        }
+                    }
+                }
+
+                // ---- enter a recovery key ----
+                if root.kind == 7: Field {
+                    label: "Recovery key";
+                    text <=> root.secret;
+                    password: true;
+                    mono: true;
+                    accepted => { root.submit(); }
+                }
+
+                // ---- add a contact ----
+                if root.kind == 8: Field {
+                    label: "Public key";
+                    text <=> root.secret;
+                    mono: true;
+                    autofocus: true;
+                    focus-token: root.focus-token;
+                    edited(t) => { root.key-edited(t); }
+                    accepted => { root.submit(); }
+                }
+
+                if root.kind == 8: HorizontalLayout {
+                    spacing: 12px;
+
+                    Text {
+                        text: root.fingerprint != "" ? "Fingerprint  " + root.fingerprint : "Paste a key that starts with age1pq1, or open a .lyrapub file.";
+                        font-family: root.fingerprint != "" ? Theme.mono : "";
+                        font-size: 12px;
+                        color: root.fingerprint != "" ? Theme.bone : Theme.bone-dim;
+                        vertical-alignment: center;
+                        overflow: elide;
+                        horizontal-stretch: 1;
+                    }
+
+                    QuietButton {
+                        text: "Open file…";
+                        clicked => { root.open-file(); }
+                    }
+                }
+
+                if root.kind == 8 && root.fingerprint != "": Text {
+                    text: "Check the fingerprint with them, in person or on a call, before you rely on it.";
+                    font-size: 12px;
+                    color: Theme.bone-dim;
+                    wrap: word-wrap;
+                }
+
+                if root.error != "": Text {
+                    text: root.error;
+                    font-size: 12px;
+                    color: Theme.brick;
+                    wrap: word-wrap;
+                }
+
+                HorizontalLayout {
+                    padding-top: 6px;
+                    spacing: 18px;
+                    alignment: end;
+
+                    if root.kind != 6: QuietButton {
+                        y: 7px;
+                        text: "Cancel";
+                        clicked => {
+                            if !root.busy {
+                                root.cancel();
+                            }
+                        }
+                    }
+
+                    InkButton {
+                        text: root.busy ? "Working…" : root.action;
+                        enabled: !root.busy;
+                        clicked => { root.submit(); }
+                    }
+                }
+            }
+        }
+    }
+}
+
+// Settings-style row: label and explanation on the left, controls on the right.
+component Row inherits VerticalLayout {
+    in property <string> label;
+    in property <string> note;
+    in property <bool> mono-note;
+
+    HorizontalLayout {
+        height: 72px;
+        spacing: 32px;
+
+        VerticalLayout {
+            alignment: center;
+            spacing: 3px;
+            horizontal-stretch: 1;
+
+            Text {
+                text: root.label;
+                font-size: 14px;
+                color: Theme.bone;
+            }
+
+            if root.note != "": Text {
+                text: root.note;
+                font-family: root.mono-note ? Theme.mono : "";
+                font-size: 12px;
+                color: Theme.bone-dim;
+                overflow: elide;
+            }
+        }
+
+        HorizontalLayout {
+            alignment: end;
+            spacing: 10px;
+            horizontal-stretch: 0;
+            padding-top: 20px;
+            padding-bottom: 20px;
+            @children
+        }
+    }
+
+    Rectangle {
+        height: 1px;
+        background: Theme.rule;
+    }
+}
+
+component Section inherits Text {
+    height: 52px;
+    font-size: 11px;
+    letter-spacing: 1.2px;
+    color: Theme.bone-faint;
+    vertical-alignment: bottom;
+}
+
+// Small text-only action shown inline with the others.
+component RowAction inherits QuietButton {
+    y: 2px;
+}
+
+component KeyItem inherits VerticalLayout {
+    in property <KeyRow> key;
+    in property <bool> open;
+    callback toggle();
+    // 0 copy public key, 1 save public key, 2 export key file,
+    // 3 show recovery key, 4 rename, 5 make default, 6 delete
+    callback act(int);
+
+    property <length> text-x: 72px;
+
+    Rectangle {
+        height: 68px;
+        border-radius: 6px;
+        background: Theme.bone.with-alpha(head.has-hover || root.open ? 0.035 : 0);
+        animate background { duration: 120ms; }
+
+        head := TouchArea {
+            mouse-cursor: pointer;
+            clicked => { root.toggle(); }
+        }
+
+        Tag {
+            x: 14px;
+            y: (parent.height - self.height) / 2;
+            text: "KEY";
+            strong: root.key.is-default;
+        }
+
+        HorizontalLayout {
+            x: root.text-x;
+            y: 13px;
+            width: parent.width - root.text-x - 190px;
+            height: 22px;
+            spacing: 10px;
+            alignment: start;
+
+            Text {
+                text: root.key.name;
+                font-size: 14px;
+                color: Theme.bone;
+                overflow: elide;
+                vertical-alignment: center;
+            }
+
+            if root.key.is-default: VerticalLayout {
+                alignment: center;
+
+                Rectangle {
+                    width: def.preferred-width + 12px;
+                    height: 18px;
+                    border-radius: 4px;
+                    background: Theme.accent.with-alpha(0.14);
+
+                    def := Text {
+                        text: "Default";
+                        font-size: 10px;
+                        color: Theme.accent;
+                    }
+                }
+            }
+        }
+
+        Text {
+            x: root.text-x;
+            y: 37px;
+            width: parent.width - root.text-x - 60px;
+            text: root.key.fingerprint + "   ·   " + root.key.detail;
+            font-family: Theme.mono;
+            font-size: 11px;
+            color: Theme.bone-dim;
+            overflow: elide;
+        }
+
+        Text {
+            x: parent.width - self.width - 16px;
+            y: 15px;
+            width: 170px;
+            text: root.key.backed-up ? "Backed up" : "Not backed up";
+            font-size: 12px;
+            color: root.key.backed-up ? Theme.bone-dim : Theme.brick;
+            horizontal-alignment: right;
+        }
+
+        Chevron {
+            x: parent.width - self.width - 18px;
+            y: 43px;
+            up: root.open;
+            stroke: head.has-hover || root.open ? Theme.bone : Theme.bone-faint;
+        }
+    }
+
+    if root.open: VerticalLayout {
+        padding-left: root.text-x;
+        padding-right: 16px;
+        padding-top: 4px;
+        padding-bottom: 18px;
+        spacing: 14px;
+
+        Text {
+            text: root.key.backed-up
+                ? "Share the public key so people can lock packages that only you can open. The key itself stays in " + "this computer's keychain."
+                : "This key only exists on this computer. If the computer is lost, so is every package locked only to it. Export a key file or write down the recovery key.";
+            font-size: 12px;
+            color: root.key.backed-up ? Theme.bone-dim : Theme.bone;
+            wrap: word-wrap;
+        }
+
+        HorizontalLayout {
+            spacing: 10px;
+
+            InkButton {
+                height: 32px;
+                font-size: 13px;
+                text: "Copy public key";
+                clicked => { root.act(0); }
+            }
+
+            SecondaryButton {
+                text: "Save public key…";
+                clicked => { root.act(1); }
+            }
+
+            SecondaryButton {
+                text: "Export key file…";
+                clicked => { root.act(2); }
+            }
+
+            SecondaryButton {
+                text: "Recovery key…";
+                clicked => { root.act(3); }
+            }
+
+            Rectangle {
+                horizontal-stretch: 1;
+            }
+
+            HorizontalLayout {
+                spacing: 6px;
+
+                RowAction {
+                    text: "Rename";
+                    clicked => { root.act(4); }
+                }
+
+                if !root.key.is-default: RowAction {
+                    text: "Make default";
+                    clicked => { root.act(5); }
+                }
+
+                RowAction {
+                    text: "Delete";
+                    tone: Theme.brick;
+                    clicked => { root.act(6); }
+                }
+            }
+        }
+    }
+
+    Rectangle {
+        height: 1px;
+        background: Theme.rule;
+    }
+}
+
+component ContactItem inherits VerticalLayout {
+    in property <ContactRow> contact;
+    in property <bool> open;
+    callback toggle();
+    // 0 copy public key, 1 save public key, 2 rename, 3 remove
+    callback act(int);
+
+    property <length> text-x: 72px;
+
+    Rectangle {
+        height: 68px;
+        border-radius: 6px;
+        background: Theme.bone.with-alpha(head.has-hover || root.open ? 0.035 : 0);
+        animate background { duration: 120ms; }
+
+        head := TouchArea {
+            mouse-cursor: pointer;
+            clicked => { root.toggle(); }
+        }
+
+        Tag {
+            x: 14px;
+            y: (parent.height - self.height) / 2;
+            text: "PUB";
+        }
+
+        Text {
+            x: root.text-x;
+            y: 15px;
+            width: parent.width - root.text-x - 190px;
+            text: root.contact.name;
+            font-size: 14px;
+            color: Theme.bone;
+            overflow: elide;
+        }
+
+        Text {
+            x: root.text-x;
+            y: 37px;
+            width: parent.width - root.text-x - 60px;
+            text: root.contact.fingerprint + "   ·   " + root.contact.detail;
+            font-family: Theme.mono;
+            font-size: 11px;
+            color: Theme.bone-dim;
+            overflow: elide;
+        }
+
+        Chevron {
+            x: parent.width - self.width - 18px;
+            y: 43px;
+            up: root.open;
+            stroke: head.has-hover || root.open ? Theme.bone : Theme.bone-faint;
+        }
+    }
+
+    if root.open: VerticalLayout {
+        padding-left: root.text-x;
+        padding-right: 16px;
+        padding-top: 4px;
+        padding-bottom: 18px;
+        spacing: 14px;
+
+        Text {
+            text: "Packages you lock to " + root.contact.name + " can be opened by them, and by you if you include one of your own keys.";
+            font-size: 12px;
+            color: Theme.bone-dim;
+            wrap: word-wrap;
+        }
+
+        HorizontalLayout {
+            spacing: 10px;
+
+            SecondaryButton {
+                text: "Copy public key";
+                clicked => { root.act(0); }
+            }
+
+            SecondaryButton {
+                text: "Save public key…";
+                clicked => { root.act(1); }
+            }
+
+            Rectangle {
+                horizontal-stretch: 1;
+            }
+
+            HorizontalLayout {
+                spacing: 6px;
+
+                RowAction {
+                    text: "Rename";
+                    clicked => { root.act(2); }
+                }
+
+                RowAction {
+                    text: "Remove";
+                    tone: Theme.brick;
+                    clicked => { root.act(3); }
+                }
+            }
+        }
+    }
+
+    Rectangle {
+        height: 1px;
+        background: Theme.rule;
+    }
+}
+
+export component KeysPage inherits Rectangle {
+    // 0 your keys, 1 contacts, 2 transfer
+    in property <int> page;
+    // 0 ready, 1 the key list couldn't be read
+    in property <int> state;
+    in property <string> error;
+    in property <[KeyRow]> keys;
+    in property <[ContactRow]> contacts;
+    in-out property <string> expanded;
+    in property <string> default-id;
+    in property <string> default-name;
+    in property <string> default-fingerprint;
+    // a short confirmation ("Copied"), shown for a moment
+    in property <string> flash;
+    in property <bool> flash-shown;
+
+    callback new-key();
+    callback import-file();
+    callback enter-recovery();
+    callback export-key();
+    callback add-contact();
+    callback key-action(string, int);
+    callback contact-action(string, int);
+
+    property <[string]> titles: ["Your keys", "Contacts", "Transfer"];
+    property <length> col-w: Math.min(Page.max-width, root.width - Page.margin * 2);
+    property <length> col-x: (root.width - root.col-w) / 2;
+    property <length> head-h: Page.rule-y;
+    property <bool> listing: root.state == 0 && ((root.page == 0 && root.keys.length > 0) || (root.page == 1 && root.contacts.length > 0));
+
+    clip: true;
+
+    // ---- header ----
+    Text {
+        x: root.col-x;
+        y: Page.title-y;
+        height: Page.title-h;
+        text: root.titles[root.page];
+        font-family: Theme.serif;
+        font-size: Page.title-size;
+        color: Theme.bone;
+    }
+
+    if root.state == 0 && root.page == 0 && root.keys.length > 0: HorizontalLayout {
+        x: root.col-x + root.col-w - self.width;
+        y: Page.title-y + (Page.title-h - 32px) / 2;
+        width: self.preferred-width;
+        height: 32px;
+        spacing: 10px;
+
+        SecondaryButton {
+            text: "Import…";
+            clicked => { root.import-file(); }
+        }
+
+        InkButton {
+            height: 32px;
+            font-size: 13px;
+            text: "New key";
+            clicked => { root.new-key(); }
+        }
+    }
+
+    if root.state == 0 && root.page == 1 && root.contacts.length > 0: InkButton {
+        x: root.col-x + root.col-w - self.width;
+        y: Page.title-y + (Page.title-h - 32px) / 2;
+        height: 32px;
+        font-size: 13px;
+        text: "Add contact";
+        clicked => { root.add-contact(); }
+    }
+
+    Rectangle {
+        x: root.col-x;
+        y: root.head-h;
+        width: root.col-w;
+        height: 1px;
+        background: Theme.rule;
+    }
+
+    // ---- your keys / contacts ----
+    if root.listing: Flickable {
+        x: 0px;
+        y: root.head-h + 1px;
+        width: root.width;
+        height: root.height - root.head-h - 1px;
+        content-height: list.preferred-height;
+
+        list := VerticalLayout {
+            x: root.col-x;
+            width: root.col-w;
+            height: self.preferred-height;
+            padding-top: 6px;
+            padding-bottom: 28px;
+            alignment: start;
+
+            if root.page == 0: VerticalLayout {
+                for k in root.keys: KeyItem {
+                    key: k;
+                    open: root.expanded == k.id;
+                    toggle => { root.expanded = root.expanded == k.id ? "" : k.id; }
+                    act(a) => { root.key-action(k.id, a); }
+                }
+            }
+
+            if root.page == 1: VerticalLayout {
+                for c in root.contacts: ContactItem {
+                    contact: c;
+                    open: root.expanded == c.id;
+                    toggle => { root.expanded = root.expanded == c.id ? "" : c.id; }
+                    act(a) => { root.contact-action(c.id, a); }
+                }
+            }
+
+            Text {
+                height: 56px;
+                text: root.page == 0
+                    ? "Secret keys are kept in this computer's keychain. Only the public halves are listed here."
+                    : "Contacts are public keys. They can lock packages for these people but can't open anything.";
+                font-size: 12px;
+                color: Theme.bone-faint;
+                horizontal-alignment: center;
+                vertical-alignment: bottom;
+            }
+        }
+    }
+
+    // ---- empty and error states ----
+    if !root.listing && (root.page != 2 || root.state != 0): Notice {
+        x: root.col-x;
+        y: root.head-h;
+        width: root.col-w;
+        height: root.height - root.head-h;
+        padding-bottom: 40px;
+        heading: root.state == 1 ? "Your keys couldn't be read"
+            : root.page == 0 ? "No keys yet"
+            : "No contacts yet";
+        body: root.state == 1 ? "Lyra won't change the file until it can read it. Your secret keys are still in the keychain."
+            : root.page == 0 ? "A key can lock packages instead of a password. Nothing to remember or type, and you can share packages with people without sharing a password. The secret half stays in this computer's keychain."
+            : "Add someone's public key to lock packages that they can open. Ask them to send you their .lyrapub file, or to copy their public key from Lyra.";
+        detail: root.state == 1 ? root.error : "";
+        tone: root.state == 1 ? Theme.brick : Theme.bone;
+
+        if root.state == 0 && root.page == 0: HorizontalLayout {
+            padding-top: 14px;
+            spacing: 10px;
+            alignment: center;
+
+            InkButton {
+                text: "Create a key";
+                clicked => { root.new-key(); }
+            }
+
+            SecondaryButton {
+                height: 42px;
+                font-size: 14px;
+                text: "Import a key";
+                clicked => { root.import-file(); }
+            }
+        }
+
+        if root.state == 0 && root.page == 1: HorizontalLayout {
+            padding-top: 14px;
+            alignment: center;
+
+            InkButton {
+                text: "Add contact";
+                clicked => { root.add-contact(); }
+            }
+        }
+    }
+
+    // ---- transfer ----
+    if root.state == 0 && root.page == 2: Flickable {
+        x: 0px;
+        y: root.head-h + 1px;
+        width: root.width;
+        height: root.height - root.head-h - 1px;
+        content-height: transfer.preferred-height;
+
+        transfer := VerticalLayout {
+            x: root.col-x;
+            width: root.col-w;
+            height: self.preferred-height;
+            padding-bottom: 28px;
+            alignment: start;
+
+            Section {
+                text: "MOVE A KEY TO ANOTHER COMPUTER";
+            }
+
+            Row {
+                label: "Export a key file";
+                note: root.keys.length == 0 ? "You don't have a key yet." : "Saves a key as a .lyrakey file, locked with a passphrase.";
+
+                InkButton {
+                    height: 32px;
+                    font-size: 13px;
+                    text: "Export…";
+                    enabled: root.keys.length > 0;
+                    clicked => { root.export-key(); }
+                }
+            }
+
+            Row {
+                label: "Import a key file";
+                note: "Opens a .lyrakey file exported from Lyra on another computer.";
+
+                SecondaryButton {
+                    text: "Import…";
+                    clicked => { root.import-file(); }
+                }
+            }
+
+            Row {
+                label: "Enter a recovery key";
+                note: "Type in a recovery key you wrote down.";
+
+                SecondaryButton {
+                    text: "Enter…";
+                    clicked => { root.enter-recovery(); }
+                }
+            }
+
+            Section {
+                text: "SHARE WITH OTHER PEOPLE";
+            }
+
+            Row {
+                label: root.default-name != "" ? "Your public key: " + root.default-name : "Your public key";
+                note: root.default-fingerprint != "" ? root.default-fingerprint : "Create a key first.";
+                mono-note: root.default-fingerprint != "";
+
+                SecondaryButton {
+                    text: "Copy";
+                    enabled: root.default-id != "";
+                    clicked => { root.key-action(root.default-id, 0); }
+                }
+
+                SecondaryButton {
+                    text: "Save…";
+                    enabled: root.default-id != "";
+                    clicked => { root.key-action(root.default-id, 1); }
+                }
+            }
+
+            Row {
+                label: "Add a contact";
+                note: "Paste someone's public key or open their .lyrapub file.";
+
+                SecondaryButton {
+                    text: "Add…";
+                    clicked => { root.add-contact(); }
+                }
+            }
+
+            Rectangle {
+                height: 20px;
+            }
+
+            Rectangle {
+                height: how.preferred-height + 28px;
+                border-radius: 8px;
+                border-width: 1px;
+                border-color: Theme.rule;
+                background: Theme.neutral.with-alpha(0.5);
+
+                how := VerticalLayout {
+                    x: 16px;
+                    y: 14px;
+                    width: parent.width - 32px;
+                    height: self.preferred-height;
+                    spacing: 6px;
+
+                    Text {
+                        text: "Moving a key safely";
+                        font-size: 13px;
+                        color: Theme.bone;
+                    }
+
+                    Text {
+                        text: "A key file is useless without its passphrase, so send the two separately. For example, copy the file to a USB drive or your cloud storage, and type the passphrase on the other computer yourself. Never send them in the same message.";
+                        font-size: 12px;
+                        color: Theme.bone-dim;
+                        wrap: word-wrap;
+                    }
+
+                    Text {
+                        text: "Public keys aren't secret, but check the fingerprint with the other person, in person or on a call, so you know the key really is theirs.";
+                        font-size: 12px;
+                        color: Theme.bone-dim;
+                        wrap: word-wrap;
+                    }
+                }
+            }
+        }
+    }
+
+    // ---- flash ----
+    Rectangle {
+        x: (root.width - self.width) / 2;
+        y: root.height - self.height - 18px + (root.flash-shown ? 0px : 10px);
+        width: flash-text.preferred-width + 28px;
+        height: 32px;
+        border-radius: 16px;
+        background: Theme.bone;
+        opacity: root.flash-shown ? 1 : 0;
+        animate opacity { duration: 180ms; }
+        animate y { duration: 220ms; easing: ease-out; }
+
+        flash-text := Text {
+            text: root.flash;
+            font-size: 12px;
+            color: Theme.ink;
+        }
+    }
+}

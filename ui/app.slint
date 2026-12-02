@@ -4,18 +4,19 @@ import "fonts/IBMPlexMono-Regular.ttf";
 import "fonts/IBMPlexMono-Medium.ttf";
 
 import { Theme, Page } from "theme.slint";
-import { Phase, StagedItem, HistoryEntry, HistoryItem } from "types.slint";
+import { Phase, StagedItem, HistoryEntry, HistoryItem, KeyRow, ContactRow, LockChoice } from "types.slint";
 import { Strings, Drift, Clearing } from "strings.slint";
 import { Floater } from "glyphs.slint";
 import { StagePane } from "pane.slint";
 import { Sheet } from "sheet.slint";
 import { SettingsPage } from "settings.slint";
 import { HistoryPage } from "history.slint";
+import { KeysPage, KeyDialog } from "keys.slint";
 import { TabBar } from "tabs.slint";
 import { Confirm } from "confirm.slint";
 import { InkButton } from "widgets.slint";
 
-export { Phase, StagedItem, HistoryEntry, HistoryItem, Theme }
+export { Phase, StagedItem, HistoryEntry, HistoryItem, KeyRow, ContactRow, LockChoice, Theme }
 
 export component AppWindow inherits Window {
     title: "Lyra";
@@ -34,6 +35,8 @@ export component AppWindow inherits Window {
     in property <string> summary;
     in property <string> action-label;
     in property <string> work-caption;
+    // shown before any data has moved: deriving a key, or reading keys
+    in property <string> work-prep: "Deriving key from password";
     in property <string> result-title;
     in property <string> result-detail;
 
@@ -49,6 +52,10 @@ export component AppWindow inherits Window {
     in-out property <string> confirm;
     in-out property <bool> reveal;
     in property <string> sheet-error;
+    in-out property <int> lock-mode;
+    in property <bool> key-package;
+    in property <[LockChoice]> lock-choices;
+    in property <string> lock-note;
 
     // ---- navigation ----
     // 0 home, 1 history, 2 keys, 3 settings
@@ -57,6 +64,8 @@ export component AppWindow inherits Window {
     // Development sits right of General in the tab bar, so tab positions
     // and page numbers differ while it's shown.
     in-out property <int> settings-page;
+    // 0 your keys, 1 contacts, 2 transfer
+    in-out property <int> keys-page;
     property <int> settings-tab-pos: !root.dev-options ? root.settings-page
         : root.settings-page == 5 ? 1
         : root.settings-page == 0 ? 0
@@ -90,16 +99,51 @@ export component AppWindow inherits Window {
     in-out property <string> history-query;
     in-out property <int> history-expanded: -1;
 
+    // ---- keys ----
+    // 0 ready, 1 the key list couldn't be read
+    in property <int> keys-state;
+    in property <string> keys-error;
+    in property <[KeyRow]> key-rows;
+    in property <[ContactRow]> contact-rows;
+    in-out property <string> keys-expanded;
+    in property <string> default-key-id;
+    in property <string> default-key-name;
+    in property <string> default-key-fingerprint;
+    in property <string> keys-flash;
+    in property <bool> keys-flash-shown;
+
+    // ---- key dialog ----
+    in-out property <bool> kd-open;
+    in property <int> kd-kind;
+    in property <string> kd-heading;
+    in property <string> kd-note;
+    in property <string> kd-action;
+    in-out property <string> kd-name;
+    in-out property <string> kd-secret;
+    in-out property <string> kd-confirm;
+    in-out property <int> kd-mode;
+    in property <string> kd-shown;
+    in property <string> kd-fingerprint;
+    in property <string> kd-error;
+    in property <bool> kd-busy;
+    in property <[string]> kd-choices;
+    in-out property <int> kd-choice;
+    in property <int> kd-focus;
+
     // ---- confirmation ----
     // 1 open the settings file, 2 clear history, 3 turn history off,
     // 4 start a new history after the old one couldn't be read,
     // 5 turn on development options, 6 run the roundtrip tests,
-    // 7 open GitHub in the browser, 8 roundtrip result (a notice)
+    // 7 open GitHub in the browser, 8 a notice (roundtrip result, key
+    // messages), 9 delete a key, 10 remove a contact
     in-out property <int> confirm-kind;
     in-out property <bool> confirm-open;
     in property <string> notice-heading;
     in property <string> notice-message;
     in property <bool> notice-passed;
+    // heading and text for kinds 9 and 10, which name the key or contact
+    in property <string> ask-heading;
+    in property <string> ask-message;
 
     // ---- updates ----
     in property <bool> updates-locked: true;
@@ -137,6 +181,22 @@ export component AppWindow inherits Window {
     callback history-retry();
     callback history-help();
     callback run-roundtrip();
+    callback lock-toggled(int);
+    callback lock-mode-changed(int);
+    callback key-new();
+    callback key-import-file();
+    callback key-enter-recovery();
+    callback key-export();
+    callback contact-add();
+    callback key-action(string, int);
+    callback contact-action(string, int);
+    callback kd-submit();
+    callback kd-cancel();
+    callback kd-mode-changed(int);
+    callback kd-choice-changed(int);
+    callback kd-key-edited(string);
+    callback kd-open-file();
+    callback ask-confirmed();
 
     // re-check which packages still exist each time the list is shown
     changed tab => {
@@ -302,7 +362,7 @@ export component AppWindow inherits Window {
                 y: 136px;
                 width: parent.width;
                 horizontal-alignment: center;
-                text: root.progress < 0.002 ? "Deriving key from password" : root.work-caption;
+                text: root.progress < 0.002 ? root.work-prep : root.work-caption;
                 font-size: 14px;
                 color: Theme.bone-dim;
             }
@@ -496,58 +556,31 @@ export component AppWindow inherits Window {
     }
 
     // ---- keys ----
-    Rectangle {
+    KeysPage {
+        y: 0px;
         width: root.width;
-        height: root.height;
+        height: root.height - 68px;
         opacity: root.tab == 2 ? 1 : 0;
         visible: self.opacity > 0.01;
         animate opacity { duration: 220ms; }
-
-        property <length> col-w: Math.min(Page.max-width, root.width - Page.margin * 2);
-        property <length> col-x: (root.width - self.col-w) / 2;
-
-        Text {
-            x: parent.col-x;
-            y: Page.title-y;
-            height: Page.title-h;
-            text: "Keys";
-            font-family: Theme.serif;
-            font-size: Page.title-size;
-            color: Theme.bone;
-        }
-
-        Rectangle {
-            x: parent.col-x;
-            y: Page.rule-y;
-            width: parent.col-w;
-            height: 1px;
-            background: Theme.rule;
-        }
-
-        VerticalLayout {
-            x: parent.col-x;
-            y: Page.rule-y;
-            width: parent.col-w;
-            height: root.height - 68px - Page.rule-y;
-            alignment: center;
-            spacing: 8px;
-            padding-bottom: 40px;
-
-            Text {
-                text: "Not available";
-                font-family: Theme.serif;
-                font-size: 34px;
-                color: Theme.bone;
-                horizontal-alignment: center;
-            }
-
-            Text {
-                text: "Key management isn't part of Lyra yet.";
-                font-size: 13px;
-                color: Theme.bone-dim;
-                horizontal-alignment: center;
-            }
-        }
+        page: root.keys-page;
+        state: root.keys-state;
+        error: root.keys-error;
+        keys: root.key-rows;
+        contacts: root.contact-rows;
+        expanded <=> root.keys-expanded;
+        default-id: root.default-key-id;
+        default-name: root.default-key-name;
+        default-fingerprint: root.default-key-fingerprint;
+        flash: root.keys-flash;
+        flash-shown: root.keys-flash-shown;
+        new-key => { root.key-new(); }
+        import-file => { root.key-import-file(); }
+        enter-recovery => { root.key-enter-recovery(); }
+        export-key => { root.key-export(); }
+        add-contact => { root.contact-add(); }
+        key-action(id, a) => { root.key-action(id, a); }
+        contact-action(id, a) => { root.contact-action(id, a); }
     }
 
     // ---- settings ----
@@ -664,16 +697,22 @@ export component AppWindow inherits Window {
         width: root.tab == 0 ? root.zone-w : root.width;
         tabs: ["Home", "History", "Keys", "Settings"];
         current <=> root.tab;
-        subs: root.dev-options
+        subs: root.tab == 2 ? ["Your keys", "Contacts", "Transfer"]
+            : root.dev-options
             ? ["General", "Development", "Appearance", "Files", "Updates", "About"]
             : ["General", "Appearance", "Files", "Updates", "About"];
-        split: root.tab == 3;
-        sub: root.settings-tab-pos;
+        split: root.tab == 2 || root.tab == 3;
+        sub: root.tab == 2 ? root.keys-page : root.settings-tab-pos;
         sub-clicked(i) => {
-            root.settings-page = !root.dev-options ? i
-                : i == 1 ? 5
-                : i == 0 ? 0
-                : i - 1;
+            if root.tab == 2 {
+                root.keys-page = i;
+                root.keys-expanded = "";
+            } else {
+                root.settings-page = !root.dev-options ? i
+                    : i == 1 ? 5
+                    : i == 0 ? 0
+                    : i - 1;
+            }
         }
         reduce-motion: root.reduce-motion;
     }
@@ -692,6 +731,7 @@ export component AppWindow inherits Window {
             : root.confirm-kind == 6 ? "Run the roundtrip tests?"
             : root.confirm-kind == 7 ? "Open GitHub?"
             : root.confirm-kind == 8 ? root.notice-heading
+            : root.confirm-kind >= 9 ? root.ask-heading
             : "Start a new history?";
         message: root.confirm-kind == 1 ? "It's a plain text file that Lyra reads when it starts. A mistake while editing it can reset your settings, and Lyra rewrites it whenever you change something here. Close Lyra before you edit it."
             : root.confirm-kind == 2 ? "Lyra forgets every package in the list. The packages themselves stay where they are, and you can still decrypt them."
@@ -700,6 +740,7 @@ export component AppWindow inherits Window {
             : root.confirm-kind == 6 ? "Lyra will quit, run tests/roundtrip.rs with cargo, and open again with the result. Anything staged or unsaved is lost. The tests can take a while if Lyra needs to be rebuilt."
             : root.confirm-kind == 7 ? "This opens Lyra's GitHub page in your web browser."
             : root.confirm-kind == 8 ? root.notice-message
+            : root.confirm-kind >= 9 ? root.ask-message
             : "The old list can't be read, so it's deleted along with its key and a new one begins. Your packages aren't touched.";
         action: root.confirm-kind == 1 ? "Show file"
             : root.confirm-kind == 2 ? "Clear history"
@@ -707,6 +748,8 @@ export component AppWindow inherits Window {
             : root.confirm-kind == 5 ? "Turn on"
             : root.confirm-kind == 6 ? "Quit and run"
             : root.confirm-kind == 7 ? "Open browser"
+            : root.confirm-kind == 9 ? "Delete key"
+            : root.confirm-kind == 10 ? "Remove"
             : "Start over";
         confirm => {
             root.confirm-open = false;
@@ -725,6 +768,8 @@ export component AppWindow inherits Window {
                 root.run-roundtrip();
             } else if root.confirm-kind == 7 {
                 root.open-source();
+            } else if root.confirm-kind >= 9 {
+                root.ask-confirmed();
             }
         }
         cancel => { root.confirm-open = false; }
@@ -745,8 +790,46 @@ export component AppWindow inherits Window {
         confirm <=> root.confirm;
         reveal <=> root.reveal;
         error: root.sheet-error;
+        lock-mode <=> root.lock-mode;
+        key-package: root.key-package;
+        lock-choices: root.lock-choices;
+        lock-note: root.lock-note;
+        lock-toggled(i) => { root.lock-toggled(i); }
+        lock-mode-changed(i) => { root.lock-mode-changed(i); }
+        go-keys => {
+            root.cancel-sheet();
+            root.keys-page = 0;
+            root.tab = 2;
+        }
         choose-folder => { root.choose-folder(); }
         submit => { root.submit(); }
         cancel => { root.cancel-sheet(); }
+    }
+
+    KeyDialog {
+        width: root.width;
+        height: root.height;
+        open: root.kd-open;
+        kind: root.kd-kind;
+        heading: root.kd-heading;
+        note: root.kd-note;
+        action: root.kd-action;
+        name <=> root.kd-name;
+        secret <=> root.kd-secret;
+        confirm <=> root.kd-confirm;
+        mode <=> root.kd-mode;
+        shown: root.kd-shown;
+        fingerprint: root.kd-fingerprint;
+        error: root.kd-error;
+        busy: root.kd-busy;
+        choices: root.kd-choices;
+        choice <=> root.kd-choice;
+        focus-token: root.kd-focus;
+        submit => { root.kd-submit(); }
+        cancel => { root.kd-cancel(); }
+        mode-changed(i) => { root.kd-mode-changed(i); }
+        choice-changed(i) => { root.kd-choice-changed(i); }
+        key-edited(t) => { root.kd-key-edited(t); }
+        open-file => { root.kd-open-file(); }
     }
 }

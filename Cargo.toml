@@ -1,15 +1,19 @@
 [package]
 name = "lyra"
-version = "0.2.181"
+version = "0.2.182"
 edition = "2024"
 
 [dependencies]
 age = "0.13.0"
+# copying public keys; already part of Slint's dependency tree
+arboard = { version = "3.7.0", default-features = false }
 chrono = { version = "0.4.45", default-features = false, features = ["clock", "std"] }
 dirs = "7.0.0"
+getrandom = "0.4.3"
 rfd = "0.18.0"
 serde = { version = "1.0.229", features = ["derive"] }
 serde_json = "1.0.154"
+sha2 = "0.10.9"
 # `unstable-winit-030` exposes raw winit window events, which is how we receive
 # files dragged in from Finder/Explorer (Slint has no built-in OS file drop).
 slint = { version = "1.19.1", features = ["unstable-winit-030"] }

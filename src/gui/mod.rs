@@ -2,6 +2,8 @@
 
 mod dev;
 mod history;
+mod key_screens;
+mod keys;
 mod settings;
 mod updates;
 #[cfg(debug_assertions)]
@@ -15,11 +17,12 @@ use std::thread;
 use std::time::{Duration, Instant};
 
 use chrono::{DateTime, Datelike, Local, TimeZone};
-use lyra::{EXTENSION, EncryptOptions, LyraError, SecretString};
+use lyra::{EXTENSION, EncryptOptions, Lock, LyraError, PackageKind, PublicKey, SecretString, Unlock};
 use slint::winit_030::{EventResult, WinitWindowAccessor, winit::event::WindowEvent};
 use slint::{ComponentHandle, Model, ModelRc, SharedString, VecModel};
 
 use history::{OpenError, Record, Store};
+use keys::{Keyring, Secrets};
 use settings::Settings;
 use updates::Release;
 
@@ -51,7 +54,6 @@ struct Entry {
     size: Option<u64>,
 }
 
-#[derive(Default)]
 struct State {
     entries: Vec<Entry>,
     next_id: i32,
@@ -66,6 +68,43 @@ struct State {
     update: UpdateStatus,
     history: HistoryState,
     history_query: String,
+    /// `Err` holds why the key list couldn't be read.
+    keys: Result<Keyring, String>,
+    /// Who can open the package being encrypted, in the order shown.
+    lock_targets: Vec<LockTarget>,
+    /// The key dialog that's open, with whatever it needs to finish.
+    dialog: Option<key_screens::Dialog>,
+    /// What the open "Delete key" / "Remove contact" confirmation is about.
+    ask: Option<key_screens::Ask>,
+    flash_serial: u64,
+}
+
+impl Default for State {
+    fn default() -> Self {
+        Self {
+            entries: Vec::new(),
+            next_id: 0,
+            target_dir: PathBuf::new(),
+            settings: Settings::default(),
+            pending_drop: Vec::new(),
+            clear_on_dismiss: false,
+            update: UpdateStatus::default(),
+            history: HistoryState::default(),
+            history_query: String::new(),
+            keys: Err(String::new()),
+            lock_targets: Vec::new(),
+            dialog: None,
+            ask: None,
+            flash_serial: 0,
+        }
+    }
+}
+
+struct LockTarget {
+    name: String,
+    public: PublicKey,
+    mine: bool,
+    checked: bool,
 }
 
 #[derive(Default)]
@@ -95,7 +134,10 @@ struct App {
     ui: slint::Weak<AppWindow>,
     model: Rc<VecModel<StagedItem>>,
     history_model: Rc<VecModel<HistoryEntry>>,
+    lock_model: Rc<VecModel<LockChoice>>,
     state: RefCell<State>,
+    /// Kept alive: on Linux, copied text disappears when its clipboard closes.
+    clipboard: RefCell<Option<arboard::Clipboard>>,
 }
 
 thread_local! {
@@ -114,6 +156,8 @@ enum Outcome {
     Sealed { output: PathBuf, items: usize, files: u64, bytes: u64 },
     Opened { dest: PathBuf, files: u64 },
     Failed(LyraError),
+    /// Something outside the package went wrong, e.g. the keychain.
+    Problem { title: String, detail: String },
 }
 
 pub fn run() -> Result<(), slint::PlatformError> {
@@ -125,6 +169,8 @@ pub fn run() -> Result<(), slint::PlatformError> {
     ui.set_items(ModelRc::from(model.clone()));
     let history_model = Rc::new(VecModel::<HistoryEntry>::default());
     ui.set_history(ModelRc::from(history_model.clone()));
+    let lock_model = Rc::new(VecModel::<LockChoice>::default());
+    ui.set_lock_choices(ModelRc::from(lock_model.clone()));
 
     let settings = Settings::load();
     let theme = ui.global::<Theme>();
@@ -156,10 +202,14 @@ pub fn run() -> Result<(), slint::PlatformError> {
         ui: ui.as_weak(),
         model,
         history_model,
-        state: RefCell::new(State { settings, ..Default::default() }),
+        lock_model,
+        state: RefCell::new(State { settings, keys: open_keyring(), ..Default::default() }),
+        clipboard: RefCell::new(None),
     });
     APP.with(|a| *a.borrow_mut() = Some(app.clone()));
     app.refresh();
+    app.refresh_keys();
+    key_screens::connect(&ui);
     if keep_history {
         app.open_history();
     } else {
@@ -184,6 +234,8 @@ pub fn run() -> Result<(), slint::PlatformError> {
             ui.set_sheet_open(false);
         })
     });
+    ui.on_lock_toggled(|i| with_app(|app| app.lock_toggled(i as usize)));
+    ui.on_lock_mode_changed(|_| with_app(|app| app.ui().set_sheet_error(SharedString::new())));
     ui.on_dismiss(|| with_app(|app| app.dismiss()));
     ui.on_settings_changed(|| with_app(|app| app.save_settings()));
     ui.on_open_source(|| open_url(updates::REPO_URL));
@@ -250,7 +302,7 @@ impl App {
 
     fn accepting_files(&self) -> bool {
         let ui = self.ui();
-        !ui.get_sheet_open() && ui.get_phase() != Phase::Working
+        !ui.get_sheet_open() && !ui.get_kd_open() && ui.get_phase() != Phase::Working
     }
 
     fn set_drag_over(&self, over: bool) {
@@ -378,13 +430,22 @@ impl App {
 
         if is_decrypt_mode(&st.entries) {
             let name = file_name(&first.path);
+            let key_package = lyra::package_kind(&first.path).ok() == Some(PackageKind::Keys);
             st.target_dir = if st.settings.extract_on_desktop {
                 dirs::desktop_dir().unwrap_or_else(|| parent_of(&first.path))
             } else {
                 parent_of(&first.path)
             };
+            ui.set_key_package(key_package);
             ui.set_sheet_heading(format!("Decrypt {name}").into());
-            ui.set_sheet_note("Enter the password used to encrypt this package. The contents go into a new folder, so nothing is overwritten.".into());
+            ui.set_sheet_note(
+                if key_package {
+                    "The contents go into a new folder, so nothing is overwritten."
+                } else {
+                    "Enter the password used to encrypt this package. The contents go into a new folder, so nothing is overwritten."
+                }
+                .into(),
+            );
             ui.set_sheet_action("Decrypt".into());
         } else {
             st.target_dir = if st.settings.save_on_desktop {
@@ -395,8 +456,21 @@ impl App {
             let name = unique_stem(&st.target_dir, &default_package_name(&st.entries));
             ui.set_pkg_name(name.into());
             ui.set_sheet_heading(format!("Encrypt {}", describe_counts(&st.entries)).into());
-            ui.set_sheet_note("Everything goes into one .lyra file. If you lose the password, the files can't be recovered.".into());
+            ui.set_sheet_note("Everything goes into one .lyra file. If you lose the password or key, the files can't be recovered.".into());
             ui.set_sheet_action("Encrypt".into());
+            ui.set_key_package(false);
+            st.lock_targets = match &st.keys {
+                Ok(ring) => ring
+                    .keys
+                    .iter()
+                    .map(|k| (k.name.clone(), &k.public, true, ring.default.as_deref() == Some(&k.id)))
+                    .chain(ring.contacts.iter().map(|c| (c.name.clone(), &c.public, false, false)))
+                    .filter_map(|(name, public, mine, checked)| {
+                        Some(LockTarget { name, public: public.parse().ok()?, mine, checked })
+                    })
+                    .collect(),
+                Err(_) => Vec::new(),
+            };
         }
 
         ui.set_folder(display_path(&st.target_dir).into());
@@ -404,7 +478,45 @@ impl App {
         ui.set_confirm(SharedString::new());
         ui.set_sheet_error(SharedString::new());
         ui.set_reveal(st.settings.reveal_after);
+        drop(st);
+        self.refresh_lock_choices();
         ui.set_sheet_open(true);
+    }
+
+    fn lock_toggled(&self, index: usize) {
+        if let Some(t) = self.state.borrow_mut().lock_targets.get_mut(index) {
+            t.checked = !t.checked;
+        }
+        self.ui().set_sheet_error(SharedString::new());
+        self.refresh_lock_choices();
+    }
+
+    fn refresh_lock_choices(&self) {
+        let st = self.state.borrow();
+        let rows: Vec<LockChoice> = st
+            .lock_targets
+            .iter()
+            .map(|t| LockChoice {
+                name: t.name.clone().into(),
+                fingerprint: t.public.fingerprint().into(),
+                mine: t.mine,
+                checked: t.checked,
+            })
+            .collect();
+        let mine = st.lock_targets.iter().filter(|t| t.checked && t.mine).count();
+        let others = st.lock_targets.iter().filter(|t| t.checked && !t.mine).count();
+        let note = match (mine, others) {
+            (0, 0) => String::new(),
+            (0, n) => format!(
+                "Only {} can open it. You won't be able to open it yourself.",
+                if n == 1 { "that person".to_string() } else { format!("those {n} people") }
+            ),
+            (_, 0) => String::new(),
+            (_, n) => format!("You and {} can open it.", plural(n, "other person", "other people")),
+        };
+        drop(st);
+        self.lock_model.set_vec(rows);
+        self.ui().set_lock_note(note.into());
     }
 
     fn choose_folder(&self) {
@@ -419,13 +531,13 @@ impl App {
         let ui = self.ui();
         let fail = |msg: &str| ui.set_sheet_error(msg.into());
 
-        let password = ui.get_password();
-        if password.is_empty() {
-            return fail("Enter a password.");
-        }
-
         let st = self.state.borrow();
         let decrypt = is_decrypt_mode(&st.entries);
+        let with_keys = if decrypt { ui.get_key_package() } else { ui.get_lock_mode() == 1 };
+        let password = ui.get_password();
+        if !with_keys && password.is_empty() {
+            return fail("Enter a password.");
+        }
         let target_dir = st.target_dir.clone();
         let inputs: Vec<PathBuf> = st.entries.iter().map(|e| e.path.clone()).collect();
         drop(st);
@@ -435,17 +547,39 @@ impl App {
             let stem = package.file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
             let dest = target_dir.join(unique_stem(&target_dir, &stem));
             ui.set_work_caption(format!("Decrypting {}", file_name(&package)).into());
-            Job::Decrypt { package, dest }
+            let unlock = if with_keys {
+                match &self.state.borrow().keys {
+                    Ok(ring) => Unlocker::MyKeys(ring.secrets.clone(), ring.key_ids()),
+                    Err(e) => return fail(&format!("Your keys can't be used right now. {e}")),
+                }
+            } else {
+                Unlocker::Password(SecretString::from(password.to_string()))
+            };
+            Job::Decrypt { package, dest, unlock }
         } else {
-            let min = self.state.borrow().settings.min_password.max(0) as usize;
-            if password.chars().count() < min {
-                return fail(&format!(
-                    "Use at least {min} characters. You can change the minimum in Settings, General."
-                ));
-            }
-            if password != ui.get_confirm() {
-                return fail("The passwords don't match.");
-            }
+            let lock = if with_keys {
+                let st = self.state.borrow();
+                let keys: Vec<PublicKey> =
+                    st.lock_targets.iter().filter(|t| t.checked).map(|t| t.public.clone()).collect();
+                if st.lock_targets.is_empty() {
+                    return fail("Create a key in Keys first, or lock it with a password.");
+                }
+                if keys.is_empty() {
+                    return fail("Choose at least one key.");
+                }
+                Lock::Keys(keys)
+            } else {
+                let min = self.state.borrow().settings.min_password.max(0) as usize;
+                if password.chars().count() < min {
+                    return fail(&format!(
+                        "Use at least {min} characters. You can change the minimum in Settings, General."
+                    ));
+                }
+                if password != ui.get_confirm() {
+                    return fail("The passwords don't match.");
+                }
+                Lock::Password(SecretString::from(password.to_string()))
+            };
             let raw = ui.get_pkg_name();
             let name = raw.trim().trim_end_matches(".lyra").trim();
             if name.is_empty() {
@@ -459,11 +593,18 @@ impl App {
                 return fail(&format!("{name}.{EXTENSION} already exists in that folder."));
             }
             ui.set_work_caption(format!("Encrypting {}", describe_counts_paths(&inputs)).into());
-            Job::Encrypt { inputs, output }
+            Job::Encrypt { inputs, output, lock }
         };
 
+        ui.set_work_prep(
+            match (&job, with_keys) {
+                (_, false) => "Deriving key from password",
+                (Job::Decrypt { .. }, true) => "Reading your keys",
+                (Job::Encrypt { .. }, true) => "Locking with your keys",
+            }
+            .into(),
+        );
         let reveal = ui.get_reveal();
-        let pass = SecretString::from(password.to_string());
         // Don't leave the password sitting in UI properties.
         ui.set_password(SharedString::new());
         ui.set_confirm(SharedString::new());
@@ -486,7 +627,7 @@ impl App {
                 let _ = progress_ui.upgrade_in_event_loop(move |ui| ui.set_progress(p.min(1.0)));
             };
 
-            let outcome = job.run(pass, &mut on_progress);
+            let outcome = job.run(&mut on_progress);
 
             let _ = weak.upgrade_in_event_loop(|ui| ui.set_progress(1.0));
             let elapsed = started.elapsed();
@@ -541,6 +682,7 @@ impl App {
             Outcome::Failed(e) => {
                 let title = match e {
                     LyraError::WrongPassphrase => "Wrong password",
+                    LyraError::NoMatchingKey => "No matching key",
                     LyraError::Corrupted => "This package is damaged",
                     LyraError::NotAPackage => "Not a Lyra package",
                     _ => "Couldn't finish",
@@ -549,8 +691,15 @@ impl App {
                     LyraError::WrongPassphrase => {
                         "The package is unchanged. Try again with the right password.".to_string()
                     }
+                    LyraError::NoMatchingKey => "None of the keys on this computer can open it. If it was locked to a key from another computer, import that key in Keys, Transfer.".to_string(),
                     other => capitalize(&other.to_string()),
                 };
+                ui.set_result_title(title.into());
+                ui.set_result_detail(detail.into());
+                st.clear_on_dismiss = false;
+                ui.set_phase(Phase::Failure);
+            }
+            Outcome::Problem { title, detail } => {
                 ui.set_result_title(title.into());
                 ui.set_result_detail(detail.into());
                 st.clear_on_dismiss = false;
@@ -883,26 +1032,52 @@ impl App {
 }
 
 enum Job {
-    Encrypt { inputs: Vec<PathBuf>, output: PathBuf },
-    Decrypt { package: PathBuf, dest: PathBuf },
+    Encrypt { inputs: Vec<PathBuf>, output: PathBuf, lock: Lock },
+    Decrypt { package: PathBuf, dest: PathBuf, unlock: Unlocker },
+}
+
+/// How a package will be opened. Keys are only read from the keychain on the
+/// worker thread, since that can make the system ask for permission.
+enum Unlocker {
+    Password(SecretString),
+    MyKeys(Secrets, Vec<String>),
 }
 
 impl Job {
-    fn run(self, pass: SecretString, progress: &mut dyn FnMut(u64, u64)) -> Outcome {
+    fn run(self, progress: &mut dyn FnMut(u64, u64)) -> Outcome {
         match self {
-            Job::Encrypt { inputs, output } => {
+            Job::Encrypt { inputs, output, lock } => {
                 let items = inputs.len();
-                match lyra::encrypt_paths(&inputs, &output, pass, &EncryptOptions::default(), progress) {
+                match lyra::encrypt_paths_with(&inputs, &output, lock, &EncryptOptions::default(), progress) {
                     Ok(r) => Outcome::Sealed { output, items, files: r.files, bytes: r.bytes },
                     Err(e) => Outcome::Failed(e),
                 }
             }
-            Job::Decrypt { package, dest } => match lyra::decrypt_package(&package, &dest, pass, progress) {
-                Ok(r) => Outcome::Opened { dest, files: r.files },
-                Err(e) => Outcome::Failed(e),
-            },
+            Job::Decrypt { package, dest, unlock } => {
+                let unlock = match unlock {
+                    Unlocker::Password(p) => Unlock::Password(p),
+                    Unlocker::MyKeys(secrets, ids) => match secrets.get_all(&ids) {
+                        Ok(keys) => Unlock::Keys(keys),
+                        Err(detail) => return Outcome::Problem { title: "Keys unavailable".into(), detail },
+                    },
+                };
+                match lyra::decrypt_package_with(&package, &dest, unlock, progress) {
+                    Ok(r) => Outcome::Opened { dest, files: r.files },
+                    Err(e) => Outcome::Failed(e),
+                }
+            }
         }
     }
+}
+
+/// Reads the key list. The debug tour uses its own, with keys kept in memory.
+fn open_keyring() -> Result<Keyring, String> {
+    #[cfg(debug_assertions)]
+    if let Some(path) = tour::keys_path() {
+        return Keyring::open(path, Secrets::memory());
+    }
+    let path = Keyring::default_path().ok_or("This system doesn't give Lyra a folder to keep its key list in.")?;
+    Keyring::open(path, Secrets::System)
 }
 
 fn spawn_folder_size(id: i32, path: PathBuf) {

@@ -1,5 +1,7 @@
 import { Theme } from "theme.slint";
-import { Field, InkButton, QuietButton, Toggle } from "widgets.slint";
+import { LockChoice } from "types.slint";
+import { Field, InkButton, QuietButton, Segmented, Toggle } from "widgets.slint";
+import { CheckRow } from "keys.slint";
 
 // The "seal" dialog: package name, location, password, options.
 export component Sheet inherits Rectangle {
@@ -14,6 +16,16 @@ export component Sheet inherits Rectangle {
     in-out property <string> confirm;
     in-out property <bool> reveal;
     in property <string> error;
+    // encrypting: 0 password, 1 keys
+    in-out property <int> lock-mode;
+    // decrypting a package that's locked with a key: no password needed
+    in property <bool> key-package;
+    in property <[LockChoice]> lock-choices;
+    // a line under the choices, e.g. that you won't be able to open it yourself
+    in property <string> lock-note;
+    callback lock-toggled(int);
+    callback lock-mode-changed(int);
+    callback go-keys();
     callback choose-folder();
     callback submit();
     callback cancel();
@@ -22,9 +34,14 @@ export component Sheet inherits Rectangle {
     opacity: root.open ? 1 : 0;
     animate opacity { duration: 220ms; }
 
+    property <bool> wants-password: root.decrypt-mode ? !root.key-package : root.lock-mode == 0;
+
+    // bumped on open so the password field takes focus (see Field.autofocus)
+    property <int> focus-token;
+
     changed open => {
         if self.open {
-            pw.focus-input();
+            root.focus-token += 1;
         }
     }
 
@@ -115,14 +132,92 @@ export component Sheet inherits Rectangle {
                     }
                 }
 
-                pw := Field {
+                if !root.decrypt-mode: VerticalLayout {
+                    spacing: 6px;
+
+                    Text {
+                        text: "Lock with";
+                        font-size: 12px;
+                        color: Theme.bone-dim;
+                    }
+
+                    Segmented {
+                        options: ["Password", "Keys"];
+                        selected: root.lock-mode;
+                        changed(i) => {
+                            root.lock-mode = i;
+                            root.lock-mode-changed(i);
+                        }
+                    }
+                }
+
+                if root.wants-password: Field {
+                    autofocus: true;
+                    focus-token: root.focus-token;
                     label: "Password";
                     text <=> root.password;
                     password: true;
                     accepted => { root.submit(); }
                 }
 
-                if !root.decrypt-mode: Field {
+                if root.decrypt-mode && root.key-package: Text {
+                    text: "Locked with a key. Lyra tries the keys on this computer, so there's no password to type.";
+                    font-size: 13px;
+                    color: Theme.bone;
+                    wrap: word-wrap;
+                }
+
+                if !root.decrypt-mode && root.lock-mode == 1 && root.lock-choices.length > 0: VerticalLayout {
+                    spacing: 4px;
+
+                    Text {
+                        text: "Who can open it";
+                        font-size: 12px;
+                        color: Theme.bone-dim;
+                    }
+
+                    Flickable {
+                        height: Math.min(root.lock-choices.length * 38px, 190px);
+                        content-height: root.lock-choices.length * 38px;
+
+                        for c[i] in root.lock-choices: CheckRow {
+                            y: i * 38px;
+                            width: parent.width;
+                            name: c.name;
+                            fingerprint: c.fingerprint;
+                            checked: c.checked;
+                            badge: c.mine ? "You" : "";
+                            toggled => { root.lock-toggled(i); }
+                        }
+                    }
+
+                    if root.lock-note != "": Text {
+                        text: root.lock-note;
+                        font-size: 12px;
+                        color: Theme.bone-dim;
+                        wrap: word-wrap;
+                    }
+                }
+
+                if !root.decrypt-mode && root.lock-mode == 1 && root.lock-choices.length == 0: HorizontalLayout {
+                    spacing: 12px;
+
+                    Text {
+                        text: "You don't have a key yet.";
+                        font-size: 13px;
+                        color: Theme.bone;
+                        vertical-alignment: center;
+                        horizontal-stretch: 1;
+                    }
+
+                    QuietButton {
+                        text: "Set one up in Keys";
+                        tone: Theme.accent;
+                        clicked => { root.go-keys(); }
+                    }
+                }
+
+                if !root.decrypt-mode && root.lock-mode == 0: Field {
                     label: "Confirm password";
                     text <=> root.confirm;
                     password: true;

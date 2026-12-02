@@ -50,9 +50,11 @@ export component TabBar inherits Rectangle {
     property <length> cell: 96px;
     // shrink the sub-tabs a little on narrow windows rather than overlap
     property <length> sub-cell: Math.clamp(
-        (root.width - root.cell * root.tabs.length - root.pad * 4 - 64px) / Math.max(1, root.subs.length), 88px, 104px);
+        (root.width - root.cell * root.tabs.length - root.pad * 4 - root.edge * 2 - 24px) / Math.max(1, root.subs.length), 88px, 104px);
     property <length> pad: 4px;
     property <length> box-h: 44px;
+    // side margin of the split boxes, matching their gap to the bottom edge
+    property <length> edge: (root.height - root.box-h) / 2;
     property <duration> slide: root.reduce-motion ? 0ms : 420ms;
     property <duration> hop: root.reduce-motion ? 0ms : 260ms;
 
@@ -76,7 +78,7 @@ export component TabBar inherits Rectangle {
         width: root.cell * root.tabs.length + root.pad * 2;
         height: root.box-h;
         y: (root.height - self.height) / 2;
-        x: 20px * root.split-t + (root.width - self.width) / 2 * (1 - root.split-t);
+        x: root.edge * root.split-t + (root.width - self.width) / 2 * (1 - root.split-t);
         border-radius: 8px;
         border-width: 1px;
         background: root.split ? Theme.ink-raised : Theme.ink-raised.with-alpha(0);
@@ -109,7 +111,7 @@ export component TabBar inherits Rectangle {
         width: root.sub-cell * root.subs.length + root.pad * 2;
         height: root.box-h;
         y: (root.height - self.height) / 2;
-        x: root.width - self.width - 20px + 28px * (1 - root.sub-t);
+        x: root.width - self.width - root.edge + 28px * (1 - root.sub-t);
         opacity: root.split ? 1 : 0;
         visible: self.opacity > 0.01;
         animate opacity { duration: 240ms; delay: root.split ? 120ms : 0ms; }

@@ -35,3 +35,33 @@ export struct HistoryEntry {
     // names weren't remembered for this package
     names-hidden: bool,
 }
+
+// One of the user's own keys, on the Keys page.
+export struct KeyRow {
+    id: string,
+    name: string,
+    // "K3F9 2QXA 7MLD 0PRT"
+    fingerprint: string,
+    // "Created 3 Mar"
+    detail: string,
+    is-default: bool,
+    backed-up: bool,
+}
+
+// Someone else's public key.
+export struct ContactRow {
+    id: string,
+    name: string,
+    fingerprint: string,
+    // "Added 3 Mar"
+    detail: string,
+}
+
+// A key that can open a new package, in the encrypt dialog.
+export struct LockChoice {
+    name: string,
+    fingerprint: string,
+    // one of the user's own keys rather than a contact
+    mine: bool,
+    checked: bool,
+}

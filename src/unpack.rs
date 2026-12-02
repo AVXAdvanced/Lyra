@@ -7,6 +7,7 @@ use std::path::Path;
 
 use age::secrecy::SecretString;
 
+use crate::Unlock;
 use crate::error::{LyraError, Result, classify_read_error};
 use crate::format;
 use crate::progress::{TrackedReader, Tracker};
@@ -31,6 +32,18 @@ pub fn decrypt_package(
     passphrase: SecretString,
     progress: &mut dyn FnMut(u64, u64),
 ) -> Result<DecryptReport> {
+    decrypt_package_with(package, dest_dir, Unlock::Password(passphrase), progress)
+}
+
+/// Like [`decrypt_package`], for packages locked with a password or with keys.
+/// Asking for the wrong kind gives [`LyraError::NeedsKey`] or
+/// [`LyraError::NeedsPassword`] before anything is decrypted.
+pub fn decrypt_package_with(
+    package: &Path,
+    dest_dir: &Path,
+    unlock: Unlock,
+    progress: &mut dyn FnMut(u64, u64),
+) -> Result<DecryptReport> {
     if dest_dir.exists() {
         return Err(LyraError::OutputExists(dest_dir.to_path_buf()));
     }
@@ -40,13 +53,29 @@ pub fn decrypt_package(
     let mut tracker = Tracker::new(total, progress);
     let mut input = BufReader::new(TrackedReader::new(file, &mut tracker));
 
-    format::read_header(&mut input)?;
+    let version = format::read_header(&mut input)?;
     let decryptor = age::Decryptor::new_buffered(input)?;
-    if !decryptor.is_scrypt() {
-        return Err(LyraError::Corrupted);
-    }
-    let identity = age::scrypt::Identity::new(passphrase);
-    let plaintext = decryptor.decrypt(iter::once(&identity as _))?;
+    // The header and the age stanzas must agree on how the package is locked.
+    let plaintext = match (version, unlock) {
+        (format::VERSION_PASSWORD, _) | (format::VERSION_KEYS, _)
+            if decryptor.is_scrypt() != (version == format::VERSION_PASSWORD) =>
+        {
+            return Err(LyraError::Corrupted);
+        }
+        (format::VERSION_PASSWORD, Unlock::Password(passphrase)) => {
+            let identity = age::scrypt::Identity::new(passphrase);
+            decryptor.decrypt(iter::once(&identity as _))?
+        }
+        (format::VERSION_PASSWORD, Unlock::Keys(_)) => return Err(LyraError::NeedsPassword),
+        (_, Unlock::Password(_)) => return Err(LyraError::NeedsKey),
+        (_, Unlock::Keys(keys)) => {
+            let identities = keys.iter().map(|k| k.identity() as &dyn age::Identity);
+            decryptor.decrypt(identities).map_err(|e| match e {
+                age::DecryptError::NoMatchingKeys => LyraError::NoMatchingKey,
+                other => other.into(),
+            })?
+        }
+    };
 
     let parent = match dest_dir.parent() {
         Some(p) if !p.as_os_str().is_empty() => p,

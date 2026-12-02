@@ -36,6 +36,27 @@ pub enum LyraError {
     #[error("package contains an unsafe entry and was rejected: {0}")]
     UnsafeEntry(String),
 
+    #[error("this package is locked with a key, not a password")]
+    NeedsKey,
+
+    #[error("this package is locked with a password, not a key")]
+    NeedsPassword,
+
+    #[error("none of your keys can open this package")]
+    NoMatchingKey,
+
+    #[error("choose at least one key to lock the package with")]
+    NoRecipients,
+
+    #[error("this isn't a valid key")]
+    InvalidKey,
+
+    #[error("this is not a Lyra key file")]
+    NotAKeyFile,
+
+    #[error("key file version {0} is not supported by this version of Lyra")]
+    UnsupportedKeyFile(u8),
+
     #[error("encryption error: {0}")]
     Crypto(String),
 

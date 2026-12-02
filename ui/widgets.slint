@@ -72,10 +72,27 @@ export component Field inherits Rectangle {
     in-out property <string> text;
     in property <bool> password: false;
     in property <string> suffix;
+    in property <bool> mono;
+    // Dialogs bump `focus-token` each time they open; a field with
+    // `autofocus` then takes focus, including when it's only just been created.
+    in property <bool> autofocus;
+    in property <int> focus-token;
     callback accepted();
+    callback edited(string);
 
     public function focus-input() {
         input.focus();
+    }
+
+    init => {
+        if root.autofocus && root.focus-token > 0 {
+            input.focus();
+        }
+    }
+    changed focus-token => {
+        if root.autofocus {
+            input.focus();
+        }
     }
 
     property <bool> show-text: false;
@@ -98,10 +115,12 @@ export component Field inherits Rectangle {
         width: root.width - root.right-room;
         height: 30px;
         text <=> root.text;
-        font-size: 15px;
+        font-size: root.mono ? 13px : 15px;
+        font-family: root.mono ? Theme.mono : "";
         color: Theme.bone;
         vertical-alignment: center;
         single-line: true;
+        edited => { root.edited(self.text); }
         selection-background-color: Theme.accent.with-alpha(0.35);
         selection-foreground-color: Theme.bone;
         input-type: root.password && !root.show-text ? InputType.password : InputType.text;

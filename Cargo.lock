@@ -3383,15 +3383,18 @@ dependencies = [
 
 [[package]]
 name = "lyra"
-version = "0.2.181"
+version = "0.2.182"
 dependencies = [
  "age",
+ "arboard",
  "chrono",
  "dirs",
+ "getrandom 0.4.3",
  "keyring",
  "rfd",
  "serde",
  "serde_json",
+ "sha2 0.10.9",
  "slint",
  "slint-build",
  "tar",

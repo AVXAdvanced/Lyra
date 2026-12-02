@@ -3,7 +3,7 @@ import { HistoryEntry } from "types.slint";
 import { InkButton, QuietButton, SecondaryButton } from "widgets.slint";
 
 // Small chevron drawn with a path; points down when closed, up when open.
-component Chevron inherits Path {
+export component Chevron inherits Path {
     in property <bool> up;
     width: 10px;
     height: 6px;
@@ -15,7 +15,7 @@ component Chevron inherits Path {
 }
 
 // Type tag, as in the staged list.
-component Tag inherits Rectangle {
+export component Tag inherits Rectangle {
     in property <string> text;
     in property <bool> strong;
     width: 44px;
@@ -218,7 +218,7 @@ component HistoryRow inherits VerticalLayout {
 }
 
 // Centred message for the states without a list.
-component Notice inherits VerticalLayout {
+export component Notice inherits VerticalLayout {
     in property <string> heading;
     in property <string> body;
     // small technical line under the explanation, for troubleshooting

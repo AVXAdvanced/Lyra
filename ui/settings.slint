@@ -556,10 +556,10 @@ export component SettingsPage inherits Rectangle {
 
                 Row {
                     label: "Package format";
-                    note: "age: scrypt for the password, ChaCha20-Poly1305 for the data.";
+                    note: "age: scrypt for passwords, ML-KEM-768 + X25519 for keys, ChaCha20-Poly1305 for the data.";
 
                     Value {
-                        text: "v1";
+                        text: "v1, v2";
                     }
                 }
 

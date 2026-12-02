@@ -28,6 +28,16 @@ pub fn history_path() -> Option<PathBuf> {
     Some(path)
 }
 
+/// Where the tour keeps its key list (its secret keys stay in memory).
+pub fn keys_path() -> Option<PathBuf> {
+    let path = PathBuf::from(std::env::var_os("LYRA_TOUR")?).join("keys.json");
+    static FRESH: std::sync::Once = std::sync::Once::new();
+    FRESH.call_once(|| {
+        let _ = fs::remove_file(&path);
+    });
+    Some(path)
+}
+
 pub fn start_if_requested() {
     let Some(dir) = std::env::var_os("LYRA_TOUR").map(PathBuf::from) else { return };
     let samples = make_samples(&dir).expect("create tour samples");
@@ -40,7 +50,11 @@ pub fn start_if_requested() {
     };
 
     let s2 = samples.clone();
+    let s3 = samples.clone();
     let pkg = package.clone();
+    let key_pkg = samples[0].parent().unwrap().join("samples 2.lyra");
+    let _ = fs::remove_file(&key_pkg);
+    let _ = fs::remove_dir_all(samples[0].parent().unwrap().join("samples 2"));
     let steps: Vec<Step> = vec![
         (1200, Box::new(snap("01-idle", &dir))),
         (100, Box::new(|ui| ui.set_drag_over(true))),
@@ -98,6 +112,59 @@ pub fn start_if_requested() {
         })),
         (100, Box::new(|ui| ui.set_tab(2))),
         (700, Box::new(snap("11-keys", &dir))),
+        (100, Box::new(|_| with_app(|app| app.key_new()))),
+        (500, Box::new(snap("11a-key-new", &dir))),
+        (100, Box::new(|_| with_app(|app| app.dialog_submit()))),
+        (900, Box::new(snap("11b-key-backup-generated", &dir))),
+        (100, Box::new(|ui| {
+            ui.set_kd_mode(1);
+            ui.invoke_kd_mode_changed(1);
+        })),
+        (500, Box::new(snap("11c-key-backup-own", &dir))),
+        (100, Box::new(|ui| ui.invoke_kd_cancel())),
+        (100, Box::new(|_| with_app(|app| app.ui().invoke_contact_add()))),
+        (100, Box::new(|ui| {
+            let key = lyra::SecretKey::generate().public_key().to_string();
+            ui.set_kd_name("Ada".into());
+            ui.set_kd_secret(key.clone().into());
+            ui.invoke_kd_key_edited(key.into());
+        })),
+        (500, Box::new(snap("11d-contact-add", &dir))),
+        (100, Box::new(|ui| ui.invoke_kd_submit())),
+        (400, Box::new(|ui| ui.set_keys_page(0))),
+        (100, Box::new(|ui| {
+            let id = ui.get_default_key_id();
+            ui.set_keys_expanded(id);
+        })),
+        (700, Box::new(snap("11e-keys-list", &dir))),
+        (100, Box::new(|ui| {
+            let id = ui.get_default_key_id();
+            ui.invoke_key_action(id, 3);
+        })),
+        (700, Box::new(snap("11f-recovery-key", &dir))),
+        (100, Box::new(|ui| ui.invoke_kd_submit())),
+        (100, Box::new(|ui| {
+            let id = ui.get_default_key_id();
+            ui.invoke_key_action(id, 6);
+        })),
+        (500, Box::new(snap("11g-confirm-delete-key", &dir))),
+        (100, Box::new(|ui| ui.set_confirm_open(false))),
+        (100, Box::new(|ui| {
+            ui.set_keys_expanded("".into());
+            ui.set_keys_page(1);
+        })),
+        (600, Box::new(snap("11h-contacts", &dir))),
+        (100, Box::new(|ui| ui.set_keys_page(2))),
+        (600, Box::new(snap("11i-transfer", &dir))),
+        (100, Box::new(|ui| ui.invoke_key_export())),
+        (500, Box::new(snap("11j-export", &dir))),
+        (100, Box::new(|ui| ui.invoke_kd_cancel())),
+        (100, Box::new(|_| with_app(|app| app.ui().invoke_key_enter_recovery()))),
+        (500, Box::new(snap("11k-enter-recovery", &dir))),
+        (100, Box::new(|ui| {
+            ui.invoke_kd_cancel();
+            ui.set_keys_page(0);
+        })),
         (100, Box::new(|ui| ui.set_tab(3))),
         (900, Box::new(snap("12-settings-general", &dir))),
         (100, Box::new(|ui| ui.set_settings_page(1))),
@@ -189,6 +256,30 @@ pub fn start_if_requested() {
         (700, Box::new(snap("24-wide-updates", &dir))),
         (100, Box::new(|ui| ui.set_tab(2))),
         (700, Box::new(snap("25-wide-keys", &dir))),
+        // encrypt with a key, then open it again without a password
+        (100, Box::new(move |ui| {
+            ui.window().set_size(slint::LogicalSize::new(1040.0, 680.0));
+            with_app(|app| {
+                app.ui().set_phase(super::Phase::Staged);
+                app.clear();
+                app.stage(s3);
+                app.open_sheet();
+            });
+            ui.set_lock_mode(1);
+        })),
+        (300, Box::new(|ui| ui.invoke_lock_toggled(1))),
+        (600, Box::new(snap("26-sheet-keys", &dir))),
+        (100, Box::new(|_| with_app(|app| app.submit()))),
+        (3000, Box::new(snap("27-key-encrypted", &dir))),
+        (100, Box::new(|_| with_app(|app| app.dismiss()))),
+        (600, Box::new(move |_| with_app(|app| {
+            app.clear();
+            app.stage(vec![key_pkg]);
+            app.open_sheet();
+        }))),
+        (700, Box::new(snap("28-sheet-key-package", &dir))),
+        (100, Box::new(|_| with_app(|app| app.submit()))),
+        (3000, Box::new(snap("29-key-decrypted", &dir))),
         (100, Box::new(|_| {
             let _ = slint::quit_event_loop();
         })),

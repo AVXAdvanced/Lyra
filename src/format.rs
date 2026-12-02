@@ -5,14 +5,18 @@ use std::io::{self, Read, Write};
 use crate::error::{LyraError, Result};
 
 pub(crate) const MAGIC: &[u8; 4] = b"LYRA";
-pub(crate) const VERSION: u8 = 1;
+/// Locked with a password (age scrypt).
+pub(crate) const VERSION_PASSWORD: u8 = 1;
+/// Locked with one or more keys (age post-quantum hybrid recipients).
+pub(crate) const VERSION_KEYS: u8 = 2;
 
-pub(crate) fn write_header(w: &mut impl Write) -> io::Result<()> {
+pub(crate) fn write_header(w: &mut impl Write, version: u8) -> io::Result<()> {
     w.write_all(MAGIC)?;
-    w.write_all(&[VERSION])
+    w.write_all(&[version])
 }
 
-pub(crate) fn read_header(r: &mut impl Read) -> Result<()> {
+/// Reads the header and returns its format version.
+pub(crate) fn read_header(r: &mut impl Read) -> Result<u8> {
     let mut buf = [0u8; 5];
     r.read_exact(&mut buf).map_err(|e| match e.kind() {
         io::ErrorKind::UnexpectedEof => LyraError::NotAPackage,
@@ -22,7 +26,7 @@ pub(crate) fn read_header(r: &mut impl Read) -> Result<()> {
         return Err(LyraError::NotAPackage);
     }
     match buf[4] {
-        VERSION => Ok(()),
+        v @ (VERSION_PASSWORD | VERSION_KEYS) => Ok(v),
         v => Err(LyraError::UnsupportedVersion(v)),
     }
 }
