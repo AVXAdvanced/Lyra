@@ -1,6 +1,6 @@
 import { Theme } from "theme.slint";
 import { StagedItem } from "types.slint";
-import { InkButton, QuietButton } from "widgets.slint";
+import { InkButton } from "widgets.slint";
 
 // Right-hand list of everything staged.
 export component StagePane inherits Rectangle {
@@ -139,10 +139,17 @@ export component StagePane inherits Rectangle {
         }
     }
 
-    QuietButton {
-        x: root.width - self.width - 20px;
-        y: 26px;
+    // styled like the plain (not highlighted) choice in confirmations
+    InkButton {
+        // outside a layout an element would otherwise fill the pane's width
+        width: self.preferred-width;
+        height: 34px;
+        x: root.width - self.width - 24px;
+        y: 21px;
+        font-size: 13px;
         text: "Clear all";
+        fill: Theme.neutral;
+        label-color: Theme.bone;
         clicked => { root.clear(); }
     }
 
