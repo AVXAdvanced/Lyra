@@ -1,6 +1,6 @@
 import { Theme } from "theme.slint";
 import { LockChoice } from "types.slint";
-import { Field, InkButton, QuietButton, Segmented, Toggle } from "widgets.slint";
+import { DialogButtons, Field, InkButton, QuietButton, Segmented, Toggle } from "widgets.slint";
 import { CheckRow } from "keys.slint";
 
 // The "seal" dialog: package name, location, password, options.
@@ -238,21 +238,10 @@ export component Sheet inherits Rectangle {
                     wrap: word-wrap;
                 }
 
-                HorizontalLayout {
-                    padding-top: 6px;
-                    spacing: 18px;
-                    alignment: end;
-
-                    QuietButton {
-                        y: 7px;
-                        text: "Cancel";
-                        clicked => { root.cancel(); }
-                    }
-
-                    InkButton {
-                        text: root.action;
-                        clicked => { root.submit(); }
-                    }
+                DialogButtons {
+                    action: root.action;
+                    confirm => { root.submit(); }
+                    cancel => { root.cancel(); }
                 }
             }
         }

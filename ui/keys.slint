@@ -1,6 +1,6 @@
 import { Theme, Page } from "theme.slint";
 import { KeyRow, ContactRow } from "types.slint";
-import { Field, InkButton, QuietButton, SecondaryButton, Segmented } from "widgets.slint";
+import { DialogButtons, Field, InkButton, QuietButton, SecondaryButton, Segmented } from "widgets.slint";
 import { Chevron, Tag, Notice } from "history.slint";
 
 // Square check or round radio with a name and a fingerprint, for picking keys.
@@ -377,26 +377,13 @@ export component KeyDialog inherits Rectangle {
                     wrap: word-wrap;
                 }
 
-                HorizontalLayout {
-                    padding-top: 6px;
-                    spacing: 18px;
-                    alignment: end;
-
-                    if root.kind != 6: QuietButton {
-                        y: 7px;
-                        text: "Cancel";
-                        clicked => {
-                            if !root.busy {
-                                root.cancel();
-                            }
-                        }
-                    }
-
-                    InkButton {
-                        text: root.busy ? "Working…" : root.action;
-                        enabled: !root.busy;
-                        clicked => { root.submit(); }
-                    }
+                DialogButtons {
+                    action: root.busy ? "Working…" : root.action;
+                    // kind 6 shows a recovery key once: there's nothing to cancel
+                    single: root.kind == 6;
+                    enabled: !root.busy;
+                    confirm => { root.submit(); }
+                    cancel => { root.cancel(); }
                 }
             }
         }

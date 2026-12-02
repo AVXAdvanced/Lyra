@@ -1,9 +1,10 @@
 import { Theme } from "theme.slint";
-import { InkButton } from "widgets.slint";
+import { DialogButtons } from "widgets.slint";
 
-// Small advisory dialog: a heading, an explanation and two choices. Cancel is
-// the highlighted, default choice (right side, Enter); going ahead takes a
-// deliberate click on the plain button.
+// Small advisory dialog: a heading, an explanation and two choices, in the
+// same button row as the other dialogs. Going ahead is normally the
+// highlighted choice; with `cancel-default` it's Cancel instead, for actions
+// that are usually a mistake. Enter picks the highlighted one, Escape cancels.
 export component Confirm inherits Rectangle {
     in property <bool> open;
     in property <string> heading;
@@ -11,6 +12,7 @@ export component Confirm inherits Rectangle {
     in property <string> action;
     // a notice rather than a question: one button that just closes it
     in property <bool> single;
+    in property <bool> cancel-default;
     in property <color> heading-color: Theme.bone;
     callback confirm();
     callback cancel();
@@ -41,7 +43,11 @@ export component Confirm inherits Rectangle {
                 return accept;
             }
             if event.text == Key.Return {
-                root.cancel();
+                if root.single || root.cancel-default {
+                    root.cancel();
+                } else {
+                    root.confirm();
+                }
                 return accept;
             }
             reject
@@ -79,27 +85,19 @@ export component Confirm inherits Rectangle {
                     wrap: word-wrap;
                 }
 
-                HorizontalLayout {
+                DialogButtons {
                     padding-top: 10px;
-                    spacing: 12px;
-
-                    if !root.single: InkButton {
-                        min-width: 0px;
-                        preferred-width: 0px;
-                        horizontal-stretch: 1;
-                        text: root.action;
-                        fill: Theme.neutral;
-                        label-color: Theme.bone;
-                        clicked => { root.confirm(); }
+                    action: root.single ? "OK" : root.action;
+                    single: root.single;
+                    cancel-default: root.cancel-default;
+                    confirm => {
+                        if root.single {
+                            root.cancel();
+                        } else {
+                            root.confirm();
+                        }
                     }
-
-                    InkButton {
-                        min-width: 0px;
-                        preferred-width: 0px;
-                        horizontal-stretch: 1;
-                        text: root.single ? "OK" : "Cancel";
-                        clicked => { root.cancel(); }
-                    }
+                    cancel => { root.cancel(); }
                 }
             }
         }

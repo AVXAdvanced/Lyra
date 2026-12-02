@@ -165,7 +165,12 @@ pub fn start_if_requested() {
             ui.invoke_kd_cancel();
             ui.set_keys_page(0);
         })),
-        (100, Box::new(|ui| ui.set_tab(3))),
+        // mid-way through the sub-tabs fading out: they must still be the
+        // Keys ones, not whatever another page would show
+        (600, Box::new(|ui| ui.set_tab(1))),
+        (120, Box::new(snap("11l-dock-leaving-keys", &dir))),
+        (800, Box::new(|ui| ui.set_tab(2))),
+        (700, Box::new(|ui| ui.set_tab(3))),
         (900, Box::new(snap("12-settings-general", &dir))),
         (100, Box::new(|ui| ui.set_settings_page(1))),
         (500, Box::new(snap("13-settings-appearance", &dir))),

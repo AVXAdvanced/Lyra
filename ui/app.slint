@@ -697,11 +697,13 @@ export component AppWindow inherits Window {
         width: root.tab == 0 ? root.zone-w : root.width;
         tabs: ["Home", "History", "Keys", "Settings"];
         current <=> root.tab;
+        // only the current page's sub-tabs: the bar keeps the outgoing ones
+        // on screen itself while they fade
         subs: root.tab == 2 ? ["Your keys", "Contacts", "Transfer"]
+            : root.tab != 3 ? []
             : root.dev-options
             ? ["General", "Development", "Appearance", "Files", "Updates", "About"]
             : ["General", "Appearance", "Files", "Updates", "About"];
-        split: root.tab == 2 || root.tab == 3;
         sub: root.tab == 2 ? root.keys-page : root.settings-tab-pos;
         sub-clicked(i) => {
             if root.tab == 2 {
@@ -723,6 +725,10 @@ export component AppWindow inherits Window {
         // the kind stays set while the dialog fades out, so its text doesn't change
         open: root.confirm-open;
         single: root.confirm-kind == 8;
+        // Going ahead is highlighted unless it's usually the wrong move:
+        // hand-editing the settings file, or deleting a key (packages locked
+        // to it may never open again).
+        cancel-default: root.confirm-kind == 1 || root.confirm-kind == 9;
         heading-color: root.confirm-kind == 8 ? (root.notice-passed ? Theme.verdigris : Theme.brick) : Theme.bone;
         heading: root.confirm-kind == 1 ? "Open the settings file?"
             : root.confirm-kind == 2 ? "Clear your history?"

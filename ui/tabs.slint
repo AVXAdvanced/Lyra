@@ -36,21 +36,45 @@ component Tab inherits Rectangle {
 // page has sub-pages they slide left into a box and the sub-tabs appear on
 // the right. The main selection is filled with the accent colour, the sub
 // selection with neutral grey, so the two levels never read as one row.
+//
+// The owner only describes the current page: its sub-tabs (empty for none)
+// and which one is selected. The bar itself decides when to split, and the
+// sub box draws its own copy of what it last showed, never `subs` directly.
+// That copy only moves on to a new, non-empty set, so when the sub-tabs go
+// away the box fades out with the outgoing tabs still in it, whatever the
+// owner now reports for the page being left.
 export component TabBar inherits Rectangle {
     in property <[string]> tabs;
     in-out property <int> current;
+    // sub-tabs of the current page; empty when it has none
     in property <[string]> subs;
-    in property <bool> split;
     // position of the selected sub-tab; clicks are reported, not applied,
-    // so the owner can map positions to its own page numbers
+    // so the owner can map positions to its own page numbers. Ignored while
+    // there are no sub-tabs.
     in property <int> sub;
     callback sub-clicked(int);
     in property <bool> reduce-motion;
 
+    property <bool> split: root.subs.length > 0;
+    // what the sub box shows; see above
+    property <[string]> shown-subs;
+    property <int> shown-sub;
+
+    init => { root.latch(); }
+    changed subs => { root.latch(); }
+    changed sub => { root.latch(); }
+
+    function latch() {
+        if root.subs.length > 0 {
+            root.shown-subs = root.subs;
+            root.shown-sub = root.sub;
+        }
+    }
+
     property <length> cell: 96px;
     // shrink the sub-tabs a little on narrow windows rather than overlap
     property <length> sub-cell: Math.clamp(
-        (root.width - root.cell * root.tabs.length - root.pad * 4 - root.edge * 2 - 24px) / Math.max(1, root.subs.length), 88px, 104px);
+        (root.width - root.cell * root.tabs.length - root.pad * 4 - root.edge * 2 - 24px) / Math.max(1, root.shown-subs.length), 88px, 104px);
     property <length> pad: 4px;
     property <length> box-h: 44px;
     // side margin of the split boxes, matching their gap to the bottom edge
@@ -108,7 +132,7 @@ export component TabBar inherits Rectangle {
     }
 
     Rectangle {
-        width: root.sub-cell * root.subs.length + root.pad * 2;
+        width: root.sub-cell * root.shown-subs.length + root.pad * 2;
         height: root.box-h;
         y: (root.height - self.height) / 2;
         x: root.width - self.width - root.edge + 28px * (1 - root.sub-t);
@@ -117,7 +141,7 @@ export component TabBar inherits Rectangle {
         animate opacity { duration: 240ms; delay: root.split ? 120ms : 0ms; }
 
         Rectangle {
-            x: root.pad + root.sub-cell * root.sub;
+            x: root.pad + root.sub-cell * root.shown-sub;
             y: root.pad;
             width: root.sub-cell;
             height: parent.height - root.pad * 2;
@@ -126,14 +150,19 @@ export component TabBar inherits Rectangle {
             animate x { duration: root.hop; easing: cubic-bezier(0.3, 1.15, 0.5, 1); }
         }
 
-        for s[i] in root.subs: Tab {
+        for s[i] in root.shown-subs: Tab {
             x: root.pad + root.sub-cell * i;
             width: root.sub-cell;
             height: parent.height;
             text: s;
-            active: i == root.sub;
+            active: i == root.shown-sub;
             active-color: Theme.bone;
-            clicked => { root.sub-clicked(i); }
+            // the outgoing tabs while they fade out don't belong to this page
+            clicked => {
+                if root.split {
+                    root.sub-clicked(i);
+                }
+            }
         }
     }
 }
