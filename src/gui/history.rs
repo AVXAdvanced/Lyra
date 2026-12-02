@@ -5,7 +5,10 @@
 //! the top-level files and folders inside. Never a password, never anything
 //! from inside a file, and never where the original files were.
 //!
-//! The whole list is encrypted with age (X25519) before it touches the disk.
+//! The whole list is encrypted with age (hybrid post-quantum ML-KEM-768 +
+//! X25519) before it touches the disk. Histories from older versions of Lyra
+//! used a classic X25519 key; they're re-encrypted with a post-quantum key
+//! the first time they're opened.
 //! Its private key lives in the operating system's credential store
 //! (Keychain, Credential Manager, Secret Service), not next to the file, so a
 //! copied or backed-up history file is unreadable on its own. If the credential
@@ -17,12 +20,16 @@ use std::path::{Path, PathBuf};
 use std::str::FromStr;
 
 use age::secrecy::ExposeSecret;
-use age::x25519;
+use age::{pq, x25519};
 use serde::{Deserialize, Serialize};
 use zeroize::Zeroizing;
 
 const KEYCHAIN_SERVICE: &str = "Lyra";
-const KEYCHAIN_ACCOUNT: &str = "history-key";
+/// The post-quantum key.
+const KEYCHAIN_ACCOUNT: &str = "history-key-pq";
+/// The X25519 key older versions of Lyra made. Only ever read, to move a
+/// history over to a post-quantum key, then deleted.
+const LEGACY_KEYCHAIN_ACCOUNT: &str = "history-key";
 /// Past this the oldest entries are dropped, so the file stays small.
 const MAX_RECORDS: usize = 1000;
 const FORMAT_VERSION: u32 = 1;
@@ -78,7 +85,7 @@ pub enum OpenError {
 
 pub struct Store {
     path: PathBuf,
-    identity: x25519::Identity,
+    identity: pq::Identity,
     /// False for throwaway stores (tests, the debug tour), which must never
     /// touch the real keychain entry.
     keychain: bool,
@@ -100,43 +107,65 @@ impl Store {
             reason: "This system doesn't give Lyra a folder to keep its history in.".into(),
             detail: String::new(),
         })?;
-        let entry = keychain_entry()?;
-        let identity = match entry.get_password() {
-            Ok(secret) => {
-                let secret = Zeroizing::new(secret);
-                x25519::Identity::from_str(&secret).map_err(|_| OpenError::Unreadable)?
-            }
-            Err(keyring::Error::NoEntry) => {
-                // A history without its key can never be read again; don't
-                // silently replace it, let the user decide.
-                if path.exists() {
-                    return Err(OpenError::Unreadable);
+        let entry = keychain_entry(KEYCHAIN_ACCOUNT)?;
+        let legacy_entry = keychain_entry(LEGACY_KEYCHAIN_ACCOUNT)?;
+        let current = read_key(&entry)?.map(|s| pq::Identity::from_str(&s).map_err(|_| OpenError::Unreadable)).transpose()?;
+        let legacy = read_key(&legacy_entry)?.map(|s| x25519::Identity::from_str(&s).map_err(|_| OpenError::Unreadable)).transpose()?;
+
+        // The post-quantum key normally opens it. If a move from the old key
+        // was interrupted after the new key was stored but before the file
+        // was rewritten, the old key still does, and the move is redone.
+        if let Some(identity) = current {
+            match Self::open_with(path.clone(), identity) {
+                Ok(mut store) => {
+                    store.keychain = true;
+                    if legacy.is_some() {
+                        // a finished move whose cleanup didn't happen
+                        let _ = legacy_entry.delete_credential();
+                    }
+                    return Ok(store);
                 }
-                let identity = x25519::Identity::generate();
-                entry.set_password(identity.to_string().expose_secret()).map_err(keychain_error)?;
-                identity
+                Err(e) if legacy.is_none() => return Err(e),
+                Err(_) => {}
             }
-            Err(e) => return Err(keychain_error(e)),
-        };
+        }
+
+        if let Some(old) = legacy {
+            let records = read_records(&path, &old)?;
+            return Self::migrate(path, records, &entry, &legacy_entry);
+        }
+
+        // A history without its key can never be read again; don't silently
+        // replace it, let the user decide.
+        if path.exists() {
+            return Err(OpenError::Unreadable);
+        }
+        let identity = pq::Identity::generate();
+        entry.set_password(identity.to_string().expose_secret()).map_err(keychain_error)?;
         let mut store = Self::open_with(path, identity)?;
         store.keychain = true;
         Ok(store)
     }
 
+    /// Moves a history read with an old X25519 key to a new post-quantum
+    /// key. The order makes it safe to stop at any point: the new key is
+    /// stored first, the file is then swapped atomically, and the old key is
+    /// deleted last. Until the file is rewritten the old key still opens it.
+    fn migrate(path: PathBuf, records: Vec<Record>, entry: &keyring::Entry, legacy_entry: &keyring::Entry) -> Result<Self, OpenError> {
+        let identity = pq::Identity::generate();
+        entry.set_password(identity.to_string().expose_secret()).map_err(keychain_error)?;
+        let store = Self { path, identity, keychain: true, records };
+        if store.save().is_ok() {
+            let _ = legacy_entry.delete_credential();
+        }
+        // If the save failed the list is still usable this session; the next
+        // save, or the next launch, finishes the move.
+        Ok(store)
+    }
+
     /// Opens (or starts) a history at `path` with a key the caller holds.
-    pub fn open_with(path: PathBuf, identity: x25519::Identity) -> Result<Self, OpenError> {
-        let records = match fs::read(&path) {
-            Ok(cipher) => {
-                let plain = Zeroizing::new(age::decrypt(&identity, &cipher).map_err(|_| OpenError::Unreadable)?);
-                let file: FileIn = serde_json::from_slice(&plain).map_err(|_| OpenError::Unreadable)?;
-                if file.version > FORMAT_VERSION {
-                    return Err(OpenError::Unreadable);
-                }
-                file.records
-            }
-            Err(e) if e.kind() == io::ErrorKind::NotFound => Vec::new(),
-            Err(_) => return Err(OpenError::Unreadable),
-        };
+    pub fn open_with(path: PathBuf, identity: pq::Identity) -> Result<Self, OpenError> {
+        let records = read_records(&path, &identity)?;
         Ok(Self { path, identity, keychain: false, records })
     }
 
@@ -215,8 +244,33 @@ pub fn erase_default() -> Result<(), String> {
     delete_key()
 }
 
-fn keychain_entry() -> Result<keyring::Entry, OpenError> {
-    keyring::Entry::new(KEYCHAIN_SERVICE, KEYCHAIN_ACCOUNT).map_err(keychain_error)
+/// Reads and decrypts the history at `path`. A missing file is an empty list.
+fn read_records(path: &Path, identity: &impl age::Identity) -> Result<Vec<Record>, OpenError> {
+    match fs::read(path) {
+        Ok(cipher) => {
+            let plain = Zeroizing::new(age::decrypt(identity, &cipher).map_err(|_| OpenError::Unreadable)?);
+            let file: FileIn = serde_json::from_slice(&plain).map_err(|_| OpenError::Unreadable)?;
+            if file.version > FORMAT_VERSION {
+                return Err(OpenError::Unreadable);
+            }
+            Ok(file.records)
+        }
+        Err(e) if e.kind() == io::ErrorKind::NotFound => Ok(Vec::new()),
+        Err(_) => Err(OpenError::Unreadable),
+    }
+}
+
+fn keychain_entry(account: &str) -> Result<keyring::Entry, OpenError> {
+    keyring::Entry::new(KEYCHAIN_SERVICE, account).map_err(keychain_error)
+}
+
+/// The key stored in `entry`, or `None` if there isn't one.
+fn read_key(entry: &keyring::Entry) -> Result<Option<Zeroizing<String>>, OpenError> {
+    match entry.get_password() {
+        Ok(secret) => Ok(Some(Zeroizing::new(secret))),
+        Err(keyring::Error::NoEntry) => Ok(None),
+        Err(e) => Err(keychain_error(e)),
+    }
 }
 
 /// What the credential store is called where the user would look for it.
@@ -240,12 +294,16 @@ fn keychain_error(e: keyring::Error) -> OpenError {
     OpenError::NoKeychain { reason, detail: e.to_string() }
 }
 
+/// Deletes the history key, and the old X25519 one if it's still there.
 fn delete_key() -> Result<(), String> {
-    let entry = keyring::Entry::new(KEYCHAIN_SERVICE, KEYCHAIN_ACCOUNT).map_err(|e| e.to_string())?;
-    match entry.delete_credential() {
-        Ok(()) | Err(keyring::Error::NoEntry) => Ok(()),
-        Err(e) => Err(format!("The history key couldn't be removed from the keychain ({e}).")),
+    for account in [KEYCHAIN_ACCOUNT, LEGACY_KEYCHAIN_ACCOUNT] {
+        let entry = keyring::Entry::new(KEYCHAIN_SERVICE, account).map_err(|e| e.to_string())?;
+        match entry.delete_credential() {
+            Ok(()) | Err(keyring::Error::NoEntry) => {}
+            Err(e) => return Err(format!("The history key couldn't be removed from the keychain ({e}).")),
+        }
     }
+    Ok(())
 }
 
 fn remove_file(path: &Path) -> Result<(), String> {
@@ -286,7 +344,7 @@ mod tests {
     fn round_trips_and_stays_encrypted() {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("history.age");
-        let key = x25519::Identity::generate();
+        let key = pq::Identity::generate();
 
         let mut store = Store::open_with(path.clone(), key.clone()).unwrap();
         assert!(store.records.is_empty());
@@ -300,7 +358,7 @@ mod tests {
         let reopened = Store::open_with(path.clone(), key).unwrap();
         assert_eq!(reopened.records, store.records);
 
-        let wrong = Store::open_with(path, x25519::Identity::generate());
+        let wrong = Store::open_with(path, pq::Identity::generate());
         assert_eq!(wrong.err(), Some(OpenError::Unreadable));
     }
 
@@ -310,7 +368,7 @@ mod tests {
         use std::os::unix::fs::PermissionsExt;
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("lyra").join("history.age");
-        Store::open_with(path.clone(), x25519::Identity::generate()).unwrap().save().unwrap();
+        Store::open_with(path.clone(), pq::Identity::generate()).unwrap().save().unwrap();
         assert_eq!(fs::metadata(&path).unwrap().permissions().mode() & 0o777, 0o600);
         assert_eq!(fs::metadata(path.parent().unwrap()).unwrap().permissions().mode() & 0o777, 0o700);
     }
@@ -318,7 +376,7 @@ mod tests {
     #[test]
     fn prunes_dedupes_and_forgets_names() {
         let dir = tempfile::tempdir().unwrap();
-        let mut store = Store::open_with(dir.path().join("h.age"), x25519::Identity::generate()).unwrap();
+        let mut store = Store::open_with(dir.path().join("h.age"), pq::Identity::generate()).unwrap();
         store.add(record(1, "old", 0));
         store.add(record(2, "new", 100 * 86_400));
         store.add(record(3, "new", 100 * 86_400));
@@ -336,11 +394,36 @@ mod tests {
         assert!(!store.remove(3));
     }
 
+    /// A history written by an older Lyra with an X25519 key can be read,
+    /// moved to a post-quantum key, and then only the new key opens it.
+    #[test]
+    #[allow(deprecated)] // writing an old-style history needs the old API
+    fn legacy_x25519_history_moves_to_post_quantum() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("history.age");
+        let old = x25519::Identity::generate();
+        let records = vec![record(1, "taxes", 100)];
+        let plain = serde_json::to_vec(&FileOut { version: FORMAT_VERSION, records: &records }).unwrap();
+        fs::write(&path, age::encrypt(&old.to_public(), &plain).unwrap()).unwrap();
+
+        // the old key in the keychain is parsed from its string form
+        let old = x25519::Identity::from_str(old.to_string().expose_secret()).unwrap();
+        let read = read_records(&path, &old).unwrap();
+        assert_eq!(read, records);
+
+        let new = pq::Identity::generate();
+        let store = Store { path: path.clone(), identity: new.clone(), keychain: false, records: read };
+        store.save().unwrap();
+
+        assert_eq!(Store::open_with(path.clone(), new).unwrap().records, records);
+        assert_eq!(read_records(&path, &old).err(), Some(OpenError::Unreadable));
+    }
+
     #[test]
     fn erasing_a_throwaway_store_only_deletes_its_file() {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("h.age");
-        let store = Store::open_with(path.clone(), x25519::Identity::generate()).unwrap();
+        let store = Store::open_with(path.clone(), pq::Identity::generate()).unwrap();
         store.save().unwrap();
         store.erase().unwrap();
         assert!(!path.exists());

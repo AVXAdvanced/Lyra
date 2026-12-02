@@ -29,11 +29,6 @@ keyring = { version = "3.6.3", features = ["windows-native"] }
 [target.'cfg(all(unix, not(target_os = "macos")))'.dependencies]
 keyring = { version = "3.6.3", features = ["sync-secret-service", "crypto-rust", "vendored"] }
 
-[dev-dependencies]
-age = "0.12.1"
-tar = "0.4.46"
-tempfile = "3.27.0"
-
 [build-dependencies]
 slint-build = "1.19.1"
 

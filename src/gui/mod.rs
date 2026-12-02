@@ -1073,12 +1073,12 @@ fn throwaway_history_path() -> Option<PathBuf> {
 }
 
 #[cfg(debug_assertions)]
-fn throwaway_history_key() -> age::x25519::Identity {
+fn throwaway_history_key() -> age::pq::Identity {
     tour::history_key()
 }
 
 #[cfg(not(debug_assertions))]
-fn throwaway_history_key() -> age::x25519::Identity {
+fn throwaway_history_key() -> age::pq::Identity {
     unreachable!("there is no throwaway history outside debug builds")
 }
 

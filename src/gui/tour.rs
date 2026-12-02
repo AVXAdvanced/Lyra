@@ -13,9 +13,9 @@ use super::{AppWindow, Theme, with_app};
 type Step = (u64, Box<dyn FnOnce(&AppWindow)>);
 
 /// The tour's throwaway history key: one per run, so reopening works.
-pub fn history_key() -> age::x25519::Identity {
-    static KEY: std::sync::OnceLock<age::x25519::Identity> = std::sync::OnceLock::new();
-    KEY.get_or_init(age::x25519::Identity::generate).clone()
+pub fn history_key() -> age::pq::Identity {
+    static KEY: std::sync::OnceLock<age::pq::Identity> = std::sync::OnceLock::new();
+    KEY.get_or_init(age::pq::Identity::generate).clone()
 }
 
 /// Where the tour keeps its throwaway history; starts fresh every run.
