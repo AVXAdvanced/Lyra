@@ -1,10 +1,10 @@
 [package]
 name = "lyra"
-version = "0.2.171"
+version = "0.2.180"
 edition = "2024"
 
 [dependencies]
-age = "0.12.1"
+age = "0.13.0"
 chrono = { version = "0.4.45", default-features = false, features = ["clock", "std"] }
 dirs = "7.0.0"
 rfd = "0.18.0"

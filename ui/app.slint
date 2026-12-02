@@ -233,18 +233,6 @@ export component AppWindow inherits Window {
             accent: root.drag-over ? Theme.bone : Theme.accent;
         }
 
-        Text {
-            visible: root.items.length > root.max-floating;
-            x: 0px;
-            y: root.height - 100px;
-            width: root.zone-w;
-            horizontal-alignment: center;
-            text: (root.items.length - root.max-floating) + " more in the list";
-            font-size: 12px;
-            color: Theme.bone-faint;
-            opacity: root.phase == Phase.staged ? 1 : 0;
-        }
-
         // ---- centre: idle ----
         Rectangle {
             x: 0px;
@@ -425,16 +413,33 @@ export component AppWindow inherits Window {
         }
 
         // ---- action ----
-        Text {
+        // A hint under the files, with the strings cleared behind it the way
+        // they are behind the headline.
+        Rectangle {
             x: 0px;
-            y: root.height - 100px;
+            y: root.height - 124px;
             width: root.zone-w;
-            horizontal-alignment: center;
-            text: "Drop or click to add more";
-            font-size: 12px;
-            color: Theme.bone-faint;
-            opacity: root.phase == Phase.staged && root.items.length <= root.max-floating ? 1 : 0;
+            height: hint.preferred-height;
+            opacity: root.phase == Phase.staged ? 1 : 0;
+            visible: self.opacity > 0.01;
             animate opacity { duration: 300ms; }
+
+            Clearing {
+                property <length> w: Math.min(parent.width, hint.preferred-width + 160px);
+                x: (parent.width - self.w) / 2;
+                width: self.w;
+                feather: 10px;
+            }
+
+            hint := Text {
+                width: parent.width;
+                horizontal-alignment: center;
+                text: root.items.length > root.max-floating
+                    ? (root.items.length - root.max-floating) + " more in the list"
+                    : "Drop or click to add more";
+                font-size: 12px;
+                color: Theme.bone-faint;
+            }
         }
 
         // ---- side pane ----
@@ -611,18 +616,15 @@ export component AppWindow inherits Window {
         }
     }
 
-    // Top band behind the wordmark. Scrolled page content fades out beneath
-    // it rather than running into "Lyra". It ends above Page.title-y, so a
-    // page at rest is never covered. Home has nothing that scrolls, and the
-    // strings should stay visible to the top.
+    // Top band behind the wordmark. Scrolled page content and the top
+    // strings on Home fade out beneath it rather than running into "Lyra".
+    // It ends above Page.title-y, so a page at rest is never covered. On Home
+    // it stops at the staged pane, which has its own header.
     Rectangle {
         x: 0px;
         y: 0px;
-        width: root.width;
+        width: root.tab == 0 ? root.zone-w : root.width;
         height: 86px;
-        opacity: root.tab == 0 ? 0 : 1;
-        visible: self.opacity > 0.01;
-        animate opacity { duration: 220ms; }
         background: @linear-gradient(180deg,
             Theme.ink 0%,
             Theme.ink 62%,
@@ -640,6 +642,20 @@ export component AppWindow inherits Window {
         font-italic: true;
         font-size: 34px;
         color: Theme.bone;
+    }
+
+    // The same fade above the tab bar, for the bottom strings and for
+    // content scrolling under the bar.
+    Rectangle {
+        x: 0px;
+        y: root.height - 68px - self.height;
+        width: root.tab == 0 ? root.zone-w : root.width;
+        height: 32px;
+        background: @linear-gradient(0deg,
+            Theme.ink 0%,
+            Theme.ink.with-alpha(0.85) 30%,
+            Theme.ink.with-alpha(0.45) 62%,
+            Theme.ink.with-alpha(0) 100%);
     }
 
     TabBar {

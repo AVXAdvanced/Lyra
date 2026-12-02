@@ -138,7 +138,10 @@ component LyreString inherits Rectangle {
     }
 }
 
-// The instrument behind everything: pegs on the left, a bridge on the right.
+// The instrument behind everything: plain strings running edge to edge.
+// The first and last strings sit inside the fades under the wordmark band
+// and above the tab bar (see app.slint), so the instrument dissolves into
+// them rather than stopping at a hard first or last line.
 export component Strings inherits Rectangle {
     in property <Phase> phase;
     in property <bool> drag-over;
@@ -150,11 +153,10 @@ export component Strings inherits Rectangle {
     in property <length> pointer-y;
     in property <bool> playable: true;
 
-    out property <length> peg-x: 40px;
-    // The instrument fills the window: from just under the wordmark to just
-    // above the tab bar, with about one string every 38px.
-    property <length> top: 108px;
-    property <length> bottom: root.height - 120px;
+    // Inside the top band's fade (solid to ~53px, clear at 86px) and the tab
+    // bar's fade (the 32px above its top edge), about one string every 38px.
+    property <length> top: 64px;
+    property <length> bottom: root.height - 84px;
     property <int> count: Math.clamp(Math.round((root.bottom - root.top) / 38px) + 1, 9, 17);
     property <length> gap: (root.bottom - root.top) / (root.count - 1);
     out property <length> first-y: root.top;
@@ -198,8 +200,9 @@ export component Strings inherits Rectangle {
     property <float> lit: root.phase == Phase.working ? root.progress
         : root.phase == Phase.success ? 1 : 0;
 
-    property <length> x0: root.peg-x + 5px;
-    property <length> x1: root.width - root.right-inset - 34px;
+    // a touch past each edge so the curve's end caps never show
+    property <length> x0: -2px;
+    property <length> x1: root.width - root.right-inset + 2px;
 
     for i in root.count: LyreString {
         property <float> p: i / Math.max(1, root.count - 1);
@@ -208,8 +211,6 @@ export component Strings inherits Rectangle {
         index: i;
         pos: self.p;
         marked: Math.mod(i, 7) == 3;
-        // ends of the instrument at 55%, the middle at full strength
-        fade: 1 - 0.45 * Math.pow(Math.abs(self.p * 2 - 1), 3);
         x0: root.x0;
         x1: root.x1;
         y0: root.first-y + root.gap * i;
@@ -226,37 +227,6 @@ export component Strings inherits Rectangle {
         pointer-x: root.pointer-x;
         pointer-y: root.pointer-y;
         reach: root.gap / 2px;
-    }
-
-    // Pegs.
-    for i in root.count: Rectangle {
-        x: root.peg-x - 5px;
-        y: root.first-y + root.gap * i - 5px;
-        width: 10px;
-        height: 10px;
-        border-radius: 5px;
-        border-width: 1px;
-        border-color: root.base;
-        background: Theme.ink;
-    }
-
-    // Bridge, with a pin where each string ends.
-    Rectangle {
-        x: root.x1;
-        y: root.first-y - 16px;
-        width: 1px;
-        height: root.gap * (root.count - 1) + 32px;
-        background: root.base;
-        opacity: 0.8;
-    }
-
-    for i in root.count: Rectangle {
-        x: root.x1 - 1px;
-        y: root.first-y + root.gap * i - 1.5px;
-        width: 3px;
-        height: 3px;
-        border-radius: 1.5px;
-        background: root.base;
     }
 }
 
