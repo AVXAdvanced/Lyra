@@ -71,17 +71,14 @@ export component SettingsPage inherits Rectangle {
     in-out property <bool> extract-on-desktop;
     in-out property <bool> reveal-after;
     // updates
-    in property <bool> updates-locked;
-    in-out property <bool> auto-check;
     // 0 never checked, 1 checking, 2 up to date, 3 update available, 4 failed
     in property <int> update-state;
     in property <string> update-version;
     in property <string> update-date;
     in property <string> update-notes;
     in property <string> update-error;
+    // when the last check was, e.g. "5 minutes ago" or "never"
     in property <string> last-checked;
-    in property <bool> dev-tools;
-    in-out property <bool> mock-update;
     // development
     in-out property <bool> dev-options;
     in property <bool> roundtrip-available;
@@ -96,7 +93,8 @@ export component SettingsPage inherits Rectangle {
     callback open-settings-file();
     callback check-updates();
     callback download-update();
-    callback mock-changed();
+    // everything else about updates lives in the options window
+    callback update-options();
     // turning development options on is confirmed first
     callback dev-options-requested();
     callback roundtrip-requested();
@@ -376,6 +374,8 @@ export component SettingsPage inherits Rectangle {
             }
 
             // ---- updates ----
+            // Only the version and the check itself; how and when Lyra
+            // checks, and links to release notes, are under Options.
             if root.page == 3: VerticalLayout {
                 Row {
                     label: "Installed version";
@@ -386,51 +386,26 @@ export component SettingsPage inherits Rectangle {
                 }
 
                 Row {
-                    label: "Check automatically";
-                    note: "Look for a new version on GitHub when Lyra starts.";
+                    label: "Check for updates";
+                    note: root.update-state == 1 ? "Checking now…" : "Last checked: " + root.last-checked;
 
-                    Switch {
-                        checked <=> root.auto-check;
-                        enabled: !root.updates-locked;
-                        toggled => { root.changed(); }
-                    }
-                }
+                    HorizontalLayout {
+                        spacing: 10px;
 
-                Row {
-                    label: "Last checked";
-                    note: root.last-checked;
+                        SecondaryButton {
+                            text: "Options…";
+                            clicked => { root.update-options(); }
+                        }
 
-                    SecondaryButton {
-                        text: root.update-state == 1 ? "Checking…" : "Check for updates";
-                        enabled: !root.updates-locked && root.update-state != 1;
-                        clicked => { root.check-updates(); }
+                        SecondaryButton {
+                            text: root.update-state == 1 ? "Checking…" : "Check now";
+                            enabled: root.update-state != 1;
+                            clicked => { root.check-updates(); }
+                        }
                     }
                 }
 
                 Gap { }
-
-                if root.updates-locked: VerticalLayout {
-                    Rectangle {
-                        height: notice.preferred-height + 24px;
-                        border-radius: 8px;
-                        border-width: 1px;
-                        border-color: Theme.rule;
-                        background: Theme.neutral.with-alpha(0.5);
-
-                        notice := Text {
-                            x: 16px;
-                            width: parent.width - 32px;
-                            text: "Update checks aren't available yet. For now, new versions are posted on GitHub.";
-                            font-size: 12px;
-                            color: Theme.bone-dim;
-                            wrap: word-wrap;
-                        }
-                    }
-
-                    Gap {
-                        size: 12px;
-                    }
-                }
 
                 // Status. Normally a quiet message; when there is an update it
                 // becomes the release, its notes and a download button.
@@ -522,26 +497,6 @@ export component SettingsPage inherits Rectangle {
                     }
                 }
 
-                if root.dev-tools: VerticalLayout {
-                    Gap {
-                        size: 28px;
-                    }
-
-                    Rectangle {
-                        height: 1px;
-                        background: Theme.rule;
-                    }
-
-                    Row {
-                        label: "Show a mock update";
-                        note: "Testing only, debug builds. Previews the update card.";
-
-                        Switch {
-                            checked <=> root.mock-update;
-                            toggled => { root.mock-changed(); }
-                        }
-                    }
-                }
             }
 
             // ---- about ----
@@ -575,7 +530,7 @@ export component SettingsPage inherits Rectangle {
                     label: "Settings file";
                     note: root.config-path;
 
-                    InkButton {
+                    SecondaryButton {
                         text: "Open";
                         clicked => { root.open-settings-file(); }
                     }
@@ -585,7 +540,7 @@ export component SettingsPage inherits Rectangle {
                     label: "Source";
                     note: "github.com/AVXAdvanced/Lyra";
 
-                    InkButton {
+                    SecondaryButton {
                         text: "Open";
                         clicked => { root.open-source(); }
                     }
@@ -610,6 +565,81 @@ export component SettingsPage inherits Rectangle {
                     }
                 }
             }
+        }
+    }
+}
+
+// Contents of the "Update options" window: when Lyra looks for updates on its
+// own, and where to read about releases.
+export component UpdateOptions inherits VerticalLayout {
+    // 0 never, 1 on opening Updates, 2 also at startup
+    in-out property <int> update-checks;
+    in property <string> last-checked;
+    in property <string> version;
+    in property <bool> dev-tools;
+    in-out property <bool> mock-update;
+    callback changed();
+    callback mock-changed();
+    callback open-releases();
+    callback open-installed-release();
+
+    alignment: start;
+
+    Row {
+        label: "Check automatically";
+        note: root.update-checks == 0 ? "Only when you press Check now."
+            : root.update-checks == 1 ? "When you open Updates, at most every 6 hours."
+            : "When Lyra starts or you open Updates, at most every 6 hours.";
+
+        Segmented {
+            width: 330px;
+            options: ["Off", "On opening", "At startup"];
+            selected: root.update-checks;
+            changed(i) => {
+                root.update-checks = i;
+                root.changed();
+            }
+        }
+    }
+
+    Row {
+        label: "Last checked";
+        note: "Lyra asks GitHub for its latest release. Nothing else is sent.";
+
+        Value {
+            text: root.last-checked;
+        }
+    }
+
+    Row {
+        label: "What's new in " + root.version;
+        note: "Release notes for the version you have.";
+
+        SecondaryButton {
+            text: "Open";
+            external: true;
+            clicked => { root.open-installed-release(); }
+        }
+    }
+
+    Row {
+        label: "All releases";
+        note: "Every version of Lyra on GitHub, with its notes.";
+
+        SecondaryButton {
+            text: "Open";
+            external: true;
+            clicked => { root.open-releases(); }
+        }
+    }
+
+    if root.dev-tools: Row {
+        label: "Show a mock update";
+        note: "Testing only, debug builds. Previews the update card.";
+
+        Switch {
+            checked <=> root.mock-update;
+            toggled => { root.mock-changed(); }
         }
     }
 }

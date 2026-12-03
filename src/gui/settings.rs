@@ -17,7 +17,8 @@ pub struct Settings {
     pub extract_on_desktop: bool,
     /// Minimum characters for a new package's password.
     pub min_password: i32,
-    pub auto_check_updates: bool,
+    /// When to look for updates without being asked: see `updates::AutoCheck`.
+    pub update_checks: i32,
     /// Keep the encrypted list of packages made with Lyra.
     pub keep_history: bool,
     /// Include the names of what went into each package.
@@ -42,7 +43,7 @@ impl Default for Settings {
             save_on_desktop: false,
             extract_on_desktop: false,
             min_password: DEFAULT_MIN_PASSWORD,
-            auto_check_updates: false,
+            update_checks: 1,
             keep_history: true,
             history_names: true,
             history_keep: 2,
@@ -94,7 +95,9 @@ impl Settings {
                 "min_password" => {
                     s.min_password = raw.parse().unwrap_or(DEFAULT_MIN_PASSWORD).clamp(MIN_PASSWORD_RANGE.0, MIN_PASSWORD_RANGE.1)
                 }
-                "auto_check_updates" => s.auto_check_updates = value,
+                "update_checks" => s.update_checks = raw.parse().unwrap_or(1).clamp(0, 2),
+                // older files: on meant "when Lyra starts"
+                "auto_check_updates" if value => s.update_checks = 2,
                 "history" => s.keep_history = value,
                 "dev_options" => s.dev_options = value,
                 "history_names" => s.history_names = value,
@@ -122,7 +125,7 @@ impl Settings {
             _ => "system",
         };
         let text = format!(
-            "theme={theme}\naccent={}\nreduce_motion={}\nplayable_strings={}\nclear_after={}\nreveal_after={}\nsave_on_desktop={}\nextract_on_desktop={}\nmin_password={}\nauto_check_updates={}\nhistory={}\nhistory_names={}\nhistory_keep={}\ndev_options={}\n",
+            "theme={theme}\naccent={}\nreduce_motion={}\nplayable_strings={}\nclear_after={}\nreveal_after={}\nsave_on_desktop={}\nextract_on_desktop={}\nmin_password={}\nupdate_checks={}\nhistory={}\nhistory_names={}\nhistory_keep={}\ndev_options={}\n",
             self.accent,
             self.reduce_motion,
             self.playable_strings,
@@ -131,7 +134,7 @@ impl Settings {
             self.save_on_desktop,
             self.extract_on_desktop,
             self.min_password,
-            self.auto_check_updates,
+            self.update_checks,
             self.keep_history,
             self.history_names,
             match self.history_keep {

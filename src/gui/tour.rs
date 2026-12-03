@@ -183,6 +183,10 @@ pub fn start_if_requested() {
             with_app(|app| app.show_update_status());
         })),
         (500, Box::new(snap("15b-settings-updates-mock", &dir))),
+        (100, Box::new(|ui| ui.set_update_options_open(true))),
+        (600, Box::new(snap("15b2-update-options", &dir))),
+        (100, Box::new(|ui| ui.set_update_options_open(false))),
+        (300, Box::new(|_| {})),
         (100, Box::new(|ui| {
             ui.set_mock_update(false);
             with_app(|app| app.show_update_status());

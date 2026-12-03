@@ -1,13 +1,56 @@
 //! Looking for a newer release on GitHub.
+//!
+//! Checks are cheap but not free (GitHub allows 60 unauthenticated requests
+//! an hour per address), so the result is remembered on disk and automatic
+//! checks only go out when it's stale. There is no background timer: an
+//! automatic check happens only at startup or when the Updates page is
+//! opened, depending on the user's setting, and only if [`Record::is_stale`].
+
+use std::fs;
+use std::path::PathBuf;
+
+use serde::{Deserialize, Serialize};
 
 pub const REPO_URL: &str = "https://github.com/AVXAdvanced/Lyra";
 const LATEST_RELEASE_API: &str = "https://api.github.com/repos/AVXAdvanced/Lyra/releases/latest";
 
-/// The check works, but stays switched off in the UI until releases are
-/// published. Flip this to enable the "Check now" button and automatic checks.
-pub const CHECKS_ENABLED: bool = false;
+/// How long a successful check is trusted before an automatic one may run.
+pub const FRESH_FOR_SECS: i64 = 6 * 60 * 60;
+/// After a failed check (offline, rate limited), how long automatic checks
+/// wait before trying again.
+pub const RETRY_AFTER_SECS: i64 = 15 * 60;
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+/// When automatic checks happen, as stored in the settings.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum AutoCheck {
+    /// Only when the user presses "Check for updates".
+    Off = 0,
+    /// When the Updates page is opened.
+    OnOpen = 1,
+    /// When the Updates page is opened, and when Lyra starts.
+    AtStartup = 2,
+}
+
+impl AutoCheck {
+    pub fn from_index(i: i32) -> Self {
+        match i {
+            0 => Self::Off,
+            2 => Self::AtStartup,
+            _ => Self::OnOpen,
+        }
+    }
+}
+
+pub fn releases_url() -> String {
+    format!("{REPO_URL}/releases")
+}
+
+/// The release page of the version that's running.
+pub fn installed_release_url() -> String {
+    format!("{REPO_URL}/releases/tag/{}", env!("CARGO_PKG_VERSION"))
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Release {
     /// Without a leading `v`, e.g. `0.2.0`.
     pub version: String,
@@ -30,7 +73,11 @@ pub fn check(current: &str) -> Result<Option<Release>, String> {
         Ok(r) => r,
         // GitHub answers 404 when a repository has no releases yet.
         Err(ureq::Error::StatusCode(404)) => return Ok(None),
-        Err(e) => return Err(format!("Couldn't reach GitHub ({e}).")),
+        Err(ureq::Error::StatusCode(403 | 429)) => {
+            return Err("GitHub is limiting requests from this network. Try again in a while.".into());
+        }
+        Err(ureq::Error::StatusCode(code)) => return Err(format!("GitHub answered with an error ({code}).")),
+        Err(_) => return Err("Couldn't reach GitHub. Check your internet connection.".into()),
     };
     let json: serde_json::Value =
         response.body_mut().read_json().map_err(|_| "GitHub sent an unexpected reply.".to_string())?;
@@ -44,8 +91,55 @@ pub fn check(current: &str) -> Result<Option<Release>, String> {
         version,
         date: json["published_at"].as_str().unwrap_or_default().chars().take(10).collect(),
         notes: json["body"].as_str().unwrap_or_default().trim().to_string(),
-        url: json["html_url"].as_str().map_or_else(|| format!("{REPO_URL}/releases"), str::to_string),
+        url: json["html_url"].as_str().map_or_else(releases_url, str::to_string),
     }))
+}
+
+/// The outcome of the last successful check, kept next to the settings so a
+/// restart doesn't mean asking GitHub again.
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+pub struct Record {
+    /// Unix time of the last successful check; 0 for never.
+    pub checked_at: i64,
+    /// What that check found, if it was newer than what was running.
+    pub latest: Option<Release>,
+}
+
+impl Record {
+    fn path() -> Option<PathBuf> {
+        dirs::config_dir().map(|d| d.join("lyra").join("updates.json"))
+    }
+
+    /// The saved record, minus a "new" release that's no longer newer than
+    /// what's running (the user has updated since).
+    pub fn load() -> Self {
+        let mut record: Self = Self::path()
+            .and_then(|p| fs::read(p).ok())
+            .and_then(|b| serde_json::from_slice(&b).ok())
+            .unwrap_or_default();
+        if record.latest.as_ref().is_some_and(|r| !is_newer(&r.version, env!("CARGO_PKG_VERSION"))) {
+            record.latest = None;
+        }
+        record
+    }
+
+    pub fn save(&self) {
+        let Some(path) = Self::path() else { return };
+        if let Some(dir) = path.parent() {
+            let _ = fs::create_dir_all(dir);
+        }
+        if let Ok(json) = serde_json::to_vec_pretty(self) {
+            let _ = fs::write(path, json);
+        }
+    }
+
+    /// Whether an automatic check may go out now. `failed_at` is the last
+    /// failed attempt this session, if any.
+    pub fn is_stale(&self, now: i64, failed_at: Option<i64>) -> bool {
+        let old = now - self.checked_at >= FRESH_FOR_SECS;
+        let backing_off = failed_at.is_some_and(|t| now - t < RETRY_AFTER_SECS);
+        old && !backing_off
+    }
 }
 
 /// A fake release so the update UI can be reviewed without a real one.
@@ -83,7 +177,29 @@ fn parse(v: &str) -> [u64; 3] {
 
 #[cfg(test)]
 mod tests {
-    use super::is_newer;
+    use super::{is_newer, Record, FRESH_FOR_SECS, RETRY_AFTER_SECS};
+
+    /// Asks the real GitHub API once. Not run by default:
+    /// `cargo test --bin lyra live_check -- --ignored`.
+    #[test]
+    #[ignore = "needs the network"]
+    fn live_check() {
+        let latest = super::check("0.0.1").expect("GitHub answered").expect("there are releases");
+        assert!(!latest.version.is_empty() && latest.url.starts_with(super::REPO_URL));
+        assert_eq!(super::check(&latest.version), Ok(None));
+    }
+
+    #[test]
+    fn staleness() {
+        let now = 1_000_000;
+        assert!(Record::default().is_stale(now, None));
+        let fresh = Record { checked_at: now - 60, latest: None };
+        assert!(!fresh.is_stale(now, None));
+        let old = Record { checked_at: now - FRESH_FOR_SECS, latest: None };
+        assert!(old.is_stale(now, None));
+        assert!(!old.is_stale(now, Some(now - 60)));
+        assert!(old.is_stale(now, Some(now - RETRY_AFTER_SECS)));
+    }
 
     #[test]
     fn compares_versions() {

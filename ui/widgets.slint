@@ -480,3 +480,86 @@ export component Slider inherits Rectangle {
         }
     }
 }
+
+// Top-bar notice that a newer Lyra is out: an accent disc with an arrow
+// pointing up. Hovering explains it, clicking is reported to the owner.
+// Fades and scales in when `shown` turns on.
+export component UpdateBadge inherits Rectangle {
+    in property <bool> shown;
+    // e.g. "0.4.0", for the tooltip
+    in property <string> version;
+    in property <bool> reduce-motion;
+    callback clicked();
+
+    width: 30px;
+    height: 30px;
+    opacity: root.shown ? 1 : 0;
+    visible: self.opacity > 0.01;
+    animate opacity { duration: root.reduce-motion ? 0ms : 260ms; }
+
+    disc := Rectangle {
+        property <length> size: (root.shown ? 1 : 0.6) * (touch.pressed ? 0.92 : 1) * root.width;
+        animate size { duration: root.reduce-motion ? 0ms : 320ms; easing: cubic-bezier(0.3, 1.4, 0.5, 1); }
+        x: (root.width - self.size) / 2;
+        y: (root.height - self.size) / 2;
+        width: self.size;
+        height: self.size;
+        border-radius: self.size / 2;
+        background: touch.has-hover ? Theme.accent.brighter(0.08) : Theme.accent;
+        animate background { duration: 120ms; }
+
+        Path {
+            width: parent.width;
+            height: parent.height;
+            viewbox-width: 30;
+            viewbox-height: 30;
+            commands: "M 15 21.5 L 15 8.5 M 9.5 14 L 15 8.5 L 20.5 14";
+            stroke: Theme.on-accent;
+            stroke-width: 2.2px;
+            fill: transparent;
+        }
+    }
+
+    touch := TouchArea {
+        enabled: root.shown;
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+
+    // Tooltip, right-aligned under the disc so it stays inside the window.
+    // It waits a moment before showing, like a system tooltip.
+    Rectangle {
+        property <bool> up: touch.has-hover && root.shown;
+        x: root.width - self.width;
+        y: root.height + 10px + (self.up ? 0px : -4px);
+        width: tip.preferred-width + 28px;
+        height: tip.preferred-height + 18px;
+        border-radius: 7px;
+        border-width: 1px;
+        border-color: Theme.rule;
+        background: Theme.ink-raised;
+        opacity: self.up ? 1 : 0;
+        visible: self.opacity > 0.01;
+        animate opacity, y { duration: 140ms; delay: self.up ? 350ms : 0ms; }
+
+        tip := VerticalLayout {
+            padding-left: 14px;
+            padding-right: 14px;
+            padding-top: 9px;
+            padding-bottom: 9px;
+            spacing: 2px;
+
+            Text {
+                text: "An update is available";
+                font-size: 13px;
+                color: Theme.bone;
+            }
+
+            Text {
+                text: "Lyra " + root.version + ". Click to see what's new.";
+                font-size: 12px;
+                color: Theme.bone-dim;
+            }
+        }
+    }
+}

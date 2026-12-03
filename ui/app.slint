@@ -9,12 +9,13 @@ import { Strings, Drift, Clearing } from "strings.slint";
 import { Floater } from "glyphs.slint";
 import { StagePane } from "pane.slint";
 import { Sheet } from "sheet.slint";
-import { SettingsPage } from "settings.slint";
+import { SettingsPage, UpdateOptions } from "settings.slint";
+import { OptionsWindow } from "options.slint";
 import { HistoryPage } from "history.slint";
 import { KeysPage, KeyDialog } from "keys.slint";
 import { TabBar } from "tabs.slint";
 import { Confirm } from "confirm.slint";
-import { InkButton } from "widgets.slint";
+import { InkButton, UpdateBadge } from "widgets.slint";
 
 export { Phase, StagedItem, HistoryEntry, HistoryItem, KeyRow, ContactRow, LockChoice, Theme }
 
@@ -82,7 +83,9 @@ export component AppWindow inherits Window {
     in-out property <bool> keep-history: true;
     in-out property <bool> history-names: true;
     in-out property <int> history-keep: 2;
-    in-out property <bool> auto-check-updates;
+    // when to look for updates unasked: 0 never, 1 on opening Updates,
+    // 2 also at startup
+    in-out property <int> update-checks: 1;
     in-out property <bool> dev-options;
     in property <bool> roundtrip-available;
     in property <string> version;
@@ -146,15 +149,18 @@ export component AppWindow inherits Window {
     in property <string> ask-message;
 
     // ---- updates ----
-    in property <bool> updates-locked: true;
     in property <int> update-state;
     in property <string> update-version;
     in property <string> update-date;
     in property <string> update-notes;
     in property <string> update-error;
-    in property <string> last-checked: "Never";
+    in property <string> last-checked: "never";
     in property <bool> dev-tools;
     in-out property <bool> mock-update;
+    in-out property <bool> update-options-open;
+    // a newer release is known (or the mock is on): shows the top-bar badge
+    in property <bool> update-available;
+    in property <string> available-version;
 
     callback browse();
     callback remove-item(int);
@@ -168,6 +174,10 @@ export component AppWindow inherits Window {
     callback open-source();
     callback open-settings-file();
     callback check-updates();
+    // the Updates page came into view
+    callback updates-shown();
+    callback open-releases();
+    callback open-installed-release();
     callback download-update();
     callback mock-update-changed();
     callback history-shown();
@@ -202,6 +212,14 @@ export component AppWindow inherits Window {
     changed tab => {
         if self.tab == 1 {
             root.history-shown();
+        }
+        if self.tab == 3 && self.settings-page == 3 {
+            root.updates-shown();
+        }
+    }
+    changed settings-page => {
+        if self.tab == 3 && self.settings-page == 3 {
+            root.updates-shown();
         }
     }
 
@@ -604,19 +622,15 @@ export component AppWindow inherits Window {
         playable <=> root.playable-strings;
         clear-after <=> root.clear-after;
         min-password <=> root.min-password;
-        updates-locked: root.updates-locked;
-        auto-check <=> root.auto-check-updates;
         update-state: root.update-state;
         update-version: root.update-version;
         update-date: root.update-date;
         update-notes: root.update-notes;
         update-error: root.update-error;
         last-checked: root.last-checked;
-        dev-tools: root.dev-tools;
-        mock-update <=> root.mock-update;
         check-updates => { root.check-updates(); }
         download-update => { root.download-update(); }
-        mock-changed => { root.mock-update-changed(); }
+        update-options => { root.update-options-open = true; }
         save-on-desktop <=> root.save-on-desktop;
         extract-on-desktop <=> root.extract-on-desktop;
         reveal-after <=> root.reveal-after;
@@ -667,7 +681,7 @@ export component AppWindow inherits Window {
     }
 
     // wordmark
-    Text {
+    wordmark := Text {
         x: 30px;
         y: 18px;
         text: "Lyra";
@@ -675,6 +689,20 @@ export component AppWindow inherits Window {
         font-italic: true;
         font-size: 34px;
         color: Theme.bone;
+    }
+
+    // Mirrors the wordmark on the right: same inset from the edge, centred on
+    // it. On Home it keeps to the left of the staged pane, like the band.
+    UpdateBadge {
+        x: (root.tab == 0 ? root.zone-w : root.width) - wordmark.x - self.width;
+        y: wordmark.y + (wordmark.height - self.height) / 2;
+        shown: root.update-available;
+        version: root.available-version;
+        reduce-motion: root.reduce-motion;
+        clicked => {
+            root.settings-page = 3;
+            root.tab = 3;
+        }
     }
 
     // The same fade above the tab bar, for the bottom strings and for
@@ -717,6 +745,27 @@ export component AppWindow inherits Window {
             }
         }
         reduce-motion: root.reduce-motion;
+    }
+
+    // Big enough for a page of options; confirmations still open on top.
+    OptionsWindow {
+        width: root.width;
+        height: root.height;
+        open: root.update-options-open;
+        heading: "Update options";
+        close => { root.update-options-open = false; }
+
+        UpdateOptions {
+            update-checks <=> root.update-checks;
+            last-checked: root.last-checked;
+            version: root.version;
+            dev-tools: root.dev-tools;
+            mock-update <=> root.mock-update;
+            changed => { root.settings-changed(); }
+            mock-changed => { root.mock-update-changed(); }
+            open-releases => { root.open-releases(); }
+            open-installed-release => { root.open-installed-release(); }
+        }
     }
 
     Confirm {

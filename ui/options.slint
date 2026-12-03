@@ -1,0 +1,108 @@
+import { Theme } from "theme.slint";
+import { DialogButtons } from "widgets.slint";
+
+// A large panel for a page's less-used options. It opens like a
+// confirmation (scrim, fade, slight rise) but fills most of the window, with
+// a heading, scrolling content and a single "Done". The content goes in as
+// children. Changes apply as they're made, so there's nothing to cancel:
+// Escape, Enter, Done and a click outside all just close it.
+export component OptionsWindow inherits Rectangle {
+    in property <bool> open;
+    in property <string> heading;
+    callback close();
+
+    // gap between the panel and the window edge
+    property <length> margin: Math.clamp(Math.min(root.width, root.height) * 0.05, 24px, 56px);
+
+    visible: self.opacity > 0.01;
+    opacity: root.open ? 1 : 0;
+    animate opacity { duration: 200ms; }
+
+    changed open => {
+        if self.open {
+            keys.focus();
+            scroller.content-y = 0px;
+        }
+    }
+
+    Rectangle {
+        background: Theme.scrim;
+    }
+
+    TouchArea {
+        clicked => { root.close(); }
+    }
+
+    keys := FocusScope {
+        key-pressed(event) => {
+            if event.text == Key.Escape || event.text == Key.Return {
+                root.close();
+                return accept;
+            }
+            reject
+        }
+
+        Rectangle {
+            width: root.width - root.margin * 2;
+            height: root.height - root.margin * 2;
+            x: root.margin;
+            y: root.margin + (root.open ? 0px : 32px);
+            animate y { duration: 300ms; easing: cubic-bezier(0.2, 0.9, 0.25, 1); }
+            background: Theme.ink-raised;
+            border-width: 1px;
+            border-color: Theme.rule;
+            border-radius: 12px;
+            clip: true;
+
+            // clicks inside the panel don't close it
+            TouchArea { }
+
+            VerticalLayout {
+                padding: 32px;
+                padding-bottom: 28px;
+                spacing: 0px;
+
+                Text {
+                    text: root.heading;
+                    font-family: Theme.serif;
+                    font-size: 38px;
+                    color: Theme.bone;
+                }
+
+                Rectangle {
+                    height: 18px;
+                }
+
+                Rectangle {
+                    height: 1px;
+                    background: Theme.rule;
+                }
+
+                scroller := Flickable {
+                    vertical-stretch: 1;
+                    content-height: content.preferred-height;
+
+                    content := VerticalLayout {
+                        width: scroller.width;
+                        height: self.preferred-height;
+                        alignment: start;
+
+                        @children
+                    }
+                }
+
+                Rectangle {
+                    height: 1px;
+                    background: Theme.rule;
+                }
+
+                DialogButtons {
+                    padding-top: 20px;
+                    action: "Done";
+                    single: true;
+                    confirm => { root.close(); }
+                }
+            }
+        }
+    }
+}

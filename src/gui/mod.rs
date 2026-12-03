@@ -24,7 +24,7 @@ use slint::{ComponentHandle, Model, ModelRc, SharedString, VecModel};
 use history::{OpenError, Record, Store};
 use keys::{Keyring, Secrets};
 use settings::Settings;
-use updates::Release;
+use updates::{AutoCheck, Release};
 
 slint::include_modules!();
 
@@ -64,8 +64,12 @@ struct State {
     pending_drop: Vec<PathBuf>,
     /// After success, OK clears the stage; after failure it keeps it for a retry.
     clear_on_dismiss: bool,
-    /// Result of the last real update check; the mock never touches this.
+    /// What the Updates page shows for real; the mock never touches this.
     update: UpdateStatus,
+    /// The last successful check, as saved on disk.
+    update_record: updates::Record,
+    /// When the last check failed this session, so automatic ones back off.
+    update_failed_at: Option<i64>,
     history: HistoryState,
     history_query: String,
     /// `Err` holds why the key list couldn't be read.
@@ -89,6 +93,8 @@ impl Default for State {
             pending_drop: Vec::new(),
             clear_on_dismiss: false,
             update: UpdateStatus::default(),
+            update_record: updates::Record::default(),
+            update_failed_at: None,
             history: HistoryState::default(),
             history_query: String::new(),
             keys: Err(String::new()),
@@ -128,6 +134,24 @@ enum UpdateStatus {
     UpToDate,
     Available(Release),
     Failed(String),
+}
+
+impl UpdateStatus {
+    fn from_record(record: &updates::Record) -> Self {
+        match (&record.latest, record.checked_at) {
+            (Some(r), _) => Self::Available(r.clone()),
+            (None, 0) => Self::NotChecked,
+            (None, _) => Self::UpToDate,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum CheckReason {
+    /// The user pressed "Check for updates".
+    Manual,
+    /// At startup or on opening the Updates page; skipped while fresh.
+    Auto,
 }
 
 struct App {
@@ -184,17 +208,18 @@ pub fn run() -> Result<(), slint::PlatformError> {
     ui.set_save_on_desktop(settings.save_on_desktop);
     ui.set_extract_on_desktop(settings.extract_on_desktop);
     ui.set_min_password(settings.min_password);
-    ui.set_auto_check_updates(settings.auto_check_updates);
+    ui.set_update_checks(settings.update_checks);
     ui.set_keep_history(settings.keep_history);
     ui.set_history_names(settings.history_names);
     ui.set_history_keep(settings.history_keep.clamp(0, 2));
     ui.set_reveal_label(REVEAL_LABEL.into());
     let keep_history = settings.keep_history;
-    ui.set_updates_locked(!updates::CHECKS_ENABLED);
     ui.set_dev_tools(cfg!(debug_assertions));
     ui.set_dev_options(settings.dev_options);
     ui.set_roundtrip_available(dev::roundtrip_available());
-    let auto_check = settings.auto_check_updates;
+    let check_at_startup = AutoCheck::from_index(settings.update_checks) == AutoCheck::AtStartup;
+    let update_record = updates::Record::load();
+    let update = UpdateStatus::from_record(&update_record);
     ui.set_version(env!("CARGO_PKG_VERSION").into());
     ui.set_config_path(Settings::path().map(|p| display_path(&p)).unwrap_or_default().into());
 
@@ -203,7 +228,7 @@ pub fn run() -> Result<(), slint::PlatformError> {
         model,
         history_model,
         lock_model,
-        state: RefCell::new(State { settings, keys: open_keyring(), ..Default::default() }),
+        state: RefCell::new(State { settings, keys: open_keyring(), update, update_record, ..Default::default() }),
         clipboard: RefCell::new(None),
     });
     APP.with(|a| *a.borrow_mut() = Some(app.clone()));
@@ -240,7 +265,10 @@ pub fn run() -> Result<(), slint::PlatformError> {
     ui.on_settings_changed(|| with_app(|app| app.save_settings()));
     ui.on_open_source(|| open_url(updates::REPO_URL));
     ui.on_open_settings_file(open_settings_file);
-    ui.on_check_updates(|| with_app(|app| app.check_updates()));
+    ui.on_check_updates(|| with_app(|app| app.check_updates(CheckReason::Manual)));
+    ui.on_updates_shown(|| with_app(|app| app.updates_shown()));
+    ui.on_open_releases(|| open_url(&updates::releases_url()));
+    ui.on_open_installed_release(|| open_url(&updates::installed_release_url()));
     ui.on_download_update(|| with_app(|app| app.download_update()));
     ui.on_mock_update_changed(|| with_app(|app| app.show_update_status()));
     ui.on_history_shown(|| with_app(|app| app.refresh_history()));
@@ -274,8 +302,9 @@ pub fn run() -> Result<(), slint::PlatformError> {
         ui.set_confirm_kind(8);
         ui.set_confirm_open(true);
     }
-    if auto_check {
-        app.check_updates();
+    app.show_update_status();
+    if check_at_startup {
+        app.check_updates(CheckReason::Auto);
     }
 
     // Slint has no OS-level file drop yet, so listen to winit directly.
@@ -723,43 +752,70 @@ impl App {
         }
     }
 
-    fn check_updates(&self) {
-        if !updates::CHECKS_ENABLED {
-            return;
-        }
+    /// Looks for a newer release in the background. Automatic checks only
+    /// go out when the saved result is stale (see `updates::Record`); asking
+    /// always does, unless a check is already running.
+    fn check_updates(&self, reason: CheckReason) {
+        let now = Local::now().timestamp();
         {
             let mut st = self.state.borrow_mut();
             if matches!(st.update, UpdateStatus::Checking) {
                 return;
             }
+            if reason == CheckReason::Auto && (tour_active() || !st.update_record.is_stale(now, st.update_failed_at)) {
+                return;
+            }
             st.update = UpdateStatus::Checking;
         }
         self.show_update_status();
-        thread::spawn(|| {
-            let status = match updates::check(env!("CARGO_PKG_VERSION")) {
-                Ok(Some(release)) => UpdateStatus::Available(release),
-                Ok(None) => UpdateStatus::UpToDate,
-                Err(e) => UpdateStatus::Failed(e),
-            };
-            let _ = slint::invoke_from_event_loop(move || {
-                with_app(|app| {
-                    app.state.borrow_mut().update = status;
-                    app.ui().set_last_checked("This session".into());
-                    app.show_update_status();
-                })
-            });
+        thread::spawn(move || {
+            let result = updates::check(env!("CARGO_PKG_VERSION"));
+            let _ = slint::invoke_from_event_loop(move || with_app(|app| app.update_checked(reason, result)));
         });
+    }
+
+    fn update_checked(&self, reason: CheckReason, result: Result<Option<Release>, String>) {
+        let now = Local::now().timestamp();
+        {
+            let mut st = self.state.borrow_mut();
+            match result {
+                Ok(latest) => {
+                    st.update_record = updates::Record { checked_at: now, latest };
+                    st.update_record.save();
+                    st.update_failed_at = None;
+                    st.update = UpdateStatus::from_record(&st.update_record);
+                }
+                Err(e) => {
+                    st.update_failed_at = Some(now);
+                    // A background check that fails keeps showing what the
+                    // last good one found; only say so when the user asked,
+                    // or when there's nothing else to show.
+                    st.update = if reason == CheckReason::Manual || st.update_record.checked_at == 0 {
+                        UpdateStatus::Failed(e)
+                    } else {
+                        UpdateStatus::from_record(&st.update_record)
+                    };
+                }
+            }
+        }
+        self.show_update_status();
+    }
+
+    /// The Updates page was opened: refresh "last checked", and look again
+    /// if the user allows it and the last result is stale.
+    fn updates_shown(&self) {
+        self.show_update_status();
+        if AutoCheck::from_index(self.ui().get_update_checks()) != AutoCheck::Off {
+            self.check_updates(CheckReason::Auto);
+        }
     }
 
     /// Pushes the update status to the UI. With the mock switch on, a fake
     /// release is shown instead, without forgetting the real result.
     fn show_update_status(&self) {
         let ui = self.ui();
-        let status = if ui.get_mock_update() {
-            UpdateStatus::Available(updates::mock())
-        } else {
-            self.state.borrow().update.clone()
-        };
+        let st = self.state.borrow();
+        let status = if ui.get_mock_update() { UpdateStatus::Available(updates::mock()) } else { st.update.clone() };
         let (state, release, error) = match status {
             UpdateStatus::NotChecked => (0, None, String::new()),
             UpdateStatus::Checking => (1, None, String::new()),
@@ -773,11 +829,23 @@ impl App {
             notes: String::new(),
             url: String::new(),
         });
+        // The badge follows what's known, not the page: it stays up while a
+        // new check runs, and the mock shows it too.
+        let available = if ui.get_mock_update() { Some(updates::mock()) } else { st.update_record.latest.clone() };
+        ui.set_update_available(available.is_some());
+        ui.set_available_version(available.map(|r| r.version).unwrap_or_default().into());
+        let last = match st.update_record.checked_at {
+            _ if state == 1 => "checking now…".to_string(),
+            0 => "never".to_string(),
+            at => last_checked_text(at, Local::now()),
+        };
+        drop(st);
         ui.set_update_state(state);
         ui.set_update_version(r.version.into());
         ui.set_update_date(r.date.into());
         ui.set_update_notes(r.notes.into());
         ui.set_update_error(error.into());
+        ui.set_last_checked(last.into());
     }
 
     fn download_update(&self) {
@@ -805,7 +873,7 @@ impl App {
         st.settings.save_on_desktop = ui.get_save_on_desktop();
         st.settings.extract_on_desktop = ui.get_extract_on_desktop();
         st.settings.min_password = ui.get_min_password();
-        st.settings.auto_check_updates = ui.get_auto_check_updates();
+        st.settings.update_checks = ui.get_update_checks();
         st.settings.dev_options = ui.get_dev_options();
 
         let was_on = st.settings.keep_history;
@@ -1302,6 +1370,23 @@ fn history_row(r: &Record, now: DateTime<Local>) -> HistoryEntry {
         more: r.items.len().saturating_sub(HISTORY_ITEMS_SHOWN) as i32,
         names_hidden: r.items.is_empty() && r.item_count > 0,
     }
+}
+
+/// "just now", "12 minutes ago", then as in [`when_text`]; the UI puts
+/// "Last checked" in front where it needs to.
+fn last_checked_text(at: i64, now: DateTime<Local>) -> String {
+    let secs = (now.timestamp() - at).max(0);
+    match secs / 60 {
+        0 => "just now".to_string(),
+        1 => "a minute ago".to_string(),
+        m if m < 60 => format!("{m} minutes ago"),
+        _ => when_text(at, now),
+    }
+}
+
+/// The debug tour runs offline: no automatic update checks.
+fn tour_active() -> bool {
+    cfg!(debug_assertions) && std::env::var_os("LYRA_TOUR").is_some()
 }
 
 /// "Today, 14:02", "Yesterday, 09:15", "Monday, 18:40", "3 Mar", "3 Mar 2025".
