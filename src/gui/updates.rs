@@ -74,15 +74,15 @@ pub fn check(current: &str) -> Result<Option<Release>, String> {
         // GitHub answers 404 when a repository has no releases yet.
         Err(ureq::Error::StatusCode(404)) => return Ok(None),
         Err(ureq::Error::StatusCode(403 | 429)) => {
-            return Err("GitHub is limiting requests from this network. Try again in a while.".into());
+            return Err("GitHub is rate-limiting requests from this network. Try again later.".into());
         }
-        Err(ureq::Error::StatusCode(code)) => return Err(format!("GitHub answered with an error ({code}).")),
+        Err(ureq::Error::StatusCode(code)) => return Err(format!("GitHub returned an error ({code}).")),
         Err(_) => return Err("Couldn't reach GitHub. Check your internet connection.".into()),
     };
     let json: serde_json::Value =
-        response.body_mut().read_json().map_err(|_| "GitHub sent an unexpected reply.".to_string())?;
+        response.body_mut().read_json().map_err(|_| "GitHub returned an unexpected response.".to_string())?;
 
-    let tag = json["tag_name"].as_str().ok_or("GitHub sent an unexpected reply.")?;
+    let tag = json["tag_name"].as_str().ok_or("GitHub returned an unexpected response.")?;
     let version = tag.trim_start_matches(['v', 'V']).to_string();
     if !is_newer(&version, current) {
         return Ok(None);

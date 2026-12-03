@@ -254,7 +254,7 @@ export component KeyDialog inherits Rectangle {
                     }
 
                     Text {
-                        text: "Write it down or put it in a password manager, and keep it away from the key file. You'll type it on the other computer.";
+                        text: "Write it down or store it in a password manager, separately from the key file. You'll need it to import the key on the other computer.";
                         font-size: 12px;
                         color: Theme.bone-dim;
                         wrap: word-wrap;
@@ -316,7 +316,7 @@ export component KeyDialog inherits Rectangle {
                         warn := Text {
                             x: 12px;
                             width: parent.width - 24px;
-                            text: "Anyone who sees this can open every package locked to this key. Write it on paper and keep it somewhere safe. Don't photograph it or paste it into a chat.";
+                            text: "Anyone with this recovery key can open every package locked to this key. Write it on paper and store it securely. Don't photograph it or paste it into a message.";
                             font-size: 12px;
                             color: Theme.bone;
                             wrap: word-wrap;
@@ -364,7 +364,7 @@ export component KeyDialog inherits Rectangle {
                 }
 
                 if root.kind == 8 && root.fingerprint != "": Text {
-                    text: "Check the fingerprint with them, in person or on a call, before you rely on it.";
+                    text: "Verify the fingerprint with them in person or on a call before using this key.";
                     font-size: 12px;
                     color: Theme.bone-dim;
                     wrap: word-wrap;
@@ -549,8 +549,8 @@ component KeyItem inherits VerticalLayout {
 
         Text {
             text: root.key.backed-up
-                ? "Share the public key so people can lock packages that only you can open. The key itself stays in " + "this computer's keychain."
-                : "This key only exists on this computer. If the computer is lost, so is every package locked only to it. Export a key file or write down the recovery key.";
+                ? "Share your public key so others can lock packages that only you can open. The secret key stays in this computer's keychain."
+                : "This key exists only on this computer. If the computer is lost, packages locked only to this key can't be opened. Export a key file or write down the recovery key.";
             font-size: 12px;
             color: root.key.backed-up ? Theme.bone-dim : Theme.bone;
             wrap: word-wrap;
@@ -676,7 +676,7 @@ component ContactItem inherits VerticalLayout {
         spacing: 14px;
 
         Text {
-            text: "Packages you lock to " + root.contact.name + " can be opened by them, and by you if you include one of your own keys.";
+            text: root.contact.name + " can open packages you lock to them. Include one of your own keys to open them yourself.";
             font-size: 12px;
             color: Theme.bone-dim;
             wrap: word-wrap;
@@ -839,8 +839,8 @@ export component KeysPage inherits Rectangle {
             Text {
                 height: 56px;
                 text: root.page == 0
-                    ? "Secret keys are kept in this computer's keychain. Only the public halves are listed here."
-                    : "Contacts are public keys. They can lock packages for these people but can't open anything.";
+                    ? "Secret keys are stored in this computer's keychain. Only public keys are shown here."
+                    : "Contacts are other people's public keys. You can lock packages for them, but contact keys can't open anything.";
                 font-size: 12px;
                 color: Theme.bone-faint;
                 horizontal-alignment: center;
@@ -859,9 +859,9 @@ export component KeysPage inherits Rectangle {
         heading: root.state == 1 ? "Your keys couldn't be read"
             : root.page == 0 ? "No keys yet"
             : "No contacts yet";
-        body: root.state == 1 ? "Lyra won't change the file until it can read it. Your secret keys are still in the keychain."
-            : root.page == 0 ? "A key can lock packages instead of a password. Nothing to remember or type, and you can share packages with people without sharing a password. The secret half stays in this computer's keychain."
-            : "Add someone's public key to lock packages that they can open. Ask them to send you their .lyrapub file, or to copy their public key from Lyra.";
+        body: root.state == 1 ? "Lyra won't modify the key list until it can be read. Your secret keys are still in the keychain."
+            : root.page == 0 ? "Use a key instead of a password to lock packages. There's nothing to type when opening them, and you can share packages without sharing a password. The secret key stays in this computer's keychain."
+            : "Add someone's public key to lock packages for them. Ask them for their .lyrapub file or their public key copied from Lyra.";
         detail: root.state == 1 ? root.error : "";
         tone: root.state == 1 ? Theme.brick : Theme.bone;
 
@@ -1003,14 +1003,14 @@ export component KeysPage inherits Rectangle {
                     }
 
                     Text {
-                        text: "A key file is useless without its passphrase, so send the two separately. For example, copy the file to a USB drive or your cloud storage, and type the passphrase on the other computer yourself. Never send them in the same message.";
+                        text: "A key file can't be opened without its passphrase, so transfer them separately. For example, copy the file using a USB drive or cloud storage, and type the passphrase on the other computer yourself. Never send both in the same message.";
                         font-size: 12px;
                         color: Theme.bone-dim;
                         wrap: word-wrap;
                     }
 
                     Text {
-                        text: "Public keys aren't secret, but check the fingerprint with the other person, in person or on a call, so you know the key really is theirs.";
+                        text: "Public keys aren't secret, but verify the fingerprint with the other person, in person or on a call, to confirm the key belongs to them.";
                         font-size: 12px;
                         color: Theme.bone-dim;
                         wrap: word-wrap;

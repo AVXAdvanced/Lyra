@@ -1,6 +1,6 @@
 [package]
 name = "lyra"
-version = "0.3.200"
+version = "0.3.210"
 edition = "2024"
 
 [dependencies]

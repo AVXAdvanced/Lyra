@@ -485,7 +485,7 @@ impl App {
             let name = unique_stem(&st.target_dir, &default_package_name(&st.entries));
             ui.set_pkg_name(name.into());
             ui.set_sheet_heading(format!("Encrypt {}", describe_counts(&st.entries)).into());
-            ui.set_sheet_note("Everything goes into one .lyra file. If you lose the password or key, the files can't be recovered.".into());
+            ui.set_sheet_note("All items are packed into one .lyra file. If you lose the password or key, the files can't be recovered.".into());
             ui.set_sheet_action("Encrypt".into());
             ui.set_key_package(false);
             st.lock_targets = match &st.keys {
@@ -601,7 +601,7 @@ impl App {
                 let min = self.state.borrow().settings.min_password.max(0) as usize;
                 if password.chars().count() < min {
                     return fail(&format!(
-                        "Use at least {min} characters. You can change the minimum in Settings, General."
+                        "Use at least {min} characters. You can change the minimum in Settings under General."
                     ));
                 }
                 if password != ui.get_confirm() {
@@ -720,7 +720,7 @@ impl App {
                     LyraError::WrongPassphrase => {
                         "The package is unchanged. Try again with the right password.".to_string()
                     }
-                    LyraError::NoMatchingKey => "None of the keys on this computer can open it. If it was locked to a key from another computer, import that key in Keys, Transfer.".to_string(),
+                    LyraError::NoMatchingKey => "None of the keys on this computer can open it. If it was locked to a key from another computer, import that key from the Transfer page in Keys.".to_string(),
                     other => capitalize(&other.to_string()),
                 };
                 ui.set_result_title(title.into());
@@ -1341,7 +1341,7 @@ fn history_row(r: &Record, now: DateTime<Local>) -> HistoryEntry {
     let missing = !r.package.is_file();
     let folder = display_path(&parent_of(&r.package));
     let detail = if missing {
-        format!("Moved or deleted. It was in {folder}")
+        format!("Moved or deleted. Last location: {folder}")
     } else {
         let mut what = plural(r.item_count, "item", "items");
         if r.files as usize != r.item_count {

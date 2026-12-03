@@ -342,7 +342,7 @@ export component AppWindow inherits Window {
                 y: 76px;
                 width: parent.width;
                 horizontal-alignment: center;
-                text: root.drag-over ? "Nothing is written until you confirm" : "Or click anywhere to choose. Drop a .lyra file to open it.";
+                text: root.drag-over ? "Nothing is written until you confirm" : "Or click to browse. Drop a .lyra file to decrypt it.";
                 font-size: 14px;
                 color: Theme.bone-dim;
             }
@@ -788,15 +788,15 @@ export component AppWindow inherits Window {
             : root.confirm-kind == 8 ? root.notice-heading
             : root.confirm-kind >= 9 ? root.ask-heading
             : "Start a new history?";
-        message: root.confirm-kind == 1 ? "It's a plain text file that Lyra reads when it starts. A mistake while editing it can reset your settings, and Lyra rewrites it whenever you change something here. Close Lyra before you edit it."
-            : root.confirm-kind == 2 ? "Lyra forgets every package in the list. The packages themselves stay where they are, and you can still decrypt them."
-            : root.confirm-kind == 3 ? "Lyra deletes the list and the key that protects it, and stops keeping track of new packages. Your packages aren't touched."
-            : root.confirm-kind == 5 ? "These are tools for testing Lyra while it's being built. Some of them quit or restart the app. They aren't needed for everyday use."
-            : root.confirm-kind == 6 ? "Lyra will quit, run tests/roundtrip.rs with cargo, and open again with the result. Anything staged or unsaved is lost. The tests can take a while if Lyra needs to be rebuilt."
-            : root.confirm-kind == 7 ? "This opens Lyra's GitHub page in your web browser."
+        message: root.confirm-kind == 1 ? "Lyra reads this plain text file at startup and overwrites it whenever a setting changes. Close Lyra before editing it. Invalid values are reset to their defaults."
+            : root.confirm-kind == 2 ? "All entries will be removed from the list. The packages themselves are not moved or deleted, and you can still decrypt them."
+            : root.confirm-kind == 3 ? "The list and its key will be deleted, and new packages will no longer be recorded. Your packages are not affected."
+            : root.confirm-kind == 5 ? "These tools are for testing Lyra during development. Some of them quit or restart the app. They aren't needed for normal use."
+            : root.confirm-kind == 6 ? "Lyra will quit, run tests/roundtrip.rs with cargo, and reopen with the results. Staged files and unsaved changes will be lost. The tests may take a while if Lyra needs to be rebuilt."
+            : root.confirm-kind == 7 ? "Lyra's GitHub page will open in your web browser."
             : root.confirm-kind == 8 ? root.notice-message
             : root.confirm-kind >= 9 ? root.ask-message
-            : "The old list can't be read, so it's deleted along with its key and a new one begins. Your packages aren't touched.";
+            : "The old list can't be read. It will be deleted along with its key, and a new list will be started. Your packages are not affected.";
         action: root.confirm-kind == 1 ? "Show file"
             : root.confirm-kind == 2 ? "Clear history"
             : root.confirm-kind == 3 ? "Turn off"

@@ -389,7 +389,7 @@ export component HistoryPage inherits Rectangle {
 
             Text {
                 height: 56px;
-                text: "This list is encrypted and only readable on this computer.";
+                text: "This list is encrypted and can only be read on this computer.";
                 font-size: 12px;
                 color: Theme.bone-faint;
                 horizontal-alignment: center;
@@ -407,14 +407,14 @@ export component HistoryPage inherits Rectangle {
         padding-bottom: 40px;
         heading: root.state == 0 ? "Opening history\u{2026}"
             : root.state == 2 ? "History is off"
-            : root.state == 3 ? "History can't be kept right now"
-            : root.state == 4 ? "Your history couldn't be read"
-            : "Nothing here yet";
+            : root.state == 3 ? "History is unavailable"
+            : root.state == 4 ? "History couldn't be read"
+            : "No packages yet";
         body: root.state == 0 ? ""
-            : root.state == 2 ? "Turn it on in Settings to keep a list of the packages you make."
-            : root.state == 3 ? root.error + " Until that's fixed, nothing is added to your history. Your packages aren't affected, and encrypting and decrypting work as usual."
-            : root.state == 4 ? "Its key is missing or the file is damaged. Starting over deletes the old list. Your packages aren't affected."
-            : "Packages you encrypt will be listed here. The list is encrypted and only readable on this computer.";
+            : root.state == 2 ? "Turn it on in Settings to keep a list of the packages you create."
+            : root.state == 3 ? root.error + " New packages won't be recorded until this is resolved. Encryption and decryption still work normally."
+            : root.state == 4 ? "The history key is missing or the file is damaged. Starting over deletes the old list. Your packages are not affected."
+            : "Packages you encrypt will appear here. The list is encrypted and can only be read on this computer.";
         detail: root.state == 3 ? root.error-detail : "";
         tone: root.state == 4 ? Theme.brick : Theme.bone;
 

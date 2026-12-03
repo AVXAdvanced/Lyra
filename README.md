@@ -1,6 +1,6 @@
 # Lyra
 
-Lyra packs files and folders into a single encrypted `.lyra` file, locked with a password or a key, and unpacks them again. It's a desktop app for macOS, Windows and Linux, written in Rust with a [Slint](https://slint.dev) interface. The encryption itself is done by [age](https://age-encryption.org), not by anything I wrote.
+Lyra packs files and folders into a single encrypted `.lyra` file, locked with a password or a key, and unpacks them again. It's a desktop app for macOS, Windows and Linux, written in Rust with a [Slint](https://slint.dev) interface. Encryption is handled by [age](https://age-encryption.org); Lyra doesn't implement any cryptography of its own.
 
 > [!CAUTION]
 > Lyra is still in a **very early stage of development** and should not be used to secure important files.
@@ -31,14 +31,14 @@ Lyra packs files and folders into a single encrypted `.lyra` file, locked with a
 
 ## What it does
 
-You drop files or folders onto the window, pick a password, and get one `.lyra` file back. Drop that file back in, enter the password, and you get a folder with everything restored as it was: same names, same folder structure, same modification times.
+Drop files or folders onto the window, choose a password, and Lyra creates a single `.lyra` file. Drop that file back in and enter the password to get a folder with everything restored as it was: the same names, folder structure and modification times.
 
-Lyra decides what to do from what you've staged. A single `.lyra` file means decrypt. Anything else, including a `.lyra` file mixed with other things, means encrypt.
+Lyra chooses the operation based on what you've staged. A single `.lyra` file means decrypt. Anything else, including a `.lyra` file mixed with other things, means encrypt.
 
-A few things it's careful about:
+Safeguards:
 
 - Packages are streamed, so a 50 GB folder doesn't need 50 GB of memory.
-- It never writes a half-finished result. A package is written to a hidden temp file and only renamed into place once it's complete. Extraction goes into a hidden staging folder that's only renamed after the whole package has been verified.
+- It never leaves a partial result. A package is written to a hidden temp file and only renamed into place once it's complete. Extraction goes into a hidden staging folder that's only renamed after the whole package has been verified.
 - It never overwrites anything. If `photos.lyra` already exists, the suggested name becomes `photos 2`, then `photos 3`, and so on. The same goes for extraction folders.
 - It refuses packages that try to write outside their own folder (see [Security](#security)).
 
@@ -51,7 +51,7 @@ A few things it's careful about:
 5. Under **Lock with**, choose **Password** and type it twice, or choose **Keys** and tick who should be able to open it (see [Keys](#keys)).
 6. Click **Encrypt**.
 
-The suggested name is the file's name for a single file, the folder's name for a single folder, and the name of the shared parent folder when you stage several items from the same place. Otherwise it's `package`. Names can't contain slashes or start with a dot.
+The suggested name is the file's name for a single file, the folder's name for a single folder, and the name of the shared parent folder when you stage several items from the same place. Otherwise it defaults to `package`. Names can't contain slashes or start with a dot.
 
 New packages are saved next to the first staged item unless you've told Lyra to use the Desktop instead.
 
@@ -75,7 +75,7 @@ The contents go into a new folder named after the package (`photos.lyra` → `ph
 
 ## When something goes wrong
 
-If an operation fails, the strings go slack and Lyra tells you why. Your staged list is kept so you can **Try again** without adding everything back.
+If an operation fails, Lyra shows the reason. The staged list is kept, so you can **Try again** without adding everything back.
 
 | Message | What it means |
 | --- | --- |
@@ -89,20 +89,20 @@ If an operation fails, the strings go slack and Lyra tells you why. Your staged 
 | Two inputs are both named "…" | Two staged items have the same name. Rename one or put them in a folder. |
 | Output already exists | Something with that name appeared while Lyra was working. |
 
-In every one of these cases nothing is left behind on disk.
+In all of these cases, no partial output is left on disk.
 
 ## Keys
 
-A key is an alternative to a password. Lock a package with a key and there's nothing to type or remember when you open it. You can also lock a package for other people using their public keys, without sharing a password with them.
+A key is an alternative to a password. Packages locked with a key open without typing anything. You can also lock a package for other people using their public keys, without sharing a password.
 
 Every key has two halves:
 
 - The **secret key** opens packages. It stays in your system's credential store (the same place as the [History](#how-history-is-protected) key) and is never written to disk in readable form.
 - The **public key** (`age1pq1…`) can only lock packages. It isn't secret, so you can send it to anyone.
 
-Keys are age hybrid post-quantum keys (ML-KEM-768 + X25519), so packages locked with them stay safe even against a future quantum computer.
+Keys are age hybrid post-quantum keys (ML-KEM-768 + X25519), designed to resist attacks from future quantum computers.
 
-The **Keys** tab has three pages, picked from the bar at the bottom:
+The **Keys** tab has three pages, selected from the bar at the bottom:
 
 | Page | What's on it |
 | --- | --- |
@@ -112,14 +112,14 @@ The **Keys** tab has three pages, picked from the bar at the bottom:
 
 ### Locking a package with keys
 
-In the encrypt dialog, choose **Keys** under **Lock with**. Your default key is ticked; tick any contacts who should be able to open the package too. Anyone holding one of the ticked keys can open it. If you leave all of your own keys unticked, Lyra warns you that you won't be able to open the package yourself.
+In the encrypt dialog, choose **Keys** under **Lock with**. Your default key is selected; select any contacts who should also be able to open the package. Anyone holding one of the selected keys can open it. If none of your own keys are selected, Lyra warns you that you won't be able to open the package yourself.
 
 ### Backing up and moving a key
 
 > [!IMPORTANT]
-> A key that only exists on one computer is lost with that computer, and so is every package locked only to it. Lyra offers a backup as soon as you create a key, and marks keys that have never been backed up.
+> A key that only exists on one computer is lost with that computer, and so is every package locked only to it. Lyra prompts you to back up each new key and marks keys that have never been backed up.
 
-There are two ways to back up a key or move it to another computer:
+A key can be backed up or moved to another computer in two ways:
 
 - **Key file** (`.lyrakey`): the key, encrypted with a passphrase. By default Lyra generates the passphrase (24 random characters, such as `K3F9-2QXA-7MLD-0PRT-WB4E-HN6C`) and only shows it on screen. You can also choose your own password, which has to meet the minimum password length. On the other computer, open **Keys → Transfer → Import a key file** and type the passphrase. Capitals, spaces and look-alike characters (O and 0, I and 1) don't matter when typing a generated passphrase.
 - **Recovery key**: the secret key as text (`AGE-SECRET-KEY-PQ-1…`), to write on paper. Enter it with **Keys → Transfer → Enter a recovery key**.
@@ -129,22 +129,22 @@ There are two ways to back up a key or move it to another computer:
 
 ### Sharing with other people
 
-Send someone your public key with **Copy** or **Save…** (a `.lyrapub` file); they add it under **Contacts**, and you add theirs. Both of you see the same fingerprint, a short code like `NV8S QRRK VVZE 7K85`. Check it with them in person or on a call, so you know the key really is theirs.
+Send someone your public key with **Copy** or **Save…** (a `.lyrapub` file). They add it under **Contacts**, and you add theirs. Both of you see the same fingerprint, a short code such as `NV8S QRRK VVZE 7K85`. Verify it with them in person or on a call to confirm the key belongs to them.
 
 ## History
 
-The **History** tab lists the packages you've made, so you can find them later. You can search it, expand an entry to see what went in, decrypt a package straight from the list, show it in your file manager, or remove the entry.
+The **History** tab lists the packages you've created. You can search it, expand an entry to see what went in, decrypt a package straight from the list, show it in your file manager, or remove the entry.
 
-Here's what's saved for each package:
+Each entry records:
 
 - where the `.lyra` file is
-- when it was made
+- when it was created
 - its size, how many items and files went in, and how big they were before encryption
 - the names of the top-level files and folders inside, if **Remember file names** is on (up to 12 are shown per entry, followed by "and N more")
 
-Here's what's never saved: the password, anything from inside your files, or where the original files were.
+History never stores the password, file contents, or the location of the original files.
 
-The list is capped at 1,000 entries, with the oldest dropped first. Making a new package at the same path replaces its old entry.
+The list is capped at 1,000 entries, with the oldest dropped first. Creating a new package at the same path replaces its old entry.
 
 ### How History is protected
 
@@ -162,13 +162,13 @@ On macOS and Linux the file and its folder are readable only by you.
 > If Lyra can't reach the credential store, it doesn't keep a history at all. There is no unencrypted fallback. The History tab explains what went wrong and offers **Retry**.
 
 > [!WARNING]
-> If the key goes missing (say, you cleared your keychain), the old history can't be opened again. Lyra won't quietly replace it. It offers **Start over**, which deletes the old history and makes a new key. Your packages aren't affected by any of this; they only depend on their own passwords.
+> If the key is lost (for example, after clearing your keychain), the old history can't be opened. Lyra won't replace it silently. It offers **Start over**, which deletes the old history and makes a new key. Your packages are not affected; they depend only on their own passwords or keys.
 
-Turning **Keep a history** off deletes the history file and its key, after asking you first. **Clear history** empties the list but keeps the feature on.
+Turning off **Keep a history** deletes the history file and its key after confirmation. **Clear history** empties the list but keeps the feature on.
 
 ## Settings
 
-Changes save as soon as you make them.
+Changes are saved immediately.
 
 **General**
 
@@ -179,6 +179,7 @@ Changes save as soon as you make them.
 | Keep a history | On | See [History](#history). |
 | Remember file names | On | Turning it off also removes names already saved. |
 | Keep entries for | Forever | 30 days, a year, or forever. |
+| Development options | Off | Adds the Development page. |
 
 **Appearance**
 
@@ -187,7 +188,7 @@ Changes save as soon as you make them.
 | Theme | System | System, light or dark. |
 | Accent colour | Brass | Brass, Ember, Rose, Iris, Tide or Bone. |
 | Motion | Animated | *Reduced* keeps the strings and files still. |
-| Playable strings | On | Lets you pluck the background strings by moving the mouse across them. |
+| Playable strings | On | Pluck the background strings by moving the pointer across them. |
 
 **Files**
 
@@ -197,7 +198,9 @@ Changes save as soon as you make them.
 | Extract packages | Next to the package | Or on the Desktop. |
 | Open the folder when done | On | Shows the result in Finder or Explorer, or opens its folder on Linux. You can also change this per operation in the password dialog. |
 
-**Updates** shows the installed version and will check GitHub for new releases. The check is built but turned off until there are releases to find, so for now [watch the repository](https://github.com/AVXAdvanced/Lyra) instead. When it's on, the only server Lyra contacts is `api.github.com`.
+**Updates** shows the installed version and checks GitHub for new releases. By default, Lyra checks when you open the Updates page, at most once every 6 hours. Use **Options…** to check only manually or also at startup. The check contacts only `api.github.com` and sends no other data.
+
+**Development** is hidden unless **Development options** is turned on in **General** (off by default). It contains tools for testing Lyra, such as running the roundtrip tests from a source checkout.
 
 **About** shows the version, the package format version, the license, and buttons to open the settings file and this repository.
 
@@ -226,10 +229,11 @@ reveal_after=true
 save_on_desktop=false
 extract_on_desktop=false
 min_password=8          # 4 to 32
-auto_check_updates=false
+update_checks=1         # 0 off | 1 on opening Updates | 2 at startup
 history=true
 history_names=true
 history_keep=forever    # 30d | 1y | forever
+dev_options=false
 ```
 
 </details>
@@ -250,12 +254,12 @@ A package looks like this:
 | 1 | a password (age scrypt) |
 | 2 | one or more keys (age ML-KEM-768 + X25519 recipients) |
 
-The first 5 bytes are unencrypted. They only say "this is a Lyra file" and how it's locked, so Lyra knows whether to ask for a password, and older versions of Lyra report a key-locked package as unsupported instead of damaged.
+The first 5 bytes are unencrypted. They identify the file as a Lyra package and record how it's locked, so Lyra knows whether to ask for a password, and older versions report a key-locked package as unsupported rather than damaged.
 
 Everything after that is a standard age file. For a password package, age turns the password into a key with scrypt and encrypts the data with ChaCha20-Poly1305 in 64 KiB chunks, each with its own authentication tag. Inside is an ordinary tar archive with one top-level entry per item you staged.
 
 > [!TIP]
-> Since the payload is plain age and tar, you aren't locked into Lyra. With the [age command-line tool](https://github.com/FiloSottile/age) installed, you can open a package by hand:
+> Because the payload is standard age and tar, packages can be opened without Lyra. With the [age command-line tool](https://github.com/FiloSottile/age) installed, you can open a package by hand:
 >
 > ```bash
 > tail -c +6 photos.lyra | age -d | tar -x
@@ -265,25 +269,25 @@ Everything after that is a standard age file. For a password package, age turns 
 
 ## Security
 
-All of the cryptography comes from the [`age` crate](https://github.com/str4d/rage). Lyra doesn't implement any of its own.
+All cryptography is provided by the [`age` crate](https://github.com/str4d/rage). Lyra doesn't implement any of its own.
 
 What Lyra checks for:
 
 - **Wrong passwords** are detected before anything is extracted.
-- **Tampering and truncation** are caught by age's per-chunk authentication. Lyra reads the stream right to the end, so extra data added after the real end is caught too, not just missing data.
+- **Tampering and truncation** are caught by age's per-chunk authentication. Lyra reads the stream to the end, so appended data is detected as well as missing data.
 - **Malicious packages**: Lyra itself only ever writes regular files and folders. A package containing symlinks, hard links, devices, absolute paths or `..` is rejected as a whole, because those could be used to write outside the destination folder.
 - **Wrong keys** are detected before anything is extracted, and a key package can't be opened with a password or the other way round.
 - **Key files** are encrypted with age's scrypt passphrase mode. A generated passphrase has 120 random bits, so the file is safe to carry over untrusted routes as long as the passphrase travels separately.
 - **Secret keys** are only read from the credential store when they're used, never written to disk in readable form, and wiped from memory after use where possible.
 - **Passwords in memory**: the password fields are cleared as soon as you submit, and the password is passed around as a secret type rather than a plain string.
-- **Slow guessing**: age tunes the scrypt cost so that deriving the key takes about a second on the machine making the package. That makes each guess expensive for anyone trying to brute-force it.
+- **Slow guessing**: age tunes the scrypt cost so that deriving the key takes about a second on the machine making the package. This makes brute-force attempts expensive.
 
 > [!WARNING]
-> The **contents** of a package are hidden, file names and sizes included. The **size of the package itself** isn't, so anyone who can see the file has a rough idea of how much is in it. Lyra itself hasn't been audited; only age has.
+> The **contents** of a package are hidden, file names and sizes included. The **size of the package itself** is not, so anyone with access to the file can estimate how much data it contains. Lyra itself hasn't been audited; only age has.
 
 ## Building
 
-You need [Rust](https://rustup.rs). The project uses the 2024 edition, so Rust 1.85 is the bare minimum, but the latest stable release is the safe bet.
+You need [Rust](https://rustup.rs). The project uses the 2024 edition and requires Rust 1.85 or later. The latest stable release is recommended.
 
 ```bash
 git clone https://github.com/AVXAdvanced/Lyra.git
@@ -297,19 +301,19 @@ cd Lyra
 cargo run --release
 ```
 
-On Linux, History needs a Secret Service provider running (GNOME Keyring and KWallet both work). Without one, everything else still works and History shows as unavailable.
+On Linux, History needs a Secret Service provider running (GNOME Keyring and KWallet both work). Without one, History is unavailable but everything else works.
 
-Dependencies are built with full optimisation even in debug builds. scrypt and ChaCha20 are painfully slow without it, and this way `cargo run` behaves like the release build.
+Dependencies are built with full optimisation even in debug builds, because scrypt and ChaCha20 are very slow without it. This also keeps `cargo run` performance close to a release build.
 
 ### Screenshot tour
 
-Debug builds can click through every screen on their own and save a screenshot of each one. That includes idle, staging, encrypting, success, failure, every History state, every Settings page, the confirmation dialogs, light mode, and the smallest and a large window size:
+Debug builds can step through every screen automatically and save a screenshot of each. This covers idle, staging, encrypting, success, failure, every History state, every Settings page, the confirmation dialogs, light mode, and the minimum and a large window size:
 
 ```bash
 LYRA_TOUR=./tour cargo run
 ```
 
-Screenshots are saved as `.bmp` files in `./tour`. The tour makes its own sample files and uses a throwaway history key, so your real history and keychain are left alone.
+Screenshots are saved as `.bmp` files in `./tour`. The tour creates its own sample files and uses a temporary history key, so your real history and keychain are not touched.
 
 ## Tests
 
@@ -327,13 +331,13 @@ cargo test
 - packing a folder into itself leaves the package out
 - symlinks are skipped when packing, and a package containing a malicious symlink is rejected when unpacking
 
-`tests/keys.rs` checks that key-locked packages open with any of their keys and with no others, that password and key packages can't be confused, that tampering is caught, and that key files, recovery keys and public key files round-trip (including a sloppily typed generated passphrase).
+`tests/keys.rs` checks that key-locked packages open with any of their keys and with no others, that password and key packages can't be confused, that tampering is caught, and that key files, recovery keys and public key files round-trip (including a generated passphrase typed with different capitalisation, spacing and look-alike characters).
 
 There are also unit tests for the key list (secrets never reach `keys.json`, a damaged list is never overwritten) and for History (it stays encrypted on disk, is private on Unix, prunes and de-duplicates correctly, and forgets names when asked) and for update version comparison.
 
 ## Using the core as a Rust library
 
-The encryption code lives in a library crate with no UI dependencies. The app is a thin layer on top of it, so you can use the same functions from your own code:
+The encryption code lives in a library crate with no UI dependencies. The app is a thin layer on top of it, and the same functions can be used from your own code:
 
 ```rust
 use std::path::PathBuf;
@@ -367,7 +371,7 @@ fn main() -> Result<(), lyra::LyraError> {
 | `SecretKey`, `PublicKey` | Generate keys, get fingerprints, and convert to and from recovery and public key text. |
 | `keys::export_key`, `keys::import_key` | Key files, encrypted with a passphrase. `keys::generate_passphrase` makes one. |
 | `EncryptOptions` | `overwrite` replaces an existing output file. `scrypt_work_factor` overrides the scrypt cost. |
-| `LyraError` | Every way things can fail. The messages are written to be shown to users as-is. |
+| `LyraError` | All error cases. Messages are written to be shown directly to users. |
 | `EXTENSION` | `"lyra"` |
 
 The progress callback receives `(bytes_done, bytes_total)`: plaintext bytes when encrypting, package bytes when decrypting.

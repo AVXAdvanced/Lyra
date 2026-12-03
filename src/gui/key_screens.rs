@@ -277,7 +277,7 @@ impl super::App {
         self.open_dialog(
             Dialog::NewKey,
             "Create a key",
-            "Give it a name you'll recognise, like the computer it's for. Only you see the name, and anyone you send the public key to.",
+            "Choose a name you'll recognise, such as the computer it's for. The name is visible to you and to anyone you send the public key to.",
             "Create",
         );
         self.ui().set_kd_name(if n == 0 { "My key".into() } else { format!("Key {}", n + 1).into() });
@@ -310,7 +310,7 @@ impl super::App {
                         app.key_export(Some(id));
                         let ui = app.ui();
                         ui.set_kd_heading(format!("Back up \u{201c}{name}\u{201d}").into());
-                        ui.set_kd_note("Your key is ready. Save a copy now, so losing this computer doesn't mean losing your packages. You can also do this later from Your keys.".into());
+                        ui.set_kd_note("Your key has been created. Back it up now so you can still open your packages if this computer is lost. You can also do this later from Your keys.".into());
                     }
                     Err(e) => app.dialog_error(&e),
                 })
@@ -368,7 +368,7 @@ impl super::App {
         self.open_dialog(
             Dialog::Export { ids, passphrase },
             &heading,
-            "Lyra saves the key as a .lyrakey file locked with a passphrase. Import it on another computer, or keep it as a backup.",
+            "The key is saved as a .lyrakey file protected by a passphrase. Import it on another computer or keep it as a backup.",
             "Save key file…",
         );
         let ui = self.ui();
@@ -384,7 +384,7 @@ impl super::App {
             let pass = ui.get_kd_secret();
             let min = self.state.borrow().settings.min_password.max(0) as usize;
             if pass.chars().count() < min {
-                self.dialog_error(&format!("Use at least {min} characters. A key file can end up anywhere, so a long password matters here."));
+                self.dialog_error(&format!("Use at least {min} characters. Key files are often copied to other devices, so a strong password is important."));
                 return true;
             }
             if pass != ui.get_kd_confirm() {
@@ -459,9 +459,9 @@ impl super::App {
             return;
         };
         let bytes = match fs::metadata(&path) {
-            Ok(m) if m.len() > MAX_KEY_FILE => Err("It's far too large to be a key file.".to_string()),
-            Ok(_) => fs::read(&path).map_err(|e| format!("It couldn't be read ({e}).")),
-            Err(e) => Err(format!("It couldn't be read ({e}).")),
+            Ok(m) if m.len() > MAX_KEY_FILE => Err("The file is too large to be a key file.".to_string()),
+            Ok(_) => fs::read(&path).map_err(|e| format!("The file couldn't be read ({e}).")),
+            Err(e) => Err(format!("The file couldn't be read ({e}).")),
         };
         let bytes = match bytes {
             Ok(b) if b.starts_with(b"LYRK") => b,
@@ -713,7 +713,7 @@ impl super::App {
                         app.open_dialog(
                             Dialog::ShowRecovery(id),
                             &format!("Recovery key for \u{201c}{name}\u{201d}"),
-                            "With this, you can bring the key back on any computer: Keys, Transfer, Enter a recovery key.",
+                            "Use this to restore the key on any computer. In Keys, open Transfer and choose Enter a recovery key.",
                             "I've written it down",
                         );
                         app.ui().set_kd_shown(group_recovery(key.to_recovery().expose_secret()).into());

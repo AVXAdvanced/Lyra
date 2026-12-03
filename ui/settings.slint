@@ -139,7 +139,7 @@ export component SettingsPage inherits Rectangle {
             if root.page == 0: VerticalLayout {
                 Row {
                     label: "Clear the list when done";
-                    note: "Remove staged files after they're encrypted or extracted.";
+                    note: "Remove staged items after encrypting or decrypting.";
 
                     Switch {
                         checked <=> root.clear-after;
@@ -149,7 +149,7 @@ export component SettingsPage inherits Rectangle {
 
                 Row {
                     label: "Minimum password length";
-                    note: "Applies when encrypting. Longer is harder to guess.";
+                    note: "Applies to new packages only. Longer passwords are harder to guess.";
 
                     HorizontalLayout {
                         spacing: 14px;
@@ -175,7 +175,7 @@ export component SettingsPage inherits Rectangle {
 
                 Row {
                     label: "Keep a history";
-                    note: "List the packages you make. The list is encrypted on this computer.";
+                    note: "Record the packages you create. The list is stored encrypted on this computer.";
 
                     Switch {
                         checked <=> root.keep-history;
@@ -193,7 +193,7 @@ export component SettingsPage inherits Rectangle {
 
                 Row {
                     label: "Remember file names";
-                    note: root.history-names ? "Show what went into each package. Off erases saved names." : "History shows counts and sizes only.";
+                    note: root.history-names ? "Store the names of items in each package. Turning this off deletes saved names." : "History stores item counts and sizes only.";
 
                     Switch {
                         checked <=> root.history-names;
@@ -243,7 +243,7 @@ export component SettingsPage inherits Rectangle {
                     label: "Run roundtrip tests";
                     note: root.roundtrip-available
                         ? "Quits Lyra, runs tests/roundtrip.rs with cargo, then reopens."
-                        : "Needs the source checkout Lyra was built from.";
+                        : "Requires the source code Lyra was built from.";
 
                     InkButton {
                         text: "Run";
@@ -257,7 +257,7 @@ export component SettingsPage inherits Rectangle {
             if root.page == 1: VerticalLayout {
                 Row {
                     label: "Theme";
-                    note: "System matches your computer.";
+                    note: "System follows your OS setting.";
 
                     Segmented {
                         width: 290px;
@@ -305,7 +305,7 @@ export component SettingsPage inherits Rectangle {
 
                 Row {
                     label: "Motion";
-                    note: "Reduced keeps the strings and files still.";
+                    note: "Reduced turns off string and file animations.";
 
                     Segmented {
                         width: 200px;
@@ -320,7 +320,7 @@ export component SettingsPage inherits Rectangle {
 
                 Row {
                     label: "Playable strings";
-                    note: root.reduce-motion ? "Needs animated motion." : "Sweep the cursor across the strings to pluck them.";
+                    note: root.reduce-motion ? "Requires Animated motion." : "Move the pointer across the strings to pluck them.";
 
                     Switch {
                         checked <=> root.playable;
@@ -334,7 +334,7 @@ export component SettingsPage inherits Rectangle {
             if root.page == 2: VerticalLayout {
                 Row {
                     label: "Save new packages";
-                    note: "You can still choose another folder each time.";
+                    note: "You can choose a different folder when encrypting.";
 
                     Segmented {
                         width: 290px;
@@ -349,7 +349,7 @@ export component SettingsPage inherits Rectangle {
 
                 Row {
                     label: "Extract packages";
-                    note: "Contents always go into a new folder.";
+                    note: "Contents are always extracted into a new folder.";
 
                     Segmented {
                         width: 290px;
@@ -439,8 +439,8 @@ export component SettingsPage inherits Rectangle {
                         Text {
                             text: root.update-state == 2 ? "Lyra " + root.version + " is the newest version."
                                 : root.update-state == 4 ? root.update-error
-                                : root.update-state == 1 ? "Asking GitHub for the latest release."
-                                : "Updates will show up here.";
+                                : root.update-state == 1 ? "Checking GitHub for the latest release."
+                                : "Available updates appear here.";
                             font-size: 13px;
                             color: Theme.bone-dim;
                             horizontal-alignment: center;
@@ -469,7 +469,7 @@ export component SettingsPage inherits Rectangle {
                         }
 
                         Text {
-                            text: "A new version is available. You have " + root.version + ".";
+                            text: "A new version is available. You have version " + root.version + " installed.";
                             font-size: 13px;
                             color: Theme.accent;
                         }
@@ -558,7 +558,7 @@ export component SettingsPage inherits Rectangle {
                     warn := Text {
                         x: 16px;
                         width: parent.width - 32px;
-                        text: "Lyra is in early development. Keep other copies of anything important you encrypt with it, since a lost or damaged package can't be recovered.";
+                        text: "Lyra is in early development. Keep separate backups of important files, because a lost or damaged package can't be recovered.";
                         font-size: 12px;
                         color: Theme.bone;
                         wrap: word-wrap;
@@ -587,9 +587,9 @@ export component UpdateOptions inherits VerticalLayout {
 
     Row {
         label: "Check automatically";
-        note: root.update-checks == 0 ? "Only when you press Check now."
-            : root.update-checks == 1 ? "When you open Updates, at most every 6 hours."
-            : "When Lyra starts or you open Updates, at most every 6 hours.";
+        note: root.update-checks == 0 ? "Only when you click Check now."
+            : root.update-checks == 1 ? "When you open Updates, at most once every 6 hours."
+            : "When Lyra starts or you open Updates, at most once every 6 hours.";
 
         Segmented {
             width: 330px;
@@ -604,7 +604,7 @@ export component UpdateOptions inherits VerticalLayout {
 
     Row {
         label: "Last checked";
-        note: "Lyra asks GitHub for its latest release. Nothing else is sent.";
+        note: "Lyra only requests the latest release information from GitHub. No other data is sent.";
 
         Value {
             text: root.last-checked;
@@ -613,7 +613,7 @@ export component UpdateOptions inherits VerticalLayout {
 
     Row {
         label: "What's new in " + root.version;
-        note: "Release notes for the version you have.";
+        note: "Release notes for the installed version.";
 
         SecondaryButton {
             text: "Open";
@@ -624,7 +624,7 @@ export component UpdateOptions inherits VerticalLayout {
 
     Row {
         label: "All releases";
-        note: "Every version of Lyra on GitHub, with its notes.";
+        note: "All Lyra versions on GitHub, with release notes.";
 
         SecondaryButton {
             text: "Open";
@@ -635,7 +635,7 @@ export component UpdateOptions inherits VerticalLayout {
 
     if root.dev-tools: Row {
         label: "Show a mock update";
-        note: "Testing only, debug builds. Previews the update card.";
+        note: "Debug builds only. Shows a sample update card for testing.";
 
         Switch {
             checked <=> root.mock-update;
