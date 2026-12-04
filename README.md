@@ -7,6 +7,10 @@ Lyra packs files and folders into a single encrypted `.lyra` file, locked with a
 > If you do, your files may be **permanently** lost and recovery will **not** be possible.
 
 > [!NOTE]
+> Currently only macOS releases of Lyra are being officially published under "Releases". Lyra *should* be cross-compatible with Windows and Linux, though it is
+> untested and you have to build these releases yourself. Official Windows and Linux releases will be published later in coming updates.
+
+> [!NOTE]
 > Lyra is a spiritual successor to my previous encryption project, [Friend File Encryptor](https://github.com/AVXAdvanced/FFE), which is no longer maintained.
 > The two projects don't share any technology or code.
 > If you still use Friend File Encryptor, look for an alternative for now. Lyra isn't a viable replacement yet.
