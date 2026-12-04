@@ -322,6 +322,9 @@ msgstr "{} не найден."
 msgid "Two items are both named “{}”. Rename one, or put them in a folder."
 msgstr "Два объекта называются «{}». Переименуйте один из них или поместите их в папку."
 
+msgid "{} changed while it was being encrypted. Try again."
+msgstr "{} изменился во время шифрования. Попробуйте ещё раз."
+
 msgid "{} already exists."
 msgstr "{} уже существует."
 
@@ -633,9 +636,6 @@ msgstr "Ни один из ключей на этом компьютере не 
 msgid "checking now…"
 msgstr "проверка…"
 
-msgid "Built in"
-msgstr "Встроенный"
-
 msgid "{}% translated"
 msgstr "Переведено на {}%"
 
@@ -846,17 +846,11 @@ msgstr "Удалить"
 msgid "Start over"
 msgstr "Начать заново"
 
-msgid "Original language"
-msgstr "Исходный язык"
-
 msgid "Checked translation"
 msgstr "Проверенный перевод"
 
 msgid "AI-generated translation"
 msgstr "Перевод, созданный ИИ"
-
-msgid "Lyra is written in English, so this is the original text. Every other language is translated from it."
-msgstr "Lyra написана на английском, поэтому это исходный текст. Все остальные языки переведены с него."
 
 msgid "This translation into {} has been reviewed by a fluent speaker. If you still find a mistake, please report it on GitHub."
 msgstr "Этот перевод ({}) проверен человеком, свободно владеющим языком. Если вы всё же найдёте ошибку, сообщите о ней на GitHub."
@@ -1399,12 +1393,6 @@ msgstr "Только в отладочных сборках. Показывае�
 
 msgid "In use"
 msgstr "Используется"
-
-msgid "Use"
-msgstr "Выбрать"
-
-msgid "Lyra is written in English. Click to learn more."
-msgstr "Lyra написана на английском. Нажмите, чтобы узнать больше."
 
 msgid "Reviewed by a fluent speaker. Click to learn more."
 msgstr "Проверен человеком, свободно владеющим языком. Нажмите, чтобы узнать больше."

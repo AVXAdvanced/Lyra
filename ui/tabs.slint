@@ -18,6 +18,10 @@ component Tab inherits Rectangle {
     }
 
     Text {
+        // in a translation, as wide as the tab allows and then "…"
+        width: Theme.fit-text ? root.width - 14px : self.preferred-width;
+        horizontal-alignment: center;
+        overflow: Theme.fit-text ? TextOverflow.elide : TextOverflow.clip;
         text: root.text;
         font-family: Theme.serif;
         font-size: 19px;
@@ -71,10 +75,24 @@ export component TabBar inherits Rectangle {
         }
     }
 
-    property <length> cell: 96px;
+    // The widest label of each box, measured by hidden copies of the labels:
+    // a vertical layout is as wide as its widest child.
+    tabs-measure := VerticalLayout {
+        visible: false;
+        for t in root.tabs: Text { text: t; font-family: Theme.serif; font-size: 19px; letter-spacing: 0.4px; }
+    }
+    subs-measure := VerticalLayout {
+        visible: false;
+        for s in root.shown-subs: Text { text: s; font-family: Theme.serif; font-size: 19px; letter-spacing: 0.4px; }
+    }
+
+    // In a translation the tabs widen for a longer label, up to a limit;
+    // past it the label ends with "…". English keeps the fixed sizes.
+    property <length> cell: Theme.fit-text ? Math.clamp(tabs-measure.preferred-width + 28px, 96px, 136px) : 96px;
+    property <length> sub-max: Theme.fit-text ? Math.clamp(subs-measure.preferred-width + 28px, 104px, 140px) : 104px;
     // shrink the sub-tabs a little on narrow windows rather than overlap
     property <length> sub-cell: Math.clamp(
-        (root.width - root.cell * root.tabs.length - root.pad * 4 - root.edge * 2 - 24px) / Math.max(1, root.shown-subs.length), 88px, 104px);
+        (root.width - root.cell * root.tabs.length - root.pad * 4 - root.edge * 2 - 24px) / Math.max(1, root.shown-subs.length), 88px, root.sub-max);
     property <length> pad: 4px;
     property <length> box-h: 44px;
     // side margin of the split boxes, matching their gap to the bottom edge

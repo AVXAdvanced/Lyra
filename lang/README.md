@@ -1,7 +1,7 @@
 # Translations
 
-All of Lyra's interface text is translated with gettext. English is the source
-language and is written in the code itself. Every other language is one file:
+All of Lyra's interface text is translated with gettext. English is written in
+the code itself and needs no file. Every other language is one file:
 
 ```
 lang/<code>/LC_MESSAGES/lyra.po

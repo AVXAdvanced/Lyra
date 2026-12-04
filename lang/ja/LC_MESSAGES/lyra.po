@@ -316,6 +316,9 @@ msgstr "{}が見つかりません。"
 msgid "Two items are both named “{}”. Rename one, or put them in a folder."
 msgstr "「{}」という名前の項目が2つあります。どちらかの名前を変更するか、フォルダにまとめてください。"
 
+msgid "{} changed while it was being encrypted. Try again."
+msgstr "暗号化中に {} が変更されました。もう一度お試しください。"
+
 msgid "{} already exists."
 msgstr "{}はすでに存在します。"
 
@@ -609,9 +612,6 @@ msgstr "このコンピュータの鍵ではどれも開けません。別のコ
 msgid "checking now…"
 msgstr "確認中…"
 
-msgid "Built in"
-msgstr "内蔵"
-
 msgid "{}% translated"
 msgstr "{}%翻訳済み"
 
@@ -820,17 +820,11 @@ msgstr "削除"
 msgid "Start over"
 msgstr "やり直す"
 
-msgid "Original language"
-msgstr "元の言語"
-
 msgid "Checked translation"
 msgstr "確認済みの翻訳"
 
 msgid "AI-generated translation"
 msgstr "AIによる翻訳"
-
-msgid "Lyra is written in English, so this is the original text. Every other language is translated from it."
-msgstr "Lyraは英語で書かれているため、これが原文です。ほかの言語はすべてここから翻訳されています。"
 
 msgid "This translation into {} has been reviewed by a fluent speaker. If you still find a mistake, please report it on GitHub."
 msgstr "この翻訳（{}）は、その言語に堪能な人が確認済みです。それでも誤りを見つけた場合は、GitHubでお知らせください。"
@@ -1367,12 +1361,6 @@ msgstr "デバッグビルドのみ。テスト用にサンプルのアップデ
 
 msgid "In use"
 msgstr "使用中"
-
-msgid "Use"
-msgstr "使用する"
-
-msgid "Lyra is written in English. Click to learn more."
-msgstr "Lyraは英語で書かれています。クリックすると詳細を表示します。"
 
 msgid "Reviewed by a fluent speaker. Click to learn more."
 msgstr "その言語に堪能な人が確認済みです。クリックすると詳細を表示します。"

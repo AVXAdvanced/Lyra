@@ -265,10 +265,10 @@ pub fn new_id() -> String {
     b.iter().map(|x| format!("{x:02x}")).collect()
 }
 
-/// Turns a typed name into one that's safe to show and store: trimmed, no
-/// control characters, not too long.
+/// Turns a typed or imported name into one that's safe to show and store:
+/// trimmed, no control characters or text-direction overrides, not too long.
 pub fn clean_name(name: &str) -> String {
-    name.chars().filter(|c| !c.is_control()).collect::<String>().trim().chars().take(60).collect()
+    name.chars().filter(|&c| lyra::is_safe_name_char(c)).collect::<String>().trim().chars().take(60).collect()
 }
 
 #[cfg(test)]
@@ -336,5 +336,7 @@ mod tests {
     fn names_are_cleaned() {
         assert_eq!(clean_name("  Work\nlaptop  "), "Worklaptop");
         assert_eq!(clean_name(&"x".repeat(100)).len(), 60);
+        assert_eq!(clean_name("Ada\u{202e}gpj.exe"), "Adagpj.exe");
+        assert_eq!(clean_name("\u{2067}Bob\u{2069}"), "Bob");
     }
 }

@@ -33,7 +33,7 @@ use std::path::Path;
 
 pub use age::secrecy::{ExposeSecret, SecretString};
 pub use error::{LyraError, Result};
-pub use keys::{KeyBundle, PublicKey, SecretKey};
+pub use keys::{KeyBundle, PublicKey, SecretKey, is_safe_name_char};
 pub use pack::{EncryptOptions, EncryptReport, encrypt_paths, encrypt_paths_with};
 pub use unpack::{DecryptReport, decrypt_package, decrypt_package_with};
 

@@ -210,6 +210,7 @@ pub fn run() -> Result<(), slint::PlatformError> {
     ui.set_language_follow_system(settings.language.is_empty());
     let theme = ui.global::<Theme>();
     theme.set_serif_covers_language(i18n::serif_covers_current());
+    theme.set_fit_text(i18n::current() != i18n::ENGLISH);
     theme.set_mode(settings.theme_mode.clamp(0, 2));
     let accents = theme.get_accents_dark().row_count() as i32;
     theme.set_accent_index(settings.accent.clamp(0, accents - 1));
@@ -994,7 +995,10 @@ impl App {
     fn set_language(&self, setting: String) {
         let follow = setting.is_empty();
         i18n::select(i18n::resolve(&setting));
-        self.ui().global::<Theme>().set_serif_covers_language(i18n::serif_covers_current());
+        let ui = self.ui();
+        let theme = ui.global::<Theme>();
+        theme.set_serif_covers_language(i18n::serif_covers_current());
+        theme.set_fit_text(i18n::current() != i18n::ENGLISH);
         {
             let mut st = self.state.borrow_mut();
             st.settings.language = setting;
@@ -1009,18 +1013,23 @@ impl App {
         let ui = self.ui();
         let current = i18n::current();
         let follow = ui.get_language_follow_system();
-        let rows: Vec<LanguageRow> = i18n::languages()
+        // The rows stay in their usual order and only their `place` changes,
+        // so the list can slide the language in use up to the top.
+        let languages = i18n::languages();
+        let current_index = languages.iter().position(|(code, _)| *code == current).unwrap_or(0);
+        let rows: Vec<LanguageRow> = languages
             .into_iter()
-            .map(|(code, name)| LanguageRow {
+            .enumerate()
+            .map(|(i, (code, name))| LanguageRow {
                 code: code.into(),
                 name: name.into(),
                 checked: i18n::checked(code),
-                original: code == i18n::ENGLISH,
-                note: match i18n::progress(code) {
-                    None => tr!("Built in"),
-                    Some(percent) => tr!("{}% translated", percent),
-                }
-                .into(),
+                place: match i {
+                    _ if i == current_index => 0,
+                    _ if i < current_index => i as i32 + 1,
+                    _ => i as i32,
+                },
+                note: tr!("{}% translated", i18n::progress(code)).into(),
             })
             .collect();
         let system_note = match (i18n::system_language(), sys_locale::get_locale()) {
@@ -1032,7 +1041,15 @@ impl App {
         ui.set_language_name(if follow { tr!("{}, matching the system", name) } else { name.to_string() }.into());
         ui.set_language_system_note(system_note.into());
         ui.set_language_current(current.into());
-        ui.set_languages(ModelRc::new(VecModel::from(rows)));
+        // updated in place: new rows would appear at their places without sliding
+        let model = ui.get_languages();
+        if model.row_count() == rows.len() {
+            for (i, row) in rows.into_iter().enumerate() {
+                model.set_row_data(i, row);
+            }
+        } else {
+            ui.set_languages(ModelRc::new(VecModel::from(rows)));
+        }
     }
 
     /// After a language change: Slint translates its own text, but anything
@@ -1417,6 +1434,7 @@ fn error_text(e: &LyraError) -> String {
         LyraError::DuplicateName(name) => {
             tr!("Two items are both named \u{201c}{}\u{201d}. Rename one, or put them in a folder.", name)
         }
+        LyraError::InputChanged(p) => tr!("{} changed while it was being encrypted. Try again.", display_path(p)),
         LyraError::OutputExists(p) => tr!("{} already exists.", display_path(p)),
         LyraError::EmptyPassphrase => tr!("The password can't be empty."),
         LyraError::NotAPackage => tr!("This isn't a Lyra package."),
@@ -1425,7 +1443,11 @@ fn error_text(e: &LyraError) -> String {
         }
         LyraError::WrongPassphrase => tr!("Wrong password."),
         LyraError::Corrupted => tr!("The package is damaged or has been tampered with."),
-        LyraError::UnsafeEntry(entry) => tr!("The package contains an unsafe item and was rejected: {}", entry),
+        LyraError::UnsafeEntry(entry) => {
+            // the name comes from whoever made the package
+            let entry: String = entry.chars().filter(|&c| lyra::is_safe_name_char(c)).collect();
+            tr!("The package contains an unsafe item and was rejected: {}", entry)
+        }
         LyraError::NeedsKey => tr!("This package is locked with a key, not a password."),
         LyraError::NeedsPassword => tr!("This package is locked with a password, not a key."),
         LyraError::NoMatchingKey => tr!("None of your keys can open this package."),

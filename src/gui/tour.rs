@@ -174,10 +174,11 @@ pub fn start_if_requested() {
         (900, Box::new(snap("12-settings-general", &dir))),
         (100, Box::new(|ui| ui.set_language_options_open(true))),
         (600, Box::new(snap("12b-language", &dir))),
-        // what a translation's badge opens: the first one after English
+        // what a translation's badge opens: an AI-generated one if there is one
         (100, Box::new(|ui| {
             let languages = ui.get_languages();
-            if let Some(lang) = languages.row_data(1).or_else(|| languages.row_data(0)) {
+            let unchecked = languages.iter().find(|lang| !lang.checked);
+            if let Some(lang) = unchecked.or_else(|| languages.row_data(0)) {
                 ui.set_translation_info(lang);
             }
             ui.set_translation_info_open(true);

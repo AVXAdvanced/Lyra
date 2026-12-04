@@ -32,9 +32,14 @@ pub struct EncryptReport {
     pub skipped: Vec<PathBuf>,
 }
 
+#[derive(Clone, Copy)]
 enum Kind {
     Dir,
-    File { size: u64 },
+    File {
+        size: u64,
+        /// Which file was planned, to check that the same one is opened.
+        id: FileId,
+    },
 }
 
 struct PlannedEntry {
@@ -42,6 +47,46 @@ struct PlannedEntry {
     /// Path inside the archive, e.g. `photos/2024/a.jpg`.
     name: PathBuf,
     kind: Kind,
+}
+
+/// What identifies a file on disk: on Unix its device and inode, on Windows
+/// its creation time (to 100 ns), which std reads without opening it and
+/// which a link put in its place won't share with the file it points to.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+struct FileId(#[cfg(unix)] (u64, u64), #[cfg(windows)] u64);
+
+impl FileId {
+    fn of(meta: &fs::Metadata) -> Self {
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::MetadataExt;
+            FileId((meta.dev(), meta.ino()))
+        }
+        #[cfg(windows)]
+        {
+            use std::os::windows::fs::MetadataExt;
+            FileId(meta.creation_time())
+        }
+        #[cfg(not(any(unix, windows)))]
+        {
+            let _ = meta;
+            FileId()
+        }
+    }
+}
+
+/// Opens a planned file, making sure it's still the regular file that was
+/// planned. Planning skips symlinks, but one could be put in a file's place
+/// before it's read (by someone else who can write to the folder), and
+/// opening follows it: without this check whatever it points to would be
+/// packed under the planned name.
+fn open_planned(source: &Path, planned: FileId) -> Result<File> {
+    let file = File::open(source)?;
+    let meta = file.metadata()?;
+    if !meta.file_type().is_file() || FileId::of(&meta) != planned {
+        return Err(LyraError::InputChanged(source.to_path_buf()));
+    }
+    Ok(file)
 }
 
 /// Encrypt one or more files and/or folders into a single package at `output`.
@@ -104,7 +149,7 @@ pub fn encrypt_paths_with(
     let total: u64 = plan
         .iter()
         .map(|e| match e.kind {
-            Kind::File { size } => size,
+            Kind::File { size, .. } => size,
             Kind::Dir => 0,
         })
         .sum();
@@ -127,7 +172,15 @@ pub fn encrypt_paths_with(
 
     let mut tar = tar::Builder::new(age_out);
     for entry in &plan {
-        let meta = fs::metadata(&entry.source)?;
+        // the file is opened first, so its details are the opened file's own
+        let file = match entry.kind {
+            Kind::File { id, .. } => Some(open_planned(&entry.source, id)?),
+            Kind::Dir => None,
+        };
+        let meta = match &file {
+            Some(f) => f.metadata()?,
+            None => fs::symlink_metadata(&entry.source)?,
+        };
         let mut header = tar::Header::new_gnu();
         header.set_mtime(
             meta.modified()
@@ -135,19 +188,18 @@ pub fn encrypt_paths_with(
                 .and_then(|t| t.duration_since(UNIX_EPOCH).ok())
                 .map_or(0, |d| d.as_secs()),
         );
-        match entry.kind {
-            Kind::Dir => {
+        match (entry.kind, file) {
+            (Kind::Dir, _) => {
                 header.set_entry_type(tar::EntryType::Directory);
                 header.set_mode(0o755);
                 header.set_size(0);
                 tar.append_data(&mut header, &entry.name, std::io::empty())?;
                 report.dirs += 1;
             }
-            Kind::File { .. } => {
+            (Kind::File { .. }, Some(file)) => {
                 // Use the size at open time; it may differ from planning if the
                 // file changed in between, and tar needs the exact length.
-                let file = File::open(&entry.source)?;
-                let size = file.metadata()?.len();
+                let size = meta.len();
                 header.set_entry_type(tar::EntryType::Regular);
                 header.set_mode(file_mode(&meta));
                 header.set_size(size);
@@ -156,6 +208,7 @@ pub fn encrypt_paths_with(
                 report.files += 1;
                 report.bytes += size;
             }
+            (Kind::File { .. }, None) => unreachable!("planned files are opened above"),
         }
     }
 
@@ -224,7 +277,9 @@ fn plan_entries(
             let kind = if ft.is_dir() {
                 Kind::Dir
             } else if ft.is_file() {
-                Kind::File { size: entry.metadata().map_err(std::io::Error::from)?.len() }
+                // not following links, like the walk itself
+                let meta = entry.metadata().map_err(std::io::Error::from)?;
+                Kind::File { size: meta.len(), id: FileId::of(&meta) }
             } else {
                 report.skipped.push(path.to_path_buf());
                 continue;
@@ -244,4 +299,37 @@ fn file_mode(meta: &fs::Metadata) -> u32 {
 #[cfg(not(unix))]
 fn file_mode(meta: &fs::Metadata) -> u32 {
     if meta.permissions().readonly() { 0o444 } else { 0o644 }
+}
+
+#[cfg(all(test, unix))]
+mod tests {
+    use super::*;
+
+    /// A file swapped for a link after planning is refused, not followed.
+    #[test]
+    fn a_file_replaced_by_a_link_is_refused() {
+        let dir = tempfile::tempdir().unwrap();
+        let (planned, secret) = (dir.path().join("notes.txt"), dir.path().join("secret.txt"));
+        fs::write(&planned, b"notes").unwrap();
+        fs::write(&secret, b"secret").unwrap();
+        let id = FileId::of(&fs::symlink_metadata(&planned).unwrap());
+        assert!(open_planned(&planned, id).is_ok());
+
+        fs::remove_file(&planned).unwrap();
+        std::os::unix::fs::symlink(&secret, &planned).unwrap();
+        assert!(matches!(open_planned(&planned, id), Err(LyraError::InputChanged(_))));
+    }
+
+    /// So is a different file put in its place.
+    #[test]
+    fn a_replaced_file_is_refused() {
+        let dir = tempfile::tempdir().unwrap();
+        let planned = dir.path().join("notes.txt");
+        fs::write(&planned, b"notes").unwrap();
+        let id = FileId::of(&fs::symlink_metadata(&planned).unwrap());
+        let other = dir.path().join("other.txt");
+        fs::write(&other, b"other").unwrap();
+        fs::rename(&other, &planned).unwrap();
+        assert!(matches!(open_planned(&planned, id), Err(LyraError::InputChanged(_))));
+    }
 }

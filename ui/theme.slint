@@ -40,6 +40,11 @@ export global Theme {
     // (Russian, Chinese…) headings use the system font instead, rather than
     // mixing the two within a word. Set from Rust when the language changes.
     in-out property <bool> serif-covers-language: true;
+    // Every language but English: buttons and tabs widen a little for a
+    // longer label, and past their widest end it with "…" instead of letting
+    // it spill out. English is laid out to fit as written. Set from Rust when
+    // the language changes.
+    in-out property <bool> fit-text: false;
     out property <string> serif: self.serif-covers-language ? "Instrument Serif" : "";
     // the "Lyra" wordmark, which is always Latin
     out property <string> wordmark: "Instrument Serif";

@@ -6,7 +6,6 @@ Every language Lyra may support, in alphabetical order. See [Translations](READM
 |---|---|
 | ✓ Checked | Reviewed by a fluent speaker. Shown in Lyra with a seal. |
 | ⓘ AI-generated | Generated with AI and not yet reviewed. Shown in Lyra with a circled "i". |
-| Original | English, the language Lyra is written in. |
 
 **Status** is whether the language is in Lyra. The **Code** is the language's folder in `lang/` (`de` is `lang/de/LC_MESSAGES/lyra.po`).
 
@@ -33,7 +32,7 @@ This list is checked against `lang/` by a test (`cargo test`): a language marked
 | Czech | Čeština | `cs` | — | | |
 | Danish | Dansk | `da` | — | | |
 | Dutch | Nederlands | `nl` | — | | |
-| English | English | `en` | Included | Original | Built in; no `.po` file |
+| English | English | `en` | Included | ✓ Checked | No `.po` file |
 | Estonian | Eesti | `et` | — | | |
 | Filipino | Filipino | `fil` | — | | |
 | Finnish | Suomi | `fi` | — | | |

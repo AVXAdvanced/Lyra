@@ -113,6 +113,8 @@ pub fn decrypt_package_with(
 
     #[cfg(target_os = "macos")]
     quarantine::propagate(package, staging.path());
+    #[cfg(windows)]
+    mark_of_the_web::propagate(package, staging.path());
 
     let staged = staging.keep();
     if let Err(e) = fs::rename(&staged, dest_dir) {
@@ -146,6 +148,71 @@ mod quarantine {
         for entry in walkdir::WalkDir::new(extracted).follow_links(false).into_iter().flatten() {
             let _ = xattr::set(entry.path(), ATTR, &mark);
         }
+    }
+}
+
+/// Windows' version of the same: files from the internet carry a
+/// `Zone.Identifier` stream (the "Mark of the Web"), which SmartScreen and
+/// Office check before running or opening them. Like Explorer and 7-Zip,
+/// every file extracted from a marked package gets the package's mark.
+#[cfg(windows)]
+mod mark_of_the_web {
+    use std::ffi::OsString;
+    use std::fs;
+    use std::path::{Path, PathBuf};
+
+    /// The mark is a few lines of text; anything much bigger isn't one.
+    const MAX_LEN: u64 = 64 * 1024;
+
+    fn stream(path: &Path) -> PathBuf {
+        let mut name = OsString::from(path.as_os_str());
+        name.push(":Zone.Identifier");
+        PathBuf::from(name)
+    }
+
+    /// Best effort, like Explorer: a file system without alternate data
+    /// streams (FAT32, some network shares) just doesn't get the mark.
+    pub(super) fn propagate(package: &Path, extracted: &Path) {
+        let source = stream(package);
+        if fs::metadata(&source).map_or(true, |m| m.len() > MAX_LEN) {
+            return;
+        }
+        let Ok(mark) = fs::read(&source) else { return };
+        // Packages only ever contain files and folders, and the mark only
+        // matters on files.
+        for entry in walkdir::WalkDir::new(extracted).follow_links(false).into_iter().flatten() {
+            if entry.file_type().is_file() {
+                let _ = fs::write(stream(entry.path()), &mark);
+            }
+        }
+    }
+}
+
+#[cfg(all(test, windows))]
+mod windows_tests {
+    use std::fs;
+
+    use age::secrecy::SecretString;
+
+    use crate::{EncryptOptions, decrypt_package, encrypt_paths};
+
+    const MARK: &[u8] = b"[ZoneTransfer]\r\nZoneId=3\r\n";
+
+    #[test]
+    fn a_downloaded_package_marks_what_it_extracts() {
+        let dir = tempfile::tempdir().unwrap();
+        let src = dir.path().join("stuff");
+        fs::create_dir_all(src.join("inner")).unwrap();
+        fs::write(src.join("inner").join("run.exe"), b"MZ").unwrap();
+        let package = dir.path().join("stuff.lyra");
+        let options = EncryptOptions { scrypt_work_factor: Some(2), ..Default::default() };
+        encrypt_paths(&[src], &package, SecretString::from("pw".to_string()), &options, &mut |_, _| {}).unwrap();
+        fs::write(dir.path().join("stuff.lyra:Zone.Identifier"), MARK).unwrap();
+
+        let out = dir.path().join("out");
+        decrypt_package(&package, &out, SecretString::from("pw".to_string()), &mut |_, _| {}).unwrap();
+        let marked = fs::read(out.join("stuff").join("inner").join("run.exe:Zone.Identifier")).unwrap();
+        assert_eq!(marked, MARK);
     }
 }
 

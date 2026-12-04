@@ -80,14 +80,14 @@ export struct NoteBlock {
 }
 
 export struct LanguageRow {
-    // the folder name in lang/, e.g. "de"; "en" for the built-in English
+    // the folder name in lang/, e.g. "de"; "en" for English
     code: string,
     // its name in that language, e.g. "Deutsch"
     name: string,
-    // whether a person has checked it; English, the original, always has
+    // whether a person has checked it
     checked: bool,
-    // English, the language Lyra is written in
-    original: bool,
+    // where it's shown in the list: 0 for the one in use, which goes first
+    place: int,
     // e.g. "German · 96% translated"
     note: string,
 }

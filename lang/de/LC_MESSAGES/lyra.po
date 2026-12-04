@@ -319,6 +319,9 @@ msgstr "{} wurde nicht gefunden."
 msgid "Two items are both named “{}”. Rename one, or put them in a folder."
 msgstr "Zwei Objekte heißen „{}“. Benenne eines um oder lege sie in einen Ordner."
 
+msgid "{} changed while it was being encrypted. Try again."
+msgstr "{} wurde während der Verschlüsselung geändert. Versuche es erneut."
+
 msgid "{} already exists."
 msgstr "{} existiert bereits."
 
@@ -621,9 +624,6 @@ msgstr "Keiner der Schlüssel auf diesem Computer kann es öffnen. Wenn es mit e
 msgid "checking now…"
 msgstr "wird jetzt geprüft…"
 
-msgid "Built in"
-msgstr "Integriert"
-
 msgid "{}% translated"
 msgstr "{} % übersetzt"
 
@@ -833,17 +833,11 @@ msgstr "Entfernen"
 msgid "Start over"
 msgstr "Neu beginnen"
 
-msgid "Original language"
-msgstr "Originalsprache"
-
 msgid "Checked translation"
 msgstr "Geprüfte Übersetzung"
 
 msgid "AI-generated translation"
 msgstr "KI-generierte Übersetzung"
-
-msgid "Lyra is written in English, so this is the original text. Every other language is translated from it."
-msgstr "Lyra ist auf Englisch geschrieben, dies ist also der Originaltext. Alle anderen Sprachen werden daraus übersetzt."
 
 msgid "This translation into {} has been reviewed by a fluent speaker. If you still find a mistake, please report it on GitHub."
 msgstr "Diese Übersetzung ({}) wurde von einer Person geprüft, die die Sprache fließend spricht. Falls dir dennoch ein Fehler auffällt, melde ihn bitte auf GitHub."
@@ -1383,12 +1377,6 @@ msgstr "Nur in Debug-Builds. Zeigt zum Testen eine Beispiel-Update-Karte."
 
 msgid "In use"
 msgstr "Wird verwendet"
-
-msgid "Use"
-msgstr "Verwenden"
-
-msgid "Lyra is written in English. Click to learn more."
-msgstr "Lyra ist auf Englisch geschrieben. Klicke für mehr Infos."
 
 msgid "Reviewed by a fluent speaker. Click to learn more."
 msgstr "Von einer Person geprüft, die die Sprache fließend spricht. Klicke für mehr Infos."

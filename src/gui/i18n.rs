@@ -2,8 +2,8 @@
 //!
 //! The `.slint` files translate with `@tr()`; Rust uses the macros here. Both
 //! read the same gettext files in `lang/` (compiled in by `build.rs`), so a
-//! language is one `.po` file and switches everywhere at once. English is the
-//! source language and needs no file.
+//! language is one `.po` file and switches everywhere at once. English is
+//! written in the code itself, so it needs no file.
 //!
 //! Placeholders follow Slint: `{}` takes the next argument, `{0}` `{1}`… a
 //! numbered one, `{n}` the count in plurals, and `{{` `}}` are literal braces.
@@ -38,7 +38,7 @@ pub struct Catalog {
 
 include!(concat!(env!("OUT_DIR"), "/translations.rs"));
 
-/// English, the source language: always available, no catalog.
+/// English: always available, no catalog.
 pub const ENGLISH: &str = "en";
 pub const ENGLISH_NAME: &str = "English";
 
@@ -70,13 +70,12 @@ pub fn system_language() -> Option<&'static str> {
     best_match(&sys_locale::get_locale()?)
 }
 
-/// How complete a translation is, in percent; `None` for English.
-pub fn progress(code: &str) -> Option<u8> {
-    CATALOGS.iter().find(|c| c.code == code).map(|c| c.percent)
+/// How complete a language is, in percent; English is always complete.
+pub fn progress(code: &str) -> u8 {
+    CATALOGS.iter().find(|c| c.code == code).map_or(100, |c| c.percent)
 }
 
-/// Whether a person has checked a language: English, the original, always
-/// counts as checked.
+/// Whether a person has checked a language. English is checked.
 pub fn checked(code: &str) -> bool {
     CATALOGS.iter().find(|c| c.code == code).is_none_or(|c| c.checked)
 }
@@ -358,7 +357,7 @@ mod tests {
             let included = status == "Included";
             assert!(included || status == "—", "Languages.md: {english}: status must be Included or —, not {status:?}");
             if code == ENGLISH {
-                assert!(included && checked == "Original", "Languages.md: English must be Included and Original");
+                assert!(included && checked == "✓ Checked", "Languages.md: English must be Included and ✓ Checked");
                 continue;
             }
             match CATALOGS.iter().find(|c| c.code == code) {

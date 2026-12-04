@@ -331,7 +331,7 @@ export component SettingsPage inherits Rectangle {
                     note: @tr("Older entries are removed automatically.");
 
                     Segmented {
-                        width: 290px;
+                        width: self.fit(290px);
                         options: [@tr("30 days"), @tr("1 year"), @tr("Forever")];
                         selected: root.history-keep;
                         enabled: root.keep-history;
@@ -384,7 +384,7 @@ export component SettingsPage inherits Rectangle {
                     note: @tr("System follows your OS setting.");
 
                     Segmented {
-                        width: 290px;
+                        width: self.fit(290px);
                         options: [@tr("System"), @tr("Light"), @tr("Dark")];
                         selected: Theme.mode;
                         changed(i) => {
@@ -432,7 +432,7 @@ export component SettingsPage inherits Rectangle {
                     note: @tr("Reduced turns off string and file animations.");
 
                     Segmented {
-                        width: 200px;
+                        width: self.fit(200px);
                         options: [@tr("Animated"), @tr("Reduced")];
                         selected: root.reduce-motion ? 1 : 0;
                         changed(i) => {
@@ -461,7 +461,7 @@ export component SettingsPage inherits Rectangle {
                     note: @tr("You can choose a different folder when encrypting.");
 
                     Segmented {
-                        width: 290px;
+                        width: self.fit(290px);
                         options: [@tr("Next to the files"), @tr("On the desktop")];
                         selected: root.save-on-desktop ? 1 : 0;
                         changed(i) => {
@@ -476,7 +476,7 @@ export component SettingsPage inherits Rectangle {
                     note: @tr("Contents are always extracted into a new folder.");
 
                     Segmented {
-                        width: 290px;
+                        width: self.fit(290px);
                         options: [@tr("Next to the package"), @tr("On the desktop")];
                         selected: root.extract-on-desktop ? 1 : 0;
                         changed(i) => {
@@ -798,8 +798,9 @@ export component UpdateOptions inherits VerticalLayout {
 // Contents of the "Language" window: follow the system, or pick one of the
 // bundled languages. Changes apply at once.
 // A language in the list: a badge saying whether the translation was
-// checked by a person, its name, and "Use" or "In use" on the right.
-// Hovering the badge explains it, clicking opens more about it.
+// checked by a person and its name. Clicking the row switches to it; the one
+// in use is filled with the accent colour (and listed first by the owner).
+// Hovering the badge explains it, clicking it opens more about it.
 component LanguageItem inherits Rectangle {
     in property <LanguageRow> lang;
     in property <bool> in-use;
@@ -808,15 +809,36 @@ component LanguageItem inherits Rectangle {
 
     height: 73px;
 
+    // the whole row picks the language; the badge above it has its own click
+    row-touch := TouchArea {
+        y: 0px;
+        height: 72px;
+        enabled: !root.in-use;
+        mouse-cursor: root.in-use ? MouseCursor.default : MouseCursor.pointer;
+        clicked => { root.choose(); }
+    }
+
+    Rectangle {
+        y: 4px;
+        height: 64px;
+        border-radius: 8px;
+        background: root.in-use ? Theme.accent
+            : row-touch.has-hover ? Theme.neutral.with-alpha(0.6) : Theme.neutral.with-alpha(0);
+        animate background { duration: 160ms; }
+    }
+
     VerticalLayout {
         HorizontalLayout {
             height: 72px;
+            padding-left: 14px;
+            padding-right: 14px;
             spacing: 14px;
 
             VerticalLayout {
                 alignment: center;
                 badge := TranslationBadge {
                     checked: root.lang.checked;
+                    on-accent: root.in-use;
                     clicked => { root.about(); }
                 }
             }
@@ -829,13 +851,14 @@ component LanguageItem inherits Rectangle {
                 Text {
                     text: root.lang.name;
                     font-size: 14px;
-                    color: Theme.bone;
+                    font-weight: root.in-use ? 600 : 400;
+                    color: root.in-use ? Theme.on-accent : Theme.bone;
                 }
 
                 Text {
                     text: root.lang.note;
                     font-size: 12px;
-                    color: Theme.bone-dim;
+                    color: root.in-use ? Theme.on-accent.with-alpha(0.75) : Theme.bone-dim;
                     overflow: elide;
                 }
             }
@@ -847,11 +870,7 @@ component LanguageItem inherits Rectangle {
 
                 if root.in-use: Value {
                     text: @tr("In use");
-                }
-
-                if !root.in-use: SecondaryButton {
-                    text: @tr("Use");
-                    clicked => { root.choose(); }
+                    color: Theme.on-accent;
                 }
             }
         }
@@ -866,7 +885,7 @@ component LanguageItem inherits Rectangle {
     // waits a moment before showing.
     Rectangle {
         property <bool> up: badge.hovered;
-        x: 22px + 10px + (self.up ? 0px : -4px);
+        x: 14px + 22px + 10px + (self.up ? 0px : -4px);
         y: (72px - self.height) / 2;
         width: tip.preferred-width + 28px;
         height: tip.preferred-height + 18px;
@@ -888,16 +907,14 @@ component LanguageItem inherits Rectangle {
             spacing: 2px;
 
             Text {
-                text: root.lang.original ? @tr("Original language")
-                    : root.lang.checked ? @tr("Checked translation")
+                text: root.lang.checked ? @tr("Checked translation")
                     : @tr("AI-generated translation");
                 font-size: 13px;
                 color: Theme.bone;
             }
 
             Text {
-                text: root.lang.original ? @tr("Lyra is written in English. Click to learn more.")
-                    : root.lang.checked ? @tr("Reviewed by a fluent speaker. Click to learn more.")
+                text: root.lang.checked ? @tr("Reviewed by a fluent speaker. Click to learn more.")
                     : @tr("Not yet reviewed by a fluent speaker. Click to learn more.");
                 font-size: 12px;
                 color: Theme.bone-dim;
@@ -913,6 +930,7 @@ export component LanguageOptions inherits VerticalLayout {
     in property <[LanguageRow]> languages;
     // the code of the language in use
     in property <string> current;
+    in property <bool> reduce-motion;
     callback follow-system-changed();
     callback choose(string);
     // the badge of a language was clicked
@@ -930,11 +948,22 @@ export component LanguageOptions inherits VerticalLayout {
         }
     }
 
-    for lang in root.languages: LanguageItem {
-        lang: lang;
-        in-use: lang.code == root.current;
-        choose => { root.choose(lang.code); }
-        about => { root.about(lang); }
+    // The rows keep their order in the model and are placed by `place`, so
+    // when the language changes the chosen one slides up to the top and the
+    // ones it passes slide down to make room, rather than the list snapping.
+    Rectangle {
+        height: root.languages.length * 73px;
+
+        for lang in root.languages: LanguageItem {
+            y: lang.place * 73px;
+            animate y { duration: root.reduce-motion ? 0ms : 420ms; easing: cubic-bezier(0.2, 0.9, 0.25, 1); }
+            // the one moving up passes over the others
+            z: self.in-use ? 1 : 0;
+            lang: lang;
+            in-use: lang.code == root.current;
+            choose => { root.choose(lang.code); }
+            about => { root.about(lang); }
+        }
     }
 
     Gap { }

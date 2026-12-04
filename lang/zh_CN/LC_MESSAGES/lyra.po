@@ -316,6 +316,9 @@ msgstr "找不到 {}。"
 msgid "Two items are both named “{}”. Rename one, or put them in a folder."
 msgstr "有两个项目都叫“{}”。请重命名其中一个，或将它们放入文件夹。"
 
+msgid "{} changed while it was being encrypted. Try again."
+msgstr "{} 在加密过程中发生了变化。请重试。"
+
 msgid "{} already exists."
 msgstr "{} 已存在。"
 
@@ -609,9 +612,6 @@ msgstr "这台电脑上的密钥都无法打开它。如果它是用另一台电
 msgid "checking now…"
 msgstr "正在检查…"
 
-msgid "Built in"
-msgstr "内置"
-
 msgid "{}% translated"
 msgstr "已翻译 {}%"
 
@@ -820,17 +820,11 @@ msgstr "移除"
 msgid "Start over"
 msgstr "重新开始"
 
-msgid "Original language"
-msgstr "原始语言"
-
 msgid "Checked translation"
 msgstr "已审校的翻译"
 
 msgid "AI-generated translation"
 msgstr "AI 生成的翻译"
-
-msgid "Lyra is written in English, so this is the original text. Every other language is translated from it."
-msgstr "Lyra 是用英语编写的，因此这是原文。其他所有语言都由它翻译而来。"
 
 msgid "This translation into {} has been reviewed by a fluent speaker. If you still find a mistake, please report it on GitHub."
 msgstr "此翻译（{}）已由熟练使用该语言的人审校。如果你仍发现错误，请在 GitHub 上报告。"
@@ -1367,12 +1361,6 @@ msgstr "仅限调试版本。显示一张示例更新卡片用于测试。"
 
 msgid "In use"
 msgstr "使用中"
-
-msgid "Use"
-msgstr "使用"
-
-msgid "Lyra is written in English. Click to learn more."
-msgstr "Lyra 是用英语编写的。点按了解更多。"
 
 msgid "Reviewed by a fluent speaker. Click to learn more."
 msgstr "已由熟练使用该语言的人审校。点按了解更多。"

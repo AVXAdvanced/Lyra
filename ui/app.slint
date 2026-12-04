@@ -578,7 +578,7 @@ export component AppWindow inherits Window {
                     alignment: center;
 
                     InkButton {
-                        width: 120px;
+                        width: Math.max(120px, self.preferred-width);
                         text: @tr("Done");
                         fill: Theme.verdigris;
                         enabled: root.phase == Phase.success;
@@ -636,7 +636,7 @@ export component AppWindow inherits Window {
                     alignment: center;
 
                     InkButton {
-                        width: 120px;
+                        width: Math.max(120px, self.preferred-width);
                         text: @tr("Try again");
                         fill: Theme.brick;
                         enabled: root.phase == Phase.failure;
@@ -949,6 +949,7 @@ export component AppWindow inherits Window {
             system-note: root.language-system-note;
             languages: root.languages;
             current: root.language-current;
+            reduce-motion: root.reduce-motion;
             follow-system-changed => { root.language-follow-changed(); }
             choose(code) => { root.language-chosen(code); }
             about(lang) => {

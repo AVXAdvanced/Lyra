@@ -10,10 +10,15 @@ export component InkButton inherits Rectangle {
     // the same box, outlined and unfilled: the other choice beside a
     // filled one
     in property <bool> outlined;
+    // adds a small arrow: the button opens something outside Lyra
+    in property <bool> external;
     callback clicked();
 
-    preferred-width: label.preferred-width + 40px;
-    min-width: label.preferred-width + 24px;
+    property <length> arrow: root.external ? 15px : 0px;
+    // in a translation, grows with its label up to this, then shortens it with "…"
+    property <length> cap: 280px;
+    preferred-width: Theme.fit-text ? Math.min(label.preferred-width + root.arrow + 40px, root.cap) : label.preferred-width + root.arrow + 40px;
+    min-width: Theme.fit-text ? Math.min(label.preferred-width + root.arrow + 24px, root.cap) : label.preferred-width + root.arrow + 24px;
     height: 42px;
     border-radius: 6px;
     border-width: root.outlined ? 1px : 0px;
@@ -25,13 +30,30 @@ export component InkButton inherits Rectangle {
         : touch.has-hover ? root.fill.brighter(0.07) : root.fill;
     animate background { duration: 120ms; }
 
+    // label and arrow centred together
     label := Text {
+        width: Theme.fit-text ? Math.min(self.preferred-width, root.width - root.arrow - 24px) : self.preferred-width;
+        x: (root.width - self.width - root.arrow) / 2;
+        overflow: Theme.fit-text ? TextOverflow.elide : TextOverflow.clip;
         text: root.text;
         font-size: root.font-size;
         font-weight: 600;
         color: !root.enabled ? Theme.bone-faint : root.outlined ? Theme.bone : root.label-color;
         horizontal-alignment: center;
         vertical-alignment: center;
+    }
+
+    if root.external: Path {
+        x: label.x + label.width + 6px;
+        y: (root.height - self.height) / 2;
+        width: 9px;
+        height: 9px;
+        viewbox-width: 9;
+        viewbox-height: 9;
+        commands: "M 1 8 L 8 1 M 3 1 L 8 1 L 8 6";
+        stroke: label.color;
+        stroke-width: 1.4px;
+        fill: transparent;
     }
 
     touch := TouchArea {
@@ -47,10 +69,12 @@ export component QuietButton inherits Rectangle {
     in property <color> tone: Theme.bone-dim;
     callback clicked();
 
-    width: t.preferred-width + 8px;
+    width: Theme.fit-text ? Math.min(t.preferred-width + 8px, 240px) : t.preferred-width + 8px;
     height: 28px;
 
     t := Text {
+        width: Theme.fit-text ? root.width - 8px : self.preferred-width;
+        overflow: Theme.fit-text ? TextOverflow.elide : TextOverflow.clip;
         text: root.text;
         font-size: 13px;
         color: touch.has-hover ? Theme.bone : root.tone;
@@ -86,6 +110,8 @@ export component DialogButtons inherits HorizontalLayout {
     // nothing to back out of: only the action, highlighted
     in property <bool> single;
     in property <bool> enabled: true;
+    // the cancel button opens something outside Lyra: it gets a small arrow
+    in property <bool> cancel-external;
     callback confirm();
     callback cancel();
 
@@ -101,6 +127,7 @@ export component DialogButtons inherits HorizontalLayout {
         preferred-width: 0px;
         horizontal-stretch: 1;
         text: root.ink-cancels ? root.action : root.cancel-text;
+        external: !root.ink-cancels && root.cancel-external;
         enabled: root.enabled;
         clicked => {
             if root.enabled {
@@ -118,6 +145,7 @@ export component DialogButtons inherits HorizontalLayout {
         preferred-width: 0px;
         horizontal-stretch: 1;
         text: root.ink-cancels ? root.cancel-text : root.action;
+        external: root.ink-cancels && root.cancel-external;
         enabled: root.enabled;
         clicked => {
             if root.ink-cancels {
@@ -271,6 +299,20 @@ export component Segmented inherits Rectangle {
 
     property <length> cell: self.width / Math.max(1, root.options.length);
 
+    // the widest option, measured by hidden copies: a vertical layout is as
+    // wide as its widest child
+    measure := VerticalLayout {
+        visible: false;
+        for opt in root.options: Text { text: opt; font-size: 13px; }
+    }
+
+    // The width to give the control in place of `base`: in a translation it
+    // widens, up to half as much again, so every option fits; past that
+    // the options end with "…". English keeps `base`.
+    public pure function fit(base: length) -> length {
+        Theme.fit-text ? Math.clamp((measure.preferred-width + 24px) * root.options.length, base, base * 1.5) : base
+    }
+
     height: 32px;
     border-radius: 6px;
     border-width: 1px;
@@ -293,8 +335,9 @@ export component Segmented inherits Rectangle {
         height: root.height;
 
         Text {
-            width: parent.width;
+            width: Theme.fit-text ? parent.width - 12px : parent.width;
             height: parent.height;
+            overflow: Theme.fit-text ? TextOverflow.elide : TextOverflow.clip;
             text: opt;
             font-size: 13px;
             color: i == root.selected ? Theme.bone : Theme.bone-dim;
@@ -363,7 +406,9 @@ export component SecondaryButton inherits Rectangle {
 
     property <length> arrow: root.external ? 15px : 0px;
 
-    width: t.preferred-width + root.arrow + 28px;
+    // in a translation, grows with its label up to this, then shortens it with "…"
+    property <length> cap: 260px;
+    width: Theme.fit-text ? Math.min(t.preferred-width + root.arrow + 28px, root.cap) : t.preferred-width + root.arrow + 28px;
     height: 32px;
     border-radius: 6px;
     border-width: root.filled ? 0px : 1px;
@@ -377,6 +422,8 @@ export component SecondaryButton inherits Rectangle {
 
     t := Text {
         x: 14px;
+        width: Theme.fit-text ? root.width - root.arrow - 28px : self.preferred-width;
+        overflow: Theme.fit-text ? TextOverflow.elide : TextOverflow.clip;
         text: root.text;
         font-size: root.font-size;
         font-weight: root.filled ? 600 : 400;
@@ -384,7 +431,7 @@ export component SecondaryButton inherits Rectangle {
     }
 
     if root.external: Path {
-        x: 14px + t.preferred-width + 6px;
+        x: 14px + t.width + 6px;
         y: (root.height - self.height) / 2;
         width: 9px;
         height: 9px;
@@ -592,12 +639,14 @@ export component UpdateBadge inherits Rectangle {
     }
 }
 
-// Whether a translation was checked by a person: a seal with a tick (checked,
-// or the original English) or a circled "i" (machine-made, not yet checked).
+// Whether a translation was checked by a person: a seal with a tick (checked)
+// or a circled "i" (machine-made, not yet checked).
 // Draws only the icon; whatever holds it shows the tooltip, so the tooltip
 // can sit above the text beside it.
 export component TranslationBadge inherits Rectangle {
     in property <bool> checked;
+    // drawn on an accent fill: the colours swap so it stays visible
+    in property <bool> on-accent;
     out property <bool> hovered: touch.has-hover;
     callback clicked();
 
@@ -616,7 +665,7 @@ export component TranslationBadge inherits Rectangle {
         viewbox-width: 20;
         viewbox-height: 20;
         commands: "M 10.00 1.45 Q 12.85 -0.63 14.27 2.60 Q 17.78 2.22 17.40 5.72 Q 20.63 7.15 18.55 10.00 Q 20.63 12.85 17.40 14.27 Q 17.78 17.78 14.28 17.40 Q 12.85 20.63 10.00 18.55 Q 7.15 20.63 5.73 17.40 Q 2.22 17.78 2.60 14.28 Q -0.63 12.85 1.45 10.00 Q -0.63 7.15 2.60 5.73 Q 2.22 2.22 5.73 2.60 Q 7.15 -0.63 10.00 1.45 Z";
-        fill: touch.has-hover ? Theme.accent.brighter(0.08) : Theme.accent;
+        fill: root.on-accent ? Theme.on-accent : touch.has-hover ? Theme.accent.brighter(0.08) : Theme.accent;
         stroke: transparent;
     }
 
@@ -628,7 +677,7 @@ export component TranslationBadge inherits Rectangle {
         viewbox-width: 20;
         viewbox-height: 20;
         commands: "M 6.4 10.2 L 8.9 12.7 L 13.8 7.6";
-        stroke: Theme.on-accent;
+        stroke: root.on-accent ? Theme.accent : Theme.on-accent;
         stroke-width: 1.8px;
         fill: transparent;
     }
@@ -642,7 +691,7 @@ export component TranslationBadge inherits Rectangle {
         viewbox-width: 20;
         viewbox-height: 20;
         commands: "M 10 2.5 A 7.5 7.5 0 1 1 9.99 2.5 Z M 10 9 L 10 14.2";
-        stroke: touch.has-hover ? Theme.bone : Theme.bone-dim;
+        stroke: root.on-accent ? Theme.on-accent : touch.has-hover ? Theme.bone : Theme.bone-dim;
         stroke-width: 1.5px;
         fill: transparent;
     }
@@ -653,7 +702,7 @@ export component TranslationBadge inherits Rectangle {
         width: 2px;
         height: 2px;
         border-radius: 1px;
-        background: touch.has-hover ? Theme.bone : Theme.bone-dim;
+        background: root.on-accent ? Theme.on-accent : touch.has-hover ? Theme.bone : Theme.bone-dim;
     }
 
     touch := TouchArea {

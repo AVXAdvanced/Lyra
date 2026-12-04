@@ -36,6 +36,12 @@ for target in $targets; do
         exit 1
     fi
 done
+# The compiler writes source paths into the binary (for panic messages), and
+# they'd include this checkout's location and your home folder, so your user
+# name. Rewrite them to neutral ones: ~/.cargo/registry/… becomes
+# cargo/registry/…, and this checkout ".".
+RUSTFLAGS="${RUSTFLAGS:-} --remap-path-prefix=$root=. --remap-path-prefix=${CARGO_HOME:-$HOME/.cargo}=cargo --remap-path-prefix=$HOME=~"
+export RUSTFLAGS
 slices=""
 for target in $targets; do
     cargo build --release --target "$target"

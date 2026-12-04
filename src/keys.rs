@@ -152,9 +152,23 @@ pub fn parse_public_key(text: &str) -> Result<(Option<String>, PublicKey)> {
     Ok((name, body.parse()?))
 }
 
+/// Whether a character is safe to show in a name: not a control character
+/// and not one of the invisible ones that change the direction of the text
+/// after them, which could make a name read as something it isn't
+/// (e.g. one ending "\u{202e}txt.exe" shows as "…exe.txt").
+pub fn is_safe_name_char(c: char) -> bool {
+    !c.is_control()
+        && !matches!(c,
+            '\u{200e}' | '\u{200f}' // left-to-right and right-to-left marks
+            | '\u{202a}'..='\u{202e}' // embeddings and overrides
+            | '\u{2066}'..='\u{2069}' // isolates
+            | '\u{061c}' // Arabic letter mark
+        )
+}
+
 /// The contents of a `.lyrapub` file.
 pub fn public_key_file(name: &str, key: &PublicKey) -> String {
-    let name: String = name.chars().filter(|c| !c.is_control()).collect();
+    let name: String = name.chars().filter(|&c| is_safe_name_char(c)).collect();
     format!(
         "# Lyra public key\n\
          # name: {name}\n\
@@ -322,6 +336,13 @@ mod tests {
         let messy = s.to_lowercase().replace('-', " ").replace('0', "o").replace('1', "l");
         assert_eq!(normalize_passphrase(&messy).unwrap().expose_secret(), s);
         assert!(normalize_passphrase("correct horse battery staple").is_none());
+    }
+
+    #[test]
+    fn names_lose_direction_overrides() {
+        let key = SecretKey::generate().public_key();
+        let file = public_key_file("Ada\u{202e}gpj.exe\u{2066}", &key);
+        assert!(file.contains("# name: Adagpj.exe\n"));
     }
 
     #[test]
