@@ -1361,8 +1361,8 @@ msgstr "Только когда вы нажимаете «Проверить»."
 msgid "When you open Updates, at most once every 6 hours."
 msgstr "При открытии «Обновлений», не чаще раза в 6 часов."
 
-msgid "When Lyra starts or you open Updates, at most once every 6 hours."
-msgstr "При запуске Lyra или открытии «Обновлений», не чаще раза в 6 часов."
+msgid "When Lyra starts, while it's open, and when you open Updates, at most once every 6 hours."
+msgstr "При запуске Lyra, пока она открыта, и при открытии «Обновлений», не чаще раза в 6 часов."
 
 msgid "Off"
 msgstr "Выкл."

@@ -199,7 +199,7 @@ Changes are saved immediately.
 | Extract packages | Next to the package | Or on the Desktop. |
 | Open the folder when done | On | Shows the result in Finder or Explorer, or opens its folder on Linux. You can also change this per operation in the password dialog. |
 
-**Updates** shows the installed version and checks GitHub for new releases. By default, Lyra checks when you open the Updates page, at most once every 6 hours. Use **Options…** to check only manually or also at startup. The check contacts only `api.github.com` and sends no other data.
+**Updates** shows the installed version and checks GitHub for new releases. By default, Lyra checks when you open the Updates page, at most once every 6 hours. Use **Options…** to check only manually, or also at startup and every 6 hours while Lyra stays open. The check contacts only `api.github.com` and sends no other data. When a new version is found, the Updates page shows its release notes, formatted as on GitHub (headings, lists, bold, links and so on; links open only web pages), and a badge with an arrow appears at the top right of the window; a small red dot on it means you haven't looked at that release yet, and disappears once you open the Updates page.
 
 **Development** is hidden unless **Development options** is turned on in **General** (off by default). It contains tools for testing Lyra, such as running the roundtrip tests from a source checkout.
 
@@ -251,7 +251,7 @@ reveal_after=true
 save_on_desktop=false
 extract_on_desktop=false
 min_password=8          # 4 to 32
-update_checks=1         # 0 off | 1 on opening Updates | 2 at startup
+update_checks=1         # 0 off | 1 on opening Updates | 2 also at startup and while open
 history=true
 history_names=true
 history_keep=forever    # 30d | 1y | forever
@@ -443,6 +443,7 @@ src/
     ├── key_screens.rs  the Keys page and its dialogs
     ├── settings.rs  reading and writing settings.conf
     ├── updates.rs   GitHub release check
+    ├── notes.rs     release notes: Markdown into blocks the Updates page shows
     ├── i18n.rs      translations for text made in Rust
     ├── dev.rs       development options (roundtrip tests)
     └── tour.rs      screenshot tour (debug builds only)

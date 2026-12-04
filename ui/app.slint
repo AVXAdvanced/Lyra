@@ -4,7 +4,7 @@ import "fonts/IBMPlexMono-Regular.ttf";
 import "fonts/IBMPlexMono-Medium.ttf";
 
 import { Theme, Page } from "theme.slint";
-import { Phase, StagedItem, HistoryEntry, HistoryItem, KeyRow, ContactRow, LockChoice, LanguageRow } from "types.slint";
+import { Phase, StagedItem, HistoryEntry, HistoryItem, KeyRow, ContactRow, LockChoice, LanguageRow, NoteBlock } from "types.slint";
 import { Strings, Drift, Clearing } from "strings.slint";
 import { Floater } from "glyphs.slint";
 import { StagePane } from "pane.slint";
@@ -17,7 +17,7 @@ import { TabBar } from "tabs.slint";
 import { Confirm, TranslationInfo } from "confirm.slint";
 import { InkButton, UpdateBadge } from "widgets.slint";
 
-export { Phase, StagedItem, HistoryEntry, HistoryItem, KeyRow, ContactRow, LockChoice, LanguageRow, Theme }
+export { Phase, StagedItem, HistoryEntry, HistoryItem, KeyRow, ContactRow, LockChoice, LanguageRow, NoteBlock, Theme }
 
 export component AppWindow inherits Window {
     title: "Lyra";
@@ -166,7 +166,9 @@ export component AppWindow inherits Window {
     in property <int> update-state;
     in property <string> update-version;
     in property <string> update-date;
-    in property <string> update-notes;
+    in property <[NoteBlock]> update-notes;
+    // a link in the release notes was clicked
+    callback open-note-link(string);
     in property <string> update-error;
     in property <string> last-checked: @tr("never");
     in property <bool> dev-tools;
@@ -174,6 +176,8 @@ export component AppWindow inherits Window {
     in-out property <bool> update-options-open;
     // a newer release is known (or the mock is on): shows the top-bar badge
     in property <bool> update-available;
+    // a release the user hasn't looked at on the Updates page yet
+    in property <bool> update-unseen;
     in property <string> available-version;
 
     callback browse();
@@ -447,6 +451,12 @@ export component AppWindow inherits Window {
             height: 104px;
             opacity: root.phase == Phase.idle ? 1 : 0;
             animate opacity { duration: 320ms; }
+            // Drawn once into a texture and reused until its own content
+            // changes: the strings behind redraw every frame, and large text
+            // and the Clearing's gradients would otherwise be redrawn with them.
+            // Hidden once faded out, rather than blended in at 0% every frame.
+            visible: self.opacity > 0.01;
+            cache-rendering-hint: true;
 
             Clearing {
                 property <length> w: Math.min(parent.width, Math.max(headline.preferred-width, subline.preferred-width) + 260px);
@@ -485,6 +495,12 @@ export component AppWindow inherits Window {
             // fade in slowly once the files have gone in, fade out fast for the result
             opacity: root.phase == Phase.working ? 1 : 0;
             animate opacity { duration: root.phase == Phase.working ? 700ms : 120ms; easing: ease-in; }
+            // Drawn once into a texture and reused until its own content
+            // changes: the strings behind redraw every frame, and large text
+            // and the Clearing's gradients would otherwise be redrawn with them.
+            // Hidden once faded out, rather than blended in at 0% every frame.
+            visible: self.opacity > 0.01;
+            cache-rendering-hint: true;
 
             Clearing {
                 x: (parent.width - self.width) / 2;
@@ -524,6 +540,12 @@ export component AppWindow inherits Window {
             animate y { duration: 700ms; easing: cubic-bezier(0.2, 0.9, 0.25, 1); }
             opacity: self.shown ? 1 : 0;
             animate opacity { duration: 400ms; delay: 150ms; }
+            // Drawn once into a texture and reused until its own content
+            // changes: the strings behind redraw every frame, and large text
+            // and the Clearing's gradients would otherwise be redrawn with them.
+            // Hidden once faded out, rather than blended in at 0% every frame.
+            visible: self.opacity > 0.01;
+            cache-rendering-hint: true;
 
             Clearing {
                 x: -140px;
@@ -576,6 +598,12 @@ export component AppWindow inherits Window {
             animate y { duration: 900ms; easing: cubic-bezier(0.3, 1.3, 0.4, 1); }
             opacity: self.shown ? 1 : 0;
             animate opacity { duration: 400ms; delay: 150ms; }
+            // Drawn once into a texture and reused until its own content
+            // changes: the strings behind redraw every frame, and large text
+            // and the Clearing's gradients would otherwise be redrawn with them.
+            // Hidden once faded out, rather than blended in at 0% every frame.
+            visible: self.opacity > 0.01;
+            cache-rendering-hint: true;
 
             Clearing {
                 x: -140px;
@@ -629,6 +657,11 @@ export component AppWindow inherits Window {
             opacity: root.phase == Phase.staged ? 1 : 0;
             visible: self.opacity > 0.01;
             animate opacity { duration: 300ms; }
+            // Drawn once into a texture and reused until its own content
+            // changes: the strings behind redraw every frame, and large text
+            // and the Clearing's gradients would otherwise be redrawn with them.
+            // Hidden once faded out, rather than blended in at 0% every frame.
+            cache-rendering-hint: true;
 
             Clearing {
                 property <length> w: Math.min(parent.width, hint.preferred-width + 160px);
@@ -754,6 +787,7 @@ export component AppWindow inherits Window {
         update-version: root.update-version;
         update-date: root.update-date;
         update-notes: root.update-notes;
+        open-note-link(url) => { root.open-note-link(url); }
         update-error: root.update-error;
         last-checked: root.last-checked;
         check-updates => { root.check-updates(); }
@@ -828,6 +862,7 @@ export component AppWindow inherits Window {
         x: (root.tab == 0 ? root.zone-w : root.width) - wordmark.x - self.width;
         y: wordmark.y + (wordmark.height - self.height) / 2;
         shown: root.update-available;
+        unseen: root.update-unseen;
         version: root.available-version;
         reduce-motion: root.reduce-motion;
         clicked => {
@@ -851,6 +886,8 @@ export component AppWindow inherits Window {
     }
 
     TabBar {
+        // static over the moving strings: drawn once, redrawn only when it changes
+        cache-rendering-hint: true;
         x: 0px;
         y: root.height - self.height;
         width: root.tab == 0 ? root.zone-w : root.width;

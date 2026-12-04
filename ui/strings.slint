@@ -66,7 +66,7 @@ component LyreString inherits Rectangle {
 
     // A strum: each string is plucked slightly after the one above it.
     property <float> s: root.since - root.pos * 0.36;
-    property <float> env: (s > 0 && s < 2.4) ? root.power * (1 - s / 2.4) * (1 - s / 2.4) : 0;
+    property <float> env: (root.s > 0 && root.s < 2.4) ? root.power * (1 - root.s / 2.4) * (1 - root.s / 2.4) : 0;
     property <float> freq: 2.1 + root.pos * 2.4;
     property <float> a1: (root.hum + env * (11 - root.pos * 4)) * Math.sin((root.t * freq * 360 + root.index * 47) * 1deg);
     property <float> a2: (root.hum * 0.45 + env * 4) * Math.sin((root.t * freq * 720 + root.index * 91) * 1deg);
@@ -74,16 +74,32 @@ component LyreString inherits Rectangle {
 
     // A pluck by hand: the string is pulled at `hit-pos` towards `hit-dir`
     // and rings down from there, faster than a strum so it feels tight.
-    property <duration> hit-at: -100s;
+    // `t` when it was plucked
+    property <float> hit-t;
     property <float> hit-power;
     property <float> hit-pos: 0.5;
     property <float> hit-dir: 1;
-    // Reading animation-tick() redraws every frame, so only while a pluck can
-    // happen; otherwise it's long over.
-    property <float> hs: root.playable ? (animation-tick() - root.hit-at) / 1s : 100;
+    // Only while a pluck is still ringing does any of this follow the clock;
+    // the rest of the time the pluck terms are constants and cost nothing.
+    property <bool> ringing;
+    // (not while unplayable: Reduce Motion stops the clock, and a failure
+    // silences the strings)
+    property <float> hs: root.ringing && root.playable ? root.t - root.hit-t : 100;
     property <float> henv: root.hs < 1.6 ? root.hit-power * (1 - root.hs / 1.6) * (1 - root.hs / 1.6) : 0;
     property <float> hfreq: 5.5 + root.pos * 4.2;
-    property <float> ha: root.henv * root.hit-dir * Math.cos(root.hs * root.hfreq * 360deg) * 14;
+    property <float> ha: root.henv > 0 ? root.henv * root.hit-dir * Math.cos(root.hs * root.hfreq * 360deg) * 14 : 0;
+
+    // Ends the ringing once it has died away (1.6 s), however often the
+    // string was plucked again in between.
+    Timer {
+        interval: 1700ms;
+        running: root.ringing;
+        triggered => {
+            if !root.playable || root.t - root.hit-t >= 1.6 {
+                root.ringing = false;
+            }
+        }
+    }
 
     property <float> c1: (a1 + sag) * 1.33 + a2 * 1.6 + ha * 2.66 * (1 - root.hit-pos);
     property <float> c2: (a1 + sag) * 1.33 - a2 * 1.6 + ha * 2.66 * root.hit-pos;
@@ -101,7 +117,8 @@ component LyreString inherits Rectangle {
     changed pointer-y => {
         if root.playable && root.pointer-in && root.on-span && root.last-y >= 0px {
             if (root.last-y < root.y0) != (root.pointer-y < root.y0) {
-                root.hit-at = animation-tick();
+                root.hit-t = root.t;
+                root.ringing = true;
                 root.hit-pos = Math.clamp((root.pointer-x - root.x0) / (root.x1 - root.x0), 0.08, 0.92);
                 root.hit-dir = root.pointer-y > root.last-y ? 1 : -1;
                 root.hit-power = Math.clamp(Math.abs((root.pointer-y - root.last-y) / 1px) / 14, 0.35, 1);
@@ -162,16 +179,34 @@ export component Strings inherits Rectangle {
     property <int> count: Math.clamp(Math.round((root.bottom - root.top) / 38px) + 1, 9, 17);
     property <length> gap: (root.bottom - root.top) / (root.count - 1);
 
-    property <duration> pluck-at: -100s;
+    // `t` when the strum started
+    property <float> pluck-t;
     property <float> pluck-power: 0;
+    // whether a strum is still sounding on any string
+    property <bool> strumming;
 
     public function pluck(power: float) {
-        root.pluck-at = animation-tick();
+        root.pluck-t = root.t;
         root.pluck-power = power;
+        root.strumming = !root.reduce-motion;
     }
 
+    // the one clock every string follows (the resting hum)
     property <float> t: root.reduce-motion ? 0 : animation-tick() / 1s;
-    property <float> since: root.reduce-motion ? 100 : (animation-tick() - root.pluck-at) / 1s;
+    // Seconds since the strum. Afterwards it's a constant, so the strum terms
+    // of every string stop being recalculated each frame.
+    property <float> since: root.strumming && !root.reduce-motion ? root.t - root.pluck-t : 100;
+
+    // A strum reaches the last string 0.36 s late and rings for 2.4 s there.
+    Timer {
+        interval: 2900ms;
+        running: root.strumming;
+        triggered => {
+            if root.reduce-motion || root.t - root.pluck-t >= 2.8 {
+                root.strumming = false;
+            }
+        }
+    }
 
     property <float> hum: root.phase == Phase.failure ? 0
         : root.drag-over ? 2.6
@@ -183,19 +218,61 @@ export component Strings inherits Rectangle {
     property <float> slack: root.phase == Phase.failure ? 1 : 0;
     animate slack { duration: 1700ms; easing: cubic-bezier(0.3, 1.35, 0.4, 1); }
 
-    property <color> base: root.phase == Phase.failure ? Theme.brick.mix(Theme.ink, 0.7)
-        : root.phase == Phase.success ? Theme.verdigris
-        : root.phase == Phase.working ? Theme.bone-faint
-        : root.phase == Phase.staged ? (root.drag-over ? Theme.accent : Theme.accent.mix(Theme.ink, 0.7))
-        : root.drag-over ? Theme.bone-dim : Theme.bone-faint;
-    animate base { duration: 700ms; }
+    // ---- colour: a tuned register ----
+    // Every string carries the accent. Like a harp's coloured strings, the
+    // instrument reads as one family with landmarks in it:
+    //  - plain strings: a quiet tint of the accent at the old neutral
+    //    lightness, its hue drifting ±24° from the top string to the bottom,
+    //  - "F" strings (every seventh, from the seventh): a little richer,
+    //  - "C" strings (every seventh, from the fourth): the accent itself.
+    // Worked out in OKLCH, so changing hue or colourfulness never makes a
+    // string brighter or dimmer. Bone, nearly colourless, stays neutral.
+    property <float> acc-l: Theme.accent.to-oklch().lightness;
+    property <float> acc-c: Theme.accent.to-oklch().chroma;
+    property <float> acc-h: Theme.accent.to-oklch().hue;
 
-    // Marker strings take the accent colour while nothing has gone right or
-    // wrong yet; on the result screens they match the rest.
-    property <color> marked-tone: root.phase == Phase.failure || root.phase == Phase.success ? root.base
-        : root.phase == Phase.staged || root.drag-over ? Theme.accent
-        : Theme.accent.mix(Theme.ink, 0.55);
-    animate marked-tone { duration: 700ms; }
+    // how much of the accent's colourfulness plain strings get
+    property <float> tint: root.phase == Phase.working ? 0.3
+        : root.phase == Phase.staged ? (root.drag-over ? 0.95 : 0.8)
+        : root.drag-over ? 0.7 : 0.55;
+    animate tint { duration: 700ms; }
+    // how far their lightness moves towards the accent's (0 at rest)
+    property <float> lift: root.phase == Phase.staged ? (root.drag-over ? 0.85 : 0.55)
+        : root.phase == Phase.idle && root.drag-over ? 0.45 : 0;
+    animate lift { duration: 700ms; }
+    // the C strings become the plain accent when files are on their way
+    property <float> mark-lift: root.phase == Phase.staged || (root.phase == Phase.idle && root.drag-over) ? 1 : 0;
+    animate mark-lift { duration: 700ms; }
+
+    // Success and failure take over every string. `outcome` keeps the last
+    // one, so its colour stays while the strings fade back from it.
+    property <int> outcome;
+    changed phase => {
+        if self.phase == Phase.success {
+            self.outcome = 1;
+        } else if self.phase == Phase.failure {
+            self.outcome = 2;
+        }
+    }
+    property <color> outcome-tone: root.outcome == 2 ? Theme.brick.mix(Theme.ink, 0.7) : Theme.verdigris;
+    property <float> settle: root.phase == Phase.success || root.phase == Phase.failure ? 1 : 0;
+    animate settle { duration: 700ms; }
+
+    // the colour of string `i`, at `pos` from the top (0) to the bottom (1)
+    pure function tone-of(i: int, pos: float) -> color {
+        let hue = root.acc-h + (pos - 0.5) * 48;
+        let tuned = Math.mod(i, 7) == 3
+            // C: the accent, capped so a light accent doesn't glare and a
+            // dark one (Bone in the light theme) doesn't go black
+            ? oklch((Theme.dark ? Math.min(root.acc-l * 0.78, 0.6) : 0.62) * (1 - root.mark-lift) + root.acc-l * root.mark-lift,
+                root.acc-c * (0.85 + 0.15 * root.mark-lift), root.acc-h)
+            : Math.mod(i, 7) == 6
+            ? oklch((Theme.dark ? 0.52 : 0.65) * (1 - root.lift) + root.acc-l * root.lift,
+                root.acc-c * Math.max(0.8, root.tint), hue)
+            : oklch((Theme.dark ? 0.47 : 0.70) * (1 - root.lift) + root.acc-l * root.lift,
+                root.acc-c * root.tint, hue);
+        return tuned.mix(root.outcome-tone, 1 - root.settle);
+    }
 
     property <color> lit-color: root.phase == Phase.success ? Theme.verdigris : Theme.accent;
     property <float> lit: root.phase == Phase.working ? root.progress
@@ -220,7 +297,7 @@ export component Strings inherits Rectangle {
         power: root.pluck-power;
         hum: root.hum;
         slack: root.slack;
-        tone: self.marked ? root.marked-tone : root.base;
+        tone: root.tone-of(i, self.p);
         lit-color: root.lit-color;
         lit: root.lit;
         playable: root.playable && !root.reduce-motion && root.phase != Phase.failure;

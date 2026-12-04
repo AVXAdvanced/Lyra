@@ -3383,7 +3383,7 @@ dependencies = [
 
 [[package]]
 name = "lyra"
-version = "0.4.0"
+version = "0.4.1"
 dependencies = [
  "age",
  "arboard",
@@ -3391,6 +3391,7 @@ dependencies = [
  "dirs",
  "getrandom 0.4.3",
  "keyring",
+ "pulldown-cmark",
  "resvg",
  "rfd",
  "rspolib",

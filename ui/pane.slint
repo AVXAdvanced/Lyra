@@ -117,6 +117,8 @@ export component StagePane inherits Rectangle {
                 width: 22px;
                 height: 22px;
                 opacity: hover.has-hover ? 1 : 0;
+                // hidden, not just transparent, so it isn't drawn while unseen
+                visible: self.opacity > 0.01;
                 animate opacity { duration: 120ms; }
 
                 x-touch := TouchArea {

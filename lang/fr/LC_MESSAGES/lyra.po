@@ -1345,8 +1345,8 @@ msgstr "Uniquement lorsque vous cliquez sur Rechercher."
 msgid "When you open Updates, at most once every 6 hours."
 msgstr "À l’ouverture de Mises à jour, au plus toutes les 6 heures."
 
-msgid "When Lyra starts or you open Updates, at most once every 6 hours."
-msgstr "Au démarrage de Lyra ou à l’ouverture de Mises à jour, au plus toutes les 6 heures."
+msgid "When Lyra starts, while it's open, and when you open Updates, at most once every 6 hours."
+msgstr "Au démarrage de Lyra, tant qu’il est ouvert et à l’ouverture de Mises à jour, au plus toutes les 6 heures."
 
 msgid "Off"
 msgstr "Désactivé"

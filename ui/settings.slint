@@ -1,6 +1,110 @@
 import { Theme, Page } from "theme.slint";
 import { InkButton, Segmented, SecondaryButton, Slider, Switch, TranslationBadge } from "widgets.slint";
-import { LanguageRow } from "types.slint";
+import { LanguageRow, NoteBlock } from "types.slint";
+
+// One block of release notes: a heading, paragraph, list item, quote, code
+// block or rule, styled like the rest of Lyra. The text inside is Markdown
+// (bold, italic, code, links), rendered by StyledText.
+component NoteView inherits VerticalLayout {
+    in property <NoteBlock> block;
+    // whether it's the first block, which needs no space above a heading
+    in property <bool> first;
+    callback link-clicked(string);
+
+    property <bool> heading: root.block.kind >= 1 && root.block.kind <= 3;
+
+    padding-top: root.heading && !root.first ? (root.block.kind == 3 ? 10px : 16px)
+        // a quote or code block sets itself off from a list above it
+        : (root.block.kind == 5 || root.block.kind == 6) && !root.first ? 6px : 0px;
+    padding-bottom: root.block.kind == 4 ? 4px : root.heading ? 6px : 10px;
+
+    // ---- heading or paragraph ----
+    if root.block.kind <= 3: StyledText {
+        text: root.block.text;
+        default-font-family: root.heading ? Theme.serif : "";
+        default-font-size: root.block.kind == 1 ? 26px : root.block.kind == 2 ? 22px : root.block.kind == 3 ? 17px : 13px;
+        default-color: Theme.bone;
+        link-color: Theme.accent;
+        selectable: true;
+        link-clicked(url) => { root.link-clicked(url); }
+    }
+
+    // ---- list item: its bullet or number, then the text ----
+    if root.block.kind == 4: HorizontalLayout {
+        padding-left: root.block.depth * 18px;
+        spacing: 8px;
+
+        Text {
+            text: root.block.marker;
+            font-size: 13px;
+            color: Theme.bone-dim;
+            horizontal-alignment: right;
+            min-width: 14px;
+            vertical-alignment: top;
+        }
+
+        StyledText {
+            horizontal-stretch: 1;
+            text: root.block.text;
+            default-font-size: 13px;
+            default-color: Theme.bone;
+            link-color: Theme.accent;
+            selectable: true;
+            link-clicked(url) => { root.link-clicked(url); }
+        }
+    }
+
+    // ---- quote: a rule down the left, quieter text ----
+    if root.block.kind == 5: HorizontalLayout {
+        padding-left: root.block.depth * 18px;
+        spacing: 12px;
+
+        Rectangle {
+            width: 2px;
+            background: Theme.rule;
+        }
+
+        StyledText {
+            horizontal-stretch: 1;
+            text: root.block.text;
+            default-font-size: 13px;
+            default-color: Theme.bone-dim;
+            link-color: Theme.accent;
+            selectable: true;
+            link-clicked(url) => { root.link-clicked(url); }
+        }
+    }
+
+    // ---- code block ----
+    if root.block.kind == 6: Rectangle {
+        border-radius: 6px;
+        background: Theme.ink;
+
+        HorizontalLayout {
+            padding: 10px;
+            padding-left: 12px;
+
+            StyledText {
+                text: root.block.text;
+                default-font-family: Theme.mono;
+                default-font-size: 12px;
+                default-color: Theme.bone;
+                selectable: true;
+            }
+        }
+    }
+
+    // ---- horizontal rule ----
+    if root.block.kind == 7: VerticalLayout {
+        padding-top: 6px;
+        padding-bottom: 6px;
+
+        Rectangle {
+            height: 1px;
+            background: Theme.rule;
+        }
+    }
+}
 
 // One setting: label and a one-line explanation on the left, its control on
 // the right. Every row is the same height so the separators line up evenly.
@@ -78,7 +182,8 @@ export component SettingsPage inherits Rectangle {
     in property <int> update-state;
     in property <string> update-version;
     in property <string> update-date;
-    in property <string> update-notes;
+    // the release notes, block by block
+    in property <[NoteBlock]> update-notes;
     in property <string> update-error;
     // when the last check was, e.g. "5 minutes ago" or "never"
     in property <string> last-checked;
@@ -98,6 +203,7 @@ export component SettingsPage inherits Rectangle {
     callback open-settings-file();
     callback check-updates();
     callback download-update();
+    callback open-note-link(string);
     // everything else about updates lives in the options window
     callback update-options();
     // so does the choice of language
@@ -497,11 +603,10 @@ export component SettingsPage inherits Rectangle {
                             size: 8px;
                         }
 
-                        Text {
-                            text: root.update-notes;
-                            font-size: 13px;
-                            color: Theme.bone;
-                            wrap: word-wrap;
+                        for block[i] in root.update-notes: NoteView {
+                            block: block;
+                            first: i == 0;
+                            link-clicked(url) => { root.open-note-link(url); }
                         }
 
                         Gap {
@@ -633,7 +738,7 @@ export component UpdateOptions inherits VerticalLayout {
         label: @tr("Check automatically");
         note: root.update-checks == 0 ? @tr("Only when you click Check now.")
             : root.update-checks == 1 ? @tr("When you open Updates, at most once every 6 hours.")
-            : @tr("When Lyra starts or you open Updates, at most once every 6 hours.");
+            : @tr("When Lyra starts, while it's open, and when you open Updates, at most once every 6 hours.");
 
         Segmented {
             width: 330px;

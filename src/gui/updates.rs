@@ -20,6 +20,10 @@ pub const README_URL: &str = "https://github.com/AVXAdvanced/Lyra#readme";
 pub const TRANSLATIONS_URL: &str = "https://github.com/AVXAdvanced/Lyra#translations";
 const LATEST_RELEASE_API: &str = "https://api.github.com/repos/AVXAdvanced/Lyra/releases/latest";
 
+/// How often Lyra, while open, asks whether an automatic check is due. Only
+/// a stale result (`FRESH_FOR_SECS`) actually goes to GitHub.
+pub const RECHECK_EVERY: std::time::Duration = std::time::Duration::from_secs(30 * 60);
+
 /// How long a successful check is trusted before an automatic one may run.
 pub const FRESH_FOR_SECS: i64 = 6 * 60 * 60;
 /// After a failed check (offline, rate limited), how long automatic checks
@@ -120,6 +124,10 @@ pub struct Record {
     pub checked_at: i64,
     /// What that check found, if it was newer than what was running.
     pub latest: Option<Release>,
+    /// The newest version the user has looked at on the Updates page. The
+    /// badge shows a dot for a release that's newer than this.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub seen: Option<String>,
 }
 
 impl Record {
@@ -161,13 +169,22 @@ impl Record {
 
 /// A fake release so the update UI can be reviewed without a real one.
 pub fn mock() -> Release {
+    let installed = env!("CARGO_PKG_VERSION");
+    let version = next_minor(installed);
     Release {
-        version: next_minor(env!("CARGO_PKG_VERSION")),
         date: "2026-12-01".into(),
-        notes: "Packages can now be opened by dropping them anywhere in the window.\n\
-                Faster encryption for folders with many small files.\n\
-                Fixed the staged list losing its scroll position."
-            .into(),
+        // written like real GitHub release notes, Markdown and all
+        notes: format!(
+            "## What's new\n\
+                - **Drop anywhere:** packages can now be opened by dropping them anywhere in the window.\n\
+                - Faster encryption for folders with *many* small files.\n\n\
+                ### Fixes\n\
+                - Fixed the staged list losing its scroll position.\n\
+                - `settings.conf` is no longer rewritten when nothing changed.\n\n\
+                > Packages made with earlier versions open as before.\n\n\
+                **Full Changelog**: {REPO_URL}/compare/{installed}...{version}"
+        ),
+        version,
         url: format!("{REPO_URL}/releases"),
     }
 }
@@ -210,9 +227,9 @@ mod tests {
     fn staleness() {
         let now = 1_000_000;
         assert!(Record::default().is_stale(now, None));
-        let fresh = Record { checked_at: now - 60, latest: None };
+        let fresh = Record { checked_at: now - 60, latest: None, seen: None };
         assert!(!fresh.is_stale(now, None));
-        let old = Record { checked_at: now - FRESH_FOR_SECS, latest: None };
+        let old = Record { checked_at: now - FRESH_FOR_SECS, latest: None, seen: None };
         assert!(old.is_stale(now, None));
         assert!(!old.is_stale(now, Some(now - 60)));
         assert!(old.is_stale(now, Some(now - RETRY_AFTER_SECS)));
@@ -227,6 +244,15 @@ mod tests {
         assert!(!is_newer("0.1", "0.1.0"));
         assert!(!is_newer("0.0.9", "0.1.0"));
         assert!(!is_newer("0.1.0-beta", "0.1.0"));
+    }
+
+    /// Records saved before the notification dot existed have no `seen`.
+    #[test]
+    fn older_records_still_load() {
+        let old: Record = serde_json::from_str(r#"{"checked_at":5,"latest":null}"#).unwrap();
+        assert_eq!((old.checked_at, old.seen), (5, None));
+        let json = serde_json::to_string(&Record { seen: Some("0.4.0".into()), ..old }).unwrap();
+        assert_eq!(serde_json::from_str::<Record>(&json).unwrap().seen.as_deref(), Some("0.4.0"));
     }
 
     #[test]

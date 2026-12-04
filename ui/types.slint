@@ -67,6 +67,18 @@ export struct LockChoice {
 }
 
 // A language on the Language page.
+// One block of release notes, from their Markdown (src/gui/notes.rs).
+export struct NoteBlock {
+    // 0 paragraph, 1 title, 2 heading, 3 subheading, 4 list item, 5 quote,
+    // 6 code block, 7 horizontal rule
+    kind: int,
+    // nesting of lists, 0 at the top level
+    depth: int,
+    // a list item's bullet or number, e.g. "•" or "3."
+    marker: string,
+    text: styled-text,
+}
+
 export struct LanguageRow {
     // the folder name in lang/, e.g. "de"; "en" for the built-in English
     code: string,

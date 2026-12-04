@@ -917,9 +917,8 @@ export component KeysPage inherits Rectangle {
                 label: @tr("Export a key file");
                 note: root.keys.length == 0 ? @tr("You don't have a key yet.") : @tr("Saves a key as a .lyrakey file, locked with a passphrase.");
 
-                InkButton {
-                    height: 32px;
-                    font-size: 13px;
+                SecondaryButton {
+                    filled: true;
                     text: @tr("Export…");
                     enabled: root.keys.length > 0;
                     clicked => { root.export-key(); }
@@ -931,6 +930,7 @@ export component KeysPage inherits Rectangle {
                 note: @tr("Opens a .lyrakey file exported from Lyra on another computer.");
 
                 SecondaryButton {
+                    filled: true;
                     text: @tr("Import…");
                     clicked => { root.import-file(); }
                 }
@@ -941,6 +941,7 @@ export component KeysPage inherits Rectangle {
                 note: @tr("Type in a recovery key you wrote down.");
 
                 SecondaryButton {
+                    filled: true;
                     text: @tr("Enter…");
                     clicked => { root.enter-recovery(); }
                 }
@@ -956,12 +957,14 @@ export component KeysPage inherits Rectangle {
                 mono-note: root.default-fingerprint != "";
 
                 SecondaryButton {
+                    filled: true;
                     text: @tr("Copy");
                     enabled: root.default-id != "";
                     clicked => { root.key-action(root.default-id, 0); }
                 }
 
                 SecondaryButton {
+                    filled: true;
                     text: @tr("Save…");
                     enabled: root.default-id != "";
                     clicked => { root.key-action(root.default-id, 1); }
@@ -973,6 +976,7 @@ export component KeysPage inherits Rectangle {
                 note: @tr("Paste someone's public key or open their .lyrapub file.");
 
                 SecondaryButton {
+                    filled: true;
                     text: @tr("Add…");
                     clicked => { root.add-contact(); }
                 }
@@ -1029,6 +1033,7 @@ export component KeysPage inherits Rectangle {
         border-radius: 16px;
         background: Theme.bone;
         opacity: root.flash-shown ? 1 : 0;
+        visible: self.opacity > 0.01;
         animate opacity { duration: 180ms; }
         animate y { duration: 220ms; easing: ease-out; }
 

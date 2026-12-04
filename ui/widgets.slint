@@ -492,6 +492,8 @@ export component Slider inherits Rectangle {
 // Fades and scales in when `shown` turns on.
 export component UpdateBadge inherits Rectangle {
     in property <bool> shown;
+    // not looked at yet: a small red dot on the disc, like a notification
+    in property <bool> unseen;
     // e.g. "0.4.0", for the tooltip
     in property <string> version;
     in property <bool> reduce-motion;
@@ -524,6 +526,26 @@ export component UpdateBadge inherits Rectangle {
             stroke-width: 2.2px;
             fill: transparent;
         }
+    }
+
+    // The notification dot, at the disc's top right. A ring in the
+    // background colour sets it apart from the disc. It pops in a moment
+    // after the disc and fades out once the release has been looked at.
+    Rectangle {
+        property <bool> on: root.shown && root.unseen;
+        property <length> size: (self.on ? 1 : 0.4) * 11px;
+        animate size { duration: root.reduce-motion ? 0ms : 280ms; delay: self.on ? 200ms : 0ms; easing: cubic-bezier(0.3, 1.5, 0.5, 1); }
+        x: disc.x + disc.width * 0.85 - self.size / 2;
+        y: disc.y + disc.height * 0.15 - self.size / 2;
+        width: self.size;
+        height: self.size;
+        border-radius: self.size / 2;
+        border-width: 2px;
+        border-color: Theme.ink;
+        background: Theme.brick;
+        opacity: self.on ? 1 : 0;
+        visible: self.opacity > 0.01;
+        animate opacity { duration: root.reduce-motion ? 0ms : 180ms; delay: self.on ? 200ms : 0ms; }
     }
 
     touch := TouchArea {

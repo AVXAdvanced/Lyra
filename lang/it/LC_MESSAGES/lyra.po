@@ -1345,8 +1345,8 @@ msgstr "Solo quando fai clic su Verifica ora."
 msgid "When you open Updates, at most once every 6 hours."
 msgstr "Quando apri Aggiornamenti, al massimo ogni 6 ore."
 
-msgid "When Lyra starts or you open Updates, at most once every 6 hours."
-msgstr "All’avvio di Lyra o quando apri Aggiornamenti, al massimo ogni 6 ore."
+msgid "When Lyra starts, while it's open, and when you open Updates, at most once every 6 hours."
+msgstr "All’avvio di Lyra, mentre è aperto e quando apri Aggiornamenti, al massimo ogni 6 ore."
 
 msgid "Off"
 msgstr "No"

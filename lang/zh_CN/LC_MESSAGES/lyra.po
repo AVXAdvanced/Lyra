@@ -1329,8 +1329,8 @@ msgstr "仅在你点按“立即检查”时。"
 msgid "When you open Updates, at most once every 6 hours."
 msgstr "打开“更新”时，最多每 6 小时一次。"
 
-msgid "When Lyra starts or you open Updates, at most once every 6 hours."
-msgstr "Lyra 启动或打开“更新”时，最多每 6 小时一次。"
+msgid "When Lyra starts, while it's open, and when you open Updates, at most once every 6 hours."
+msgstr "Lyra 启动时、运行期间以及打开“更新”时，最多每 6 小时一次。"
 
 msgid "Off"
 msgstr "关闭"

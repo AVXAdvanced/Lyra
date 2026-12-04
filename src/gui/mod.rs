@@ -5,6 +5,7 @@ mod history;
 mod i18n;
 mod key_screens;
 mod keys;
+mod notes;
 mod settings;
 mod updates;
 #[cfg(debug_assertions)]
@@ -74,6 +75,8 @@ struct State {
     update_record: updates::Record,
     /// When the last check failed this session, so automatic ones back off.
     update_failed_at: Option<i64>,
+    /// The mock release (Development) has been looked at on the Updates page.
+    mock_update_seen: bool,
     history: HistoryState,
     history_query: String,
     /// `Err` holds why the key list couldn't be read.
@@ -99,6 +102,7 @@ impl Default for State {
             update: UpdateStatus::default(),
             update_record: updates::Record::default(),
             update_failed_at: None,
+            mock_update_seen: false,
             history: HistoryState::default(),
             history_query: String::new(),
             keys: Err(String::new()),
@@ -278,10 +282,26 @@ pub fn run() -> Result<(), slint::PlatformError> {
     ui.on_open_settings_file(open_settings_file);
     ui.on_check_updates(|| with_app(|app| app.check_updates(CheckReason::Manual)));
     ui.on_updates_shown(|| with_app(|app| app.updates_shown()));
+    // only web pages: the notes come from GitHub and are cached on disk
+    ui.on_open_note_link(|url| {
+        if let Some(url) = notes::safe_url(&url) {
+            open_url(url);
+        }
+    });
     ui.on_open_releases(|| open_url(&updates::releases_url()));
     ui.on_open_installed_release(|| open_url(&updates::installed_release_url()));
     ui.on_download_update(|| with_app(|app| app.download_update()));
-    ui.on_mock_update_changed(|| with_app(|app| app.show_update_status()));
+    ui.on_mock_update_changed(|| {
+        with_app(|app| {
+            // a freshly switched-on mock is a new notification, unless it
+            // appears on the Updates page itself
+            app.state.borrow_mut().mock_update_seen = false;
+            if app.updates_page_open() {
+                app.mark_update_seen();
+            }
+            app.show_update_status();
+        })
+    });
     ui.on_history_shown(|| with_app(|app| app.refresh_history()));
     ui.on_history_search(|query| {
         with_app(|app| {
@@ -335,6 +355,12 @@ pub fn run() -> Result<(), slint::PlatformError> {
             _ => return EventResult::Propagate,
         }
         EventResult::PreventDefault
+    });
+
+    // Kept alive until the window closes.
+    let recheck = slint::Timer::default();
+    recheck.start(slint::TimerMode::Repeated, updates::RECHECK_EVERY, || {
+        with_app(|app| app.periodic_update_check())
     });
 
     #[cfg(debug_assertions)]
@@ -800,7 +826,8 @@ impl App {
             let mut st = self.state.borrow_mut();
             match result {
                 Ok(latest) => {
-                    st.update_record = updates::Record { checked_at: now, latest };
+                    let seen = st.update_record.seen.take();
+                    st.update_record = updates::Record { checked_at: now, latest, seen };
                     st.update_record.save();
                     st.update_failed_at = None;
                     st.update = UpdateStatus::from_record(&st.update_record);
@@ -818,12 +845,47 @@ impl App {
                 }
             }
         }
+        // found while the Updates page is open: it's being looked at now
+        if self.updates_page_open() {
+            self.mark_update_seen();
+        }
         self.show_update_status();
+    }
+
+    fn updates_page_open(&self) -> bool {
+        let ui = self.ui();
+        ui.get_tab() == 3 && ui.get_settings_page() == 3
+    }
+
+    /// The release on offer has been looked at, so the badge drops its dot.
+    /// Remembered per version, so a newer release brings the dot back.
+    fn mark_update_seen(&self) {
+        let mock = self.ui().get_mock_update();
+        let mut st = self.state.borrow_mut();
+        if mock {
+            st.mock_update_seen = true;
+            return;
+        }
+        let Some(version) = st.update_record.latest.as_ref().map(|r| r.version.clone()) else { return };
+        if st.update_record.seen.as_deref() != Some(version.as_str()) {
+            st.update_record.seen = Some(version);
+            st.update_record.save();
+        }
+    }
+
+    /// Runs every `updates::RECHECK_EVERY` while Lyra is open. With checks at
+    /// startup allowed, a Lyra left open for days still hears about new
+    /// releases; `check_updates` only asks GitHub when the result is stale.
+    fn periodic_update_check(&self) {
+        if AutoCheck::from_index(self.ui().get_update_checks()) == AutoCheck::AtStartup {
+            self.check_updates(CheckReason::Auto);
+        }
     }
 
     /// The Updates page was opened: refresh "last checked", and look again
     /// if the user allows it and the last result is stale.
     fn updates_shown(&self) {
+        self.mark_update_seen();
         self.show_update_status();
         if AutoCheck::from_index(self.ui().get_update_checks()) != AutoCheck::Off {
             self.check_updates(CheckReason::Auto);
@@ -852,7 +914,13 @@ impl App {
         // The badge follows what's known, not the page: it stays up while a
         // new check runs, and the mock shows it too.
         let available = if ui.get_mock_update() { Some(updates::mock()) } else { st.update_record.latest.clone() };
+        let unseen = match &available {
+            None => false,
+            Some(_) if ui.get_mock_update() => !st.mock_update_seen,
+            Some(r) => st.update_record.seen.as_deref() != Some(r.version.as_str()),
+        };
         ui.set_update_available(available.is_some());
+        ui.set_update_unseen(unseen);
         ui.set_available_version(available.map(|r| r.version).unwrap_or_default().into());
         let last = match st.update_record.checked_at {
             _ if state == 1 => tr!("checking now…"),
@@ -863,7 +931,7 @@ impl App {
         ui.set_update_state(state);
         ui.set_update_version(r.version.into());
         ui.set_update_date(r.date.into());
-        ui.set_update_notes(r.notes.into());
+        ui.set_update_notes(ModelRc::new(VecModel::from(notes::blocks(&r.notes))));
         ui.set_update_error(error.into());
         ui.set_last_checked(last.into());
     }

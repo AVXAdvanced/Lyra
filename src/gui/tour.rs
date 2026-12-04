@@ -194,17 +194,27 @@ pub fn start_if_requested() {
         (500, Box::new(snap("15a-settings-updates", &dir))),
         (100, Box::new(|ui| {
             ui.set_mock_update(true);
-            with_app(|app| app.show_update_status());
+            ui.invoke_mock_update_changed();
         })),
         (500, Box::new(snap("15b-settings-updates-mock", &dir))),
+        // tall enough for the whole release card: the notes' Markdown
+        (100, Box::new(|ui| ui.window().set_size(slint::LogicalSize::new(1040.0, 1300.0)))),
+        (700, Box::new(snap("15b1-release-notes", &dir))),
+        (100, Box::new(|ui| ui.window().set_size(slint::LogicalSize::new(1040.0, 680.0)))),
+        (300, Box::new(|_| {})),
         (100, Box::new(|ui| ui.set_update_options_open(true))),
         (600, Box::new(snap("15b2-update-options", &dir))),
         (100, Box::new(|ui| ui.set_update_options_open(false))),
         (300, Box::new(|_| {})),
+        // a new release arriving away from the Updates page: the badge's dot
+        (100, Box::new(|ui| {
+            ui.set_settings_page(4);
+            ui.invoke_mock_update_changed();
+        })),
+        (700, Box::new(snap("15b3-update-notification", &dir))),
         (100, Box::new(|ui| {
             ui.set_mock_update(false);
             with_app(|app| app.show_update_status());
-            ui.set_settings_page(4);
         })),
         (500, Box::new(snap("15c-settings-about", &dir))),
         (100, Box::new(|ui| {

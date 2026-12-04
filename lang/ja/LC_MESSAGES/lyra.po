@@ -1329,8 +1329,8 @@ msgstr "「今すぐ確認」をクリックしたときだけ。"
 msgid "When you open Updates, at most once every 6 hours."
 msgstr "「アップデート」を開いたとき（最大6時間に1回）。"
 
-msgid "When Lyra starts or you open Updates, at most once every 6 hours."
-msgstr "Lyraの起動時、または「アップデート」を開いたとき（最大6時間に1回）。"
+msgid "When Lyra starts, while it's open, and when you open Updates, at most once every 6 hours."
+msgstr "Lyraの起動時、起動中、および「アップデート」を開いたとき（最大6時間に1回）。"
 
 msgid "Off"
 msgstr "オフ"
