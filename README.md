@@ -4,7 +4,7 @@ Lyra packs files and folders into a single encrypted `.lyra` file, locked with a
 
 > [!WARNING]
 > Lyra is currently in an early stage of development, meaning issues and bugs may arise as you use it. Please be aware that files corrupted or otherwise lost
-> due to a bug in Lyra **can not** be recovered. Always back up your important files and keep Lyra up to date in this stage of development.
+> due to a bug in Lyra can not be recovered. Always back up your important files and keep Lyra up to date in this stage of development.
 
 > [!NOTE]
 > Currently only macOS releases of Lyra are being officially published under "Releases". Lyra *should* be cross-compatible with Windows and Linux, though it is
