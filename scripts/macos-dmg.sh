@@ -5,8 +5,13 @@
 #
 #     scripts/macos-dmg.sh        # -> target/release/Lyra-<version>.dmg
 #
-# Builds the release app first. Needs Finder to lay out the window: the first
-# time, macOS asks whether your terminal may control Finder.
+# Builds the release app first, as a universal binary that runs natively on
+# both Intel and Apple Silicon Macs. That needs both Rust targets, once:
+#
+#     rustup target add x86_64-apple-darwin aarch64-apple-darwin
+#
+# Needs Finder to lay out the window: the first time, macOS asks whether your
+# terminal may control Finder.
 set -eu
 
 root=$(cd "$(dirname "$0")/.." && pwd)
@@ -15,8 +20,31 @@ version=$(sed -n 's/^version = "\(.*\)"$/\1/p' Cargo.toml | head -n 1)
 dmg="target/release/Lyra-$version.dmg"
 volume="Lyra"
 
-cargo build --release
-app=$(scripts/macos-bundle.sh target/release/lyra)
+# Finder finds the disk by name to lay it out, so another disk called Lyra
+# (an earlier image, still open) would get the layout instead.
+if [ -e "/Volumes/$volume" ]; then
+    echo "macos-dmg: a disk named $volume is open; eject it first (hdiutil detach \"/Volumes/$volume\")" >&2
+    exit 1
+fi
+
+# one build per architecture, joined into one binary
+targets="x86_64-apple-darwin aarch64-apple-darwin"
+installed=$(rustup target list --installed)
+for target in $targets; do
+    if ! printf '%s\n' "$installed" | grep -qx "$target"; then
+        echo "macos-dmg: the Rust target $target is missing; run: rustup target add $target" >&2
+        exit 1
+    fi
+done
+slices=""
+for target in $targets; do
+    cargo build --release --target "$target"
+    slices="$slices target/$target/release/lyra"
+done
+mkdir -p target/release/universal
+# shellcheck disable=SC2086
+lipo -create $slices -output target/release/universal/lyra
+app=$(scripts/macos-bundle.sh target/release/universal/lyra)
 
 work=$(mktemp -d)
 trap 'hdiutil detach "$work/mnt" -quiet -force 2>/dev/null || true; rm -rf "$work"' EXIT
@@ -26,10 +54,17 @@ stage="$work/stage"
 mkdir -p "$stage/.background"
 cp -R "$app" "$stage/"
 ln -s /Applications "$stage/Applications"
-swift scripts/dmg-background.swift "$work/bg.png" 1
-swift scripts/dmg-background.swift "$work/bg@2x.png" 2
+# The background is drawn by scripts/dmg-background.swift into assets/; run
+# it again after changing that script.
+bg=assets/dmg_background.png
+bg2=assets/dmg_background@2x.png
+if [ ! -f "$bg" ] || [ ! -f "$bg2" ]; then
+    swift scripts/dmg-background.swift
+elif [ scripts/dmg-background.swift -nt "$bg" ]; then
+    echo "macos-dmg: scripts/dmg-background.swift is newer than $bg; run it again to update the background" >&2
+fi
 # one TIFF holding both sizes, so Retina screens get the sharp one
-tiffutil -cathidpicheck "$work/bg.png" "$work/bg@2x.png" -out "$stage/.background/background.tiff" >/dev/null 2>&1
+tiffutil -cathidpicheck "$bg" "$bg2" -out "$stage/.background/background.tiff" >/dev/null 2>&1
 # the disk's own icon in Finder's sidebar and on the desktop
 icns="$app/Contents/Resources/Lyra.icns"
 if [ -f "$icns" ]; then

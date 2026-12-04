@@ -335,7 +335,7 @@ This creates `target/release/Lyra.app`. To make a disk image for installing it, 
 scripts/macos-dmg.sh
 ```
 
-This builds the release app and creates `target/release/Lyra-<version>.dmg`. It uses Finder to lay out the window, so the first time macOS asks whether your terminal may control Finder. The background is drawn by `scripts/dmg-background.swift` in Lyra's colours and fonts.
+This builds the release app as a universal binary, which runs natively on both Intel and Apple Silicon Macs, and creates `target/release/Lyra-<version>.dmg`. Building for both needs the two Rust targets, installed once with `rustup target add x86_64-apple-darwin aarch64-apple-darwin`. It uses Finder to lay out the window, so the first time macOS asks whether your terminal may control Finder. The window's background is `assets/dmg_background.png`, with `assets/dmg_background@2x.png` for Retina screens. Both are drawn in Lyra's colours and fonts by `scripts/dmg-background.swift`; after changing that script, run `swift scripts/dmg-background.swift` to update them.
 
 The app is signed only with a local (ad-hoc) signature, not an Apple Developer ID, so on another Mac Gatekeeper says it can't verify the developer. Open it with right-click › Open, or allow it under System Settings › Privacy & Security.
 
@@ -449,7 +449,7 @@ src/
 ui/                  Slint files for every screen, plus the theme and fonts
 lang/                translations, one .po file per language (see lang/README.md)
 Languages.md         every language Lyra may support, and its status
-assets/              app icons (SVG sources and their rendered files)
+assets/              app icons (SVG sources and their rendered files) and the disk image background
 scripts/             macOS app bundle for cargo run, and the release disk image
 examples/render_icon.rs  renders the SVG icons for macOS and Windows
 tests/roundtrip.rs   end-to-end encrypt/decrypt tests
