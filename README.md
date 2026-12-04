@@ -2,9 +2,9 @@
 
 Lyra packs files and folders into a single encrypted `.lyra` file, locked with a password or a key, and unpacks them again. It's a desktop app for macOS, Windows and Linux, written in Rust with a [Slint](https://slint.dev) interface. Encryption is handled by [age](https://age-encryption.org); Lyra doesn't implement any cryptography of its own.
 
-> [!CAUTION]
-> Lyra is still in a **very early stage of development** and should not be used to secure important files.
-> If you do, your files may be **permanently** lost and recovery will **not** be possible.
+> [!WARNING]
+> Lyra is currently in an early stage of development, meaning issues and bugs may arise as you use it. Please be aware that files corrupted or otherwise lost
+> due to a bug in Lyra **can not** be recovered. Always back up your important files and keep Lyra up to date in this stage of development.
 
 > [!NOTE]
 > Currently only macOS releases of Lyra are being officially published under "Releases". Lyra *should* be cross-compatible with Windows and Linux, though it is
@@ -13,7 +13,6 @@ Lyra packs files and folders into a single encrypted `.lyra` file, locked with a
 > [!NOTE]
 > Lyra is a spiritual successor to my previous encryption project, [Friend File Encryptor](https://github.com/AVXAdvanced/FFE), which is no longer maintained.
 > The two projects don't share any technology or code.
-> If you still use Friend File Encryptor, look for an alternative for now. Lyra isn't a viable replacement yet.
 
 ## Contents
 
