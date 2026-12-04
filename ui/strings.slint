@@ -78,7 +78,9 @@ component LyreString inherits Rectangle {
     property <float> hit-power;
     property <float> hit-pos: 0.5;
     property <float> hit-dir: 1;
-    property <float> hs: (animation-tick() - root.hit-at) / 1s;
+    // Reading animation-tick() redraws every frame, so only while a pluck can
+    // happen; otherwise it's long over.
+    property <float> hs: root.playable ? (animation-tick() - root.hit-at) / 1s : 100;
     property <float> henv: root.hs < 1.6 ? root.hit-power * (1 - root.hs / 1.6) * (1 - root.hs / 1.6) : 0;
     property <float> hfreq: 5.5 + root.pos * 4.2;
     property <float> ha: root.henv * root.hit-dir * Math.cos(root.hs * root.hfreq * 360deg) * 14;
@@ -159,7 +161,6 @@ export component Strings inherits Rectangle {
     property <length> bottom: root.height - 84px;
     property <int> count: Math.clamp(Math.round((root.bottom - root.top) / 38px) + 1, 9, 17);
     property <length> gap: (root.bottom - root.top) / (root.count - 1);
-    out property <length> first-y: root.top;
 
     property <duration> pluck-at: -100s;
     property <float> pluck-power: 0;
@@ -213,7 +214,7 @@ export component Strings inherits Rectangle {
         marked: Math.mod(i, 7) == 3;
         x0: root.x0;
         x1: root.x1;
-        y0: root.first-y + root.gap * i;
+        y0: root.top + root.gap * i;
         t: root.t;
         since: root.since;
         power: root.pluck-power;
@@ -283,7 +284,9 @@ export component Drift inherits Rectangle {
         }
     }
 
-    visible: !root.reduce-motion;
+    // Hidden, not just transparent, once faded out: a transparent element is
+    // still drawn every frame, into a layer, only to be blended in at 0%.
+    visible: !root.reduce-motion && (root.active || self.opacity > 0.01);
     opacity: root.active ? 1 : 0;
     animate opacity { duration: 500ms; }
 

@@ -1,0 +1,1453 @@
+# Lyra: 日本語
+msgid ""
+msgstr ""
+"Project-Id-Version: Lyra\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Language: ja\n"
+"X-Language-Name: 日本語\n"
+"X-Translation-Checked: no\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+msgid "No test results were reported."
+msgstr "テスト結果が報告されませんでした。"
+
+msgid "{0}\n\nFull output: {1}"
+msgstr "{0}\n\n完全な出力：{1}"
+
+msgid "Couldn't start cargo: {}"
+msgstr "cargoを起動できませんでした：{}"
+
+msgid "This system doesn't give Lyra a folder to keep its history in."
+msgstr "このシステムには、Lyraが履歴を保存するフォルダがありません。"
+
+msgid "the macOS Keychain"
+msgstr "macOSのキーチェーン"
+
+msgid "Windows Credential Manager"
+msgstr "Windows資格情報マネージャー"
+
+msgid "the system keyring"
+msgstr "システムのキーリング"
+
+msgid "Lyra wasn't given access to {}, where the key that locks your history is kept."
+msgstr "Lyraに{}へのアクセスが許可されていません。履歴をロックする鍵はそこに保存されています。"
+
+msgid "Lyra couldn't open {}, where the key that locks your history is kept."
+msgstr "Lyraは{}を開けませんでした。履歴をロックする鍵はそこに保存されています。"
+
+msgid "Lyra couldn't use {}, where the key that locks your history is kept."
+msgstr "Lyraは{}を使用できませんでした。履歴をロックする鍵はそこに保存されています。"
+
+msgid "The history key couldn't be removed from the keychain ({})."
+msgstr "履歴の鍵をキーチェーンから削除できませんでした（{}）。"
+
+msgid "The history file couldn't be deleted ({})."
+msgstr "履歴ファイルを削除できませんでした（{}）。"
+
+msgid "Created {}"
+msgstr "{}を作成しました"
+
+msgid "Added {}"
+msgstr "{}を追加しました"
+
+msgid "Couldn't save your key list"
+msgstr "鍵の一覧を保存できませんでした"
+
+msgid "The change will be lost when Lyra closes ({})."
+msgstr "この変更はLyraを閉じると失われます（{}）。"
+
+msgid "Choose a name you'll recognise, such as the computer it's for. The name is visible to you and to anyone you send the public key to."
+msgstr "見てわかる名前を付けてください。たとえば、使用するコンピュータの名前などです。この名前は、あなたと、公開鍵を送った相手に表示されます。"
+
+msgid "Create"
+msgstr "作成"
+
+msgid "My key"
+msgstr "自分の鍵"
+
+msgid "Key {}"
+msgstr "鍵{}"
+
+msgid "Give the key a name."
+msgstr "鍵に名前を付けてください。"
+
+msgid "Back up “{}”"
+msgstr "「{}」をバックアップ"
+
+msgid "Your key has been created. Back it up now so you can still open your packages if this computer is lost. You can also do this later from Your keys."
+msgstr "鍵が作成されました。このコンピュータをなくしてもパッケージを開けるように、今すぐバックアップしてください。あとで「自分の鍵」からバックアップすることもできます。"
+
+msgid "Give it a name."
+msgstr "名前を付けてください。"
+
+msgid "Export “{}”"
+msgstr "「{}」を書き出す"
+
+msgid "Export a key"
+msgstr "鍵を書き出す"
+
+msgid "The key is saved as a .lyrakey file protected by a passphrase. Import it on another computer or keep it as a backup."
+msgstr "鍵は、パスフレーズで保護された.lyrakeyファイルとして保存されます。別のコンピュータで読み込むか、バックアップとして保管してください。"
+
+msgid "Save key file…"
+msgstr "鍵ファイルを保存…"
+
+msgid "Use at least {n} character. Key files are often copied to other devices, so a strong password is important."
+msgid_plural "Use at least {n} characters. Key files are often copied to other devices, so a strong password is important."
+msgstr[0] "{n}文字以上にしてください。鍵ファイルはほかのデバイスにコピーされることが多いため、強力なパスワードが重要です。"
+
+msgid "The passwords don't match."
+msgstr "パスワードが一致しません。"
+
+msgid "Save key file"
+msgstr "鍵ファイルを保存"
+
+msgid "Lyra key"
+msgstr "Lyraの鍵"
+
+msgid "This key is missing from the keychain, so it can't be exported."
+msgstr "この鍵はキーチェーンにないため、書き出せません。"
+
+msgid "The file couldn't be saved ({})."
+msgstr "ファイルを保存できませんでした（{}）。"
+
+msgid "{0} in {1} is locked with your password. To use it on another computer, open Keys, Transfer, Import a key file. Keep the file and the password apart."
+msgstr "{1}内の{0}はあなたのパスワードで保護されています。別のコンピュータで使うには、「鍵」>「転送」>「鍵ファイルを読み込む」を開いてください。ファイルとパスワードは別々に保管してください。"
+
+msgid "{0} in {1} is locked with the passphrase you were shown. To use it on another computer, open Keys, Transfer, Import a key file. Keep the file and the passphrase apart."
+msgstr "{1}内の{0}は、表示されたパスフレーズで保護されています。別のコンピュータで使うには、「鍵」>「転送」>「鍵ファイルを読み込む」を開いてください。ファイルとパスフレーズは別々に保管してください。"
+
+msgid "Key file saved"
+msgstr "鍵ファイルを保存しました"
+
+msgid "The file is too large to be a key file."
+msgstr "このファイルは鍵ファイルとしては大きすぎます。"
+
+msgid "The file couldn't be read ({})."
+msgstr "ファイルを読み込めませんでした（{}）。"
+
+msgid "Not a key file"
+msgstr "鍵ファイルではありません"
+
+msgid "{} isn't a key file exported from Lyra."
+msgstr "{}はLyraから書き出された鍵ファイルではありません。"
+
+msgid "Couldn't open the key file"
+msgstr "鍵ファイルを開けませんでした"
+
+msgid "Type the passphrase or password {} was saved with."
+msgstr "{}の保存に使ったパスフレーズまたはパスワードを入力してください。"
+
+msgid "Import"
+msgstr "読み込む"
+
+msgid "Enter the passphrase."
+msgstr "パスフレーズを入力してください。"
+
+msgid "That passphrase doesn't open this key file."
+msgstr "このパスフレーズではこの鍵ファイルを開けません。"
+
+msgid "The key file is damaged."
+msgstr "鍵ファイルが破損しています。"
+
+msgid "That isn't a valid recovery key. Check it for typos. It starts with AGE-SECRET-KEY-PQ-1."
+msgstr "有効な復旧キーではありません。入力ミスがないか確認してください。復旧キーはAGE-SECRET-KEY-PQ-1で始まります。"
+
+msgid "Added “{}”"
+msgstr "「{}」を追加しました"
+
+msgid "Open a public key"
+msgstr "公開鍵を開く"
+
+msgid "Lyra public key"
+msgstr "Lyraの公開鍵"
+
+msgid "{} doesn't contain a Lyra public key."
+msgstr "{}にはLyraの公開鍵が含まれていません。"
+
+msgid "That isn't a Lyra public key. It should start with age1pq1."
+msgstr "Lyraの公開鍵ではありません。age1pq1で始まる必要があります。"
+
+msgid "Give the contact a name."
+msgstr "連絡先に名前を付けてください。"
+
+msgid "Rename key"
+msgstr "鍵の名前を変更"
+
+msgid "“{}” is now your default key"
+msgstr "「{}」がデフォルトの鍵になりました"
+
+msgid "“{}” is removed from this computer. Packages locked only to it can't be opened here until you import it again from your backup."
+msgstr "「{}」をこのコンピュータから削除しました。この鍵だけでロックされたパッケージは、バックアップから読み込み直すまでここでは開けません。"
+
+msgid "“{}” has never been backed up. Once it's deleted, packages locked only to it can never be opened again, by anyone."
+msgstr "「{}」は一度もバックアップされていません。削除すると、この鍵だけでロックされたパッケージは誰も二度と開けなくなります。"
+
+msgid "Delete this key?"
+msgstr "この鍵を削除しますか？"
+
+msgid "Rename contact"
+msgstr "連絡先の名前を変更"
+
+msgid "Remove this contact?"
+msgstr "この連絡先を削除しますか？"
+
+msgid "You won't be able to lock new packages for “{}”. Packages you already sent them still open for them."
+msgstr "「{}」宛てに新しいパッケージをロックできなくなります。すでに送ったパッケージは、相手側で引き続き開けます。"
+
+msgid "Type the recovery key exactly as you wrote it down. Spaces and capitals don't matter."
+msgstr "書き留めたとおりに復旧キーを入力してください。スペースと大文字・小文字は区別されません。"
+
+msgid "Deleted “{}”"
+msgstr "「{}」を削除しました"
+
+msgid "The key is still in the keychain"
+msgstr "鍵はまだキーチェーンにあります"
+
+msgid "Add key"
+msgstr "鍵を追加"
+
+msgid "Contact removed"
+msgstr "連絡先を削除しました"
+
+msgid "Recovery key for “{}”"
+msgstr "「{}」の復旧キー"
+
+msgid "Use this to restore the key on any computer. In Keys, open Transfer and choose Enter a recovery key."
+msgstr "これを使えば、どのコンピュータでも鍵を復元できます。「鍵」で「転送」を開き、「復旧キーを入力」を選んでください。"
+
+msgid "I've written it down"
+msgstr "書き留めました"
+
+msgid "Key missing"
+msgstr "鍵が見つかりません"
+
+msgid "This key is no longer in the keychain."
+msgstr "この鍵はもうキーチェーンにありません。"
+
+msgid "Couldn't read the key"
+msgstr "鍵を読み込めませんでした"
+
+msgid "Public key copied"
+msgstr "公開鍵をコピーしました"
+
+msgid "Couldn't use the clipboard"
+msgstr "クリップボードを使用できませんでした"
+
+msgid "Save public key"
+msgstr "公開鍵を保存"
+
+msgid "Saved {}"
+msgstr "{}を保存しました"
+
+msgid "Couldn't save the public key"
+msgstr "公開鍵を保存できませんでした"
+
+msgid "This key is already here as your key “{}”."
+msgstr "この鍵は、すでにあなたの鍵「{}」として登録されています。"
+
+msgid "This key is already here as your contact “{}”."
+msgstr "この鍵は、すでに連絡先「{}」として登録されています。"
+
+msgid "invalid key"
+msgstr "無効な鍵"
+
+msgid "key"
+msgstr "鍵"
+
+msgid "Paste their public key, or open the .lyrapub file they sent you."
+msgstr "相手の公開鍵を貼り付けるか、送られてきた.lyrapubファイルを開いてください。"
+
+msgid "A key in {} is damaged and can't be used."
+msgstr "{}内の鍵が破損しているため、使用できません。"
+
+msgid "Lyra wasn't given access to {0}, where your keys are kept ({1})."
+msgstr "Lyraに{0}へのアクセスが許可されていません。あなたの鍵はそこに保存されています（{1}）。"
+
+msgid "Lyra couldn't use {0}, where your keys are kept ({1})."
+msgstr "Lyraは{0}を使用できませんでした。あなたの鍵はそこに保存されています（{1}）。"
+
+msgid "{0} is damaged ({1})."
+msgstr "{0}が破損しています（{1}）。"
+
+msgid "{} was written by a newer version of Lyra."
+msgstr "{}は新しいバージョンのLyraで書き込まれています。"
+
+msgid "{0} couldn't be read ({1})."
+msgstr "{0}を読み込めませんでした（{1}）。"
+
+msgid "Keys unavailable"
+msgstr "鍵を使用できません"
+
+msgid "This system doesn't give Lyra a folder to keep its key list in."
+msgstr "このシステムには、Lyraが鍵の一覧を保存するフォルダがありません。"
+
+msgctxt "icon"
+msgid "DIR"
+msgstr "DIR"
+
+msgctxt "icon"
+msgid "FILE"
+msgstr "FILE"
+
+msgid "{n} file"
+msgid_plural "{n} files"
+msgstr[0] "{n}個のファイル"
+
+msgid "{n} folder"
+msgid_plural "{n} folders"
+msgstr[0] "{n}個のフォルダ"
+
+msgctxt "files and folders"
+msgid "{0} and {1}"
+msgstr "{0}と{1}"
+
+msgid "package"
+msgstr "パッケージ"
+
+msgid "There's nothing to encrypt."
+msgstr "暗号化するものがありません。"
+
+msgid "{} can't be found."
+msgstr "{}が見つかりません。"
+
+msgid "Two items are both named “{}”. Rename one, or put them in a folder."
+msgstr "「{}」という名前の項目が2つあります。どちらかの名前を変更するか、フォルダにまとめてください。"
+
+msgid "{} already exists."
+msgstr "{}はすでに存在します。"
+
+msgid "The password can't be empty."
+msgstr "パスワードを空にすることはできません。"
+
+msgid "This isn't a Lyra package."
+msgstr "Lyraのパッケージではありません。"
+
+msgid "This package uses format version {}, which this version of Lyra can't open."
+msgstr "このパッケージはフォーマットバージョン{}を使用しており、このバージョンのLyraでは開けません。"
+
+msgid "Wrong password."
+msgstr "パスワードが違います。"
+
+msgid "The package is damaged or has been tampered with."
+msgstr "パッケージが破損しているか、改ざんされています。"
+
+msgid "The package contains an unsafe item and was rejected: {}"
+msgstr "パッケージに安全でない項目が含まれているため、拒否しました：{}"
+
+msgid "This package is locked with a key, not a password."
+msgstr "このパッケージはパスワードではなく鍵でロックされています。"
+
+msgid "This package is locked with a password, not a key."
+msgstr "このパッケージは鍵ではなくパスワードでロックされています。"
+
+msgid "None of your keys can open this package."
+msgstr "このパッケージを開ける鍵がありません。"
+
+msgid "Choose at least one key to lock the package with."
+msgstr "パッケージをロックする鍵を1つ以上選んでください。"
+
+msgid "This isn't a valid key."
+msgstr "有効な鍵ではありません。"
+
+msgid "This isn't a Lyra key file."
+msgstr "Lyraの鍵ファイルではありません。"
+
+msgid "This key file uses version {}, which this version of Lyra can't open."
+msgstr "この鍵ファイルはバージョン{}を使用しており、このバージョンのLyraでは開けません。"
+
+msgid "Encryption error: {}"
+msgstr "暗号化エラー：{}"
+
+msgid "Input/output error: {}"
+msgstr "入出力エラー：{}"
+
+msgid "Moved or deleted. Last location: {}"
+msgstr "移動または削除されました。最後の場所：{}"
+
+msgid "{n} item"
+msgid_plural "{n} items"
+msgstr[0] "{n}項目"
+
+msgctxt "items (files)"
+msgid "{0} ({1})"
+msgstr "{0}（{1}）"
+
+msgctxt "history: items, size, folder"
+msgid "{0}, {1}, in {2}"
+msgstr "{0}、{1}、{2}内"
+
+msgid "just now"
+msgstr "たった今"
+
+msgid "a minute ago"
+msgstr "1分前"
+
+msgid "{n} minute ago"
+msgid_plural "{n} minutes ago"
+msgstr[0] "{n}分前"
+
+msgid "Today, {}"
+msgstr "今日 {}"
+
+msgid "Yesterday, {}"
+msgstr "昨日 {}"
+
+msgctxt "weekday, time"
+msgid "{0}, {1}"
+msgstr "{0} {1}"
+
+msgctxt "date: day month"
+msgid "{0} {1}"
+msgstr "{1}{0}日"
+
+msgctxt "date: day month year"
+msgid "{0} {1} {2}"
+msgstr "{2}年{1}{0}日"
+
+msgid "Monday"
+msgstr "月曜日"
+
+msgid "Tuesday"
+msgstr "火曜日"
+
+msgid "Wednesday"
+msgstr "水曜日"
+
+msgid "Thursday"
+msgstr "木曜日"
+
+msgid "Friday"
+msgstr "金曜日"
+
+msgid "Saturday"
+msgstr "土曜日"
+
+msgid "Sunday"
+msgstr "日曜日"
+
+msgctxt "month"
+msgid "Jan"
+msgstr "1月"
+
+msgctxt "month"
+msgid "Feb"
+msgstr "2月"
+
+msgctxt "month"
+msgid "Mar"
+msgstr "3月"
+
+msgctxt "month"
+msgid "Apr"
+msgstr "4月"
+
+msgctxt "month"
+msgid "May"
+msgstr "5月"
+
+msgctxt "month"
+msgid "Jun"
+msgstr "6月"
+
+msgctxt "month"
+msgid "Jul"
+msgstr "7月"
+
+msgctxt "month"
+msgid "Aug"
+msgstr "8月"
+
+msgctxt "month"
+msgid "Sep"
+msgstr "9月"
+
+msgctxt "month"
+msgid "Oct"
+msgstr "10月"
+
+msgctxt "month"
+msgid "Nov"
+msgstr "11月"
+
+msgctxt "month"
+msgid "Dec"
+msgstr "12月"
+
+msgid "Choose files to stage"
+msgstr "準備するファイルを選択"
+
+msgid "Roundtrip tests passed"
+msgstr "往復テストに合格しました"
+
+msgid "Roundtrip tests failed"
+msgstr "往復テストに失敗しました"
+
+msgid "Show in Finder"
+msgstr "Finderに表示"
+
+msgid "measuring…"
+msgstr "計測中…"
+
+msgid "{n} item, {}"
+msgid_plural "{n} items, {}"
+msgstr[0] "{n}項目、{}"
+
+msgid "Encrypt {n} item"
+msgid_plural "Encrypt {n} items"
+msgstr[0] "{n}項目を暗号化"
+
+msgid "Show in Explorer"
+msgstr "エクスプローラーに表示"
+
+msgid "Decrypt {}"
+msgstr "{}を復号"
+
+msgid "The contents go into a new folder, so nothing is overwritten."
+msgstr "内容は新しいフォルダに入るため、何も上書きされません。"
+
+msgid "Enter the password used to encrypt this package. The contents go into a new folder, so nothing is overwritten."
+msgstr "このパッケージの暗号化に使ったパスワードを入力してください。内容は新しいフォルダに入るため、何も上書きされません。"
+
+msgid "Open folder"
+msgstr "フォルダを開く"
+
+msgid "Encrypt {}"
+msgstr "{}を暗号化"
+
+msgid "All items are packed into one .lyra file. If you lose the password or key, the files can't be recovered."
+msgstr "すべての項目が1つの.lyraファイルにまとめられます。パスワードや鍵をなくすと、ファイルは復元できません。"
+
+msgid "Encrypt"
+msgstr "暗号化"
+
+msgid "Only that person can open it. You won't be able to open it yourself."
+msgstr "開けるのはその人だけです。あなた自身は開けません。"
+
+msgid "Only those {n} people can open it. You won't be able to open it yourself."
+msgid_plural "Only those {n} people can open it. You won't be able to open it yourself."
+msgstr[0] "開けるのはその{n}人だけです。あなた自身は開けません。"
+
+msgid "You and {n} other person can open it."
+msgid_plural "You and {n} other people can open it."
+msgstr[0] "あなたとほか{n}人が開けます。"
+
+msgid "Enter a password."
+msgstr "パスワードを入力してください。"
+
+msgid "Decrypting {}"
+msgstr "{}を復号中"
+
+msgid "Your keys can't be used right now. {}"
+msgstr "現在、鍵を使用できません。{}"
+
+msgid "Create a key in Keys first, or lock it with a password."
+msgstr "先に「鍵」で鍵を作成するか、パスワードでロックしてください。"
+
+msgid "Choose at least one key."
+msgstr "鍵を1つ以上選んでください。"
+
+msgid "Use at least {n} character. You can change the minimum in Settings under General."
+msgid_plural "Use at least {n} characters. You can change the minimum in Settings under General."
+msgstr[0] "{n}文字以上にしてください。最小文字数は「設定」の「一般」で変更できます。"
+
+msgid "Give the package a name."
+msgstr "パッケージに名前を付けてください。"
+
+msgid "Names can't contain slashes or start with a dot."
+msgstr "名前にスラッシュを含めたり、ドットで始めたりすることはできません。"
+
+msgid "{} already exists in that folder."
+msgstr "そのフォルダには{}がすでに存在します。"
+
+msgid "Encrypting {}"
+msgstr "{}を暗号化中"
+
+msgid "Reading your keys"
+msgstr "鍵を読み込み中"
+
+msgid "Locking with your keys"
+msgstr "鍵でロック中"
+
+msgid "Encrypted"
+msgstr "暗号化しました"
+
+msgid "{0} ({1}, {n} item)\nin {2}"
+msgid_plural "{0} ({1}, {n} items)\nin {2}"
+msgstr[0] "{0}（{1}、{n}項目）\n{2}内"
+
+msgid "Decrypted"
+msgstr "復号しました"
+
+msgid "{n} file extracted to\n{}"
+msgid_plural "{n} files extracted to\n{}"
+msgstr[0] "{n}個のファイルを展開しました：\n{}"
+
+msgid "Wrong password"
+msgstr "パスワードが違います"
+
+msgid "No matching key"
+msgstr "一致する鍵がありません"
+
+msgid "This package is damaged"
+msgstr "このパッケージは破損しています"
+
+msgid "Not a Lyra package"
+msgstr "Lyraのパッケージではありません"
+
+msgid "Couldn't finish"
+msgstr "完了できませんでした"
+
+msgid "The package is unchanged. Try again with the right password."
+msgstr "パッケージは変更されていません。正しいパスワードでもう一度お試しください。"
+
+msgid "None of the keys on this computer can open it. If it was locked to a key from another computer, import that key from the Transfer page in Keys."
+msgstr "このコンピュータの鍵ではどれも開けません。別のコンピュータの鍵でロックされている場合は、「鍵」の「転送」ページからその鍵を読み込んでください。"
+
+msgid "checking now…"
+msgstr "確認中…"
+
+msgid "Built in"
+msgstr "内蔵"
+
+msgid "{}% translated"
+msgstr "{}%翻訳済み"
+
+msgid "Your system's language is {}."
+msgstr "システムの言語は{}です。"
+
+msgid "Lyra isn't available in your system's language ({}), so English is used."
+msgstr "Lyraはシステムの言語（{}）に対応していないため、英語を使用します。"
+
+msgid "Your system's language couldn't be found, so English is used."
+msgstr "システムの言語を特定できなかったため、英語を使用します。"
+
+msgid "{}, matching the system"
+msgstr "{}（システムと同じ）"
+
+msgid "GitHub returned an unexpected response."
+msgstr "GitHubから予期しない応答がありました。"
+
+msgid "GitHub is rate-limiting requests from this network. Try again later."
+msgstr "GitHubがこのネットワークからのリクエストを制限しています。しばらくしてからもう一度お試しください。"
+
+msgid "GitHub returned an error ({})."
+msgstr "GitHubからエラーが返されました（{}）。"
+
+msgid "Couldn't reach GitHub. Check your internet connection."
+msgstr "GitHubに接続できませんでした。インターネット接続を確認してください。"
+
+msgid "Show in folder"
+msgstr "フォルダに表示"
+
+msgid "never"
+msgstr "なし"
+
+msgid "File"
+msgstr "ファイル"
+
+msgid "Choose Files…"
+msgstr "ファイルを選択…"
+
+msgid "About Lyra"
+msgstr "Lyraについて"
+
+msgid "Settings…"
+msgstr "設定…"
+
+msgid "Go"
+msgstr "移動"
+
+msgid "Home"
+msgstr "ホーム"
+
+msgid "History"
+msgstr "履歴"
+
+msgid "Keys"
+msgstr "鍵"
+
+msgid "Settings"
+msgstr "設定"
+
+msgid "Help"
+msgstr "ヘルプ"
+
+msgid "Lyra Help"
+msgstr "Lyraヘルプ"
+
+msgid "Release Notes"
+msgstr "リリースノート"
+
+msgid "Check for Updates…"
+msgstr "アップデートを確認…"
+
+msgid "Lyra on GitHub"
+msgstr "GitHubのLyra"
+
+msgid "Deriving key from password"
+msgstr "パスワードから鍵を生成中"
+
+msgid "Release to add"
+msgstr "放して追加"
+
+msgid "Drop files to encrypt"
+msgstr "暗号化するファイルをドロップ"
+
+msgid "Nothing is written until you confirm"
+msgstr "確定するまで何も書き込まれません"
+
+msgid "Or click to browse. Drop a .lyra file to decrypt it."
+msgstr "またはクリックして選択します。.lyraファイルをドロップすると復号します。"
+
+msgid "{}%"
+msgstr "{}%"
+
+msgid "Done"
+msgstr "完了"
+
+msgid "Try again"
+msgstr "再試行"
+
+msgid "{n} more in the list"
+msgid_plural "{n} more in the list"
+msgstr[0] "ほか{n}件"
+
+msgid "Drop or click to add more"
+msgstr "ドロップまたはクリックして追加"
+
+msgid "Your keys"
+msgstr "自分の鍵"
+
+msgid "Contacts"
+msgstr "連絡先"
+
+msgid "Transfer"
+msgstr "転送"
+
+msgid "General"
+msgstr "一般"
+
+msgid "Development"
+msgstr "開発"
+
+msgid "Appearance"
+msgstr "外観"
+
+msgid "Files"
+msgstr "ファイル"
+
+msgid "Updates"
+msgstr "アップデート"
+
+msgid "About"
+msgstr "情報"
+
+msgid "Update options"
+msgstr "アップデートのオプション"
+
+msgid "Language"
+msgstr "言語"
+
+msgid "Open the settings file?"
+msgstr "設定ファイルを開きますか？"
+
+msgid "Clear your history?"
+msgstr "履歴を消去しますか？"
+
+msgid "Turn off history?"
+msgstr "履歴をオフにしますか？"
+
+msgid "Turn on development options?"
+msgstr "開発オプションをオンにしますか？"
+
+msgid "Run the roundtrip tests?"
+msgstr "往復テストを実行しますか？"
+
+msgid "Open GitHub?"
+msgstr "GitHubを開きますか？"
+
+msgid "Start a new history?"
+msgstr "新しい履歴を開始しますか？"
+
+msgid "Lyra reads this plain text file at startup and overwrites it whenever a setting changes. Close Lyra before editing it. Invalid values are reset to their defaults."
+msgstr "Lyraは起動時にこのテキストファイルを読み込み、設定が変わるたびに上書きします。編集する前にLyraを閉じてください。無効な値はデフォルトに戻ります。"
+
+msgid "All entries will be removed from the list. The packages themselves are not moved or deleted, and you can still decrypt them."
+msgstr "一覧からすべての項目が削除されます。パッケージ自体は移動も削除もされず、引き続き復号できます。"
+
+msgid "The list and its key will be deleted, and new packages will no longer be recorded. Your packages are not affected."
+msgstr "一覧とその鍵が削除され、新しいパッケージは記録されなくなります。パッケージには影響しません。"
+
+msgid "These tools are for testing Lyra during development. Some of them quit or restart the app. They aren't needed for normal use."
+msgstr "これらは開発中にLyraをテストするためのツールです。アプリを終了したり再起動したりするものもあります。通常の使用には必要ありません。"
+
+msgid "Lyra will quit, run tests/roundtrip.rs with cargo, and reopen with the results. Staged files and unsaved changes will be lost. The tests may take a while if Lyra needs to be rebuilt."
+msgstr "Lyraを終了し、cargoでtests/roundtrip.rsを実行してから、結果を表示して再び開きます。準備中のファイルと保存されていない変更は失われます。Lyraの再ビルドが必要な場合、テストに時間がかかることがあります。"
+
+msgid "Lyra's GitHub page will open in your web browser."
+msgstr "LyraのGitHubページがWebブラウザで開きます。"
+
+msgid "The old list can't be read. It will be deleted along with its key, and a new list will be started. Your packages are not affected."
+msgstr "古い一覧を読み込めません。鍵とともに削除され、新しい一覧が開始されます。パッケージには影響しません。"
+
+msgid "Show file"
+msgstr "ファイルを表示"
+
+msgid "Clear history"
+msgstr "履歴を消去"
+
+msgid "Turn off"
+msgstr "オフにする"
+
+msgid "Turn on"
+msgstr "オンにする"
+
+msgid "Quit and run"
+msgstr "終了して実行"
+
+msgid "Open browser"
+msgstr "ブラウザを開く"
+
+msgid "Delete key"
+msgstr "鍵を削除"
+
+msgid "Remove"
+msgstr "削除"
+
+msgid "Start over"
+msgstr "やり直す"
+
+msgid "Original language"
+msgstr "元の言語"
+
+msgid "Checked translation"
+msgstr "確認済みの翻訳"
+
+msgid "AI-generated translation"
+msgstr "AIによる翻訳"
+
+msgid "Lyra is written in English, so this is the original text. Every other language is translated from it."
+msgstr "Lyraは英語で書かれているため、これが原文です。ほかの言語はすべてここから翻訳されています。"
+
+msgid "This translation into {} has been reviewed by a fluent speaker. If you still find a mistake, please report it on GitHub."
+msgstr "この翻訳（{}）は、その言語に堪能な人が確認済みです。それでも誤りを見つけた場合は、GitHubでお知らせください。"
+
+msgid "This translation into {} was generated with AI and hasn't been reviewed by a fluent speaker yet, so some wording may be unnatural or wrong. Switch to English whenever you want to see the original text."
+msgstr "この翻訳（{}）はAIによって生成されたもので、まだその言語に堪能な人による確認を受けていません。そのため、不自然な表現や誤りが含まれている可能性があります。原文を見たいときは、いつでも英語に切り替えられます。"
+
+msgid "Learn more"
+msgstr "詳しく見る"
+
+msgid "OK"
+msgstr "OK"
+
+msgid "and {n} more"
+msgid_plural "and {n} more"
+msgstr[0] "ほか{n}件"
+
+msgid "File names weren't saved for this package."
+msgstr "このパッケージのファイル名は保存されていません。"
+
+msgid "Decrypt"
+msgstr "復号"
+
+msgid "Remove from history"
+msgstr "履歴から削除"
+
+msgid "Search {n} package"
+msgid_plural "Search {n} packages"
+msgstr[0] "{n}個のパッケージを検索"
+
+msgid "No matches"
+msgstr "一致する項目なし"
+
+msgid "Nothing in your history matches “{}”."
+msgstr "履歴に「{}」と一致する項目はありません。"
+
+msgid "This list is encrypted and can only be read on this computer."
+msgstr "この一覧は暗号化されており、このコンピュータでのみ読み込めます。"
+
+msgid "Opening history…"
+msgstr "履歴を開いています…"
+
+msgid "History is off"
+msgstr "履歴はオフです"
+
+msgid "History is unavailable"
+msgstr "履歴を使用できません"
+
+msgid "History couldn't be read"
+msgstr "履歴を読み込めませんでした"
+
+msgid "No packages yet"
+msgstr "まだパッケージはありません"
+
+msgid "Turn it on in Settings to keep a list of the packages you create."
+msgstr "作成したパッケージの一覧を残すには、「設定」でオンにしてください。"
+
+msgid "{} New packages won't be recorded until this is resolved. Encryption and decryption still work normally."
+msgstr "{}これが解決するまで、新しいパッケージは記録されません。暗号化と復号は通常どおり使えます。"
+
+msgid "The history key is missing or the file is damaged. Starting over deletes the old list. Your packages are not affected."
+msgstr "履歴の鍵が見つからないか、ファイルが破損しています。やり直すと古い一覧は削除されます。パッケージには影響しません。"
+
+msgid "Packages you encrypt will appear here. The list is encrypted and can only be read on this computer."
+msgstr "暗号化したパッケージがここに表示されます。一覧は暗号化されており、このコンピュータでのみ読み込めます。"
+
+msgid "Retry"
+msgstr "再試行"
+
+msgid "Open settings"
+msgstr "設定を開く"
+
+msgid "Moving a key safely"
+msgstr "鍵を安全に移すには"
+
+msgid "A key file can't be opened without its passphrase, so transfer them separately. For example, copy the file using a USB drive or cloud storage, and type the passphrase on the other computer yourself. Never send both in the same message."
+msgstr "鍵ファイルはパスフレーズがないと開けないため、別々に転送してください。たとえば、ファイルはUSBドライブやクラウドストレージでコピーし、パスフレーズは移行先のコンピュータで自分で入力します。両方を同じメッセージで送らないでください。"
+
+msgid "Public keys aren't secret, but verify the fingerprint with the other person, in person or on a call, to confirm the key belongs to them."
+msgstr "公開鍵は秘密ではありませんが、本当に相手の鍵であることを確かめるため、直接会うか電話でフィンガープリントを照合してください。"
+
+msgid "Key"
+msgstr "鍵"
+
+msgid "Generated passphrase"
+msgstr "生成されたパスフレーズ"
+
+msgid "My own password"
+msgstr "自分で決めたパスワード"
+
+msgid "Passphrase"
+msgstr "パスフレーズ"
+
+msgid "Write it down or store it in a password manager, separately from the key file. You'll need it to import the key on the other computer."
+msgstr "鍵ファイルとは別に、書き留めるかパスワードマネージャーに保存してください。移行先のコンピュータで鍵を読み込むときに必要です。"
+
+msgid "Password"
+msgstr "パスワード"
+
+msgid "Confirm password"
+msgstr "パスワードを確認"
+
+msgid "Name"
+msgstr "名前"
+
+msgid "Passphrase or password"
+msgstr "パスフレーズまたはパスワード"
+
+msgid "Recovery key"
+msgstr "復旧キー"
+
+msgid "Anyone with this recovery key can open every package locked to this key. Write it on paper and store it securely. Don't photograph it or paste it into a message."
+msgstr "この復旧キーを持つ人は、この鍵でロックされたすべてのパッケージを開けます。紙に書いて安全な場所に保管してください。写真に撮ったり、メッセージに貼り付けたりしないでください。"
+
+msgid "Public key"
+msgstr "公開鍵"
+
+msgid "Fingerprint  {}"
+msgstr "フィンガープリント  {}"
+
+msgid "Paste a key that starts with age1pq1, or open a .lyrapub file."
+msgstr "age1pq1で始まる鍵を貼り付けるか、.lyrapubファイルを開いてください。"
+
+msgid "Open file…"
+msgstr "ファイルを開く…"
+
+msgid "Verify the fingerprint with them in person or on a call before using this key."
+msgstr "この鍵を使う前に、直接会うか電話で相手とフィンガープリントを照合してください。"
+
+msgid "Working…"
+msgstr "処理中…"
+
+msgctxt "icon"
+msgid "KEY"
+msgstr "KEY"
+
+msgid "Default"
+msgstr "デフォルト"
+
+msgid "Backed up"
+msgstr "バックアップ済み"
+
+msgid "Not backed up"
+msgstr "未バックアップ"
+
+msgid "Share your public key so others can lock packages that only you can open. The secret key stays in this computer's keychain."
+msgstr "公開鍵を共有すると、あなただけが開けるパッケージをほかの人がロックできます。秘密鍵はこのコンピュータのキーチェーンに残ります。"
+
+msgid "This key exists only on this computer. If the computer is lost, packages locked only to this key can't be opened. Export a key file or write down the recovery key."
+msgstr "この鍵はこのコンピュータにしかありません。コンピュータをなくすと、この鍵だけでロックされたパッケージは開けなくなります。鍵ファイルを書き出すか、復旧キーを書き留めてください。"
+
+msgid "Copy public key"
+msgstr "公開鍵をコピー"
+
+msgid "Save public key…"
+msgstr "公開鍵を保存…"
+
+msgid "Export key file…"
+msgstr "鍵ファイルを書き出す…"
+
+msgid "Recovery key…"
+msgstr "復旧キー…"
+
+msgid "Rename"
+msgstr "名前を変更"
+
+msgid "Make default"
+msgstr "デフォルトにする"
+
+msgid "Delete"
+msgstr "削除"
+
+msgctxt "icon"
+msgid "PUB"
+msgstr "PUB"
+
+msgid "{} can open packages you lock to them. Include one of your own keys to open them yourself."
+msgstr "{}は、あなたがこの人宛てにロックしたパッケージを開けます。自分でも開けるようにするには、自分の鍵も1つ含めてください。"
+
+msgid "Import…"
+msgstr "読み込む…"
+
+msgid "New key"
+msgstr "新しい鍵"
+
+msgid "Add contact"
+msgstr "連絡先を追加"
+
+msgid "Secret keys are stored in this computer's keychain. Only public keys are shown here."
+msgstr "秘密鍵はこのコンピュータのキーチェーンに保存されます。ここには公開鍵だけが表示されます。"
+
+msgid "Contacts are other people's public keys. You can lock packages for them, but contact keys can't open anything."
+msgstr "連絡先とは、ほかの人の公開鍵です。その人宛てにパッケージをロックできますが、連絡先の鍵では何も開けません。"
+
+msgid "Your keys couldn't be read"
+msgstr "鍵を読み込めませんでした"
+
+msgid "No keys yet"
+msgstr "まだ鍵はありません"
+
+msgid "No contacts yet"
+msgstr "まだ連絡先はありません"
+
+msgid "Lyra won't modify the key list until it can be read. Your secret keys are still in the keychain."
+msgstr "鍵の一覧を読み込めるようになるまで、Lyraは一覧を変更しません。秘密鍵はキーチェーンに残っています。"
+
+msgid "Use a key instead of a password to lock packages. There's nothing to type when opening them, and you can share packages without sharing a password. The secret key stays in this computer's keychain."
+msgstr "パスワードの代わりに鍵でパッケージをロックしましょう。開くときに何も入力する必要がなく、パスワードを共有せずにパッケージを共有できます。秘密鍵はこのコンピュータのキーチェーンに残ります。"
+
+msgid "Add someone's public key to lock packages for them. Ask them for their .lyrapub file or their public key copied from Lyra."
+msgstr "相手の公開鍵を追加すると、その人宛てにパッケージをロックできます。相手に.lyrapubファイルか、Lyraからコピーした公開鍵をもらってください。"
+
+msgid "Create a key"
+msgstr "鍵を作成"
+
+msgid "Import a key"
+msgstr "鍵を読み込む"
+
+msgid "MOVE A KEY TO ANOTHER COMPUTER"
+msgstr "鍵を別のコンピュータに移す"
+
+msgid "Export a key file"
+msgstr "鍵ファイルを書き出す"
+
+msgid "You don't have a key yet."
+msgstr "まだ鍵がありません。"
+
+msgid "Saves a key as a .lyrakey file, locked with a passphrase."
+msgstr "パスフレーズで保護された.lyrakeyファイルとして鍵を保存します。"
+
+msgid "Export…"
+msgstr "書き出す…"
+
+msgid "Import a key file"
+msgstr "鍵ファイルを読み込む"
+
+msgid "Opens a .lyrakey file exported from Lyra on another computer."
+msgstr "別のコンピュータのLyraから書き出された.lyrakeyファイルを開きます。"
+
+msgid "Enter a recovery key"
+msgstr "復旧キーを入力"
+
+msgid "Type in a recovery key you wrote down."
+msgstr "書き留めた復旧キーを入力します。"
+
+msgid "Enter…"
+msgstr "入力…"
+
+msgid "SHARE WITH OTHER PEOPLE"
+msgstr "ほかの人と共有"
+
+msgid "Your public key: {}"
+msgstr "あなたの公開鍵：{}"
+
+msgid "Your public key"
+msgstr "あなたの公開鍵"
+
+msgid "Create a key first."
+msgstr "先に鍵を作成してください。"
+
+msgid "Copy"
+msgstr "コピー"
+
+msgid "Save…"
+msgstr "保存…"
+
+msgid "Add a contact"
+msgstr "連絡先を追加"
+
+msgid "Paste someone's public key or open their .lyrapub file."
+msgstr "相手の公開鍵を貼り付けるか、相手の.lyrapubファイルを開きます。"
+
+msgid "Add…"
+msgstr "追加…"
+
+msgid "Clear all"
+msgstr "すべて削除"
+
+msgid "Staged"
+msgstr "準備中"
+
+msgid "Change…"
+msgstr "変更…"
+
+msgid "Clear the list when done"
+msgstr "完了後に一覧を空にする"
+
+msgid "Remove staged items after encrypting or decrypting."
+msgstr "暗号化または復号の後、準備した項目を削除します。"
+
+msgid "Minimum password length"
+msgstr "パスワードの最小文字数"
+
+msgid "Applies to new packages only. Longer passwords are harder to guess."
+msgstr "新しいパッケージにのみ適用されます。パスワードは長いほど推測されにくくなります。"
+
+msgid "{n} character"
+msgid_plural "{n} characters"
+msgstr[0] "{n}文字"
+
+msgid "Keep a history"
+msgstr "履歴を残す"
+
+msgid "Record the packages you create. The list is stored encrypted on this computer."
+msgstr "作成したパッケージを記録します。一覧はこのコンピュータに暗号化して保存されます。"
+
+msgid "Remember file names"
+msgstr "ファイル名を記憶"
+
+msgid "Store the names of items in each package. Turning this off deletes saved names."
+msgstr "各パッケージ内の項目名を保存します。オフにすると、保存された名前は削除されます。"
+
+msgid "History stores item counts and sizes only."
+msgstr "履歴には項目の数とサイズだけが保存されます。"
+
+msgid "Keep entries for"
+msgstr "項目の保存期間"
+
+msgid "Older entries are removed automatically."
+msgstr "古い項目は自動的に削除されます。"
+
+msgid "30 days"
+msgstr "30日"
+
+msgid "1 year"
+msgstr "1年"
+
+msgid "Forever"
+msgstr "無期限"
+
+msgid "Development options"
+msgstr "開発オプション"
+
+msgid "Adds a Development page with tools for testing Lyra."
+msgstr "Lyraをテストするツールを備えた「開発」ページを追加します。"
+
+msgid "Run roundtrip tests"
+msgstr "往復テストを実行"
+
+msgid "Quits Lyra, runs tests/roundtrip.rs with cargo, then reopens."
+msgstr "Lyraを終了し、cargoでtests/roundtrip.rsを実行してから再び開きます。"
+
+msgid "Requires the source code Lyra was built from."
+msgstr "Lyraのビルド元のソースコードが必要です。"
+
+msgid "Run"
+msgstr "実行"
+
+msgid "Theme"
+msgstr "テーマ"
+
+msgid "System follows your OS setting."
+msgstr "「システム」はOSの設定に合わせます。"
+
+msgid "System"
+msgstr "システム"
+
+msgid "Light"
+msgstr "ライト"
+
+msgid "Dark"
+msgstr "ダーク"
+
+msgid "Accent colour"
+msgstr "アクセントカラー"
+
+msgid "Motion"
+msgstr "動き"
+
+msgid "Reduced turns off string and file animations."
+msgstr "「控えめ」にすると、弦とファイルのアニメーションがオフになります。"
+
+msgid "Animated"
+msgstr "アニメーション"
+
+msgid "Reduced"
+msgstr "控えめ"
+
+msgid "Playable strings"
+msgstr "弦を鳴らす"
+
+msgid "Requires Animated motion."
+msgstr "「アニメーション」が必要です。"
+
+msgid "Move the pointer across the strings to pluck them."
+msgstr "ポインタで弦をなぞると、弦を弾けます。"
+
+msgid "Save new packages"
+msgstr "新しいパッケージの保存先"
+
+msgid "You can choose a different folder when encrypting."
+msgstr "暗号化するときに別のフォルダを選べます。"
+
+msgid "Next to the files"
+msgstr "ファイルと同じ場所"
+
+msgid "On the desktop"
+msgstr "デスクトップ"
+
+msgid "Extract packages"
+msgstr "パッケージの展開先"
+
+msgid "Contents are always extracted into a new folder."
+msgstr "内容は常に新しいフォルダに展開されます。"
+
+msgid "Next to the package"
+msgstr "パッケージと同じ場所"
+
+msgid "Open the folder when done"
+msgstr "完了後にフォルダを開く"
+
+msgid "Show the new package or extracted files."
+msgstr "新しいパッケージまたは展開したファイルを表示します。"
+
+msgid "Installed version"
+msgstr "インストール済みのバージョン"
+
+msgid "Check for updates"
+msgstr "アップデートを確認"
+
+msgid "Checking now…"
+msgstr "今すぐ確認中…"
+
+msgid "Last checked: {}"
+msgstr "最終確認：{}"
+
+msgid "Options…"
+msgstr "オプション…"
+
+msgid "Checking…"
+msgstr "確認中…"
+
+msgid "Check now"
+msgstr "今すぐ確認"
+
+msgid "You're up to date"
+msgstr "最新の状態です"
+
+msgid "Couldn't check for updates"
+msgstr "アップデートを確認できませんでした"
+
+msgid "Not checked yet"
+msgstr "まだ確認していません"
+
+msgid "Lyra {} is the newest version."
+msgstr "Lyra {}が最新バージョンです。"
+
+msgid "Checking GitHub for the latest release."
+msgstr "GitHubで最新のリリースを確認しています。"
+
+msgid "Available updates appear here."
+msgstr "利用可能なアップデートはここに表示されます。"
+
+msgid "Lyra {}"
+msgstr "Lyra {}"
+
+msgid "A new version is available. You have version {} installed."
+msgstr "新しいバージョンがあります。インストール済みのバージョンは{}です。"
+
+msgid "Download Lyra {}"
+msgstr "Lyra {}をダウンロード"
+
+msgid "Lyra is in early development. Keep separate backups of important files, because a lost or damaged package can't be recovered."
+msgstr "Lyraは開発の初期段階にあります。破損したり失われたりしたパッケージは復元できないため、大切なファイルは別にバックアップしてください。"
+
+msgid "Learn more…"
+msgstr "詳しく見る…"
+
+msgid "Version"
+msgstr "バージョン"
+
+msgid "Package format"
+msgstr "パッケージ形式"
+
+msgid "age: scrypt for passwords, ML-KEM-768 + X25519 for keys, ChaCha20-Poly1305 for the data."
+msgstr "age：パスワードにscrypt、鍵にML-KEM-768 + X25519、データにChaCha20-Poly1305。"
+
+msgid "License"
+msgstr "ライセンス"
+
+msgid "Settings file"
+msgstr "設定ファイル"
+
+msgid "Open"
+msgstr "開く"
+
+msgid "Source"
+msgstr "ソース"
+
+msgid "Check automatically"
+msgstr "自動的に確認"
+
+msgid "Only when you click Check now."
+msgstr "「今すぐ確認」をクリックしたときだけ。"
+
+msgid "When you open Updates, at most once every 6 hours."
+msgstr "「アップデート」を開いたとき（最大6時間に1回）。"
+
+msgid "When Lyra starts or you open Updates, at most once every 6 hours."
+msgstr "Lyraの起動時、または「アップデート」を開いたとき（最大6時間に1回）。"
+
+msgid "Off"
+msgstr "オフ"
+
+msgid "On opening"
+msgstr "開いたとき"
+
+msgid "At startup"
+msgstr "起動時"
+
+msgid "Last checked"
+msgstr "最終確認"
+
+msgid "Lyra only requests the latest release information from GitHub. No other data is sent."
+msgstr "LyraがGitHubに要求するのは最新リリースの情報だけです。ほかのデータは送信されません。"
+
+msgid "What's new in {}"
+msgstr "{}の新機能"
+
+msgid "Release notes for the installed version."
+msgstr "インストール済みのバージョンのリリースノート。"
+
+msgid "All releases"
+msgstr "すべてのリリース"
+
+msgid "All Lyra versions on GitHub, with release notes."
+msgstr "GitHub上のすべてのLyraのバージョンとリリースノート。"
+
+msgid "Show a mock update"
+msgstr "テスト用アップデートを表示"
+
+msgid "Debug builds only. Shows a sample update card for testing."
+msgstr "デバッグビルドのみ。テスト用にサンプルのアップデートカードを表示します。"
+
+msgid "In use"
+msgstr "使用中"
+
+msgid "Use"
+msgstr "使用する"
+
+msgid "Lyra is written in English. Click to learn more."
+msgstr "Lyraは英語で書かれています。クリックすると詳細を表示します。"
+
+msgid "Reviewed by a fluent speaker. Click to learn more."
+msgstr "その言語に堪能な人が確認済みです。クリックすると詳細を表示します。"
+
+msgid "Not yet reviewed by a fluent speaker. Click to learn more."
+msgstr "その言語に堪能な人による確認はまだです。クリックすると詳細を表示します。"
+
+msgid "Match the system"
+msgstr "システムと同じ"
+
+msgid "Translations marked with a seal have been reviewed by a fluent speaker; the others were generated with AI. Missing translations are shown in English."
+msgstr "印章の付いた翻訳は、その言語に堪能な人が確認したものです。それ以外はAIによって生成されています。翻訳されていないテキストは英語で表示されます。"
+
+msgid "Extract into"
+msgstr "展開先"
+
+msgid "Save in"
+msgstr "保存先"
+
+msgid "Lock with"
+msgstr "ロック方法"
+
+msgid "This package is locked with a key. Lyra will use the matching key on this computer, so no password is needed."
+msgstr "このパッケージは鍵でロックされています。Lyraはこのコンピュータにある一致する鍵を使うため、パスワードは不要です。"
+
+msgid "Who can open it"
+msgstr "開ける人"
+
+msgid "You"
+msgstr "あなた"
+
+msgid "Set one up in Keys"
+msgstr "「鍵」で設定"
+
+msgid "Show the files when done"
+msgstr "完了後にファイルを表示"
+
+msgid "Show the package when done"
+msgstr "完了後にパッケージを表示"
+
+msgid "Package name"
+msgstr "パッケージ名"
+
+msgid "Brass"
+msgstr "真鍮"
+
+msgid "Ember"
+msgstr "残り火"
+
+msgid "Rose"
+msgstr "ローズ"
+
+msgid "Iris"
+msgstr "アイリス"
+
+msgid "Tide"
+msgstr "潮"
+
+msgid "Bone"
+msgstr "ボーン"
+
+msgid "Hide"
+msgstr "隠す"
+
+msgid "Show"
+msgstr "表示"
+
+msgid "An update is available"
+msgstr "アップデートがあります"
+
+msgid "Lyra {}. Click to view the release notes."
+msgstr "Lyra {}。クリックするとリリースノートを表示します。"
+
+msgid "Close"
+msgstr "閉じる"
+
+msgid "Cancel"
+msgstr "キャンセル"

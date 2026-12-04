@@ -19,7 +19,8 @@ use lyra::{ExposeSecret, PublicKey, SecretKey};
 use serde::{Deserialize, Serialize};
 use zeroize::Zeroizing;
 
-use super::history::KEY_STORE;
+use super::history::key_store;
+use super::i18n::tr;
 
 const KEYCHAIN_SERVICE: &str = "Lyra";
 const KEYCHAIN_PREFIX: &str = "user-key-";
@@ -100,7 +101,7 @@ impl Secrets {
         };
         SecretKey::from_recovery(&text)
             .map(Some)
-            .map_err(|_| format!("A key in {KEY_STORE} is damaged and can't be used."))
+            .map_err(|_| tr!("A key in {} is damaged and can't be used.", key_store()))
     }
 
     /// Every key in `ids` that's still there.
@@ -134,9 +135,18 @@ fn entry(id: &str) -> Result<keyring::Entry, String> {
 
 fn keychain_error(e: keyring::Error) -> String {
     match e {
-        keyring::Error::NoStorageAccess(_) => format!("Lyra wasn't given access to {KEY_STORE}, where your keys are kept ({e})."),
-        _ => format!("Lyra couldn't use {KEY_STORE}, where your keys are kept ({e})."),
+        keyring::Error::NoStorageAccess(_) => {
+            tr!("Lyra wasn't given access to {0}, where your keys are kept ({1}).", key_store(), e)
+        }
+        _ => tr!("Lyra couldn't use {0}, where your keys are kept ({1}).", key_store(), e),
     }
+}
+
+/// A key that's already in the list, by name.
+#[derive(Debug, PartialEq, Eq)]
+pub enum Existing {
+    Key(String),
+    Contact(String),
 }
 
 pub struct Keyring {
@@ -158,14 +168,14 @@ impl Keyring {
         let file = match fs::read(&path) {
             Ok(bytes) => {
                 let file: IndexFile = serde_json::from_slice(&bytes)
-                    .map_err(|e| format!("{} is damaged ({e}).", path.display()))?;
+                    .map_err(|e| tr!("{0} is damaged ({1}).", path.display(), e))?;
                 if file.version > FORMAT_VERSION {
-                    return Err(format!("{} was written by a newer version of Lyra.", path.display()));
+                    return Err(tr!("{} was written by a newer version of Lyra.", path.display()));
                 }
                 file
             }
             Err(e) if e.kind() == io::ErrorKind::NotFound => IndexFile::default(),
-            Err(e) => return Err(format!("{} couldn't be read ({e}).", path.display())),
+            Err(e) => return Err(tr!("{0} couldn't be read ({1}).", path.display(), e)),
         };
         let mut ring = Self { path, secrets, default: file.default, keys: file.keys, contacts: file.contacts };
         ring.fix_default();
@@ -213,17 +223,13 @@ impl Keyring {
         self.keys.iter().map(|k| k.id.clone()).collect()
     }
 
-    /// What `public` is already saved as, if anything: "your key Laptop" or
-    /// "your contact Ada".
-    pub fn existing(&self, public: &PublicKey) -> Option<String> {
+    /// What `public` is already saved as, if anything.
+    pub fn existing(&self, public: &PublicKey) -> Option<Existing> {
         let text = public.to_string();
         if let Some(k) = self.keys.iter().find(|k| k.public == text) {
-            return Some(format!("your key \u{201c}{}\u{201d}", k.name));
+            return Some(Existing::Key(k.name.clone()));
         }
-        self.contacts
-            .iter()
-            .find(|c| c.public == text)
-            .map(|c| format!("your contact \u{201c}{}\u{201d}", c.name))
+        self.contacts.iter().find(|c| c.public == text).map(|c| Existing::Contact(c.name.clone()))
     }
 
     pub fn add_key(&mut self, id: String, name: String, created: i64, public: &PublicKey, backed_up: bool) {
@@ -292,8 +298,8 @@ mod tests {
         let reopened = Keyring::open(path.clone(), secrets.clone()).unwrap();
         assert_eq!(reopened.keys, ring.keys);
         assert_eq!(reopened.contacts, ring.contacts);
-        assert!(reopened.existing(&friend).unwrap().contains("Ada"));
-        assert!(reopened.existing(&key.public_key()).unwrap().contains("Laptop"));
+        assert_eq!(reopened.existing(&friend), Some(Existing::Contact("Ada".into())));
+        assert_eq!(reopened.existing(&key.public_key()), Some(Existing::Key("Laptop".into())));
         assert_eq!(secrets.get_all(&reopened.key_ids()).unwrap()[0].public_key(), key.public_key());
 
         #[cfg(unix)]

@@ -1,0 +1,4 @@
+# On macOS, run Lyra from inside an app bundle so it shows as "Lyra" with its
+# icon (scripts/macos-run.sh). Other platforms run the binary as usual.
+[target.'cfg(target_os = "macos")']
+runner = "scripts/macos-run.sh"

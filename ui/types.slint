@@ -65,3 +65,17 @@ export struct LockChoice {
     mine: bool,
     checked: bool,
 }
+
+// A language on the Language page.
+export struct LanguageRow {
+    // the folder name in lang/, e.g. "de"; "en" for the built-in English
+    code: string,
+    // its name in that language, e.g. "Deutsch"
+    name: string,
+    // whether a person has checked it; English, the original, always has
+    checked: bool,
+    // English, the language Lyra is written in
+    original: bool,
+    // e.g. "German · 96% translated"
+    note: string,
+}

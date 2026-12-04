@@ -1,0 +1,1453 @@
+# Lyra: 简体中文
+msgid ""
+msgstr ""
+"Project-Id-Version: Lyra\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Language: zh_CN\n"
+"X-Language-Name: 简体中文\n"
+"X-Translation-Checked: no\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+msgid "No test results were reported."
+msgstr "没有报告测试结果。"
+
+msgid "{0}\n\nFull output: {1}"
+msgstr "{0}\n\n完整输出：{1}"
+
+msgid "Couldn't start cargo: {}"
+msgstr "无法启动 cargo：{}"
+
+msgid "This system doesn't give Lyra a folder to keep its history in."
+msgstr "此系统没有为 Lyra 提供保存历史记录的文件夹。"
+
+msgid "the macOS Keychain"
+msgstr "macOS 钥匙串"
+
+msgid "Windows Credential Manager"
+msgstr "Windows 凭据管理器"
+
+msgid "the system keyring"
+msgstr "系统密钥环"
+
+msgid "Lyra wasn't given access to {}, where the key that locks your history is kept."
+msgstr "Lyra 未获准访问{}，用于锁定历史记录的密钥保存在那里。"
+
+msgid "Lyra couldn't open {}, where the key that locks your history is kept."
+msgstr "Lyra 无法打开{}，用于锁定历史记录的密钥保存在那里。"
+
+msgid "Lyra couldn't use {}, where the key that locks your history is kept."
+msgstr "Lyra 无法使用{}，用于锁定历史记录的密钥保存在那里。"
+
+msgid "The history key couldn't be removed from the keychain ({})."
+msgstr "无法从钥匙串中移除历史记录密钥（{}）。"
+
+msgid "The history file couldn't be deleted ({})."
+msgstr "无法删除历史记录文件（{}）。"
+
+msgid "Created {}"
+msgstr "已创建 {}"
+
+msgid "Added {}"
+msgstr "已添加 {}"
+
+msgid "Couldn't save your key list"
+msgstr "无法保存密钥列表"
+
+msgid "The change will be lost when Lyra closes ({})."
+msgstr "关闭 Lyra 后此更改将丢失（{}）。"
+
+msgid "Choose a name you'll recognise, such as the computer it's for. The name is visible to you and to anyone you send the public key to."
+msgstr "选择一个你能认出的名称，例如它所用于的电脑。你和收到公钥的人都能看到这个名称。"
+
+msgid "Create"
+msgstr "创建"
+
+msgid "My key"
+msgstr "我的密钥"
+
+msgid "Key {}"
+msgstr "密钥 {}"
+
+msgid "Give the key a name."
+msgstr "为密钥命名。"
+
+msgid "Back up “{}”"
+msgstr "备份“{}”"
+
+msgid "Your key has been created. Back it up now so you can still open your packages if this computer is lost. You can also do this later from Your keys."
+msgstr "你的密钥已创建。请立即备份，这样即使这台电脑丢失，你仍能打开自己的加密包。你也可以稍后在“你的密钥”中备份。"
+
+msgid "Give it a name."
+msgstr "为它命名。"
+
+msgid "Export “{}”"
+msgstr "导出“{}”"
+
+msgid "Export a key"
+msgstr "导出密钥"
+
+msgid "The key is saved as a .lyrakey file protected by a passphrase. Import it on another computer or keep it as a backup."
+msgstr "密钥会保存为受密码短语保护的 .lyrakey 文件。你可以在另一台电脑上导入它，或将其留作备份。"
+
+msgid "Save key file…"
+msgstr "保存密钥文件…"
+
+msgid "Use at least {n} character. Key files are often copied to other devices, so a strong password is important."
+msgid_plural "Use at least {n} characters. Key files are often copied to other devices, so a strong password is important."
+msgstr[0] "请至少使用 {n} 个字符。密钥文件经常被复制到其他设备，因此强密码很重要。"
+
+msgid "The passwords don't match."
+msgstr "两次输入的密码不一致。"
+
+msgid "Save key file"
+msgstr "保存密钥文件"
+
+msgid "Lyra key"
+msgstr "Lyra 密钥"
+
+msgid "This key is missing from the keychain, so it can't be exported."
+msgstr "钥匙串中缺少此密钥，因此无法导出。"
+
+msgid "The file couldn't be saved ({})."
+msgstr "无法保存文件（{}）。"
+
+msgid "{0} in {1} is locked with your password. To use it on another computer, open Keys, Transfer, Import a key file. Keep the file and the password apart."
+msgstr "{1} 中的 {0} 已用你的密码保护。要在另一台电脑上使用，请打开“密钥”>“传输”>“导入密钥文件”。请将文件和密码分开保管。"
+
+msgid "{0} in {1} is locked with the passphrase you were shown. To use it on another computer, open Keys, Transfer, Import a key file. Keep the file and the passphrase apart."
+msgstr "{1} 中的 {0} 已用显示给你的密码短语保护。要在另一台电脑上使用，请打开“密钥”>“传输”>“导入密钥文件”。请将文件和密码短语分开保管。"
+
+msgid "Key file saved"
+msgstr "密钥文件已保存"
+
+msgid "The file is too large to be a key file."
+msgstr "此文件太大，不可能是密钥文件。"
+
+msgid "The file couldn't be read ({})."
+msgstr "无法读取文件（{}）。"
+
+msgid "Not a key file"
+msgstr "不是密钥文件"
+
+msgid "{} isn't a key file exported from Lyra."
+msgstr "{} 不是从 Lyra 导出的密钥文件。"
+
+msgid "Couldn't open the key file"
+msgstr "无法打开密钥文件"
+
+msgid "Type the passphrase or password {} was saved with."
+msgstr "输入保存 {} 时使用的密码短语或密码。"
+
+msgid "Import"
+msgstr "导入"
+
+msgid "Enter the passphrase."
+msgstr "请输入密码短语。"
+
+msgid "That passphrase doesn't open this key file."
+msgstr "此密码短语无法打开该密钥文件。"
+
+msgid "The key file is damaged."
+msgstr "密钥文件已损坏。"
+
+msgid "That isn't a valid recovery key. Check it for typos. It starts with AGE-SECRET-KEY-PQ-1."
+msgstr "这不是有效的恢复密钥。请检查是否有输入错误。它以 AGE-SECRET-KEY-PQ-1 开头。"
+
+msgid "Added “{}”"
+msgstr "已添加“{}”"
+
+msgid "Open a public key"
+msgstr "打开公钥"
+
+msgid "Lyra public key"
+msgstr "Lyra 公钥"
+
+msgid "{} doesn't contain a Lyra public key."
+msgstr "{} 中不包含 Lyra 公钥。"
+
+msgid "That isn't a Lyra public key. It should start with age1pq1."
+msgstr "这不是 Lyra 公钥。它应以 age1pq1 开头。"
+
+msgid "Give the contact a name."
+msgstr "为联系人命名。"
+
+msgid "Rename key"
+msgstr "重命名密钥"
+
+msgid "“{}” is now your default key"
+msgstr "“{}”现在是你的默认密钥"
+
+msgid "“{}” is removed from this computer. Packages locked only to it can't be opened here until you import it again from your backup."
+msgstr "“{}”已从这台电脑上移除。仅用它锁定的加密包在此无法打开，除非你从备份中重新导入它。"
+
+msgid "“{}” has never been backed up. Once it's deleted, packages locked only to it can never be opened again, by anyone."
+msgstr "“{}”从未备份过。删除后，仅用它锁定的加密包将永远无法被任何人打开。"
+
+msgid "Delete this key?"
+msgstr "删除此密钥？"
+
+msgid "Rename contact"
+msgstr "重命名联系人"
+
+msgid "Remove this contact?"
+msgstr "移除此联系人？"
+
+msgid "You won't be able to lock new packages for “{}”. Packages you already sent them still open for them."
+msgstr "你将无法再为“{}”锁定新的加密包。已发送给对方的加密包仍可由其打开。"
+
+msgid "Type the recovery key exactly as you wrote it down. Spaces and capitals don't matter."
+msgstr "按照你记下的内容准确输入恢复密钥。空格和大小写不影响。"
+
+msgid "Deleted “{}”"
+msgstr "已删除“{}”"
+
+msgid "The key is still in the keychain"
+msgstr "密钥仍在钥匙串中"
+
+msgid "Add key"
+msgstr "添加密钥"
+
+msgid "Contact removed"
+msgstr "已移除联系人"
+
+msgid "Recovery key for “{}”"
+msgstr "“{}”的恢复密钥"
+
+msgid "Use this to restore the key on any computer. In Keys, open Transfer and choose Enter a recovery key."
+msgstr "可用它在任何电脑上恢复此密钥。在“密钥”中打开“传输”，然后选择“输入恢复密钥”。"
+
+msgid "I've written it down"
+msgstr "我已记下"
+
+msgid "Key missing"
+msgstr "密钥缺失"
+
+msgid "This key is no longer in the keychain."
+msgstr "此密钥已不在钥匙串中。"
+
+msgid "Couldn't read the key"
+msgstr "无法读取密钥"
+
+msgid "Public key copied"
+msgstr "已复制公钥"
+
+msgid "Couldn't use the clipboard"
+msgstr "无法使用剪贴板"
+
+msgid "Save public key"
+msgstr "保存公钥"
+
+msgid "Saved {}"
+msgstr "已保存 {}"
+
+msgid "Couldn't save the public key"
+msgstr "无法保存公钥"
+
+msgid "This key is already here as your key “{}”."
+msgstr "此密钥已作为你的密钥“{}”存在。"
+
+msgid "This key is already here as your contact “{}”."
+msgstr "此密钥已作为你的联系人“{}”存在。"
+
+msgid "invalid key"
+msgstr "无效密钥"
+
+msgid "key"
+msgstr "密钥"
+
+msgid "Paste their public key, or open the .lyrapub file they sent you."
+msgstr "粘贴对方的公钥，或打开对方发给你的 .lyrapub 文件。"
+
+msgid "A key in {} is damaged and can't be used."
+msgstr "{}中的一个密钥已损坏，无法使用。"
+
+msgid "Lyra wasn't given access to {0}, where your keys are kept ({1})."
+msgstr "Lyra 未获准访问{0}，你的密钥保存在那里（{1}）。"
+
+msgid "Lyra couldn't use {0}, where your keys are kept ({1})."
+msgstr "Lyra 无法使用{0}，你的密钥保存在那里（{1}）。"
+
+msgid "{0} is damaged ({1})."
+msgstr "{0} 已损坏（{1}）。"
+
+msgid "{} was written by a newer version of Lyra."
+msgstr "{} 由更新版本的 Lyra 写入。"
+
+msgid "{0} couldn't be read ({1})."
+msgstr "无法读取 {0}（{1}）。"
+
+msgid "Keys unavailable"
+msgstr "密钥不可用"
+
+msgid "This system doesn't give Lyra a folder to keep its key list in."
+msgstr "此系统没有为 Lyra 提供保存密钥列表的文件夹。"
+
+msgctxt "icon"
+msgid "DIR"
+msgstr "DIR"
+
+msgctxt "icon"
+msgid "FILE"
+msgstr "FILE"
+
+msgid "{n} file"
+msgid_plural "{n} files"
+msgstr[0] "{n} 个文件"
+
+msgid "{n} folder"
+msgid_plural "{n} folders"
+msgstr[0] "{n} 个文件夹"
+
+msgctxt "files and folders"
+msgid "{0} and {1}"
+msgstr "{0}和{1}"
+
+msgid "package"
+msgstr "加密包"
+
+msgid "There's nothing to encrypt."
+msgstr "没有可加密的内容。"
+
+msgid "{} can't be found."
+msgstr "找不到 {}。"
+
+msgid "Two items are both named “{}”. Rename one, or put them in a folder."
+msgstr "有两个项目都叫“{}”。请重命名其中一个，或将它们放入文件夹。"
+
+msgid "{} already exists."
+msgstr "{} 已存在。"
+
+msgid "The password can't be empty."
+msgstr "密码不能为空。"
+
+msgid "This isn't a Lyra package."
+msgstr "这不是 Lyra 加密包。"
+
+msgid "This package uses format version {}, which this version of Lyra can't open."
+msgstr "此加密包使用格式版本 {}，此版本的 Lyra 无法打开。"
+
+msgid "Wrong password."
+msgstr "密码错误。"
+
+msgid "The package is damaged or has been tampered with."
+msgstr "加密包已损坏或被篡改。"
+
+msgid "The package contains an unsafe item and was rejected: {}"
+msgstr "加密包中包含不安全的项目，已拒绝：{}"
+
+msgid "This package is locked with a key, not a password."
+msgstr "此加密包是用密钥锁定的，而不是密码。"
+
+msgid "This package is locked with a password, not a key."
+msgstr "此加密包是用密码锁定的，而不是密钥。"
+
+msgid "None of your keys can open this package."
+msgstr "你的密钥都无法打开此加密包。"
+
+msgid "Choose at least one key to lock the package with."
+msgstr "请至少选择一个密钥来锁定加密包。"
+
+msgid "This isn't a valid key."
+msgstr "这不是有效的密钥。"
+
+msgid "This isn't a Lyra key file."
+msgstr "这不是 Lyra 密钥文件。"
+
+msgid "This key file uses version {}, which this version of Lyra can't open."
+msgstr "此密钥文件使用版本 {}，此版本的 Lyra 无法打开。"
+
+msgid "Encryption error: {}"
+msgstr "加密错误：{}"
+
+msgid "Input/output error: {}"
+msgstr "输入/输出错误：{}"
+
+msgid "Moved or deleted. Last location: {}"
+msgstr "已移动或删除。上次位置：{}"
+
+msgid "{n} item"
+msgid_plural "{n} items"
+msgstr[0] "{n} 个项目"
+
+msgctxt "items (files)"
+msgid "{0} ({1})"
+msgstr "{0}（{1}）"
+
+msgctxt "history: items, size, folder"
+msgid "{0}, {1}, in {2}"
+msgstr "{0}，{1}，位于 {2}"
+
+msgid "just now"
+msgstr "刚刚"
+
+msgid "a minute ago"
+msgstr "1 分钟前"
+
+msgid "{n} minute ago"
+msgid_plural "{n} minutes ago"
+msgstr[0] "{n} 分钟前"
+
+msgid "Today, {}"
+msgstr "今天 {}"
+
+msgid "Yesterday, {}"
+msgstr "昨天 {}"
+
+msgctxt "weekday, time"
+msgid "{0}, {1}"
+msgstr "{0} {1}"
+
+msgctxt "date: day month"
+msgid "{0} {1}"
+msgstr "{1}{0}日"
+
+msgctxt "date: day month year"
+msgid "{0} {1} {2}"
+msgstr "{2}年{1}{0}日"
+
+msgid "Monday"
+msgstr "星期一"
+
+msgid "Tuesday"
+msgstr "星期二"
+
+msgid "Wednesday"
+msgstr "星期三"
+
+msgid "Thursday"
+msgstr "星期四"
+
+msgid "Friday"
+msgstr "星期五"
+
+msgid "Saturday"
+msgstr "星期六"
+
+msgid "Sunday"
+msgstr "星期日"
+
+msgctxt "month"
+msgid "Jan"
+msgstr "1月"
+
+msgctxt "month"
+msgid "Feb"
+msgstr "2月"
+
+msgctxt "month"
+msgid "Mar"
+msgstr "3月"
+
+msgctxt "month"
+msgid "Apr"
+msgstr "4月"
+
+msgctxt "month"
+msgid "May"
+msgstr "5月"
+
+msgctxt "month"
+msgid "Jun"
+msgstr "6月"
+
+msgctxt "month"
+msgid "Jul"
+msgstr "7月"
+
+msgctxt "month"
+msgid "Aug"
+msgstr "8月"
+
+msgctxt "month"
+msgid "Sep"
+msgstr "9月"
+
+msgctxt "month"
+msgid "Oct"
+msgstr "10月"
+
+msgctxt "month"
+msgid "Nov"
+msgstr "11月"
+
+msgctxt "month"
+msgid "Dec"
+msgstr "12月"
+
+msgid "Choose files to stage"
+msgstr "选择要暂存的文件"
+
+msgid "Roundtrip tests passed"
+msgstr "往返测试通过"
+
+msgid "Roundtrip tests failed"
+msgstr "往返测试失败"
+
+msgid "Show in Finder"
+msgstr "在访达中显示"
+
+msgid "measuring…"
+msgstr "正在计算…"
+
+msgid "{n} item, {}"
+msgid_plural "{n} items, {}"
+msgstr[0] "{n} 个项目，{}"
+
+msgid "Encrypt {n} item"
+msgid_plural "Encrypt {n} items"
+msgstr[0] "加密 {n} 个项目"
+
+msgid "Show in Explorer"
+msgstr "在资源管理器中显示"
+
+msgid "Decrypt {}"
+msgstr "解密 {}"
+
+msgid "The contents go into a new folder, so nothing is overwritten."
+msgstr "内容会放入新文件夹，因此不会覆盖任何文件。"
+
+msgid "Enter the password used to encrypt this package. The contents go into a new folder, so nothing is overwritten."
+msgstr "输入加密此包时使用的密码。内容会放入新文件夹，因此不会覆盖任何文件。"
+
+msgid "Open folder"
+msgstr "打开文件夹"
+
+msgid "Encrypt {}"
+msgstr "加密 {}"
+
+msgid "All items are packed into one .lyra file. If you lose the password or key, the files can't be recovered."
+msgstr "所有项目都会打包成一个 .lyra 文件。如果丢失密码或密钥，文件将无法恢复。"
+
+msgid "Encrypt"
+msgstr "加密"
+
+msgid "Only that person can open it. You won't be able to open it yourself."
+msgstr "只有这个人能打开它。你自己将无法打开。"
+
+msgid "Only those {n} people can open it. You won't be able to open it yourself."
+msgid_plural "Only those {n} people can open it. You won't be able to open it yourself."
+msgstr[0] "只有这 {n} 个人能打开它。你自己将无法打开。"
+
+msgid "You and {n} other person can open it."
+msgid_plural "You and {n} other people can open it."
+msgstr[0] "你和另外 {n} 个人可以打开它。"
+
+msgid "Enter a password."
+msgstr "请输入密码。"
+
+msgid "Decrypting {}"
+msgstr "正在解密 {}"
+
+msgid "Your keys can't be used right now. {}"
+msgstr "目前无法使用你的密钥。{}"
+
+msgid "Create a key in Keys first, or lock it with a password."
+msgstr "请先在“密钥”中创建密钥，或使用密码锁定。"
+
+msgid "Choose at least one key."
+msgstr "请至少选择一个密钥。"
+
+msgid "Use at least {n} character. You can change the minimum in Settings under General."
+msgid_plural "Use at least {n} characters. You can change the minimum in Settings under General."
+msgstr[0] "请至少使用 {n} 个字符。你可以在“设置”的“通用”中更改最小长度。"
+
+msgid "Give the package a name."
+msgstr "为加密包命名。"
+
+msgid "Names can't contain slashes or start with a dot."
+msgstr "名称不能包含斜杠，也不能以点开头。"
+
+msgid "{} already exists in that folder."
+msgstr "该文件夹中已存在 {}。"
+
+msgid "Encrypting {}"
+msgstr "正在加密 {}"
+
+msgid "Reading your keys"
+msgstr "正在读取你的密钥"
+
+msgid "Locking with your keys"
+msgstr "正在用你的密钥锁定"
+
+msgid "Encrypted"
+msgstr "已加密"
+
+msgid "{0} ({1}, {n} item)\nin {2}"
+msgid_plural "{0} ({1}, {n} items)\nin {2}"
+msgstr[0] "{0}（{1}，{n} 个项目）\n位于 {2}"
+
+msgid "Decrypted"
+msgstr "已解密"
+
+msgid "{n} file extracted to\n{}"
+msgid_plural "{n} files extracted to\n{}"
+msgstr[0] "{n} 个文件已解压到\n{}"
+
+msgid "Wrong password"
+msgstr "密码错误"
+
+msgid "No matching key"
+msgstr "没有匹配的密钥"
+
+msgid "This package is damaged"
+msgstr "此加密包已损坏"
+
+msgid "Not a Lyra package"
+msgstr "不是 Lyra 加密包"
+
+msgid "Couldn't finish"
+msgstr "无法完成"
+
+msgid "The package is unchanged. Try again with the right password."
+msgstr "加密包未被更改。请使用正确的密码重试。"
+
+msgid "None of the keys on this computer can open it. If it was locked to a key from another computer, import that key from the Transfer page in Keys."
+msgstr "这台电脑上的密钥都无法打开它。如果它是用另一台电脑上的密钥锁定的，请在“密钥”的“传输”页面中导入该密钥。"
+
+msgid "checking now…"
+msgstr "正在检查…"
+
+msgid "Built in"
+msgstr "内置"
+
+msgid "{}% translated"
+msgstr "已翻译 {}%"
+
+msgid "Your system's language is {}."
+msgstr "你的系统语言是{}。"
+
+msgid "Lyra isn't available in your system's language ({}), so English is used."
+msgstr "Lyra 不支持你的系统语言（{}），因此使用英语。"
+
+msgid "Your system's language couldn't be found, so English is used."
+msgstr "无法确定你的系统语言，因此使用英语。"
+
+msgid "{}, matching the system"
+msgstr "{}（跟随系统）"
+
+msgid "GitHub returned an unexpected response."
+msgstr "GitHub 返回了意外的响应。"
+
+msgid "GitHub is rate-limiting requests from this network. Try again later."
+msgstr "GitHub 正在限制来自此网络的请求。请稍后再试。"
+
+msgid "GitHub returned an error ({})."
+msgstr "GitHub 返回了错误（{}）。"
+
+msgid "Couldn't reach GitHub. Check your internet connection."
+msgstr "无法连接 GitHub。请检查你的网络连接。"
+
+msgid "Show in folder"
+msgstr "在文件夹中显示"
+
+msgid "never"
+msgstr "从未"
+
+msgid "File"
+msgstr "文件"
+
+msgid "Choose Files…"
+msgstr "选择文件…"
+
+msgid "About Lyra"
+msgstr "关于 Lyra"
+
+msgid "Settings…"
+msgstr "设置…"
+
+msgid "Go"
+msgstr "前往"
+
+msgid "Home"
+msgstr "主页"
+
+msgid "History"
+msgstr "历史记录"
+
+msgid "Keys"
+msgstr "密钥"
+
+msgid "Settings"
+msgstr "设置"
+
+msgid "Help"
+msgstr "帮助"
+
+msgid "Lyra Help"
+msgstr "Lyra 帮助"
+
+msgid "Release Notes"
+msgstr "发布说明"
+
+msgid "Check for Updates…"
+msgstr "检查更新…"
+
+msgid "Lyra on GitHub"
+msgstr "GitHub 上的 Lyra"
+
+msgid "Deriving key from password"
+msgstr "正在从密码派生密钥"
+
+msgid "Release to add"
+msgstr "松开即可添加"
+
+msgid "Drop files to encrypt"
+msgstr "拖放文件以加密"
+
+msgid "Nothing is written until you confirm"
+msgstr "在你确认之前不会写入任何内容"
+
+msgid "Or click to browse. Drop a .lyra file to decrypt it."
+msgstr "或点按以浏览。拖放 .lyra 文件即可解密。"
+
+msgid "{}%"
+msgstr "{}%"
+
+msgid "Done"
+msgstr "完成"
+
+msgid "Try again"
+msgstr "重试"
+
+msgid "{n} more in the list"
+msgid_plural "{n} more in the list"
+msgstr[0] "列表中还有 {n} 个"
+
+msgid "Drop or click to add more"
+msgstr "拖放或点按以添加更多"
+
+msgid "Your keys"
+msgstr "你的密钥"
+
+msgid "Contacts"
+msgstr "联系人"
+
+msgid "Transfer"
+msgstr "传输"
+
+msgid "General"
+msgstr "通用"
+
+msgid "Development"
+msgstr "开发"
+
+msgid "Appearance"
+msgstr "外观"
+
+msgid "Files"
+msgstr "文件"
+
+msgid "Updates"
+msgstr "更新"
+
+msgid "About"
+msgstr "关于"
+
+msgid "Update options"
+msgstr "更新选项"
+
+msgid "Language"
+msgstr "语言"
+
+msgid "Open the settings file?"
+msgstr "打开设置文件？"
+
+msgid "Clear your history?"
+msgstr "清除历史记录？"
+
+msgid "Turn off history?"
+msgstr "关闭历史记录？"
+
+msgid "Turn on development options?"
+msgstr "开启开发选项？"
+
+msgid "Run the roundtrip tests?"
+msgstr "运行往返测试？"
+
+msgid "Open GitHub?"
+msgstr "打开 GitHub？"
+
+msgid "Start a new history?"
+msgstr "开始新的历史记录？"
+
+msgid "Lyra reads this plain text file at startup and overwrites it whenever a setting changes. Close Lyra before editing it. Invalid values are reset to their defaults."
+msgstr "Lyra 在启动时读取此纯文本文件，并在设置更改时覆盖它。编辑前请先关闭 Lyra。无效的值会恢复为默认值。"
+
+msgid "All entries will be removed from the list. The packages themselves are not moved or deleted, and you can still decrypt them."
+msgstr "列表中的所有条目都将被移除。加密包本身不会被移动或删除，你仍可解密它们。"
+
+msgid "The list and its key will be deleted, and new packages will no longer be recorded. Your packages are not affected."
+msgstr "列表及其密钥将被删除，新的加密包将不再被记录。你的加密包不受影响。"
+
+msgid "These tools are for testing Lyra during development. Some of them quit or restart the app. They aren't needed for normal use."
+msgstr "这些工具用于在开发期间测试 Lyra。部分工具会退出或重启应用。正常使用时不需要它们。"
+
+msgid "Lyra will quit, run tests/roundtrip.rs with cargo, and reopen with the results. Staged files and unsaved changes will be lost. The tests may take a while if Lyra needs to be rebuilt."
+msgstr "Lyra 将退出，使用 cargo 运行 tests/roundtrip.rs，然后带着结果重新打开。暂存的文件和未保存的更改将会丢失。如果需要重新构建 Lyra，测试可能需要一段时间。"
+
+msgid "Lyra's GitHub page will open in your web browser."
+msgstr "Lyra 的 GitHub 页面将在你的网页浏览器中打开。"
+
+msgid "The old list can't be read. It will be deleted along with its key, and a new list will be started. Your packages are not affected."
+msgstr "无法读取旧列表。它将与其密钥一起被删除，并开始新的列表。你的加密包不受影响。"
+
+msgid "Show file"
+msgstr "显示文件"
+
+msgid "Clear history"
+msgstr "清除历史记录"
+
+msgid "Turn off"
+msgstr "关闭"
+
+msgid "Turn on"
+msgstr "开启"
+
+msgid "Quit and run"
+msgstr "退出并运行"
+
+msgid "Open browser"
+msgstr "打开浏览器"
+
+msgid "Delete key"
+msgstr "删除密钥"
+
+msgid "Remove"
+msgstr "移除"
+
+msgid "Start over"
+msgstr "重新开始"
+
+msgid "Original language"
+msgstr "原始语言"
+
+msgid "Checked translation"
+msgstr "已审校的翻译"
+
+msgid "AI-generated translation"
+msgstr "AI 生成的翻译"
+
+msgid "Lyra is written in English, so this is the original text. Every other language is translated from it."
+msgstr "Lyra 是用英语编写的，因此这是原文。其他所有语言都由它翻译而来。"
+
+msgid "This translation into {} has been reviewed by a fluent speaker. If you still find a mistake, please report it on GitHub."
+msgstr "此翻译（{}）已由熟练使用该语言的人审校。如果你仍发现错误，请在 GitHub 上报告。"
+
+msgid "This translation into {} was generated with AI and hasn't been reviewed by a fluent speaker yet, so some wording may be unnatural or wrong. Switch to English whenever you want to see the original text."
+msgstr "此翻译（{}）由 AI 生成，尚未经熟练使用该语言的人审校，因此部分措辞可能不自然或有误。你可以随时切换到英语查看原文。"
+
+msgid "Learn more"
+msgstr "了解更多"
+
+msgid "OK"
+msgstr "好"
+
+msgid "and {n} more"
+msgid_plural "and {n} more"
+msgstr[0] "以及另外 {n} 个"
+
+msgid "File names weren't saved for this package."
+msgstr "此加密包未保存文件名。"
+
+msgid "Decrypt"
+msgstr "解密"
+
+msgid "Remove from history"
+msgstr "从历史记录中移除"
+
+msgid "Search {n} package"
+msgid_plural "Search {n} packages"
+msgstr[0] "搜索 {n} 个加密包"
+
+msgid "No matches"
+msgstr "无匹配结果"
+
+msgid "Nothing in your history matches “{}”."
+msgstr "历史记录中没有与“{}”匹配的内容。"
+
+msgid "This list is encrypted and can only be read on this computer."
+msgstr "此列表已加密，只能在这台电脑上读取。"
+
+msgid "Opening history…"
+msgstr "正在打开历史记录…"
+
+msgid "History is off"
+msgstr "历史记录已关闭"
+
+msgid "History is unavailable"
+msgstr "历史记录不可用"
+
+msgid "History couldn't be read"
+msgstr "无法读取历史记录"
+
+msgid "No packages yet"
+msgstr "还没有加密包"
+
+msgid "Turn it on in Settings to keep a list of the packages you create."
+msgstr "在“设置”中开启后，即可保存你所创建加密包的列表。"
+
+msgid "{} New packages won't be recorded until this is resolved. Encryption and decryption still work normally."
+msgstr "{} 在问题解决之前，新的加密包不会被记录。加密和解密仍可正常使用。"
+
+msgid "The history key is missing or the file is damaged. Starting over deletes the old list. Your packages are not affected."
+msgstr "历史记录密钥缺失或文件已损坏。重新开始会删除旧列表。你的加密包不受影响。"
+
+msgid "Packages you encrypt will appear here. The list is encrypted and can only be read on this computer."
+msgstr "你加密的包会显示在这里。此列表已加密，只能在这台电脑上读取。"
+
+msgid "Retry"
+msgstr "重试"
+
+msgid "Open settings"
+msgstr "打开设置"
+
+msgid "Moving a key safely"
+msgstr "安全地转移密钥"
+
+msgid "A key file can't be opened without its passphrase, so transfer them separately. For example, copy the file using a USB drive or cloud storage, and type the passphrase on the other computer yourself. Never send both in the same message."
+msgstr "没有密码短语就无法打开密钥文件，因此请分开传输二者。例如，用 U 盘或云存储复制文件，并在另一台电脑上亲手输入密码短语。切勿在同一条消息中同时发送二者。"
+
+msgid "Public keys aren't secret, but verify the fingerprint with the other person, in person or on a call, to confirm the key belongs to them."
+msgstr "公钥并不保密，但请当面或通过电话与对方核对指纹，以确认该密钥属于对方。"
+
+msgid "Key"
+msgstr "密钥"
+
+msgid "Generated passphrase"
+msgstr "生成的密码短语"
+
+msgid "My own password"
+msgstr "我自己的密码"
+
+msgid "Passphrase"
+msgstr "密码短语"
+
+msgid "Write it down or store it in a password manager, separately from the key file. You'll need it to import the key on the other computer."
+msgstr "请将其写下或存入密码管理器，并与密钥文件分开保存。在另一台电脑上导入密钥时需要它。"
+
+msgid "Password"
+msgstr "密码"
+
+msgid "Confirm password"
+msgstr "确认密码"
+
+msgid "Name"
+msgstr "名称"
+
+msgid "Passphrase or password"
+msgstr "密码短语或密码"
+
+msgid "Recovery key"
+msgstr "恢复密钥"
+
+msgid "Anyone with this recovery key can open every package locked to this key. Write it on paper and store it securely. Don't photograph it or paste it into a message."
+msgstr "任何拥有此恢复密钥的人都能打开用此密钥锁定的所有加密包。请将其写在纸上并妥善保管。不要拍照，也不要粘贴到消息中。"
+
+msgid "Public key"
+msgstr "公钥"
+
+msgid "Fingerprint  {}"
+msgstr "指纹  {}"
+
+msgid "Paste a key that starts with age1pq1, or open a .lyrapub file."
+msgstr "粘贴以 age1pq1 开头的密钥，或打开 .lyrapub 文件。"
+
+msgid "Open file…"
+msgstr "打开文件…"
+
+msgid "Verify the fingerprint with them in person or on a call before using this key."
+msgstr "使用此密钥前，请当面或通过电话与对方核对指纹。"
+
+msgid "Working…"
+msgstr "正在处理…"
+
+msgctxt "icon"
+msgid "KEY"
+msgstr "KEY"
+
+msgid "Default"
+msgstr "默认"
+
+msgid "Backed up"
+msgstr "已备份"
+
+msgid "Not backed up"
+msgstr "未备份"
+
+msgid "Share your public key so others can lock packages that only you can open. The secret key stays in this computer's keychain."
+msgstr "分享你的公钥，别人就能锁定只有你能打开的加密包。私钥保存在这台电脑的钥匙串中。"
+
+msgid "This key exists only on this computer. If the computer is lost, packages locked only to this key can't be opened. Export a key file or write down the recovery key."
+msgstr "此密钥只存在于这台电脑上。如果电脑丢失，仅用此密钥锁定的加密包将无法打开。请导出密钥文件或记下恢复密钥。"
+
+msgid "Copy public key"
+msgstr "复制公钥"
+
+msgid "Save public key…"
+msgstr "保存公钥…"
+
+msgid "Export key file…"
+msgstr "导出密钥文件…"
+
+msgid "Recovery key…"
+msgstr "恢复密钥…"
+
+msgid "Rename"
+msgstr "重命名"
+
+msgid "Make default"
+msgstr "设为默认"
+
+msgid "Delete"
+msgstr "删除"
+
+msgctxt "icon"
+msgid "PUB"
+msgstr "PUB"
+
+msgid "{} can open packages you lock to them. Include one of your own keys to open them yourself."
+msgstr "{} 可以打开你为其锁定的加密包。加入你自己的一个密钥，你也能打开它们。"
+
+msgid "Import…"
+msgstr "导入…"
+
+msgid "New key"
+msgstr "新建密钥"
+
+msgid "Add contact"
+msgstr "添加联系人"
+
+msgid "Secret keys are stored in this computer's keychain. Only public keys are shown here."
+msgstr "私钥保存在这台电脑的钥匙串中。这里只显示公钥。"
+
+msgid "Contacts are other people's public keys. You can lock packages for them, but contact keys can't open anything."
+msgstr "联系人是其他人的公钥。你可以为他们锁定加密包，但联系人密钥无法打开任何内容。"
+
+msgid "Your keys couldn't be read"
+msgstr "无法读取你的密钥"
+
+msgid "No keys yet"
+msgstr "还没有密钥"
+
+msgid "No contacts yet"
+msgstr "还没有联系人"
+
+msgid "Lyra won't modify the key list until it can be read. Your secret keys are still in the keychain."
+msgstr "在能够读取密钥列表之前，Lyra 不会修改它。你的私钥仍在钥匙串中。"
+
+msgid "Use a key instead of a password to lock packages. There's nothing to type when opening them, and you can share packages without sharing a password. The secret key stays in this computer's keychain."
+msgstr "用密钥代替密码来锁定加密包。打开时无需输入任何内容，并且无需分享密码就能分享加密包。私钥保存在这台电脑的钥匙串中。"
+
+msgid "Add someone's public key to lock packages for them. Ask them for their .lyrapub file or their public key copied from Lyra."
+msgstr "添加某人的公钥，即可为对方锁定加密包。向对方索取其 .lyrapub 文件或从 Lyra 复制的公钥。"
+
+msgid "Create a key"
+msgstr "创建密钥"
+
+msgid "Import a key"
+msgstr "导入密钥"
+
+msgid "MOVE A KEY TO ANOTHER COMPUTER"
+msgstr "将密钥移到另一台电脑"
+
+msgid "Export a key file"
+msgstr "导出密钥文件"
+
+msgid "You don't have a key yet."
+msgstr "你还没有密钥。"
+
+msgid "Saves a key as a .lyrakey file, locked with a passphrase."
+msgstr "将密钥保存为受密码短语保护的 .lyrakey 文件。"
+
+msgid "Export…"
+msgstr "导出…"
+
+msgid "Import a key file"
+msgstr "导入密钥文件"
+
+msgid "Opens a .lyrakey file exported from Lyra on another computer."
+msgstr "打开在另一台电脑上从 Lyra 导出的 .lyrakey 文件。"
+
+msgid "Enter a recovery key"
+msgstr "输入恢复密钥"
+
+msgid "Type in a recovery key you wrote down."
+msgstr "输入你记下的恢复密钥。"
+
+msgid "Enter…"
+msgstr "输入…"
+
+msgid "SHARE WITH OTHER PEOPLE"
+msgstr "与他人分享"
+
+msgid "Your public key: {}"
+msgstr "你的公钥：{}"
+
+msgid "Your public key"
+msgstr "你的公钥"
+
+msgid "Create a key first."
+msgstr "请先创建密钥。"
+
+msgid "Copy"
+msgstr "复制"
+
+msgid "Save…"
+msgstr "保存…"
+
+msgid "Add a contact"
+msgstr "添加联系人"
+
+msgid "Paste someone's public key or open their .lyrapub file."
+msgstr "粘贴某人的公钥，或打开其 .lyrapub 文件。"
+
+msgid "Add…"
+msgstr "添加…"
+
+msgid "Clear all"
+msgstr "全部清除"
+
+msgid "Staged"
+msgstr "已暂存"
+
+msgid "Change…"
+msgstr "更改…"
+
+msgid "Clear the list when done"
+msgstr "完成后清空列表"
+
+msgid "Remove staged items after encrypting or decrypting."
+msgstr "加密或解密后移除暂存的项目。"
+
+msgid "Minimum password length"
+msgstr "最短密码长度"
+
+msgid "Applies to new packages only. Longer passwords are harder to guess."
+msgstr "仅适用于新的加密包。密码越长越难被猜中。"
+
+msgid "{n} character"
+msgid_plural "{n} characters"
+msgstr[0] "{n} 个字符"
+
+msgid "Keep a history"
+msgstr "保留历史记录"
+
+msgid "Record the packages you create. The list is stored encrypted on this computer."
+msgstr "记录你创建的加密包。列表以加密形式保存在这台电脑上。"
+
+msgid "Remember file names"
+msgstr "记住文件名"
+
+msgid "Store the names of items in each package. Turning this off deletes saved names."
+msgstr "保存每个加密包中项目的名称。关闭后会删除已保存的名称。"
+
+msgid "History stores item counts and sizes only."
+msgstr "历史记录只保存项目数量和大小。"
+
+msgid "Keep entries for"
+msgstr "条目保留时长"
+
+msgid "Older entries are removed automatically."
+msgstr "较早的条目会被自动移除。"
+
+msgid "30 days"
+msgstr "30 天"
+
+msgid "1 year"
+msgstr "1 年"
+
+msgid "Forever"
+msgstr "永久"
+
+msgid "Development options"
+msgstr "开发选项"
+
+msgid "Adds a Development page with tools for testing Lyra."
+msgstr "添加一个包含 Lyra 测试工具的“开发”页面。"
+
+msgid "Run roundtrip tests"
+msgstr "运行往返测试"
+
+msgid "Quits Lyra, runs tests/roundtrip.rs with cargo, then reopens."
+msgstr "退出 Lyra，使用 cargo 运行 tests/roundtrip.rs，然后重新打开。"
+
+msgid "Requires the source code Lyra was built from."
+msgstr "需要构建 Lyra 时所用的源代码。"
+
+msgid "Run"
+msgstr "运行"
+
+msgid "Theme"
+msgstr "主题"
+
+msgid "System follows your OS setting."
+msgstr "“系统”跟随操作系统的设置。"
+
+msgid "System"
+msgstr "系统"
+
+msgid "Light"
+msgstr "浅色"
+
+msgid "Dark"
+msgstr "深色"
+
+msgid "Accent colour"
+msgstr "强调色"
+
+msgid "Motion"
+msgstr "动效"
+
+msgid "Reduced turns off string and file animations."
+msgstr "“减弱”会关闭琴弦和文件动画。"
+
+msgid "Animated"
+msgstr "完整"
+
+msgid "Reduced"
+msgstr "减弱"
+
+msgid "Playable strings"
+msgstr "可弹奏的琴弦"
+
+msgid "Requires Animated motion."
+msgstr "需要“完整”动效。"
+
+msgid "Move the pointer across the strings to pluck them."
+msgstr "将指针划过琴弦即可拨动它们。"
+
+msgid "Save new packages"
+msgstr "保存新的加密包"
+
+msgid "You can choose a different folder when encrypting."
+msgstr "加密时可以选择其他文件夹。"
+
+msgid "Next to the files"
+msgstr "文件旁边"
+
+msgid "On the desktop"
+msgstr "桌面"
+
+msgid "Extract packages"
+msgstr "解压加密包"
+
+msgid "Contents are always extracted into a new folder."
+msgstr "内容总是解压到新文件夹中。"
+
+msgid "Next to the package"
+msgstr "加密包旁边"
+
+msgid "Open the folder when done"
+msgstr "完成后打开文件夹"
+
+msgid "Show the new package or extracted files."
+msgstr "显示新的加密包或解压的文件。"
+
+msgid "Installed version"
+msgstr "已安装的版本"
+
+msgid "Check for updates"
+msgstr "检查更新"
+
+msgid "Checking now…"
+msgstr "正在检查…"
+
+msgid "Last checked: {}"
+msgstr "上次检查：{}"
+
+msgid "Options…"
+msgstr "选项…"
+
+msgid "Checking…"
+msgstr "正在检查…"
+
+msgid "Check now"
+msgstr "立即检查"
+
+msgid "You're up to date"
+msgstr "已是最新版本"
+
+msgid "Couldn't check for updates"
+msgstr "无法检查更新"
+
+msgid "Not checked yet"
+msgstr "尚未检查"
+
+msgid "Lyra {} is the newest version."
+msgstr "Lyra {} 是最新版本。"
+
+msgid "Checking GitHub for the latest release."
+msgstr "正在 GitHub 上查找最新版本。"
+
+msgid "Available updates appear here."
+msgstr "可用的更新会显示在这里。"
+
+msgid "Lyra {}"
+msgstr "Lyra {}"
+
+msgid "A new version is available. You have version {} installed."
+msgstr "有新版本可用。你已安装的版本是 {}。"
+
+msgid "Download Lyra {}"
+msgstr "下载 Lyra {}"
+
+msgid "Lyra is in early development. Keep separate backups of important files, because a lost or damaged package can't be recovered."
+msgstr "Lyra 仍处于早期开发阶段。请另行备份重要文件，因为丢失或损坏的加密包无法恢复。"
+
+msgid "Learn more…"
+msgstr "了解更多…"
+
+msgid "Version"
+msgstr "版本"
+
+msgid "Package format"
+msgstr "加密包格式"
+
+msgid "age: scrypt for passwords, ML-KEM-768 + X25519 for keys, ChaCha20-Poly1305 for the data."
+msgstr "age：密码使用 scrypt，密钥使用 ML-KEM-768 + X25519，数据使用 ChaCha20-Poly1305。"
+
+msgid "License"
+msgstr "许可证"
+
+msgid "Settings file"
+msgstr "设置文件"
+
+msgid "Open"
+msgstr "打开"
+
+msgid "Source"
+msgstr "源代码"
+
+msgid "Check automatically"
+msgstr "自动检查"
+
+msgid "Only when you click Check now."
+msgstr "仅在你点按“立即检查”时。"
+
+msgid "When you open Updates, at most once every 6 hours."
+msgstr "打开“更新”时，最多每 6 小时一次。"
+
+msgid "When Lyra starts or you open Updates, at most once every 6 hours."
+msgstr "Lyra 启动或打开“更新”时，最多每 6 小时一次。"
+
+msgid "Off"
+msgstr "关闭"
+
+msgid "On opening"
+msgstr "打开时"
+
+msgid "At startup"
+msgstr "启动时"
+
+msgid "Last checked"
+msgstr "上次检查"
+
+msgid "Lyra only requests the latest release information from GitHub. No other data is sent."
+msgstr "Lyra 只会向 GitHub 请求最新版本的信息，不会发送其他任何数据。"
+
+msgid "What's new in {}"
+msgstr "{} 的新功能"
+
+msgid "Release notes for the installed version."
+msgstr "已安装版本的发布说明。"
+
+msgid "All releases"
+msgstr "所有版本"
+
+msgid "All Lyra versions on GitHub, with release notes."
+msgstr "GitHub 上的所有 Lyra 版本及其发布说明。"
+
+msgid "Show a mock update"
+msgstr "显示模拟更新"
+
+msgid "Debug builds only. Shows a sample update card for testing."
+msgstr "仅限调试版本。显示一张示例更新卡片用于测试。"
+
+msgid "In use"
+msgstr "使用中"
+
+msgid "Use"
+msgstr "使用"
+
+msgid "Lyra is written in English. Click to learn more."
+msgstr "Lyra 是用英语编写的。点按了解更多。"
+
+msgid "Reviewed by a fluent speaker. Click to learn more."
+msgstr "已由熟练使用该语言的人审校。点按了解更多。"
+
+msgid "Not yet reviewed by a fluent speaker. Click to learn more."
+msgstr "尚未经熟练使用该语言的人审校。点按了解更多。"
+
+msgid "Match the system"
+msgstr "跟随系统"
+
+msgid "Translations marked with a seal have been reviewed by a fluent speaker; the others were generated with AI. Missing translations are shown in English."
+msgstr "带印章标记的翻译已由熟练使用该语言的人审校，其余为 AI 生成。未翻译的文本以英语显示。"
+
+msgid "Extract into"
+msgstr "解压到"
+
+msgid "Save in"
+msgstr "保存到"
+
+msgid "Lock with"
+msgstr "锁定方式"
+
+msgid "This package is locked with a key. Lyra will use the matching key on this computer, so no password is needed."
+msgstr "此加密包是用密钥锁定的。Lyra 会使用这台电脑上匹配的密钥，因此无需密码。"
+
+msgid "Who can open it"
+msgstr "谁可以打开"
+
+msgid "You"
+msgstr "你"
+
+msgid "Set one up in Keys"
+msgstr "在“密钥”中设置"
+
+msgid "Show the files when done"
+msgstr "完成后显示文件"
+
+msgid "Show the package when done"
+msgstr "完成后显示加密包"
+
+msgid "Package name"
+msgstr "加密包名称"
+
+msgid "Brass"
+msgstr "黄铜"
+
+msgid "Ember"
+msgstr "余烬"
+
+msgid "Rose"
+msgstr "玫瑰"
+
+msgid "Iris"
+msgstr "鸢尾"
+
+msgid "Tide"
+msgstr "潮汐"
+
+msgid "Bone"
+msgstr "骨白"
+
+msgid "Hide"
+msgstr "隐藏"
+
+msgid "Show"
+msgstr "显示"
+
+msgid "An update is available"
+msgstr "有可用的更新"
+
+msgid "Lyra {}. Click to view the release notes."
+msgstr "Lyra {}。点按查看发布说明。"
+
+msgid "Close"
+msgstr "关闭"
+
+msgid "Cancel"
+msgstr "取消"

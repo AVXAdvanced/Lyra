@@ -4,23 +4,26 @@ import "fonts/IBMPlexMono-Regular.ttf";
 import "fonts/IBMPlexMono-Medium.ttf";
 
 import { Theme, Page } from "theme.slint";
-import { Phase, StagedItem, HistoryEntry, HistoryItem, KeyRow, ContactRow, LockChoice } from "types.slint";
+import { Phase, StagedItem, HistoryEntry, HistoryItem, KeyRow, ContactRow, LockChoice, LanguageRow } from "types.slint";
 import { Strings, Drift, Clearing } from "strings.slint";
 import { Floater } from "glyphs.slint";
 import { StagePane } from "pane.slint";
 import { Sheet } from "sheet.slint";
-import { SettingsPage, UpdateOptions } from "settings.slint";
+import { SettingsPage, UpdateOptions, LanguageOptions } from "settings.slint";
 import { OptionsWindow } from "options.slint";
 import { HistoryPage } from "history.slint";
 import { KeysPage, KeyDialog } from "keys.slint";
 import { TabBar } from "tabs.slint";
-import { Confirm } from "confirm.slint";
+import { Confirm, TranslationInfo } from "confirm.slint";
 import { InkButton, UpdateBadge } from "widgets.slint";
 
-export { Phase, StagedItem, HistoryEntry, HistoryItem, KeyRow, ContactRow, LockChoice, Theme }
+export { Phase, StagedItem, HistoryEntry, HistoryItem, KeyRow, ContactRow, LockChoice, LanguageRow, Theme }
 
 export component AppWindow inherits Window {
     title: "Lyra";
+    // the title bar and taskbar on Windows and Linux; macOS takes its icon
+    // from the app bundle instead (scripts/macos-bundle.sh)
+    icon: @image-url("../assets/lyra_win_lin.svg");
     preferred-width: 1040px;
     preferred-height: 680px;
     // the extra Development sub-tab needs a little more room
@@ -37,7 +40,7 @@ export component AppWindow inherits Window {
     in property <string> action-label;
     in property <string> work-caption;
     // shown before any data has moved: deriving a key, or reading keys
-    in property <string> work-prep: "Deriving key from password";
+    in property <string> work-prep: @tr("Deriving key from password");
     in property <string> result-title;
     in property <string> result-detail;
 
@@ -91,6 +94,17 @@ export component AppWindow inherits Window {
     in property <string> version;
     in property <string> config-path;
 
+    // ---- language ----
+    in-out property <bool> language-options-open;
+    // the language whose translation badge was clicked
+    in-out property <bool> translation-info-open;
+    in-out property <LanguageRow> translation-info;
+    in-out property <bool> language-follow-system: true;
+    in property <string> language-name;
+    in property <string> language-system-note;
+    in property <[LanguageRow]> languages;
+    in property <string> language-current;
+
     // ---- history ----
     // 0 opening, 1 ready, 2 off, 3 can't be kept, 4 can't be read
     in property <int> history-state;
@@ -98,7 +112,7 @@ export component AppWindow inherits Window {
     in property <string> history-error-detail;
     in property <[HistoryEntry]> history;
     in property <int> history-total;
-    in property <string> reveal-label: "Show in folder";
+    in property <string> reveal-label: @tr("Show in folder");
     in-out property <string> history-query;
     in-out property <int> history-expanded: -1;
 
@@ -154,7 +168,7 @@ export component AppWindow inherits Window {
     in property <string> update-date;
     in property <string> update-notes;
     in property <string> update-error;
-    in property <string> last-checked: "never";
+    in property <string> last-checked: @tr("never");
     in property <bool> dev-tools;
     in-out property <bool> mock-update;
     in-out property <bool> update-options-open;
@@ -172,6 +186,9 @@ export component AppWindow inherits Window {
     callback dismiss();
     callback settings-changed();
     callback open-source();
+    callback open-readme();
+    // the README's section on translations
+    callback open-translation-readme();
     callback open-settings-file();
     callback check-updates();
     // the Updates page came into view
@@ -207,6 +224,8 @@ export component AppWindow inherits Window {
     callback kd-key-edited(string);
     callback kd-open-file();
     callback ask-confirmed();
+    callback language-chosen(string);
+    callback language-follow-changed();
 
     // re-check which packages still exist each time the list is shown
     changed tab => {
@@ -240,6 +259,115 @@ export component AppWindow inherits Window {
     // result screens; after a failure they float back out when OK is pressed.
     property <float> pull: (root.phase == Phase.working || root.phase == Phase.success || root.phase == Phase.failure) ? 1 : 0;
     animate pull { duration: 900ms; easing: cubic-bezier(0.55, 0, 0.75, 0.3); }
+
+    // ---- macOS menu bar ----
+    // A dialog that's waiting for input; menu items that change the page wait
+    // for it. The options windows only show settings, so they just close.
+    property <bool> dialog-open: root.sheet-open || root.kd-open || root.confirm-open;
+
+    function go(tab: int, settings-page: int) {
+        root.update-options-open = false;
+        root.language-options-open = false;
+        root.translation-info-open = false;
+        if settings-page >= 0 {
+            root.settings-page = settings-page;
+        }
+        root.tab = tab;
+    }
+
+    // Native on macOS only; elsewhere Slint would draw it inside the window.
+    if Platform.os == OperatingSystemType.macos: MenuBar {
+        Menu {
+            title: @tr("File");
+
+            MenuItem {
+                title: @tr("Choose Files…");
+                shortcut: @keys(Control + O);
+                enabled: !root.dialog-open && (root.phase == Phase.idle || root.phase == Phase.staged);
+                activated => {
+                    root.go(0, -1);
+                    root.browse();
+                }
+            }
+
+            // These move into the application menu on macOS.
+            MenuItem {
+                title: @tr("About Lyra");
+                role: about;
+                enabled: !root.dialog-open;
+                activated => { root.go(3, 4); }
+            }
+
+            MenuItem {
+                title: @tr("Settings…");
+                role: preferences;
+                enabled: !root.dialog-open;
+                activated => { root.go(3, -1); }
+            }
+        }
+
+        Menu {
+            title: @tr("Go");
+
+            MenuItem {
+                title: @tr("Home");
+                shortcut: @keys(Control + "1");
+                enabled: !root.dialog-open;
+                activated => { root.go(0, -1); }
+            }
+
+            MenuItem {
+                title: @tr("History");
+                shortcut: @keys(Control + "2");
+                enabled: !root.dialog-open;
+                activated => { root.go(1, -1); }
+            }
+
+            MenuItem {
+                title: @tr("Keys");
+                shortcut: @keys(Control + "3");
+                enabled: !root.dialog-open;
+                activated => { root.go(2, -1); }
+            }
+
+            MenuItem {
+                title: @tr("Settings");
+                shortcut: @keys(Control + "4");
+                enabled: !root.dialog-open;
+                activated => { root.go(3, -1); }
+            }
+        }
+
+        Menu {
+            title: @tr("Help");
+
+            MenuItem {
+                title: @tr("Lyra Help");
+                activated => { root.open-readme(); }
+            }
+
+            MenuItem {
+                title: @tr("Release Notes");
+                activated => { root.open-installed-release(); }
+            }
+
+            MenuItem {
+                title: @tr("Check for Updates…");
+                enabled: !root.dialog-open;
+                activated => {
+                    root.go(3, 3);
+                    root.check-updates();
+                }
+            }
+
+            MenuSeparator { }
+
+            MenuItem {
+                title: @tr("Lyra on GitHub");
+                activated => { root.open-source(); }
+            }
+        }
+    }
 
     // ---- home ----
     Rectangle {
@@ -332,7 +460,7 @@ export component AppWindow inherits Window {
                 y: 0px;
                 width: parent.width;
                 horizontal-alignment: center;
-                text: root.drag-over ? "Release to add" : "Drop files to encrypt";
+                text: root.drag-over ? @tr("Release to add") : @tr("Drop files to encrypt");
                 font-family: Theme.serif;
                 font-size: Math.clamp(root.zone-w / 14, 44px, 64px);
                 color: Theme.bone;
@@ -342,7 +470,7 @@ export component AppWindow inherits Window {
                 y: 76px;
                 width: parent.width;
                 horizontal-alignment: center;
-                text: root.drag-over ? "Nothing is written until you confirm" : "Or click to browse. Drop a .lyra file to decrypt it.";
+                text: root.drag-over ? @tr("Nothing is written until you confirm") : @tr("Or click to browse. Drop a .lyra file to decrypt it.");
                 font-size: 14px;
                 color: Theme.bone-dim;
             }
@@ -370,7 +498,7 @@ export component AppWindow inherits Window {
                 y: 0px;
                 width: parent.width;
                 horizontal-alignment: center;
-                text: Math.round(root.progress * 100) + "%";
+                text: @tr("{}%", Math.round(root.progress * 100));
                 font-family: Theme.serif;
                 font-size: 112px;
                 color: Theme.bone;
@@ -429,7 +557,7 @@ export component AppWindow inherits Window {
 
                     InkButton {
                         width: 120px;
-                        text: "Done";
+                        text: @tr("Done");
                         fill: Theme.verdigris;
                         enabled: root.phase == Phase.success;
                         clicked => { root.dismiss(); }
@@ -481,7 +609,7 @@ export component AppWindow inherits Window {
 
                     InkButton {
                         width: 120px;
-                        text: "Try again";
+                        text: @tr("Try again");
                         fill: Theme.brick;
                         enabled: root.phase == Phase.failure;
                         clicked => { root.dismiss(); }
@@ -513,8 +641,8 @@ export component AppWindow inherits Window {
                 width: parent.width;
                 horizontal-alignment: center;
                 text: root.items.length > root.max-floating
-                    ? (root.items.length - root.max-floating) + " more in the list"
-                    : "Drop or click to add more";
+                    ? @tr("{n} more in the list" | "{n} more in the list" % (root.items.length - root.max-floating))
+                    : @tr("Drop or click to add more");
                 font-size: 12px;
                 color: Theme.bone-faint;
             }
@@ -631,6 +759,8 @@ export component AppWindow inherits Window {
         check-updates => { root.check-updates(); }
         download-update => { root.download-update(); }
         update-options => { root.update-options-open = true; }
+        language-name: root.language-name;
+        language-options => { root.language-options-open = true; }
         save-on-desktop <=> root.save-on-desktop;
         extract-on-desktop <=> root.extract-on-desktop;
         reveal-after <=> root.reveal-after;
@@ -653,6 +783,7 @@ export component AppWindow inherits Window {
             }
             root.settings-changed();
         }
+        open-readme => { root.open-readme(); }
         open-source => {
             root.confirm-kind = 7;
             root.confirm-open = true;
@@ -685,7 +816,7 @@ export component AppWindow inherits Window {
         x: 30px;
         y: 18px;
         text: "Lyra";
-        font-family: Theme.serif;
+        font-family: Theme.wordmark;
         font-italic: true;
         font-size: 34px;
         color: Theme.bone;
@@ -723,15 +854,15 @@ export component AppWindow inherits Window {
         x: 0px;
         y: root.height - self.height;
         width: root.tab == 0 ? root.zone-w : root.width;
-        tabs: ["Home", "History", "Keys", "Settings"];
+        tabs: [@tr("Home"), @tr("History"), @tr("Keys"), @tr("Settings")];
         current <=> root.tab;
         // only the current page's sub-tabs: the bar keeps the outgoing ones
         // on screen itself while they fade
-        subs: root.tab == 2 ? ["Your keys", "Contacts", "Transfer"]
+        subs: root.tab == 2 ? [@tr("Your keys"), @tr("Contacts"), @tr("Transfer")]
             : root.tab != 3 ? []
             : root.dev-options
-            ? ["General", "Development", "Appearance", "Files", "Updates", "About"]
-            : ["General", "Appearance", "Files", "Updates", "About"];
+            ? [@tr("General"), @tr("Development"), @tr("Appearance"), @tr("Files"), @tr("Updates"), @tr("About")]
+            : [@tr("General"), @tr("Appearance"), @tr("Files"), @tr("Updates"), @tr("About")];
         sub: root.tab == 2 ? root.keys-page : root.settings-tab-pos;
         sub-clicked(i) => {
             if root.tab == 2 {
@@ -752,7 +883,7 @@ export component AppWindow inherits Window {
         width: root.width;
         height: root.height;
         open: root.update-options-open;
-        heading: "Update options";
+        heading: @tr("Update options");
         close => { root.update-options-open = false; }
 
         UpdateOptions {
@@ -768,6 +899,37 @@ export component AppWindow inherits Window {
         }
     }
 
+    OptionsWindow {
+        width: root.width;
+        height: root.height;
+        open: root.language-options-open;
+        heading: @tr("Language");
+        covered: root.translation-info-open;
+        close => { root.language-options-open = false; }
+
+        LanguageOptions {
+            follow-system <=> root.language-follow-system;
+            system-note: root.language-system-note;
+            languages: root.languages;
+            current: root.language-current;
+            follow-system-changed => { root.language-follow-changed(); }
+            choose(code) => { root.language-chosen(code); }
+            about(lang) => {
+                root.translation-info = lang;
+                root.translation-info-open = true;
+            }
+        }
+    }
+
+    TranslationInfo {
+        width: root.width;
+        height: root.height;
+        open: root.translation-info-open;
+        lang: root.translation-info;
+        close => { root.translation-info-open = false; }
+        learn-more => { root.open-translation-readme(); }
+    }
+
     Confirm {
         width: root.width;
         height: root.height;
@@ -779,33 +941,33 @@ export component AppWindow inherits Window {
         // to it may never open again).
         cancel-default: root.confirm-kind == 1 || root.confirm-kind == 9;
         heading-color: root.confirm-kind == 8 ? (root.notice-passed ? Theme.verdigris : Theme.brick) : Theme.bone;
-        heading: root.confirm-kind == 1 ? "Open the settings file?"
-            : root.confirm-kind == 2 ? "Clear your history?"
-            : root.confirm-kind == 3 ? "Turn off history?"
-            : root.confirm-kind == 5 ? "Turn on development options?"
-            : root.confirm-kind == 6 ? "Run the roundtrip tests?"
-            : root.confirm-kind == 7 ? "Open GitHub?"
+        heading: root.confirm-kind == 1 ? @tr("Open the settings file?")
+            : root.confirm-kind == 2 ? @tr("Clear your history?")
+            : root.confirm-kind == 3 ? @tr("Turn off history?")
+            : root.confirm-kind == 5 ? @tr("Turn on development options?")
+            : root.confirm-kind == 6 ? @tr("Run the roundtrip tests?")
+            : root.confirm-kind == 7 ? @tr("Open GitHub?")
             : root.confirm-kind == 8 ? root.notice-heading
             : root.confirm-kind >= 9 ? root.ask-heading
-            : "Start a new history?";
-        message: root.confirm-kind == 1 ? "Lyra reads this plain text file at startup and overwrites it whenever a setting changes. Close Lyra before editing it. Invalid values are reset to their defaults."
-            : root.confirm-kind == 2 ? "All entries will be removed from the list. The packages themselves are not moved or deleted, and you can still decrypt them."
-            : root.confirm-kind == 3 ? "The list and its key will be deleted, and new packages will no longer be recorded. Your packages are not affected."
-            : root.confirm-kind == 5 ? "These tools are for testing Lyra during development. Some of them quit or restart the app. They aren't needed for normal use."
-            : root.confirm-kind == 6 ? "Lyra will quit, run tests/roundtrip.rs with cargo, and reopen with the results. Staged files and unsaved changes will be lost. The tests may take a while if Lyra needs to be rebuilt."
-            : root.confirm-kind == 7 ? "Lyra's GitHub page will open in your web browser."
+            : @tr("Start a new history?");
+        message: root.confirm-kind == 1 ? @tr("Lyra reads this plain text file at startup and overwrites it whenever a setting changes. Close Lyra before editing it. Invalid values are reset to their defaults.")
+            : root.confirm-kind == 2 ? @tr("All entries will be removed from the list. The packages themselves are not moved or deleted, and you can still decrypt them.")
+            : root.confirm-kind == 3 ? @tr("The list and its key will be deleted, and new packages will no longer be recorded. Your packages are not affected.")
+            : root.confirm-kind == 5 ? @tr("These tools are for testing Lyra during development. Some of them quit or restart the app. They aren't needed for normal use.")
+            : root.confirm-kind == 6 ? @tr("Lyra will quit, run tests/roundtrip.rs with cargo, and reopen with the results. Staged files and unsaved changes will be lost. The tests may take a while if Lyra needs to be rebuilt.")
+            : root.confirm-kind == 7 ? @tr("Lyra's GitHub page will open in your web browser.")
             : root.confirm-kind == 8 ? root.notice-message
             : root.confirm-kind >= 9 ? root.ask-message
-            : "The old list can't be read. It will be deleted along with its key, and a new list will be started. Your packages are not affected.";
-        action: root.confirm-kind == 1 ? "Show file"
-            : root.confirm-kind == 2 ? "Clear history"
-            : root.confirm-kind == 3 ? "Turn off"
-            : root.confirm-kind == 5 ? "Turn on"
-            : root.confirm-kind == 6 ? "Quit and run"
-            : root.confirm-kind == 7 ? "Open browser"
-            : root.confirm-kind == 9 ? "Delete key"
-            : root.confirm-kind == 10 ? "Remove"
-            : "Start over";
+            : @tr("The old list can't be read. It will be deleted along with its key, and a new list will be started. Your packages are not affected.");
+        action: root.confirm-kind == 1 ? @tr("Show file")
+            : root.confirm-kind == 2 ? @tr("Clear history")
+            : root.confirm-kind == 3 ? @tr("Turn off")
+            : root.confirm-kind == 5 ? @tr("Turn on")
+            : root.confirm-kind == 6 ? @tr("Quit and run")
+            : root.confirm-kind == 7 ? @tr("Open browser")
+            : root.confirm-kind == 9 ? @tr("Delete key")
+            : root.confirm-kind == 10 ? @tr("Remove")
+            : @tr("Start over");
         confirm => {
             root.confirm-open = false;
             if root.confirm-kind == 1 {

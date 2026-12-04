@@ -1,0 +1,83 @@
+#!/bin/sh
+# Wraps a built Lyra binary in a macOS app bundle, next to the binary:
+#
+#     cargo build --release
+#     scripts/macos-bundle.sh target/release/lyra    # -> target/release/Lyra.app
+#
+# The code is the same on every platform; the bundle only gives macOS the
+# app's name ("Lyra" instead of the binary's "lyra"), version and icon.
+#
+# The icon is assets/lyra_mac.png, rendered from assets/lyra_mac.svg. After
+# changing the SVG, render it again:
+#
+#     cargo run --example render_icon -- assets/lyra_mac.svg assets/lyra_mac.png
+#
+# Prints the path of the bundle.
+set -eu
+
+binary=${1:?usage: macos-bundle.sh path/to/lyra}
+root=$(cd "$(dirname "$0")/.." && pwd)
+app="$(dirname "$binary")/Lyra.app"
+version=$(sed -n 's/^version = "\(.*\)"$/\1/p' "$root/Cargo.toml" | head -n 1)
+
+mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
+# a copy, not a link: cargo replaces the binary on every build
+cp -p "$binary" "$app/Contents/MacOS/lyra"
+
+icon_entry=""
+png="$root/assets/lyra_mac.png"
+svg="$root/assets/lyra_mac.svg"
+if [ -f "$svg" ] && [ "$svg" -nt "$png" ]; then
+    echo "macos-bundle: assets/lyra_mac.svg is newer than its PNG; render it again (see the top of this script)" >&2
+fi
+icns="$app/Contents/Resources/Lyra.icns"
+if [ -f "$png" ]; then
+    # only remade when the PNG changes
+    if [ ! -f "$icns" ] || [ "$png" -nt "$icns" ]; then
+        set_dir=$(mktemp -d)/Lyra.iconset
+        mkdir -p "$set_dir"
+        for size in 16 32 128 256 512; do
+            sips -z $size $size "$png" --out "$set_dir/icon_${size}x${size}.png" >/dev/null
+            sips -z $((size * 2)) $((size * 2)) "$png" --out "$set_dir/icon_${size}x${size}@2x.png" >/dev/null
+        done
+        iconutil -c icns "$set_dir" -o "$icns"
+        rm -rf "$(dirname "$set_dir")"
+        icon_changed=1
+    fi
+    icon_entry="<key>CFBundleIconFile</key><string>Lyra</string>"
+else
+    rm -f "$icns"
+fi
+
+cat > "$app/Contents/Info.plist" <<EOF
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>CFBundleName</key><string>Lyra</string>
+    <key>CFBundleDisplayName</key><string>Lyra</string>
+    <key>CFBundleExecutable</key><string>lyra</string>
+    <key>CFBundleIdentifier</key><string>io.github.avxadvanced.lyra</string>
+    <key>CFBundlePackageType</key><string>APPL</string>
+    <key>CFBundleShortVersionString</key><string>$version</string>
+    <key>CFBundleVersion</key><string>$version</string>
+    <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
+    <key>LSMinimumSystemVersion</key><string>11.0</string>
+    <key>NSHighResolutionCapable</key><true/>
+    <key>NSSupportsAutomaticGraphicsSwitching</key><true/>
+    $icon_entry
+</dict>
+</plist>
+EOF
+
+# Seal the bundle with an ad-hoc signature so macOS sees one consistent app.
+codesign --force --sign - "$app" >/dev/null 2>&1 || true
+
+# macOS caches app icons and doesn't notice a new one in place: mark the
+# bundle as changed and register it again, so Finder and the Dock reload it.
+if [ "${icon_changed:-0}" = 1 ]; then
+    touch "$app"
+    /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -f "$app" >/dev/null 2>&1 || true
+fi
+
+echo "$app"

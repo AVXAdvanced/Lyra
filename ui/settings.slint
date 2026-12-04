@@ -1,5 +1,6 @@
 import { Theme, Page } from "theme.slint";
-import { InkButton, Segmented, SecondaryButton, Slider, Switch } from "widgets.slint";
+import { InkButton, Segmented, SecondaryButton, Slider, Switch, TranslationBadge } from "widgets.slint";
+import { LanguageRow } from "types.slint";
 
 // One setting: label and a one-line explanation on the left, its control on
 // the right. Every row is the same height so the separators line up evenly.
@@ -58,6 +59,8 @@ export component SettingsPage inherits Rectangle {
     in property <int> page;
 
     // general
+    // the language in use, e.g. "English, matching the system"
+    in property <string> language-name;
     in-out property <bool> clear-after;
     in-out property <int> min-password;
     in-out property <bool> keep-history;
@@ -90,17 +93,21 @@ export component SettingsPage inherits Rectangle {
     // switching history off erases it, so it's confirmed first
     callback history-off-requested();
     callback open-source();
+    // the README on GitHub, from the warning on About
+    callback open-readme();
     callback open-settings-file();
     callback check-updates();
     callback download-update();
     // everything else about updates lives in the options window
     callback update-options();
+    // so does the choice of language
+    callback language-options();
     // turning development options on is confirmed first
     callback dev-options-requested();
     callback roundtrip-requested();
 
     // indexed by page number; Development is 5 so the others never move
-    property <[string]> titles: ["General", "Appearance", "Files", "Updates", "About", "Development"];
+    property <[string]> titles: [@tr("General"), @tr("Appearance"), @tr("Files"), @tr("Updates"), @tr("About"), @tr("Development")];
     property <length> col-w: Math.min(Page.max-width, root.width - Page.margin * 2);
 
     clip: true;
@@ -138,8 +145,19 @@ export component SettingsPage inherits Rectangle {
             // ---- general ----
             if root.page == 0: VerticalLayout {
                 Row {
-                    label: "Clear the list when done";
-                    note: "Remove staged items after encrypting or decrypting.";
+                    label: @tr("Language");
+                    note: root.language-name;
+
+                    SecondaryButton {
+                        text: @tr("Change…");
+                        filled: true;
+                        clicked => { root.language-options(); }
+                    }
+                }
+
+                Row {
+                    label: @tr("Clear the list when done");
+                    note: @tr("Remove staged items after encrypting or decrypting.");
 
                     Switch {
                         checked <=> root.clear-after;
@@ -148,15 +166,15 @@ export component SettingsPage inherits Rectangle {
                 }
 
                 Row {
-                    label: "Minimum password length";
-                    note: "Applies to new packages only. Longer passwords are harder to guess.";
+                    label: @tr("Minimum password length");
+                    note: @tr("Applies to new packages only. Longer passwords are harder to guess.");
 
                     HorizontalLayout {
                         spacing: 14px;
 
                         Text {
                             width: 96px;
-                            text: root.min-password + " characters";
+                            text: @tr("{n} character" | "{n} characters" % root.min-password);
                             font-size: 13px;
                             color: Theme.bone;
                             horizontal-alignment: right;
@@ -174,8 +192,8 @@ export component SettingsPage inherits Rectangle {
                 }
 
                 Row {
-                    label: "Keep a history";
-                    note: "Record the packages you create. The list is stored encrypted on this computer.";
+                    label: @tr("Keep a history");
+                    note: @tr("Record the packages you create. The list is stored encrypted on this computer.");
 
                     Switch {
                         checked <=> root.keep-history;
@@ -192,8 +210,8 @@ export component SettingsPage inherits Rectangle {
                 }
 
                 Row {
-                    label: "Remember file names";
-                    note: root.history-names ? "Store the names of items in each package. Turning this off deletes saved names." : "History stores item counts and sizes only.";
+                    label: @tr("Remember file names");
+                    note: root.history-names ? @tr("Store the names of items in each package. Turning this off deletes saved names.") : @tr("History stores item counts and sizes only.");
 
                     Switch {
                         checked <=> root.history-names;
@@ -203,12 +221,12 @@ export component SettingsPage inherits Rectangle {
                 }
 
                 Row {
-                    label: "Keep entries for";
-                    note: "Older entries are removed automatically.";
+                    label: @tr("Keep entries for");
+                    note: @tr("Older entries are removed automatically.");
 
                     Segmented {
                         width: 290px;
-                        options: ["30 days", "1 year", "Forever"];
+                        options: [@tr("30 days"), @tr("1 year"), @tr("Forever")];
                         selected: root.history-keep;
                         enabled: root.keep-history;
                         changed(i) => {
@@ -219,8 +237,8 @@ export component SettingsPage inherits Rectangle {
                 }
 
                 Row {
-                    label: "Development options";
-                    note: "Adds a Development page with tools for testing Lyra.";
+                    label: @tr("Development options");
+                    note: @tr("Adds a Development page with tools for testing Lyra.");
 
                     Switch {
                         checked <=> root.dev-options;
@@ -240,13 +258,13 @@ export component SettingsPage inherits Rectangle {
             // ---- development ----
             if root.page == 5: VerticalLayout {
                 Row {
-                    label: "Run roundtrip tests";
+                    label: @tr("Run roundtrip tests");
                     note: root.roundtrip-available
-                        ? "Quits Lyra, runs tests/roundtrip.rs with cargo, then reopens."
-                        : "Requires the source code Lyra was built from.";
+                        ? @tr("Quits Lyra, runs tests/roundtrip.rs with cargo, then reopens.")
+                        : @tr("Requires the source code Lyra was built from.");
 
                     InkButton {
-                        text: "Run";
+                        text: @tr("Run");
                         enabled: root.roundtrip-available;
                         clicked => { root.roundtrip-requested(); }
                     }
@@ -256,12 +274,12 @@ export component SettingsPage inherits Rectangle {
             // ---- appearance ----
             if root.page == 1: VerticalLayout {
                 Row {
-                    label: "Theme";
-                    note: "System follows your OS setting.";
+                    label: @tr("Theme");
+                    note: @tr("System follows your OS setting.");
 
                     Segmented {
                         width: 290px;
-                        options: ["System", "Light", "Dark"];
+                        options: [@tr("System"), @tr("Light"), @tr("Dark")];
                         selected: Theme.mode;
                         changed(i) => {
                             Theme.mode = i;
@@ -271,7 +289,7 @@ export component SettingsPage inherits Rectangle {
                 }
 
                 Row {
-                    label: "Accent colour";
+                    label: @tr("Accent colour");
                     note: Theme.accent-names[Theme.accent-index];
 
                     HorizontalLayout {
@@ -304,12 +322,12 @@ export component SettingsPage inherits Rectangle {
                 }
 
                 Row {
-                    label: "Motion";
-                    note: "Reduced turns off string and file animations.";
+                    label: @tr("Motion");
+                    note: @tr("Reduced turns off string and file animations.");
 
                     Segmented {
                         width: 200px;
-                        options: ["Animated", "Reduced"];
+                        options: [@tr("Animated"), @tr("Reduced")];
                         selected: root.reduce-motion ? 1 : 0;
                         changed(i) => {
                             root.reduce-motion = i == 1;
@@ -319,8 +337,8 @@ export component SettingsPage inherits Rectangle {
                 }
 
                 Row {
-                    label: "Playable strings";
-                    note: root.reduce-motion ? "Requires Animated motion." : "Move the pointer across the strings to pluck them.";
+                    label: @tr("Playable strings");
+                    note: root.reduce-motion ? @tr("Requires Animated motion.") : @tr("Move the pointer across the strings to pluck them.");
 
                     Switch {
                         checked <=> root.playable;
@@ -333,12 +351,12 @@ export component SettingsPage inherits Rectangle {
             // ---- files ----
             if root.page == 2: VerticalLayout {
                 Row {
-                    label: "Save new packages";
-                    note: "You can choose a different folder when encrypting.";
+                    label: @tr("Save new packages");
+                    note: @tr("You can choose a different folder when encrypting.");
 
                     Segmented {
                         width: 290px;
-                        options: ["Next to the files", "On the desktop"];
+                        options: [@tr("Next to the files"), @tr("On the desktop")];
                         selected: root.save-on-desktop ? 1 : 0;
                         changed(i) => {
                             root.save-on-desktop = i == 1;
@@ -348,12 +366,12 @@ export component SettingsPage inherits Rectangle {
                 }
 
                 Row {
-                    label: "Extract packages";
-                    note: "Contents are always extracted into a new folder.";
+                    label: @tr("Extract packages");
+                    note: @tr("Contents are always extracted into a new folder.");
 
                     Segmented {
                         width: 290px;
-                        options: ["Next to the package", "On the desktop"];
+                        options: [@tr("Next to the package"), @tr("On the desktop")];
                         selected: root.extract-on-desktop ? 1 : 0;
                         changed(i) => {
                             root.extract-on-desktop = i == 1;
@@ -363,8 +381,8 @@ export component SettingsPage inherits Rectangle {
                 }
 
                 Row {
-                    label: "Open the folder when done";
-                    note: "Show the new package or extracted files.";
+                    label: @tr("Open the folder when done");
+                    note: @tr("Show the new package or extracted files.");
 
                     Switch {
                         checked <=> root.reveal-after;
@@ -378,7 +396,7 @@ export component SettingsPage inherits Rectangle {
             // checks, and links to release notes, are under Options.
             if root.page == 3: VerticalLayout {
                 Row {
-                    label: "Installed version";
+                    label: @tr("Installed version");
 
                     Value {
                         text: root.version;
@@ -386,19 +404,20 @@ export component SettingsPage inherits Rectangle {
                 }
 
                 Row {
-                    label: "Check for updates";
-                    note: root.update-state == 1 ? "Checking now…" : "Last checked: " + root.last-checked;
+                    label: @tr("Check for updates");
+                    note: root.update-state == 1 ? @tr("Checking now…") : @tr("Last checked: {}", root.last-checked);
 
                     HorizontalLayout {
                         spacing: 10px;
 
                         SecondaryButton {
-                            text: "Options…";
+                            text: @tr("Options…");
+                            filled: true;
                             clicked => { root.update-options(); }
                         }
 
                         SecondaryButton {
-                            text: root.update-state == 1 ? "Checking…" : "Check now";
+                            text: root.update-state == 1 ? @tr("Checking…") : @tr("Check now");
                             enabled: root.update-state != 1;
                             clicked => { root.check-updates(); }
                         }
@@ -426,10 +445,10 @@ export component SettingsPage inherits Rectangle {
                         spacing: 6px;
 
                         Text {
-                            text: root.update-state == 1 ? "Checking…"
-                                : root.update-state == 2 ? "You're up to date"
-                                : root.update-state == 4 ? "Couldn't check for updates"
-                                : "Not checked yet";
+                            text: root.update-state == 1 ? @tr("Checking…")
+                                : root.update-state == 2 ? @tr("You're up to date")
+                                : root.update-state == 4 ? @tr("Couldn't check for updates")
+                                : @tr("Not checked yet");
                             font-family: Theme.serif;
                             font-size: 30px;
                             color: root.update-state == 4 ? Theme.brick : Theme.bone;
@@ -437,10 +456,10 @@ export component SettingsPage inherits Rectangle {
                         }
 
                         Text {
-                            text: root.update-state == 2 ? "Lyra " + root.version + " is the newest version."
+                            text: root.update-state == 2 ? @tr("Lyra {} is the newest version.", root.version)
                                 : root.update-state == 4 ? root.update-error
-                                : root.update-state == 1 ? "Checking GitHub for the latest release."
-                                : "Available updates appear here.";
+                                : root.update-state == 1 ? @tr("Checking GitHub for the latest release.")
+                                : @tr("Available updates appear here.");
                             font-size: 13px;
                             color: Theme.bone-dim;
                             horizontal-alignment: center;
@@ -453,7 +472,7 @@ export component SettingsPage inherits Rectangle {
 
                         HorizontalLayout {
                             Text {
-                                text: "Lyra " + root.update-version;
+                                text: @tr("Lyra {}", root.update-version);
                                 font-family: Theme.serif;
                                 font-size: 32px;
                                 color: Theme.bone;
@@ -469,7 +488,7 @@ export component SettingsPage inherits Rectangle {
                         }
 
                         Text {
-                            text: "A new version is available. You have version " + root.version + " installed.";
+                            text: @tr("A new version is available. You have version {} installed.", root.version);
                             font-size: 13px;
                             color: Theme.accent;
                         }
@@ -490,7 +509,7 @@ export component SettingsPage inherits Rectangle {
                         }
 
                         InkButton {
-                            text: "Download Lyra " + root.update-version;
+                            text: @tr("Download Lyra {}", root.update-version);
                             clicked => { root.download-update(); }
                         }
                     }
@@ -501,8 +520,49 @@ export component SettingsPage inherits Rectangle {
 
             // ---- about ----
             if root.page == 4: VerticalLayout {
+                // early-development warning, first so it isn't missed
+                VerticalLayout {
+                    padding-top: 20px;
+                    padding-bottom: 8px;
+
+                    Rectangle {
+                        border-radius: 8px;
+                        background: Theme.brick;
+
+                        HorizontalLayout {
+                            padding: 14px;
+                            padding-left: 16px;
+                            spacing: 20px;
+
+                            Text {
+                                horizontal-stretch: 1;
+                                vertical-alignment: center;
+                                text: @tr("Lyra is in early development. Keep separate backups of important files, because a lost or damaged package can't be recovered.");
+                                font-size: 13px;
+                                font-weight: 600;
+                                color: Theme.on-accent;
+                                wrap: word-wrap;
+                            }
+
+                            VerticalLayout {
+                                alignment: center;
+                                horizontal-stretch: 0;
+
+                                SecondaryButton {
+                                    text: @tr("Learn more…");
+                                    filled: true;
+                                    fill: Theme.on-accent;
+                                    label-color: Theme.brick;
+                                    external: true;
+                                    clicked => { root.open-readme(); }
+                                }
+                            }
+                        }
+                    }
+                }
+
                 Row {
-                    label: "Version";
+                    label: @tr("Version");
 
                     Value {
                         text: root.version;
@@ -510,8 +570,8 @@ export component SettingsPage inherits Rectangle {
                 }
 
                 Row {
-                    label: "Package format";
-                    note: "age: scrypt for passwords, ML-KEM-768 + X25519 for keys, ChaCha20-Poly1305 for the data.";
+                    label: @tr("Package format");
+                    note: @tr("age: scrypt for passwords, ML-KEM-768 + X25519 for keys, ChaCha20-Poly1305 for the data.");
 
                     Value {
                         text: "v1, v2";
@@ -519,7 +579,7 @@ export component SettingsPage inherits Rectangle {
                 }
 
                 Row {
-                    label: "License";
+                    label: @tr("License");
 
                     Value {
                         text: "AGPL-3.0";
@@ -527,43 +587,27 @@ export component SettingsPage inherits Rectangle {
                 }
 
                 Row {
-                    label: "Settings file";
+                    label: @tr("Settings file");
                     note: root.config-path;
 
                     SecondaryButton {
-                        text: "Open";
+                        text: @tr("Open");
+                        filled: true;
                         clicked => { root.open-settings-file(); }
                     }
                 }
 
                 Row {
-                    label: "Source";
+                    label: @tr("Source");
                     note: "github.com/AVXAdvanced/Lyra";
 
                     SecondaryButton {
-                        text: "Open";
+                        text: @tr("Open");
+                        filled: true;
                         clicked => { root.open-source(); }
                     }
                 }
 
-                Gap { }
-
-                Rectangle {
-                    height: warn.preferred-height + 28px;
-                    border-radius: 8px;
-                    border-width: 1px;
-                    border-color: Theme.brick.with-alpha(0.45);
-                    background: Theme.brick.with-alpha(0.08);
-
-                    warn := Text {
-                        x: 16px;
-                        width: parent.width - 32px;
-                        text: "Lyra is in early development. Keep separate backups of important files, because a lost or damaged package can't be recovered.";
-                        font-size: 12px;
-                        color: Theme.bone;
-                        wrap: word-wrap;
-                    }
-                }
             }
         }
     }
@@ -586,14 +630,14 @@ export component UpdateOptions inherits VerticalLayout {
     alignment: start;
 
     Row {
-        label: "Check automatically";
-        note: root.update-checks == 0 ? "Only when you click Check now."
-            : root.update-checks == 1 ? "When you open Updates, at most once every 6 hours."
-            : "When Lyra starts or you open Updates, at most once every 6 hours.";
+        label: @tr("Check automatically");
+        note: root.update-checks == 0 ? @tr("Only when you click Check now.")
+            : root.update-checks == 1 ? @tr("When you open Updates, at most once every 6 hours.")
+            : @tr("When Lyra starts or you open Updates, at most once every 6 hours.");
 
         Segmented {
             width: 330px;
-            options: ["Off", "On opening", "At startup"];
+            options: [@tr("Off"), @tr("On opening"), @tr("At startup")];
             selected: root.update-checks;
             changed(i) => {
                 root.update-checks = i;
@@ -603,8 +647,8 @@ export component UpdateOptions inherits VerticalLayout {
     }
 
     Row {
-        label: "Last checked";
-        note: "Lyra only requests the latest release information from GitHub. No other data is sent.";
+        label: @tr("Last checked");
+        note: @tr("Lyra only requests the latest release information from GitHub. No other data is sent.");
 
         Value {
             text: root.last-checked;
@@ -612,34 +656,188 @@ export component UpdateOptions inherits VerticalLayout {
     }
 
     Row {
-        label: "What's new in " + root.version;
-        note: "Release notes for the installed version.";
+        label: @tr("What's new in {}", root.version);
+        note: @tr("Release notes for the installed version.");
 
         SecondaryButton {
-            text: "Open";
+            text: @tr("Open");
+            filled: true;
             external: true;
             clicked => { root.open-installed-release(); }
         }
     }
 
     Row {
-        label: "All releases";
-        note: "All Lyra versions on GitHub, with release notes.";
+        label: @tr("All releases");
+        note: @tr("All Lyra versions on GitHub, with release notes.");
 
         SecondaryButton {
-            text: "Open";
+            text: @tr("Open");
+            filled: true;
             external: true;
             clicked => { root.open-releases(); }
         }
     }
 
     if root.dev-tools: Row {
-        label: "Show a mock update";
-        note: "Debug builds only. Shows a sample update card for testing.";
+        label: @tr("Show a mock update");
+        note: @tr("Debug builds only. Shows a sample update card for testing.");
 
         Switch {
             checked <=> root.mock-update;
             toggled => { root.mock-changed(); }
         }
+    }
+}
+
+// Contents of the "Language" window: follow the system, or pick one of the
+// bundled languages. Changes apply at once.
+// A language in the list: a badge saying whether the translation was
+// checked by a person, its name, and "Use" or "In use" on the right.
+// Hovering the badge explains it, clicking opens more about it.
+component LanguageItem inherits Rectangle {
+    in property <LanguageRow> lang;
+    in property <bool> in-use;
+    callback choose();
+    callback about();
+
+    height: 73px;
+
+    VerticalLayout {
+        HorizontalLayout {
+            height: 72px;
+            spacing: 14px;
+
+            VerticalLayout {
+                alignment: center;
+                badge := TranslationBadge {
+                    checked: root.lang.checked;
+                    clicked => { root.about(); }
+                }
+            }
+
+            VerticalLayout {
+                alignment: center;
+                spacing: 3px;
+                horizontal-stretch: 1;
+
+                Text {
+                    text: root.lang.name;
+                    font-size: 14px;
+                    color: Theme.bone;
+                }
+
+                Text {
+                    text: root.lang.note;
+                    font-size: 12px;
+                    color: Theme.bone-dim;
+                    overflow: elide;
+                }
+            }
+
+            VerticalLayout {
+                alignment: center;
+                horizontal-stretch: 0;
+                padding-left: 18px;
+
+                if root.in-use: Value {
+                    text: @tr("In use");
+                }
+
+                if !root.in-use: SecondaryButton {
+                    text: @tr("Use");
+                    clicked => { root.choose(); }
+                }
+            }
+        }
+
+        Rectangle {
+            height: 1px;
+            background: Theme.rule;
+        }
+    }
+
+    // Tooltip beside the badge, over the name; like the update badge's, it
+    // waits a moment before showing.
+    Rectangle {
+        property <bool> up: badge.hovered;
+        x: 22px + 10px + (self.up ? 0px : -4px);
+        y: (72px - self.height) / 2;
+        width: tip.preferred-width + 28px;
+        height: tip.preferred-height + 18px;
+        border-radius: 7px;
+        border-width: 1px;
+        border-color: Theme.rule;
+        background: Theme.ink-raised;
+        drop-shadow-blur: 12px;
+        drop-shadow-color: #000000.with-alpha(0.25);
+        opacity: self.up ? 1 : 0;
+        visible: self.opacity > 0.01;
+        animate opacity, x { duration: 140ms; delay: self.up ? 350ms : 0ms; }
+
+        tip := VerticalLayout {
+            padding-left: 14px;
+            padding-right: 14px;
+            padding-top: 9px;
+            padding-bottom: 9px;
+            spacing: 2px;
+
+            Text {
+                text: root.lang.original ? @tr("Original language")
+                    : root.lang.checked ? @tr("Checked translation")
+                    : @tr("AI-generated translation");
+                font-size: 13px;
+                color: Theme.bone;
+            }
+
+            Text {
+                text: root.lang.original ? @tr("Lyra is written in English. Click to learn more.")
+                    : root.lang.checked ? @tr("Reviewed by a fluent speaker. Click to learn more.")
+                    : @tr("Not yet reviewed by a fluent speaker. Click to learn more.");
+                font-size: 12px;
+                color: Theme.bone-dim;
+            }
+        }
+    }
+}
+
+export component LanguageOptions inherits VerticalLayout {
+    in-out property <bool> follow-system;
+    // which language the system asks for, and whether Lyra has it
+    in property <string> system-note;
+    in property <[LanguageRow]> languages;
+    // the code of the language in use
+    in property <string> current;
+    callback follow-system-changed();
+    callback choose(string);
+    // the badge of a language was clicked
+    callback about(LanguageRow);
+
+    alignment: start;
+
+    Row {
+        label: @tr("Match the system");
+        note: root.system-note;
+
+        Switch {
+            checked <=> root.follow-system;
+            toggled => { root.follow-system-changed(); }
+        }
+    }
+
+    for lang in root.languages: LanguageItem {
+        lang: lang;
+        in-use: lang.code == root.current;
+        choose => { root.choose(lang.code); }
+        about => { root.about(lang); }
+    }
+
+    Gap { }
+
+    Text {
+        text: @tr("Translations marked with a seal have been reviewed by a fluent speaker; the others were generated with AI. Missing translations are shown in English.");
+        font-size: 12px;
+        color: Theme.bone-dim;
+        wrap: word-wrap;
     }
 }

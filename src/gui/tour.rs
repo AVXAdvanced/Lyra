@@ -6,7 +6,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
-use slint::ComponentHandle;
+use slint::{ComponentHandle, Model};
 
 use super::{AppWindow, Theme, with_app};
 
@@ -95,9 +95,9 @@ pub fn start_if_requested() {
         (100, Box::new(|_| {
             with_app(|app| {
                 app.history_opened(Err(super::history::OpenError::NoKeychain {
-                    reason: format!(
+                    reason: super::i18n::tr!(
                         "Lyra wasn't given access to {}, where the key that locks your history is kept.",
-                        super::history::KEY_STORE
+                        super::history::key_store()
                     ),
                     detail: "Couldn't access platform secure storage: User interaction is not allowed. (-25308)".into(),
                 }))
@@ -172,6 +172,20 @@ pub fn start_if_requested() {
         (800, Box::new(|ui| ui.set_tab(2))),
         (700, Box::new(|ui| ui.set_tab(3))),
         (900, Box::new(snap("12-settings-general", &dir))),
+        (100, Box::new(|ui| ui.set_language_options_open(true))),
+        (600, Box::new(snap("12b-language", &dir))),
+        // what a translation's badge opens: the first one after English
+        (100, Box::new(|ui| {
+            let languages = ui.get_languages();
+            if let Some(lang) = languages.row_data(1).or_else(|| languages.row_data(0)) {
+                ui.set_translation_info(lang);
+            }
+            ui.set_translation_info_open(true);
+        })),
+        (600, Box::new(snap("12c-translation-info", &dir))),
+        (100, Box::new(|ui| ui.set_translation_info_open(false))),
+        (100, Box::new(|ui| ui.set_language_options_open(false))),
+        (300, Box::new(|_| {})),
         (100, Box::new(|ui| ui.set_settings_page(1))),
         (500, Box::new(snap("13-settings-appearance", &dir))),
         (100, Box::new(|ui| ui.set_settings_page(2))),

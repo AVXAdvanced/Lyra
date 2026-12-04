@@ -8,6 +8,8 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
+use super::i18n::tr;
+
 /// Passed to the relaunched instance so it runs the tests before starting.
 pub const ROUNDTRIP_ARG: &str = "--dev-roundtrip";
 
@@ -28,8 +30,13 @@ pub fn roundtrip_available() -> bool {
     manifest_dir().join("tests").join("roundtrip.rs").exists()
 }
 
+/// In the user's own cache folder. A fixed name in a shared temp folder
+/// (`/tmp` on Linux) could be a symlink planted by another user, and writing
+/// the log would then overwrite whatever it points to.
 fn log_path() -> PathBuf {
-    std::env::temp_dir().join("lyra-roundtrip.log")
+    let dir = dirs::cache_dir().unwrap_or_else(std::env::temp_dir).join("lyra");
+    let _ = fs::create_dir_all(&dir);
+    dir.join("roundtrip.log")
 }
 
 /// Starts the relaunching copy. The caller quits the event loop afterwards.
@@ -78,7 +85,7 @@ pub fn run_roundtrip() -> RoundtripResult {
     let output = match output {
         Ok(o) => o,
         Err(e) => {
-            return RoundtripResult { passed: false, summary: format!("Couldn't start cargo: {e}") };
+            return RoundtripResult { passed: false, summary: tr!("Couldn't start cargo: {}", e) };
         }
     };
 
@@ -93,10 +100,10 @@ pub fn run_roundtrip() -> RoundtripResult {
         .map(str::to_owned)
         // a build failure never gets as far as a result line
         .or_else(|| stderr.lines().find(|l| l.starts_with("error")).map(str::to_owned))
-        .unwrap_or_else(|| "No test results were reported.".to_owned());
+        .unwrap_or_else(|| tr!("No test results were reported."));
 
     RoundtripResult {
         passed: output.status.success(),
-        summary: format!("{result_line}\n\nFull output: {}", log.display()),
+        summary: tr!("{0}\n\nFull output: {1}", result_line, log.display()),
     }
 }

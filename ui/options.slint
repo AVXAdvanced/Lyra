@@ -9,6 +9,8 @@ import { DialogButtons } from "widgets.slint";
 export component OptionsWindow inherits Rectangle {
     in property <bool> open;
     in property <string> heading;
+    // a dialog is open on top; the keyboard goes back here when it closes
+    in property <bool> covered;
     callback close();
 
     // gap between the panel and the window edge
@@ -22,6 +24,12 @@ export component OptionsWindow inherits Rectangle {
         if self.open {
             keys.focus();
             scroller.content-y = 0px;
+        }
+    }
+
+    changed covered => {
+        if self.open && !self.covered {
+            keys.focus();
         }
     }
 
@@ -98,7 +106,7 @@ export component OptionsWindow inherits Rectangle {
 
                 DialogButtons {
                     padding-top: 20px;
-                    action: "Done";
+                    action: @tr("Done");
                     single: true;
                     confirm => { root.close(); }
                 }

@@ -25,7 +25,7 @@ export global Theme {
     out property <color> bone-faint: self.dark ? #5c5447 : #a49b8c;
 
     // accent, plus the text colour that sits on top of any filled accent
-    out property <[string]> accent-names: ["Brass", "Ember", "Rose", "Iris", "Tide", "Bone"];
+    out property <[string]> accent-names: [@tr("Brass"), @tr("Ember"), @tr("Rose"), @tr("Iris"), @tr("Tide"), @tr("Bone")];
     out property <[color]> accents-dark: [#d6a54e, #e07a55, #d98aa6, #a596e3, #6fb6c9, #d9d1c1];
     out property <[color]> accents-light: [#a8781f, #b8522c, #b04c72, #6a58c4, #2b7a90, #3d372f];
     out property <[color]> accents: self.dark ? self.accents-dark : self.accents-light;
@@ -36,7 +36,13 @@ export global Theme {
     out property <color> verdigris: self.dark ? #86c4a0 : #2f8a5e; // done
     out property <color> brick: self.dark ? #e0664a : #c0452b;     // failed
 
-    out property <string> serif: "Instrument Serif";
+    // Instrument Serif only has Latin letters. In a language it can't write
+    // (Russian, Chinese…) headings use the system font instead, rather than
+    // mixing the two within a word. Set from Rust when the language changes.
+    in-out property <bool> serif-covers-language: true;
+    out property <string> serif: self.serif-covers-language ? "Instrument Serif" : "";
+    // the "Lyra" wordmark, which is always Latin
+    out property <string> wordmark: "Instrument Serif";
     out property <string> mono: "IBM Plex Mono";
 }
 

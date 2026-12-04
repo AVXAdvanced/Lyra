@@ -20,6 +20,7 @@ Lyra packs files and folders into a single encrypted `.lyra` file, locked with a
 - [Keys](#keys)
 - [History](#history)
 - [Settings](#settings)
+- [Translations](#translations)
 - [Where Lyra keeps its files](#where-lyra-keeps-its-files)
 - [The .lyra format](#the-lyra-format)
 - [Security](#security)
@@ -204,6 +205,27 @@ Changes are saved immediately.
 
 **About** shows the version, the package format version, the license, and buttons to open the settings file and this repository.
 
+## Translations
+
+Lyra is written in English and translated into other languages. Choose a language under Settings › General › Language, or let Lyra match your system's language. [Languages.md](Languages.md) lists every language Lyra may support and the status of each.
+
+Each language in the Language window has a mark beside its name. Hovering over the mark explains it, and clicking it opens a short description:
+
+| Mark | Meaning |
+|---|---|
+| Seal with a tick | **Checked.** A fluent speaker has reviewed the translation. English, the original, also has this mark. |
+| Circled "i" | **AI-generated.** The translation was generated with AI and hasn't been reviewed by a fluent speaker yet. |
+
+AI-generated translations make Lyra usable in more languages sooner, but they can contain unnatural or incorrect wording. In an app that protects your files, a misunderstood warning matters, so if anything is unclear, switch to English to see the original text. A translation is marked as checked only after someone fluent in the language has reviewed all of it.
+
+Text that hasn't been translated yet is shown in English.
+
+### Helping with a translation
+
+Each language is a gettext `.po` file in `lang/`, which any PO editor (Poedit, Lokalize, Weblate…) can open. [lang/README.md](lang/README.md) explains how to add a language, correct one, or review one so it can be marked as checked. To report a mistake without editing anything, open an issue on GitHub with the language, the text as it appears, and what it should say.
+
+Right-to-left languages such as Arabic and Hebrew aren't available yet, because Lyra's layouts don't mirror.
+
 ## Where Lyra keeps its files
 
 | | macOS | Windows | Linux |
@@ -299,6 +321,29 @@ cd Lyra
 
 ```bash
 cargo run --release
+```
+
+On macOS, `cargo run` starts Lyra from an app bundle at `target/<profile>/Lyra.app`, so it shows as "Lyra" in the menu bar and Dock (see `.cargo/config.toml`). The bundle is rebuilt on every run and is never installed anywhere. To make a bundle you can keep or share:
+
+```bash
+cargo build --release && scripts/macos-bundle.sh target/release/lyra
+```
+
+This creates `target/release/Lyra.app`. To make a disk image for installing it, with Lyra next to a shortcut to Applications on a background that says to drag one onto the other:
+
+```bash
+scripts/macos-dmg.sh
+```
+
+This builds the release app and creates `target/release/Lyra-<version>.dmg`. It uses Finder to lay out the window, so the first time macOS asks whether your terminal may control Finder. The background is drawn by `scripts/dmg-background.swift` in Lyra's colours and fonts.
+
+The app is signed only with a local (ad-hoc) signature, not an Apple Developer ID, so on another Mac Gatekeeper says it can't verify the developer. Open it with right-click › Open, or allow it under System Settings › Privacy & Security.
+
+The icons are in `assets/`: `lyra_mac.svg` is the macOS app icon, drawn on its own rounded tile as macOS expects, and `lyra_win_lin.svg` is the icon on Windows and Linux, used for the window and for the Windows executable. macOS needs a PNG and the Windows executable an ICO, so after changing an SVG, render it again:
+
+```bash
+cargo run --example render_icon -- assets/lyra_mac.svg assets/lyra_mac.png
+cargo run --example render_icon -- assets/lyra_win_lin.svg assets/lyra_win_lin.ico
 ```
 
 On Linux, History needs a Secret Service provider running (GNOME Keyring and KWallet both work). Without one, History is unavailable but everything else works.
@@ -398,8 +443,15 @@ src/
     ├── key_screens.rs  the Keys page and its dialogs
     ├── settings.rs  reading and writing settings.conf
     ├── updates.rs   GitHub release check
+    ├── i18n.rs      translations for text made in Rust
+    ├── dev.rs       development options (roundtrip tests)
     └── tour.rs      screenshot tour (debug builds only)
 ui/                  Slint files for every screen, plus the theme and fonts
+lang/                translations, one .po file per language (see lang/README.md)
+Languages.md         every language Lyra may support, and its status
+assets/              app icons (SVG sources and their rendered files)
+scripts/             macOS app bundle for cargo run, and the release disk image
+examples/render_icon.rs  renders the SVG icons for macOS and Windows
 tests/roundtrip.rs   end-to-end encrypt/decrypt tests
 tests/keys.rs        key packages, key files, recovery keys and public keys
 ```

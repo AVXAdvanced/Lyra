@@ -11,7 +11,13 @@ use std::path::PathBuf;
 
 use serde::{Deserialize, Serialize};
 
+use super::i18n::tr;
+
 pub const REPO_URL: &str = "https://github.com/AVXAdvanced/Lyra";
+/// The README, shown below the files on the repository page.
+pub const README_URL: &str = "https://github.com/AVXAdvanced/Lyra#readme";
+/// The README's section on translations and how they're checked.
+pub const TRANSLATIONS_URL: &str = "https://github.com/AVXAdvanced/Lyra#translations";
 const LATEST_RELEASE_API: &str = "https://api.github.com/repos/AVXAdvanced/Lyra/releases/latest";
 
 /// How long a successful check is trusted before an automatic one may run.
@@ -45,6 +51,17 @@ pub fn releases_url() -> String {
     format!("{REPO_URL}/releases")
 }
 
+/// `url` if it's a page in Lyra's repository, otherwise the releases page.
+/// The download link comes from GitHub's answer and is cached on disk, and it
+/// is handed to the system to open, so nothing else (`file:` URLs, other
+/// sites, app schemes) gets through.
+pub fn trusted_release_url(url: &str) -> String {
+    let in_repo = url.strip_prefix(REPO_URL).is_some_and(|rest| rest.starts_with('/'));
+    // what release page URLs are made of; no quotes, `&`, `^`, spaces…
+    let plain = url.chars().all(|c| c.is_ascii_alphanumeric() || "-._~/:%#+".contains(c));
+    if in_repo && plain { url.to_string() } else { releases_url() }
+}
+
 /// The release page of the version that's running.
 pub fn installed_release_url() -> String {
     format!("{REPO_URL}/releases/tag/{}", env!("CARGO_PKG_VERSION"))
@@ -74,15 +91,15 @@ pub fn check(current: &str) -> Result<Option<Release>, String> {
         // GitHub answers 404 when a repository has no releases yet.
         Err(ureq::Error::StatusCode(404)) => return Ok(None),
         Err(ureq::Error::StatusCode(403 | 429)) => {
-            return Err("GitHub is rate-limiting requests from this network. Try again later.".into());
+            return Err(tr!("GitHub is rate-limiting requests from this network. Try again later."));
         }
-        Err(ureq::Error::StatusCode(code)) => return Err(format!("GitHub returned an error ({code}).")),
-        Err(_) => return Err("Couldn't reach GitHub. Check your internet connection.".into()),
+        Err(ureq::Error::StatusCode(code)) => return Err(tr!("GitHub returned an error ({}).", code)),
+        Err(_) => return Err(tr!("Couldn't reach GitHub. Check your internet connection.")),
     };
     let json: serde_json::Value =
-        response.body_mut().read_json().map_err(|_| "GitHub returned an unexpected response.".to_string())?;
+        response.body_mut().read_json().map_err(|_| tr!("GitHub returned an unexpected response."))?;
 
-    let tag = json["tag_name"].as_str().ok_or("GitHub returned an unexpected response.")?;
+    let tag = json["tag_name"].as_str().ok_or_else(|| tr!("GitHub returned an unexpected response."))?;
     let version = tag.trim_start_matches(['v', 'V']).to_string();
     if !is_newer(&version, current) {
         return Ok(None);
@@ -91,7 +108,7 @@ pub fn check(current: &str) -> Result<Option<Release>, String> {
         version,
         date: json["published_at"].as_str().unwrap_or_default().chars().take(10).collect(),
         notes: json["body"].as_str().unwrap_or_default().trim().to_string(),
-        url: json["html_url"].as_str().map_or_else(releases_url, str::to_string),
+        url: json["html_url"].as_str().map_or_else(releases_url, trusted_release_url),
     }))
 }
 
@@ -177,7 +194,7 @@ fn parse(v: &str) -> [u64; 3] {
 
 #[cfg(test)]
 mod tests {
-    use super::{is_newer, Record, FRESH_FOR_SECS, RETRY_AFTER_SECS};
+    use super::{FRESH_FOR_SECS, REPO_URL, RETRY_AFTER_SECS, Record, is_newer, releases_url, trusted_release_url};
 
     /// Asks the real GitHub API once. Not run by default:
     /// `cargo test --bin lyra live_check -- --ignored`.
@@ -210,5 +227,22 @@ mod tests {
         assert!(!is_newer("0.1", "0.1.0"));
         assert!(!is_newer("0.0.9", "0.1.0"));
         assert!(!is_newer("0.1.0-beta", "0.1.0"));
+    }
+
+    #[test]
+    fn only_repository_pages_are_opened() {
+        let ok = format!("{REPO_URL}/releases/tag/v0.4.0");
+        assert_eq!(trusted_release_url(&ok), ok);
+        for bad in [
+            "file:///Applications/Calculator.app",
+            "https://github.com/AVXAdvanced/Lyra.evil.com/x",
+            "https://github.com/AVXAdvanced/LyraFake/releases",
+            "https://evil.example/https://github.com/AVXAdvanced/Lyra/",
+            "https://github.com/AVXAdvanced/Lyra/releases&calc.exe",
+            "https://github.com/AVXAdvanced/Lyra/a b",
+        ] {
+            let url = trusted_release_url(bad);
+            assert_eq!(url, releases_url(), "{bad}");
+        }
     }
 }

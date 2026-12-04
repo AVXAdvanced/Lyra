@@ -1,5 +1,6 @@
 import { Theme } from "theme.slint";
-import { DialogButtons } from "widgets.slint";
+import { CloseButton, DialogButtons, SecondaryButton } from "widgets.slint";
+import { LanguageRow } from "types.slint";
 
 // Small advisory dialog: a heading, an explanation and two choices, in the
 // same button row as the other dialogs. Going ahead is normally the
@@ -87,7 +88,7 @@ export component Confirm inherits Rectangle {
 
                 DialogButtons {
                     padding-top: 10px;
-                    action: root.single ? "OK" : root.action;
+                    action: root.single ? @tr("OK") : root.action;
                     single: root.single;
                     cancel-default: root.cancel-default;
                     confirm => {
@@ -99,6 +100,105 @@ export component Confirm inherits Rectangle {
                     }
                     cancel => { root.cancel(); }
                 }
+            }
+        }
+    }
+}
+
+// About a language's translation: whether a person checked it. Sized like
+// Confirm, with a ✕ to close it and a link to the README's section on
+// translations. Escape, Enter and a click outside also close it.
+export component TranslationInfo inherits Rectangle {
+    in property <bool> open;
+    in property <LanguageRow> lang;
+    callback close();
+    callback learn-more();
+
+    visible: self.opacity > 0.01;
+    opacity: root.open ? 1 : 0;
+    animate opacity { duration: 180ms; }
+
+    changed open => {
+        if self.open {
+            keys.focus();
+        }
+    }
+
+    Rectangle {
+        background: Theme.scrim;
+    }
+
+    TouchArea {
+        clicked => { root.close(); }
+    }
+
+    keys := FocusScope {
+        key-pressed(event) => {
+            if event.text == Key.Escape || event.text == Key.Return {
+                root.close();
+                return accept;
+            }
+            reject
+        }
+
+        Rectangle {
+            width: Math.min(440px, root.width - 48px);
+            height: layout.preferred-height;
+            x: (root.width - self.width) / 2;
+            y: (root.height - self.height) / 2 + (root.open ? 0px : 24px);
+            animate y { duration: 260ms; easing: cubic-bezier(0.2, 0.9, 0.25, 1); }
+            background: Theme.ink-raised;
+            border-width: 1px;
+            border-color: Theme.rule;
+            border-radius: 10px;
+
+            TouchArea { }
+
+            layout := VerticalLayout {
+                padding: 28px;
+                spacing: 12px;
+
+                // kept clear of the ✕
+                HorizontalLayout {
+                    padding-right: 24px;
+
+                    Text {
+                        text: root.lang.original ? @tr("Original language")
+                            : root.lang.checked ? @tr("Checked translation")
+                            : @tr("AI-generated translation");
+                        font-family: Theme.serif;
+                        font-size: 30px;
+                        color: Theme.bone;
+                        wrap: word-wrap;
+                    }
+                }
+
+                Text {
+                    text: root.lang.original ? @tr("Lyra is written in English, so this is the original text. Every other language is translated from it.")
+                        : root.lang.checked ? @tr("This translation into {} has been reviewed by a fluent speaker. If you still find a mistake, please report it on GitHub.", root.lang.name)
+                        : @tr("This translation into {} was generated with AI and hasn't been reviewed by a fluent speaker yet, so some wording may be unnatural or wrong. Switch to English whenever you want to see the original text.", root.lang.name);
+                    font-size: 13px;
+                    color: Theme.bone-dim;
+                    wrap: word-wrap;
+                }
+
+                HorizontalLayout {
+                    padding-top: 10px;
+                    alignment: end;
+
+                    SecondaryButton {
+                        text: @tr("Learn more");
+                        external: true;
+                        filled: true;
+                        clicked => { root.learn-more(); }
+                    }
+                }
+            }
+
+            CloseButton {
+                x: parent.width - self.width - 14px;
+                y: 14px;
+                clicked => { root.close(); }
             }
         }
     }

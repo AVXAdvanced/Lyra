@@ -81,7 +81,8 @@ export component Sheet inherits Rectangle {
                     font-family: Theme.serif;
                     font-size: 34px;
                     color: Theme.bone;
-                    overflow: elide;
+                    // longer languages wrap rather than cut it short
+                    wrap: word-wrap;
                 }
 
                 Text {
@@ -92,7 +93,7 @@ export component Sheet inherits Rectangle {
                 }
 
                 if !root.decrypt-mode: Field {
-                    label: "Package name";
+                    label: @tr("Package name");
                     text <=> root.pkg-name;
                     suffix: ".lyra";
                     accepted => { root.submit(); }
@@ -103,7 +104,7 @@ export component Sheet inherits Rectangle {
                     spacing: 6px;
 
                     Text {
-                        text: root.decrypt-mode ? "Extract into" : "Save in";
+                        text: root.decrypt-mode ? @tr("Extract into") : @tr("Save in");
                         font-size: 12px;
                         color: Theme.bone-dim;
                     }
@@ -121,7 +122,7 @@ export component Sheet inherits Rectangle {
                         }
 
                         QuietButton {
-                            text: "Change…";
+                            text: @tr("Change…");
                             clicked => { root.choose-folder(); }
                         }
                     }
@@ -136,13 +137,13 @@ export component Sheet inherits Rectangle {
                     spacing: 6px;
 
                     Text {
-                        text: "Lock with";
+                        text: @tr("Lock with");
                         font-size: 12px;
                         color: Theme.bone-dim;
                     }
 
                     Segmented {
-                        options: ["Password", "Keys"];
+                        options: [@tr("Password"), @tr("Keys")];
                         selected: root.lock-mode;
                         changed(i) => {
                             root.lock-mode = i;
@@ -154,14 +155,14 @@ export component Sheet inherits Rectangle {
                 if root.wants-password: Field {
                     autofocus: true;
                     focus-token: root.focus-token;
-                    label: "Password";
+                    label: @tr("Password");
                     text <=> root.password;
                     password: true;
                     accepted => { root.submit(); }
                 }
 
                 if root.decrypt-mode && root.key-package: Text {
-                    text: "This package is locked with a key. Lyra will use the matching key on this computer, so no password is needed.";
+                    text: @tr("This package is locked with a key. Lyra will use the matching key on this computer, so no password is needed.");
                     font-size: 13px;
                     color: Theme.bone;
                     wrap: word-wrap;
@@ -171,7 +172,7 @@ export component Sheet inherits Rectangle {
                     spacing: 4px;
 
                     Text {
-                        text: "Who can open it";
+                        text: @tr("Who can open it");
                         font-size: 12px;
                         color: Theme.bone-dim;
                     }
@@ -186,7 +187,7 @@ export component Sheet inherits Rectangle {
                             name: c.name;
                             fingerprint: c.fingerprint;
                             checked: c.checked;
-                            badge: c.mine ? "You" : "";
+                            badge: c.mine ? @tr("You") : "";
                             toggled => { root.lock-toggled(i); }
                         }
                     }
@@ -203,7 +204,7 @@ export component Sheet inherits Rectangle {
                     spacing: 12px;
 
                     Text {
-                        text: "You don't have a key yet.";
+                        text: @tr("You don't have a key yet.");
                         font-size: 13px;
                         color: Theme.bone;
                         vertical-alignment: center;
@@ -211,21 +212,21 @@ export component Sheet inherits Rectangle {
                     }
 
                     QuietButton {
-                        text: "Set one up in Keys";
+                        text: @tr("Set one up in Keys");
                         tone: Theme.accent;
                         clicked => { root.go-keys(); }
                     }
                 }
 
                 if !root.decrypt-mode && root.lock-mode == 0: Field {
-                    label: "Confirm password";
+                    label: @tr("Confirm password");
                     text <=> root.confirm;
                     password: true;
                     accepted => { root.submit(); }
                 }
 
                 Toggle {
-                    text: root.decrypt-mode ? "Show the files when done" : "Show the package when done";
+                    text: root.decrypt-mode ? @tr("Show the files when done") : @tr("Show the package when done");
                     checked <=> root.reveal;
                 }
 

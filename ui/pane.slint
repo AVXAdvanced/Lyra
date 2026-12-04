@@ -25,7 +25,10 @@ export component StagePane inherits Rectangle {
     Text {
         x: 24px;
         y: 18px;
-        text: "Staged";
+        text: @tr("Staged");
+        // stops short of "Clear all" in longer languages
+        width: clear.x - self.x - 12px;
+        overflow: elide;
         font-family: Theme.serif;
         font-size: 32px;
         color: Theme.bone;
@@ -140,14 +143,14 @@ export component StagePane inherits Rectangle {
     }
 
     // styled like the plain (not highlighted) choice in confirmations
-    InkButton {
+    clear := InkButton {
         // outside a layout an element would otherwise fill the pane's width
         width: self.preferred-width;
         height: 34px;
         x: root.width - self.width - 24px;
         y: 21px;
         font-size: 13px;
-        text: "Clear all";
+        text: @tr("Clear all");
         fill: Theme.neutral;
         label-color: Theme.bone;
         clicked => { root.clear(); }

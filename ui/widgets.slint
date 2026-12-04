@@ -80,7 +80,7 @@ export component QuietButton inherits Rectangle {
 // fill instead. The owner should send Enter to whichever is highlighted.
 export component DialogButtons inherits HorizontalLayout {
     in property <string> action;
-    in property <string> cancel-text: "Cancel";
+    in property <string> cancel-text: @tr("Cancel");
     // highlight Cancel rather than the action
     in property <bool> cancel-default;
     // nothing to back out of: only the action, highlighted
@@ -143,10 +143,6 @@ export component Field inherits Rectangle {
     callback accepted();
     callback edited(string);
 
-    public function focus-input() {
-        input.focus();
-    }
-
     init => {
         if root.autofocus && root.focus-token > 0 {
             input.focus();
@@ -204,7 +200,7 @@ export component Field inherits Rectangle {
     if root.password: QuietButton {
         x: root.width - self.width;
         y: 21px;
-        text: root.show-text ? "Hide" : "Show";
+        text: root.show-text ? @tr("Hide") : @tr("Show");
         clicked => { root.show-text = !root.show-text; }
     }
 
@@ -356,6 +352,12 @@ export component SecondaryButton inherits Rectangle {
     in property <bool> enabled: true;
     // adds a small arrow: the button opens something outside Lyra
     in property <bool> external;
+    // filled with the accent colour, like InkButton: for buttons that open
+    // a page's options window
+    in property <bool> filled;
+    // colours when filled; the defaults suit the page, others a coloured banner
+    in property <color> fill: Theme.accent;
+    in property <color> label-color: Theme.on-accent;
     in property <length> font-size: 13px;
     callback clicked();
 
@@ -364,9 +366,12 @@ export component SecondaryButton inherits Rectangle {
     width: t.preferred-width + root.arrow + 28px;
     height: 32px;
     border-radius: 6px;
-    border-width: 1px;
+    border-width: root.filled ? 0px : 1px;
     border-color: Theme.rule;
-    background: root.enabled && touch.has-hover ? Theme.neutral : Theme.neutral.with-alpha(0);
+    background: root.filled
+        ? (root.enabled && touch.pressed ? root.fill.darker(0.18)
+            : root.enabled && touch.has-hover ? root.fill.brighter(0.07) : root.fill)
+        : root.enabled && touch.has-hover ? Theme.neutral : Theme.neutral.with-alpha(0);
     opacity: root.enabled ? 1 : 0.45;
     animate background { duration: 120ms; }
 
@@ -374,7 +379,8 @@ export component SecondaryButton inherits Rectangle {
         x: 14px;
         text: root.text;
         font-size: root.font-size;
-        color: Theme.bone;
+        font-weight: root.filled ? 600 : 400;
+        color: root.filled ? root.label-color : Theme.bone;
     }
 
     if root.external: Path {
@@ -385,7 +391,7 @@ export component SecondaryButton inherits Rectangle {
         viewbox-width: 9;
         viewbox-height: 9;
         commands: "M 1 8 L 8 1 M 3 1 L 8 1 L 8 6";
-        stroke: touch.has-hover ? Theme.bone : Theme.bone-dim;
+        stroke: root.filled ? root.label-color : touch.has-hover ? Theme.bone : Theme.bone-dim;
         stroke-width: 1.3px;
         fill: transparent;
     }
@@ -550,16 +556,116 @@ export component UpdateBadge inherits Rectangle {
             spacing: 2px;
 
             Text {
-                text: "An update is available";
+                text: @tr("An update is available");
                 font-size: 13px;
                 color: Theme.bone;
             }
 
             Text {
-                text: "Lyra " + root.version + ". Click to view the release notes.";
+                text: @tr("Lyra {}. Click to view the release notes.", root.version);
                 font-size: 12px;
                 color: Theme.bone-dim;
             }
         }
+    }
+}
+
+// Whether a translation was checked by a person: a seal with a tick (checked,
+// or the original English) or a circled "i" (machine-made, not yet checked).
+// Draws only the icon; whatever holds it shows the tooltip, so the tooltip
+// can sit above the text beside it.
+export component TranslationBadge inherits Rectangle {
+    in property <bool> checked;
+    out property <bool> hovered: touch.has-hover;
+    callback clicked();
+
+    width: 22px;
+    height: 22px;
+
+    property <float> scale: touch.pressed ? 0.9 : 1;
+    animate scale { duration: 90ms; }
+
+    // seal: a circle with twelve scallops, like a cut paper rosette
+    if root.checked: Path {
+        x: (root.width - self.width) / 2;
+        y: (root.height - self.height) / 2;
+        width: root.width * root.scale;
+        height: root.height * root.scale;
+        viewbox-width: 20;
+        viewbox-height: 20;
+        commands: "M 10.00 1.45 Q 12.85 -0.63 14.27 2.60 Q 17.78 2.22 17.40 5.72 Q 20.63 7.15 18.55 10.00 Q 20.63 12.85 17.40 14.27 Q 17.78 17.78 14.28 17.40 Q 12.85 20.63 10.00 18.55 Q 7.15 20.63 5.73 17.40 Q 2.22 17.78 2.60 14.28 Q -0.63 12.85 1.45 10.00 Q -0.63 7.15 2.60 5.73 Q 2.22 2.22 5.73 2.60 Q 7.15 -0.63 10.00 1.45 Z";
+        fill: touch.has-hover ? Theme.accent.brighter(0.08) : Theme.accent;
+        stroke: transparent;
+    }
+
+    if root.checked: Path {
+        x: (root.width - self.width) / 2;
+        y: (root.height - self.height) / 2;
+        width: root.width * root.scale;
+        height: root.height * root.scale;
+        viewbox-width: 20;
+        viewbox-height: 20;
+        commands: "M 6.4 10.2 L 8.9 12.7 L 13.8 7.6";
+        stroke: Theme.on-accent;
+        stroke-width: 1.8px;
+        fill: transparent;
+    }
+
+    // circled "i"
+    if !root.checked: Path {
+        x: (root.width - self.width) / 2;
+        y: (root.height - self.height) / 2;
+        width: root.width * root.scale;
+        height: root.height * root.scale;
+        viewbox-width: 20;
+        viewbox-height: 20;
+        commands: "M 10 2.5 A 7.5 7.5 0 1 1 9.99 2.5 Z M 10 9 L 10 14.2";
+        stroke: touch.has-hover ? Theme.bone : Theme.bone-dim;
+        stroke-width: 1.5px;
+        fill: transparent;
+    }
+
+    if !root.checked: Rectangle {
+        x: root.width / 2 - 1px;
+        y: root.height / 2 - 4.4px * root.scale;
+        width: 2px;
+        height: 2px;
+        border-radius: 1px;
+        background: touch.has-hover ? Theme.bone : Theme.bone-dim;
+    }
+
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}
+
+// A small round ✕ for the corner of a dialog.
+export component CloseButton inherits Rectangle {
+    callback clicked();
+
+    width: 28px;
+    height: 28px;
+    border-radius: self.width / 2;
+    background: touch.has-hover ? Theme.neutral : transparent;
+    animate background { duration: 120ms; }
+    accessible-role: button;
+    accessible-label: @tr("Close");
+    accessible-action-default => { root.clicked(); }
+
+    Path {
+        width: root.width;
+        height: root.height;
+        viewbox-width: 28;
+        viewbox-height: 28;
+        commands: "M 9.5 9.5 L 18.5 18.5 M 18.5 9.5 L 9.5 18.5";
+        stroke: touch.has-hover ? Theme.bone : Theme.bone-dim;
+        stroke-width: 1.6px;
+        fill: transparent;
+    }
+
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
     }
 }

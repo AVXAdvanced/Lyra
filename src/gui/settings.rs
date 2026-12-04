@@ -31,6 +31,8 @@ pub struct Settings {
     pub accent: i32,
     /// Show the Development settings page.
     pub dev_options: bool,
+    /// A language folder in `lang/`, or empty to follow the system.
+    pub language: String,
 }
 
 impl Default for Settings {
@@ -50,6 +52,7 @@ impl Default for Settings {
             theme_mode: 0,
             accent: 0,
             dev_options: false,
+            language: String::new(),
         }
     }
 }
@@ -100,6 +103,8 @@ impl Settings {
                 "auto_check_updates" if value => s.update_checks = 2,
                 "history" => s.keep_history = value,
                 "dev_options" => s.dev_options = value,
+                // "system", or a code like "de"; unknown ones fall back to English
+                "language" => s.language = if raw == "system" { String::new() } else { raw.to_string() },
                 "history_names" => s.history_names = value,
                 "history_keep" => {
                     s.history_keep = match raw {
@@ -125,7 +130,7 @@ impl Settings {
             _ => "system",
         };
         let text = format!(
-            "theme={theme}\naccent={}\nreduce_motion={}\nplayable_strings={}\nclear_after={}\nreveal_after={}\nsave_on_desktop={}\nextract_on_desktop={}\nmin_password={}\nupdate_checks={}\nhistory={}\nhistory_names={}\nhistory_keep={}\ndev_options={}\n",
+            "theme={theme}\naccent={}\nreduce_motion={}\nplayable_strings={}\nclear_after={}\nreveal_after={}\nsave_on_desktop={}\nextract_on_desktop={}\nmin_password={}\nupdate_checks={}\nhistory={}\nhistory_names={}\nhistory_keep={}\ndev_options={}\nlanguage={}\n",
             self.accent,
             self.reduce_motion,
             self.playable_strings,
@@ -143,6 +148,7 @@ impl Settings {
                 _ => "forever",
             },
             self.dev_options,
+            if self.language.is_empty() { "system" } else { &self.language },
         );
         let _ = fs::write(path, text);
     }

@@ -1,0 +1,77 @@
+#!/bin/sh
+# Builds a disk image for installing Lyra on macOS: Lyra.app next to a
+# shortcut to Applications, on a background that says to drag one onto the
+# other.
+#
+#     scripts/macos-dmg.sh        # -> target/release/Lyra-<version>.dmg
+#
+# Builds the release app first. Needs Finder to lay out the window: the first
+# time, macOS asks whether your terminal may control Finder.
+set -eu
+
+root=$(cd "$(dirname "$0")/.." && pwd)
+cd "$root"
+version=$(sed -n 's/^version = "\(.*\)"$/\1/p' Cargo.toml | head -n 1)
+dmg="target/release/Lyra-$version.dmg"
+volume="Lyra"
+
+cargo build --release
+app=$(scripts/macos-bundle.sh target/release/lyra)
+
+work=$(mktemp -d)
+trap 'hdiutil detach "$work/mnt" -quiet -force 2>/dev/null || true; rm -rf "$work"' EXIT
+
+# contents: the app, a shortcut to Applications and the hidden background
+stage="$work/stage"
+mkdir -p "$stage/.background"
+cp -R "$app" "$stage/"
+ln -s /Applications "$stage/Applications"
+swift scripts/dmg-background.swift "$work/bg.png" 1
+swift scripts/dmg-background.swift "$work/bg@2x.png" 2
+# one TIFF holding both sizes, so Retina screens get the sharp one
+tiffutil -cathidpicheck "$work/bg.png" "$work/bg@2x.png" -out "$stage/.background/background.tiff" >/dev/null 2>&1
+# the disk's own icon in Finder's sidebar and on the desktop
+icns="$app/Contents/Resources/Lyra.icns"
+if [ -f "$icns" ]; then
+    cp "$icns" "$stage/.VolumeIcon.icns"
+fi
+
+# a writable image to arrange, converted to a compressed read-only one at the end
+hdiutil create -quiet -srcfolder "$stage" -volname "$volume" -fs HFS+ -format UDRW -ov "$work/rw.dmg"
+mkdir "$work/mnt"
+hdiutil attach -quiet -readwrite -noverify -noautoopen -mountpoint "$work/mnt" "$work/rw.dmg"
+if [ -f "$work/mnt/.VolumeIcon.icns" ]; then
+    SetFile -a C "$work/mnt" 2>/dev/null || true
+fi
+
+# Finder saves the window's look in the image: size, icon view without
+# toolbars, background, and where the two icons sit (these positions match
+# scripts/dmg-background.swift).
+osascript <<EOF
+tell application "Finder"
+    set d to POSIX file "$work/mnt" as alias
+    open d
+    set w to container window of d
+    set current view of w to icon view
+    set toolbar visible of w to false
+    set statusbar visible of w to false
+    set sidebar width of w to 0
+    set bounds of w to {200, 120, 860, 548}
+    set o to icon view options of w
+    set arrangement of o to not arranged
+    set icon size of o to 112
+    set text size of o to 13
+    set background picture of o to file ".background:background.tiff" of d
+    set position of item "Lyra.app" of d to {170, 190}
+    set position of item "Applications" of d to {490, 190}
+    update d without registering applications
+    delay 1
+    close w
+end tell
+EOF
+
+sync
+hdiutil detach -quiet "$work/mnt"
+rm -f "$dmg"
+hdiutil convert -quiet "$work/rw.dmg" -format UDZO -imagekey zlib-level=9 -o "$dmg"
+echo "$dmg"

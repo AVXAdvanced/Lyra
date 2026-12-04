@@ -24,6 +24,8 @@ use age::{pq, x25519};
 use serde::{Deserialize, Serialize};
 use zeroize::Zeroizing;
 
+use super::i18n::tr;
+
 const KEYCHAIN_SERVICE: &str = "Lyra";
 /// The post-quantum key.
 const KEYCHAIN_ACCOUNT: &str = "history-key-pq";
@@ -104,7 +106,7 @@ impl Store {
     /// time, both the key and an empty history are created.
     pub fn open() -> Result<Self, OpenError> {
         let path = Self::default_path().ok_or_else(|| OpenError::NoKeychain {
-            reason: "This system doesn't give Lyra a folder to keep its history in.".into(),
+            reason: tr!("This system doesn't give Lyra a folder to keep its history in."),
             detail: String::new(),
         })?;
         let entry = keychain_entry(KEYCHAIN_ACCOUNT)?;
@@ -274,22 +276,24 @@ fn read_key(entry: &keyring::Entry) -> Result<Option<Zeroizing<String>>, OpenErr
 }
 
 /// What the credential store is called where the user would look for it.
-#[cfg(target_os = "macos")]
-pub const KEY_STORE: &str = "the macOS Keychain";
-#[cfg(target_os = "windows")]
-pub const KEY_STORE: &str = "Windows Credential Manager";
-#[cfg(all(unix, not(target_os = "macos")))]
-pub const KEY_STORE: &str = "the system keyring";
+pub fn key_store() -> String {
+    #[cfg(target_os = "macos")]
+    return tr!("the macOS Keychain");
+    #[cfg(target_os = "windows")]
+    return tr!("Windows Credential Manager");
+    #[cfg(all(unix, not(target_os = "macos")))]
+    return tr!("the system keyring");
+}
 
 fn keychain_error(e: keyring::Error) -> OpenError {
     let reason = match &e {
         keyring::Error::NoStorageAccess(_) => {
-            format!("Lyra wasn't given access to {KEY_STORE}, where the key that locks your history is kept.")
+            tr!("Lyra wasn't given access to {}, where the key that locks your history is kept.", key_store())
         }
         keyring::Error::PlatformFailure(_) => {
-            format!("Lyra couldn't open {KEY_STORE}, where the key that locks your history is kept.")
+            tr!("Lyra couldn't open {}, where the key that locks your history is kept.", key_store())
         }
-        _ => format!("Lyra couldn't use {KEY_STORE}, where the key that locks your history is kept."),
+        _ => tr!("Lyra couldn't use {}, where the key that locks your history is kept.", key_store()),
     };
     OpenError::NoKeychain { reason, detail: e.to_string() }
 }
@@ -300,7 +304,7 @@ fn delete_key() -> Result<(), String> {
         let entry = keyring::Entry::new(KEYCHAIN_SERVICE, account).map_err(|e| e.to_string())?;
         match entry.delete_credential() {
             Ok(()) | Err(keyring::Error::NoEntry) => {}
-            Err(e) => return Err(format!("The history key couldn't be removed from the keychain ({e}).")),
+            Err(e) => return Err(tr!("The history key couldn't be removed from the keychain ({}).", e)),
         }
     }
     Ok(())
@@ -310,7 +314,7 @@ fn remove_file(path: &Path) -> Result<(), String> {
     match fs::remove_file(path) {
         Ok(()) => Ok(()),
         Err(e) if e.kind() == io::ErrorKind::NotFound => Ok(()),
-        Err(e) => Err(format!("The history file couldn't be deleted ({e}).")),
+        Err(e) => Err(tr!("The history file couldn't be deleted ({}).", e)),
     }
 }
 

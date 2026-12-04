@@ -111,6 +111,9 @@ pub fn decrypt_package_with(
     let mut rest = archive.into_inner();
     io::copy(&mut rest, &mut io::sink()).map_err(classify_read_error)?;
 
+    #[cfg(target_os = "macos")]
+    quarantine::propagate(package, staging.path());
+
     let staged = staging.keep();
     if let Err(e) = fs::rename(&staged, dest_dir) {
         let _ = fs::remove_dir_all(&staged);
@@ -121,4 +124,71 @@ pub fn decrypt_package_with(
         });
     }
     Ok(report)
+}
+
+/// macOS marks files that arrive from the internet (browsers, Mail, AirDrop)
+/// with a quarantine attribute, and Gatekeeper checks marked programs before
+/// they first run. Files Lyra writes are new, so without this a program
+/// inside a downloaded package would skip that check. Like Archive Utility,
+/// everything extracted from a marked package gets the package's mark.
+#[cfg(target_os = "macos")]
+mod quarantine {
+    use std::path::Path;
+
+    const ATTR: &str = "com.apple.quarantine";
+
+    /// Best effort, like Archive Utility: a file system without extended
+    /// attributes just doesn't get the mark.
+    pub(super) fn propagate(package: &Path, extracted: &Path) {
+        let Ok(Some(mark)) = xattr::get_deref(package, ATTR) else { return };
+        // Packages only ever contain files and folders, so nothing here
+        // is a symlink; `set` wouldn't follow one anyway.
+        for entry in walkdir::WalkDir::new(extracted).follow_links(false).into_iter().flatten() {
+            let _ = xattr::set(entry.path(), ATTR, &mark);
+        }
+    }
+}
+
+#[cfg(all(test, target_os = "macos"))]
+mod tests {
+    use std::fs;
+
+    use age::secrecy::SecretString;
+
+    use crate::{EncryptOptions, decrypt_package, encrypt_paths};
+
+    const ATTR: &str = "com.apple.quarantine";
+    const MARK: &[u8] = b"0081;6750a2b3;Safari;";
+
+    /// Packs a folder with one file and returns (package, folder to extract into).
+    fn package(dir: &std::path::Path, quarantined: bool) -> (std::path::PathBuf, std::path::PathBuf) {
+        let src = dir.join("stuff");
+        fs::create_dir_all(src.join("inner")).unwrap();
+        fs::write(src.join("inner").join("run.sh"), b"#!/bin/sh\n").unwrap();
+        let package = dir.join("stuff.lyra");
+        let options = EncryptOptions { scrypt_work_factor: Some(2), ..Default::default() };
+        encrypt_paths(&[src], &package, SecretString::from("pw".to_string()), &options, &mut |_, _| {}).unwrap();
+        if quarantined {
+            xattr::set(&package, ATTR, MARK).unwrap();
+        }
+        (package, dir.join("out"))
+    }
+
+    #[test]
+    fn a_downloaded_package_marks_what_it_extracts() {
+        let dir = tempfile::tempdir().unwrap();
+        let (package, out) = package(dir.path(), true);
+        decrypt_package(&package, &out, SecretString::from("pw".to_string()), &mut |_, _| {}).unwrap();
+        for path in [out.clone(), out.join("stuff"), out.join("stuff/inner"), out.join("stuff/inner/run.sh")] {
+            assert_eq!(xattr::get(&path, ATTR).unwrap().as_deref(), Some(MARK), "{}", path.display());
+        }
+    }
+
+    #[test]
+    fn a_local_package_adds_no_mark() {
+        let dir = tempfile::tempdir().unwrap();
+        let (package, out) = package(dir.path(), false);
+        decrypt_package(&package, &out, SecretString::from("pw".to_string()), &mut |_, _| {}).unwrap();
+        assert_eq!(xattr::get(out.join("stuff/inner/run.sh"), ATTR).unwrap(), None);
+    }
 }

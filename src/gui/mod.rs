@@ -2,6 +2,7 @@
 
 mod dev;
 mod history;
+mod i18n;
 mod key_screens;
 mod keys;
 mod settings;
@@ -16,12 +17,13 @@ use std::rc::Rc;
 use std::thread;
 use std::time::{Duration, Instant};
 
-use chrono::{DateTime, Datelike, Local, TimeZone};
+use chrono::{DateTime, Datelike, Local, TimeZone, Weekday};
 use lyra::{EXTENSION, EncryptOptions, Lock, LyraError, PackageKind, PublicKey, SecretString, Unlock};
 use slint::winit_030::{EventResult, WinitWindowAccessor, winit::event::WindowEvent};
 use slint::{ComponentHandle, Model, ModelRc, SharedString, VecModel};
 
 use history::{OpenError, Record, Store};
+use i18n::{tr, trc, trn};
 use keys::{Keyring, Secrets};
 use settings::Settings;
 use updates::{AutoCheck, Release};
@@ -39,12 +41,14 @@ const HISTORY_HELP_URL: &str = updates::REPO_URL;
 /// How many of a package's items History lists before "and N more".
 const HISTORY_ITEMS_SHOWN: usize = 12;
 
-#[cfg(target_os = "macos")]
-const REVEAL_LABEL: &str = "Show in Finder";
-#[cfg(target_os = "windows")]
-const REVEAL_LABEL: &str = "Show in Explorer";
-#[cfg(all(unix, not(target_os = "macos")))]
-const REVEAL_LABEL: &str = "Open folder";
+fn reveal_label() -> String {
+    #[cfg(target_os = "macos")]
+    return tr!("Show in Finder");
+    #[cfg(target_os = "windows")]
+    return tr!("Show in Explorer");
+    #[cfg(all(unix, not(target_os = "macos")))]
+    return tr!("Open folder");
+}
 
 struct Entry {
     id: i32,
@@ -197,7 +201,11 @@ pub fn run() -> Result<(), slint::PlatformError> {
     ui.set_lock_choices(ModelRc::from(lock_model.clone()));
 
     let settings = Settings::load();
+    // before any text is made, so it all comes out in the right language
+    i18n::select(i18n::resolve(&settings.language));
+    ui.set_language_follow_system(settings.language.is_empty());
     let theme = ui.global::<Theme>();
+    theme.set_serif_covers_language(i18n::serif_covers_current());
     theme.set_mode(settings.theme_mode.clamp(0, 2));
     let accents = theme.get_accents_dark().row_count() as i32;
     theme.set_accent_index(settings.accent.clamp(0, accents - 1));
@@ -212,7 +220,7 @@ pub fn run() -> Result<(), slint::PlatformError> {
     ui.set_keep_history(settings.keep_history);
     ui.set_history_names(settings.history_names);
     ui.set_history_keep(settings.history_keep.clamp(0, 2));
-    ui.set_reveal_label(REVEAL_LABEL.into());
+    ui.set_reveal_label(reveal_label().into());
     let keep_history = settings.keep_history;
     ui.set_dev_tools(cfg!(debug_assertions));
     ui.set_dev_options(settings.dev_options);
@@ -234,6 +242,7 @@ pub fn run() -> Result<(), slint::PlatformError> {
     APP.with(|a| *a.borrow_mut() = Some(app.clone()));
     app.refresh();
     app.refresh_keys();
+    app.show_language();
     key_screens::connect(&ui);
     if keep_history {
         app.open_history();
@@ -242,7 +251,7 @@ pub fn run() -> Result<(), slint::PlatformError> {
     }
 
     ui.on_browse(|| {
-        if let Some(paths) = rfd::FileDialog::new().set_title("Choose files to stage").pick_files() {
+        if let Some(paths) = rfd::FileDialog::new().set_title(tr!("Choose files to stage")).pick_files() {
             with_app(|app| app.stage(paths));
         }
     });
@@ -264,6 +273,8 @@ pub fn run() -> Result<(), slint::PlatformError> {
     ui.on_dismiss(|| with_app(|app| app.dismiss()));
     ui.on_settings_changed(|| with_app(|app| app.save_settings()));
     ui.on_open_source(|| open_url(updates::REPO_URL));
+    ui.on_open_readme(|| open_url(updates::README_URL));
+    ui.on_open_translation_readme(|| open_url(updates::TRANSLATIONS_URL));
     ui.on_open_settings_file(open_settings_file);
     ui.on_check_updates(|| with_app(|app| app.check_updates(CheckReason::Manual)));
     ui.on_updates_shown(|| with_app(|app| app.updates_shown()));
@@ -286,6 +297,14 @@ pub fn run() -> Result<(), slint::PlatformError> {
     ui.on_history_start_over(|| with_app(|app| app.history_start_over()));
     ui.on_history_retry(|| with_app(|app| app.history_retry()));
     ui.on_history_help(|| open_url(HISTORY_HELP_URL));
+    ui.on_language_chosen(|code| with_app(|app| app.set_language(code.to_string())));
+    ui.on_language_follow_changed(|| {
+        with_app(|app| {
+            // Switching "Match the system" off keeps the language in use.
+            let setting = if app.ui().get_language_follow_system() { String::new() } else { i18n::current().to_string() };
+            app.set_language(setting);
+        })
+    });
     ui.on_run_roundtrip(|| {
         with_app(|app| app.save_settings());
         match dev::relaunch_for_roundtrip() {
@@ -296,7 +315,7 @@ pub fn run() -> Result<(), slint::PlatformError> {
         }
     });
     if let Some(result) = roundtrip {
-        ui.set_notice_heading(if result.passed { "Roundtrip tests passed" } else { "Roundtrip tests failed" }.into());
+        ui.set_notice_heading(if result.passed { tr!("Roundtrip tests passed") } else { tr!("Roundtrip tests failed") }.into());
         ui.set_notice_passed(result.passed);
         ui.set_notice_message(result.summary.into());
         ui.set_confirm_kind(8);
@@ -441,14 +460,10 @@ impl App {
         ui.set_decrypt_mode(decrypt);
 
         let total: Option<u64> = st.entries.iter().map(|e| e.size).sum();
-        let size = total.map_or_else(|| "measuring…".to_string(), human_bytes);
-        ui.set_summary(format!("{}, {}", plural(n, "item", "items"), size).into());
+        let size = total.map_or_else(|| tr!("measuring…"), human_bytes);
+        ui.set_summary(trn!("{n} item, {}", "{n} items, {}", n, size).into());
 
-        let label = if decrypt {
-            "Decrypt".to_string()
-        } else {
-            format!("Encrypt {}", plural(n, "item", "items"))
-        };
+        let label = if decrypt { tr!("Decrypt") } else { trn!("Encrypt {n} item", "Encrypt {n} items", n) };
         ui.set_action_label(label.into());
     }
 
@@ -466,16 +481,16 @@ impl App {
                 parent_of(&first.path)
             };
             ui.set_key_package(key_package);
-            ui.set_sheet_heading(format!("Decrypt {name}").into());
+            ui.set_sheet_heading(tr!("Decrypt {}", name).into());
             ui.set_sheet_note(
                 if key_package {
-                    "The contents go into a new folder, so nothing is overwritten."
+                    tr!("The contents go into a new folder, so nothing is overwritten.")
                 } else {
-                    "Enter the password used to encrypt this package. The contents go into a new folder, so nothing is overwritten."
+                    tr!("Enter the password used to encrypt this package. The contents go into a new folder, so nothing is overwritten.")
                 }
                 .into(),
             );
-            ui.set_sheet_action("Decrypt".into());
+            ui.set_sheet_action(tr!("Decrypt").into());
         } else {
             st.target_dir = if st.settings.save_on_desktop {
                 dirs::desktop_dir().unwrap_or_else(|| parent_of(&first.path))
@@ -484,9 +499,11 @@ impl App {
             };
             let name = unique_stem(&st.target_dir, &default_package_name(&st.entries));
             ui.set_pkg_name(name.into());
-            ui.set_sheet_heading(format!("Encrypt {}", describe_counts(&st.entries)).into());
-            ui.set_sheet_note("All items are packed into one .lyra file. If you lose the password or key, the files can't be recovered.".into());
-            ui.set_sheet_action("Encrypt".into());
+            ui.set_sheet_heading(tr!("Encrypt {}", describe_counts(&st.entries)).into());
+            ui.set_sheet_note(
+                tr!("All items are packed into one .lyra file. If you lose the password or key, the files can't be recovered.").into(),
+            );
+            ui.set_sheet_action(tr!("Encrypt").into());
             ui.set_key_package(false);
             st.lock_targets = match &st.keys {
                 Ok(ring) => ring
@@ -536,12 +553,14 @@ impl App {
         let others = st.lock_targets.iter().filter(|t| t.checked && !t.mine).count();
         let note = match (mine, others) {
             (0, 0) => String::new(),
-            (0, n) => format!(
-                "Only {} can open it. You won't be able to open it yourself.",
-                if n == 1 { "that person".to_string() } else { format!("those {n} people") }
+            (0, 1) => tr!("Only that person can open it. You won't be able to open it yourself."),
+            (0, n) => trn!(
+                "Only those {n} people can open it. You won't be able to open it yourself.",
+                "Only those {n} people can open it. You won't be able to open it yourself.",
+                n
             ),
             (_, 0) => String::new(),
-            (_, n) => format!("You and {} can open it.", plural(n, "other person", "other people")),
+            (_, n) => trn!("You and {n} other person can open it.", "You and {n} other people can open it.", n),
         };
         drop(st);
         self.lock_model.set_vec(rows);
@@ -558,14 +577,14 @@ impl App {
 
     fn submit(&self) {
         let ui = self.ui();
-        let fail = |msg: &str| ui.set_sheet_error(msg.into());
+        let fail = |msg: String| ui.set_sheet_error(msg.into());
 
         let st = self.state.borrow();
         let decrypt = is_decrypt_mode(&st.entries);
         let with_keys = if decrypt { ui.get_key_package() } else { ui.get_lock_mode() == 1 };
         let password = ui.get_password();
         if !with_keys && password.is_empty() {
-            return fail("Enter a password.");
+            return fail(tr!("Enter a password."));
         }
         let target_dir = st.target_dir.clone();
         let inputs: Vec<PathBuf> = st.entries.iter().map(|e| e.path.clone()).collect();
@@ -575,11 +594,11 @@ impl App {
             let package = inputs[0].clone();
             let stem = package.file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
             let dest = target_dir.join(unique_stem(&target_dir, &stem));
-            ui.set_work_caption(format!("Decrypting {}", file_name(&package)).into());
+            ui.set_work_caption(tr!("Decrypting {}", file_name(&package)).into());
             let unlock = if with_keys {
                 match &self.state.borrow().keys {
                     Ok(ring) => Unlocker::MyKeys(ring.secrets.clone(), ring.key_ids()),
-                    Err(e) => return fail(&format!("Your keys can't be used right now. {e}")),
+                    Err(e) => return fail(tr!("Your keys can't be used right now. {}", e)),
                 }
             } else {
                 Unlocker::Password(SecretString::from(password.to_string()))
@@ -591,45 +610,47 @@ impl App {
                 let keys: Vec<PublicKey> =
                     st.lock_targets.iter().filter(|t| t.checked).map(|t| t.public.clone()).collect();
                 if st.lock_targets.is_empty() {
-                    return fail("Create a key in Keys first, or lock it with a password.");
+                    return fail(tr!("Create a key in Keys first, or lock it with a password."));
                 }
                 if keys.is_empty() {
-                    return fail("Choose at least one key.");
+                    return fail(tr!("Choose at least one key."));
                 }
                 Lock::Keys(keys)
             } else {
                 let min = self.state.borrow().settings.min_password.max(0) as usize;
                 if password.chars().count() < min {
-                    return fail(&format!(
-                        "Use at least {min} characters. You can change the minimum in Settings under General."
+                    return fail(trn!(
+                        "Use at least {n} character. You can change the minimum in Settings under General.",
+                        "Use at least {n} characters. You can change the minimum in Settings under General.",
+                        min
                     ));
                 }
                 if password != ui.get_confirm() {
-                    return fail("The passwords don't match.");
+                    return fail(tr!("The passwords don't match."));
                 }
                 Lock::Password(SecretString::from(password.to_string()))
             };
             let raw = ui.get_pkg_name();
             let name = raw.trim().trim_end_matches(".lyra").trim();
             if name.is_empty() {
-                return fail("Give the package a name.");
+                return fail(tr!("Give the package a name."));
             }
             if name.contains(['/', '\\']) || name.starts_with('.') {
-                return fail("Names can't contain slashes or start with a dot.");
+                return fail(tr!("Names can't contain slashes or start with a dot."));
             }
             let output = target_dir.join(format!("{name}.{EXTENSION}"));
             if output.exists() {
-                return fail(&format!("{name}.{EXTENSION} already exists in that folder."));
+                return fail(tr!("{} already exists in that folder.", format!("{name}.{EXTENSION}")));
             }
-            ui.set_work_caption(format!("Encrypting {}", describe_counts_paths(&inputs)).into());
+            ui.set_work_caption(tr!("Encrypting {}", describe_counts_paths(&inputs)).into());
             Job::Encrypt { inputs, output, lock }
         };
 
         ui.set_work_prep(
             match (&job, with_keys) {
-                (_, false) => "Deriving key from password",
-                (Job::Decrypt { .. }, true) => "Reading your keys",
-                (Job::Encrypt { .. }, true) => "Locking with your keys",
+                (_, false) => tr!("Deriving key from password"),
+                (Job::Decrypt { .. }, true) => tr!("Reading your keys"),
+                (Job::Encrypt { .. }, true) => tr!("Locking with your keys"),
             }
             .into(),
         );
@@ -678,13 +699,14 @@ impl App {
             Outcome::Sealed { output, items, files, bytes } => {
                 sealed = Some((output.clone(), files, bytes));
                 let size = fs::metadata(&output).map(|m| human_bytes(m.len())).unwrap_or_default();
-                ui.set_result_title("Encrypted".into());
+                ui.set_result_title(tr!("Encrypted").into());
                 ui.set_result_detail(
-                    format!(
-                        "{} ({}, {})\nin {}",
+                    trn!(
+                        "{0} ({1}, {n} item)\nin {2}",
+                        "{0} ({1}, {n} items)\nin {2}",
+                        items,
                         file_name(&output),
                         size,
-                        plural(items, "item", "items"),
                         display_path(&parent_of(&output))
                     )
                     .into(),
@@ -697,9 +719,9 @@ impl App {
                 ui.invoke_pluck(1.5);
             }
             Outcome::Opened { dest, files } => {
-                ui.set_result_title("Decrypted".into());
+                ui.set_result_title(tr!("Decrypted").into());
                 ui.set_result_detail(
-                    format!("{} extracted to\n{}", plural(files as usize, "file", "files"), display_path(&dest)).into(),
+                    trn!("{n} file extracted to\n{}", "{n} files extracted to\n{}", files, display_path(&dest)).into(),
                 );
                 if reveal {
                     reveal_in_file_manager(&dest);
@@ -710,18 +732,16 @@ impl App {
             }
             Outcome::Failed(e) => {
                 let title = match e {
-                    LyraError::WrongPassphrase => "Wrong password",
-                    LyraError::NoMatchingKey => "No matching key",
-                    LyraError::Corrupted => "This package is damaged",
-                    LyraError::NotAPackage => "Not a Lyra package",
-                    _ => "Couldn't finish",
+                    LyraError::WrongPassphrase => tr!("Wrong password"),
+                    LyraError::NoMatchingKey => tr!("No matching key"),
+                    LyraError::Corrupted => tr!("This package is damaged"),
+                    LyraError::NotAPackage => tr!("Not a Lyra package"),
+                    _ => tr!("Couldn't finish"),
                 };
                 let detail = match e {
-                    LyraError::WrongPassphrase => {
-                        "The package is unchanged. Try again with the right password.".to_string()
-                    }
-                    LyraError::NoMatchingKey => "None of the keys on this computer can open it. If it was locked to a key from another computer, import that key from the Transfer page in Keys.".to_string(),
-                    other => capitalize(&other.to_string()),
+                    LyraError::WrongPassphrase => tr!("The package is unchanged. Try again with the right password."),
+                    LyraError::NoMatchingKey => tr!("None of the keys on this computer can open it. If it was locked to a key from another computer, import that key from the Transfer page in Keys."),
+                    other => error_text(&other),
                 };
                 ui.set_result_title(title.into());
                 ui.set_result_detail(detail.into());
@@ -835,8 +855,8 @@ impl App {
         ui.set_update_available(available.is_some());
         ui.set_available_version(available.map(|r| r.version).unwrap_or_default().into());
         let last = match st.update_record.checked_at {
-            _ if state == 1 => "checking now…".to_string(),
-            0 => "never".to_string(),
+            _ if state == 1 => tr!("checking now…"),
+            0 => tr!("never"),
             at => last_checked_text(at, Local::now()),
         };
         drop(st);
@@ -853,7 +873,8 @@ impl App {
             updates::mock().url
         } else {
             match &self.state.borrow().update {
-                UpdateStatus::Available(r) => r.url.clone(),
+                // also checked here: the cached copy on disk could have been edited
+                UpdateStatus::Available(r) => updates::trusted_release_url(&r.url),
                 _ => return,
             }
         };
@@ -897,6 +918,70 @@ impl App {
                 pruned || forgot
             });
         }
+    }
+
+    // ---- language ----
+
+    /// Saves the language setting (empty follows the system) and switches to it.
+    fn set_language(&self, setting: String) {
+        let follow = setting.is_empty();
+        i18n::select(i18n::resolve(&setting));
+        self.ui().global::<Theme>().set_serif_covers_language(i18n::serif_covers_current());
+        {
+            let mut st = self.state.borrow_mut();
+            st.settings.language = setting;
+            st.settings.save();
+        }
+        self.ui().set_language_follow_system(follow);
+        self.retranslate();
+    }
+
+    /// Fills in the Language window and the row that opens it.
+    fn show_language(&self) {
+        let ui = self.ui();
+        let current = i18n::current();
+        let follow = ui.get_language_follow_system();
+        let rows: Vec<LanguageRow> = i18n::languages()
+            .into_iter()
+            .map(|(code, name)| LanguageRow {
+                code: code.into(),
+                name: name.into(),
+                checked: i18n::checked(code),
+                original: code == i18n::ENGLISH,
+                note: match i18n::progress(code) {
+                    None => tr!("Built in"),
+                    Some(percent) => tr!("{}% translated", percent),
+                }
+                .into(),
+            })
+            .collect();
+        let system_note = match (i18n::system_language(), sys_locale::get_locale()) {
+            (Some(code), _) => tr!("Your system's language is {}.", i18n::name_of(code)),
+            (None, Some(locale)) => tr!("Lyra isn't available in your system's language ({}), so English is used.", locale),
+            (None, None) => tr!("Your system's language couldn't be found, so English is used."),
+        };
+        let name = i18n::name_of(current);
+        ui.set_language_name(if follow { tr!("{}, matching the system", name) } else { name.to_string() }.into());
+        ui.set_language_system_note(system_note.into());
+        ui.set_language_current(current.into());
+        ui.set_languages(ModelRc::new(VecModel::from(rows)));
+    }
+
+    /// After a language change: Slint translates its own text, but anything
+    /// set from Rust is made again.
+    fn retranslate(&self) {
+        let ui = self.ui();
+        self.show_language();
+        ui.set_reveal_label(reveal_label().into());
+        {
+            let st = self.state.borrow();
+            self.model.set_vec(st.entries.iter().map(item_for).collect::<Vec<_>>());
+        }
+        self.refresh();
+        self.refresh_lock_choices();
+        self.refresh_history();
+        self.refresh_keys();
+        self.show_update_status();
     }
 
     // ---- history ----
@@ -1126,7 +1211,7 @@ impl Job {
                     Unlocker::Password(p) => Unlock::Password(p),
                     Unlocker::MyKeys(secrets, ids) => match secrets.get_all(&ids) {
                         Ok(keys) => Unlock::Keys(keys),
-                        Err(detail) => return Outcome::Problem { title: "Keys unavailable".into(), detail },
+                        Err(detail) => return Outcome::Problem { title: tr!("Keys unavailable"), detail },
                     },
                 };
                 match lyra::decrypt_package_with(&package, &dest, unlock, progress) {
@@ -1144,7 +1229,8 @@ fn open_keyring() -> Result<Keyring, String> {
     if let Some(path) = tour::keys_path() {
         return Keyring::open(path, Secrets::memory());
     }
-    let path = Keyring::default_path().ok_or("This system doesn't give Lyra a folder to keep its key list in.")?;
+    let path = Keyring::default_path()
+        .ok_or_else(|| tr!("This system doesn't give Lyra a folder to keep its key list in."))?;
     Keyring::open(path, Secrets::System)
 }
 
@@ -1177,12 +1263,12 @@ fn item_for(e: &Entry) -> StagedItem {
 /// Short label for a file's type icon: "PDF", "DIR", "FILE"...
 fn type_tag(path: &Path, is_dir: bool) -> String {
     if is_dir {
-        return "DIR".to_string();
+        return trc!("icon", "DIR");
     }
     path.extension()
         .map(|x| x.to_string_lossy().to_uppercase())
         .filter(|x| !x.is_empty() && x.len() <= 5)
-        .unwrap_or_else(|| "FILE".to_string())
+        .unwrap_or_else(|| trc!("icon", "FILE"))
 }
 
 /// One `.lyra` file on its own means "open it"; anything else gets sealed.
@@ -1203,9 +1289,14 @@ fn describe_counts_paths(paths: &[PathBuf]) -> String {
 
 fn counts_text(files: usize, dirs: usize) -> String {
     match (files, dirs) {
-        (f, 0) => plural(f, "file", "files"),
-        (0, d) => plural(d, "folder", "folders"),
-        (f, d) => format!("{} and {}", plural(f, "file", "files"), plural(d, "folder", "folders")),
+        (f, 0) => trn!("{n} file", "{n} files", f),
+        (0, d) => trn!("{n} folder", "{n} folders", d),
+        (f, d) => trc!(
+            "files and folders",
+            "{0} and {1}",
+            trn!("{n} file", "{n} files", f),
+            trn!("{n} folder", "{n} folders", d)
+        ),
     }
 }
 
@@ -1216,9 +1307,9 @@ fn default_package_name(entries: &[Entry]) -> String {
         many => {
             let parent = parent_of(&many[0].path);
             if many.iter().all(|e| parent_of(&e.path) == parent) {
-                parent.file_name().map(|s| s.to_string_lossy().into_owned()).unwrap_or_else(|| "package".into())
+                parent.file_name().map(|s| s.to_string_lossy().into_owned()).unwrap_or_else(|| tr!("package"))
             } else {
-                "package".into()
+                tr!("package")
             }
         }
     }
@@ -1250,13 +1341,35 @@ fn display_path(path: &Path) -> String {
     path.display().to_string()
 }
 
-fn plural(n: usize, one: &str, many: &str) -> String {
-    format!("{n} {}", if n == 1 { one } else { many })
-}
-
-fn capitalize(s: &str) -> String {
-    let mut c = s.chars();
-    c.next().map(|f| f.to_uppercase().chain(c).collect()).unwrap_or_default()
+/// A sentence for the user about what went wrong.
+fn error_text(e: &LyraError) -> String {
+    match e {
+        LyraError::NoInputs => tr!("There's nothing to encrypt."),
+        LyraError::InputNotFound(p) => tr!("{} can't be found.", display_path(p)),
+        LyraError::DuplicateName(name) => {
+            tr!("Two items are both named \u{201c}{}\u{201d}. Rename one, or put them in a folder.", name)
+        }
+        LyraError::OutputExists(p) => tr!("{} already exists.", display_path(p)),
+        LyraError::EmptyPassphrase => tr!("The password can't be empty."),
+        LyraError::NotAPackage => tr!("This isn't a Lyra package."),
+        LyraError::UnsupportedVersion(v) => {
+            tr!("This package uses format version {}, which this version of Lyra can't open.", v)
+        }
+        LyraError::WrongPassphrase => tr!("Wrong password."),
+        LyraError::Corrupted => tr!("The package is damaged or has been tampered with."),
+        LyraError::UnsafeEntry(entry) => tr!("The package contains an unsafe item and was rejected: {}", entry),
+        LyraError::NeedsKey => tr!("This package is locked with a key, not a password."),
+        LyraError::NeedsPassword => tr!("This package is locked with a password, not a key."),
+        LyraError::NoMatchingKey => tr!("None of your keys can open this package."),
+        LyraError::NoRecipients => tr!("Choose at least one key to lock the package with."),
+        LyraError::InvalidKey => tr!("This isn't a valid key."),
+        LyraError::NotAKeyFile => tr!("This isn't a Lyra key file."),
+        LyraError::UnsupportedKeyFile(v) => {
+            tr!("This key file uses version {}, which this version of Lyra can't open.", v)
+        }
+        LyraError::Crypto(detail) => tr!("Encryption error: {}", detail),
+        LyraError::Io(err) => tr!("Input/output error: {}", err),
+    }
 }
 
 fn human_bytes(n: u64) -> String {
@@ -1296,8 +1409,10 @@ fn open_url(url: &str) {
     use std::process::Command;
     #[cfg(target_os = "macos")]
     let _ = Command::new("open").arg(url).spawn();
+    // Not `cmd /C start`: cmd would treat `&`, `|` and `^` in the URL or path
+    // (e.g. a user folder named "Tom & Jerry") as commands.
     #[cfg(target_os = "windows")]
-    let _ = Command::new("cmd").args(["/C", "start", "", url]).spawn();
+    let _ = Command::new("explorer").arg(url).spawn();
     #[cfg(all(unix, not(target_os = "macos")))]
     let _ = Command::new("xdg-open").arg(url).spawn();
 }
@@ -1341,13 +1456,13 @@ fn history_row(r: &Record, now: DateTime<Local>) -> HistoryEntry {
     let missing = !r.package.is_file();
     let folder = display_path(&parent_of(&r.package));
     let detail = if missing {
-        format!("Moved or deleted. Last location: {folder}")
+        tr!("Moved or deleted. Last location: {}", folder)
     } else {
-        let mut what = plural(r.item_count, "item", "items");
+        let mut what = trn!("{n} item", "{n} items", r.item_count);
         if r.files as usize != r.item_count {
-            what.push_str(&format!(" ({})", plural(r.files as usize, "file", "files")));
+            what = trc!("items (files)", "{0} ({1})", what, trn!("{n} file", "{n} files", r.files));
         }
-        format!("{what}, {}, in {folder}", human_bytes(r.size))
+        trc!("history: items, size, folder", "{0}, {1}, in {2}", what, human_bytes(r.size), folder)
     };
     let items: Vec<HistoryItem> = r
         .items
@@ -1377,9 +1492,9 @@ fn history_row(r: &Record, now: DateTime<Local>) -> HistoryEntry {
 fn last_checked_text(at: i64, now: DateTime<Local>) -> String {
     let secs = (now.timestamp() - at).max(0);
     match secs / 60 {
-        0 => "just now".to_string(),
-        1 => "a minute ago".to_string(),
-        m if m < 60 => format!("{m} minutes ago"),
+        0 => tr!("just now"),
+        1 => tr!("a minute ago"),
+        m if m < 60 => trn!("{n} minute ago", "{n} minutes ago", m),
         _ => when_text(at, now),
     }
 }
@@ -1392,11 +1507,48 @@ fn tour_active() -> bool {
 /// "Today, 14:02", "Yesterday, 09:15", "Monday, 18:40", "3 Mar", "3 Mar 2025".
 fn when_text(timestamp: i64, now: DateTime<Local>) -> String {
     let Some(t) = Local.timestamp_opt(timestamp, 0).single() else { return String::new() };
+    let time = t.format("%H:%M").to_string();
     match (now.date_naive() - t.date_naive()).num_days() {
-        0 => t.format("Today, %H:%M").to_string(),
-        1 => t.format("Yesterday, %H:%M").to_string(),
-        2..=6 => t.format("%A, %H:%M").to_string(),
-        _ if t.year() == now.year() => t.format("%-d %b").to_string(),
-        _ => t.format("%-d %b %Y").to_string(),
+        0 => tr!("Today, {}", time),
+        1 => tr!("Yesterday, {}", time),
+        2..=6 => trc!("weekday, time", "{0}, {1}", weekday_name(t.weekday()), time),
+        _ if t.year() == now.year() => trc!("date: day month", "{0} {1}", t.day(), month_name(t.month())),
+        _ => date_text(timestamp),
+    }
+}
+
+/// "3 Mar 2025".
+fn date_text(timestamp: i64) -> String {
+    let Some(t) = Local.timestamp_opt(timestamp, 0).single() else { return String::new() };
+    trc!("date: day month year", "{0} {1} {2}", t.day(), month_name(t.month()), t.year())
+}
+
+fn weekday_name(day: Weekday) -> String {
+    match day {
+        Weekday::Mon => tr!("Monday"),
+        Weekday::Tue => tr!("Tuesday"),
+        Weekday::Wed => tr!("Wednesday"),
+        Weekday::Thu => tr!("Thursday"),
+        Weekday::Fri => tr!("Friday"),
+        Weekday::Sat => tr!("Saturday"),
+        Weekday::Sun => tr!("Sunday"),
+    }
+}
+
+/// Abbreviated, as in "3 Mar".
+fn month_name(month: u32) -> String {
+    match month {
+        1 => trc!("month", "Jan"),
+        2 => trc!("month", "Feb"),
+        3 => trc!("month", "Mar"),
+        4 => trc!("month", "Apr"),
+        5 => trc!("month", "May"),
+        6 => trc!("month", "Jun"),
+        7 => trc!("month", "Jul"),
+        8 => trc!("month", "Aug"),
+        9 => trc!("month", "Sep"),
+        10 => trc!("month", "Oct"),
+        11 => trc!("month", "Nov"),
+        _ => trc!("month", "Dec"),
     }
 }

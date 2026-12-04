@@ -161,7 +161,7 @@ component HistoryRow inherits VerticalLayout {
 
         if root.entry.more > 0: Text {
             height: 26px;
-            text: "and " + root.entry.more + " more";
+            text: @tr("and {n} more" | "and {n} more" % root.entry.more);
             font-size: 12px;
             color: Theme.bone-faint;
             vertical-alignment: center;
@@ -169,7 +169,7 @@ component HistoryRow inherits VerticalLayout {
 
         if root.entry.names-hidden: Text {
             height: 26px;
-            text: "File names weren't saved for this package.";
+            text: @tr("File names weren't saved for this package.");
             font-size: 12px;
             color: Theme.bone-faint;
             vertical-alignment: center;
@@ -185,7 +185,7 @@ component HistoryRow inherits VerticalLayout {
             InkButton {
                 height: 32px;
                 font-size: 13px;
-                text: "Decrypt";
+                text: @tr("Decrypt");
                 enabled: !root.entry.missing;
                 clicked => { root.decrypt(); }
             }
@@ -204,7 +204,7 @@ component HistoryRow inherits VerticalLayout {
                 alignment: center;
 
                 QuietButton {
-                    text: "Remove from history";
+                    text: @tr("Remove from history");
                     clicked => { root.remove(); }
                 }
             }
@@ -293,7 +293,7 @@ export component HistoryPage inherits Rectangle {
         x: root.col-x;
         y: Page.title-y;
         height: Page.title-h;
-        text: "History";
+        text: @tr("History");
         font-family: Theme.serif;
         font-size: Page.title-size;
         color: Theme.bone;
@@ -319,7 +319,7 @@ export component HistoryPage inherits Rectangle {
                 width: parent.width - 24px;
                 height: parent.height;
                 visible: input.text == "";
-                text: "Search " + root.total + (root.total == 1 ? " package" : " packages");
+                text: @tr("Search {n} package" | "Search {n} packages" % root.total);
                 font-size: 13px;
                 color: Theme.bone-faint;
                 vertical-alignment: center;
@@ -342,7 +342,7 @@ export component HistoryPage inherits Rectangle {
         }
 
         SecondaryButton {
-            text: "Clear history";
+            text: @tr("Clear history");
             clicked => { root.clear(); }
         }
     }
@@ -383,13 +383,13 @@ export component HistoryPage inherits Rectangle {
 
             if root.entries.length == 0: Notice {
                 padding-top: 72px;
-                heading: "No matches";
-                body: "Nothing in your history matches \u{201c}" + root.query + "\u{201d}.";
+                heading: @tr("No matches");
+                body: @tr("Nothing in your history matches \u{201c}{}\u{201d}.", root.query);
             }
 
             Text {
                 height: 56px;
-                text: "This list is encrypted and can only be read on this computer.";
+                text: @tr("This list is encrypted and can only be read on this computer.");
                 font-size: 12px;
                 color: Theme.bone-faint;
                 horizontal-alignment: center;
@@ -405,16 +405,16 @@ export component HistoryPage inherits Rectangle {
         width: root.col-w;
         height: root.height - root.head-h;
         padding-bottom: 40px;
-        heading: root.state == 0 ? "Opening history\u{2026}"
-            : root.state == 2 ? "History is off"
-            : root.state == 3 ? "History is unavailable"
-            : root.state == 4 ? "History couldn't be read"
-            : "No packages yet";
+        heading: root.state == 0 ? @tr("Opening history\u{2026}")
+            : root.state == 2 ? @tr("History is off")
+            : root.state == 3 ? @tr("History is unavailable")
+            : root.state == 4 ? @tr("History couldn't be read")
+            : @tr("No packages yet");
         body: root.state == 0 ? ""
-            : root.state == 2 ? "Turn it on in Settings to keep a list of the packages you create."
-            : root.state == 3 ? root.error + " New packages won't be recorded until this is resolved. Encryption and decryption still work normally."
-            : root.state == 4 ? "The history key is missing or the file is damaged. Starting over deletes the old list. Your packages are not affected."
-            : "Packages you encrypt will appear here. The list is encrypted and can only be read on this computer.";
+            : root.state == 2 ? @tr("Turn it on in Settings to keep a list of the packages you create.")
+            : root.state == 3 ? @tr("{} New packages won't be recorded until this is resolved. Encryption and decryption still work normally.", root.error)
+            : root.state == 4 ? @tr("The history key is missing or the file is damaged. Starting over deletes the old list. Your packages are not affected.")
+            : @tr("Packages you encrypt will appear here. The list is encrypted and can only be read on this computer.");
         detail: root.state == 3 ? root.error-detail : "";
         tone: root.state == 4 ? Theme.brick : Theme.bone;
 
@@ -426,14 +426,14 @@ export component HistoryPage inherits Rectangle {
             InkButton {
                 height: 36px;
                 font-size: 14px;
-                text: "Retry";
+                text: @tr("Retry");
                 clicked => { root.retry(); }
             }
 
             SecondaryButton {
                 height: 36px;
                 font-size: 14px;
-                text: "Learn more";
+                text: @tr("Learn more");
                 external: true;
                 clicked => { root.help(); }
             }
@@ -444,7 +444,7 @@ export component HistoryPage inherits Rectangle {
             alignment: center;
 
             InkButton {
-                text: root.state == 2 ? "Open settings" : "Start over";
+                text: root.state == 2 ? @tr("Open settings") : @tr("Start over");
                 clicked => {
                     if root.state == 2 {
                         root.open-settings();
