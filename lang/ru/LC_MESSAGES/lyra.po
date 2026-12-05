@@ -1621,3 +1621,6 @@ msgstr "Предварительные выпуски"
 
 msgid "Also offer test versions published ahead of a release. They may be less stable."
 msgstr "Также предлагать тестовые версии, опубликованные до выпуска. Они могут быть менее стабильными."
+
+msgid "This update is a pre-release. Turn on Include pre-releases in Update options to install it."
+msgstr "Это обновление — предварительный выпуск. Чтобы установить его, включите «Предварительные выпуски» в настройках обновлений."

@@ -1589,3 +1589,6 @@ msgstr "プレリリースを含める"
 
 msgid "Also offer test versions published ahead of a release. They may be less stable."
 msgstr "正式リリース前に公開されるテスト版も表示します。安定性が低い場合があります。"
+
+msgid "This update is a pre-release. Turn on Include pre-releases in Update options to install it."
+msgstr "このアップデートはプレリリースです。インストールするには、アップデートのオプションで「プレリリースを含める」をオンにしてください。"

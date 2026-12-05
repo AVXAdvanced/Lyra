@@ -1605,3 +1605,6 @@ msgstr "Incluir versiones preliminares"
 
 msgid "Also offer test versions published ahead of a release. They may be less stable."
 msgstr "Ofrece también versiones de prueba publicadas antes de una versión. Pueden ser menos estables."
+
+msgid "This update is a pre-release. Turn on Include pre-releases in Update options to install it."
+msgstr "Esta actualización es una versión preliminar. Activa Incluir versiones preliminares en las opciones de actualización para instalarla."

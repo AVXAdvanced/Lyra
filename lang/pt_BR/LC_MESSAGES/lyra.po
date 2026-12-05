@@ -1605,3 +1605,6 @@ msgstr "Incluir pré-lançamentos"
 
 msgid "Also offer test versions published ahead of a release. They may be less stable."
 msgstr "Oferece também versões de teste publicadas antes de um lançamento. Elas podem ser menos estáveis."
+
+msgid "This update is a pre-release. Turn on Include pre-releases in Update options to install it."
+msgstr "Esta atualização é um pré-lançamento. Ative Incluir pré-lançamentos nas opções de atualização para instalá-la."

@@ -1589,3 +1589,6 @@ msgstr "包含预发布版本"
 
 msgid "Also offer test versions published ahead of a release. They may be less stable."
 msgstr "同时提供正式发布前的测试版本。它们可能不太稳定。"
+
+msgid "This update is a pre-release. Turn on Include pre-releases in Update options to install it."
+msgstr "此更新是预发布版本。请在更新选项中开启“包含预发布版本”以安装。"

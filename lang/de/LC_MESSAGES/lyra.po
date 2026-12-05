@@ -1605,3 +1605,6 @@ msgstr "Vorabversionen einbeziehen"
 
 msgid "Also offer test versions published ahead of a release. They may be less stable."
 msgstr "Bietet auch Testversionen an, die vor einer Version erscheinen. Sie sind möglicherweise weniger stabil."
+
+msgid "This update is a pre-release. Turn on Include pre-releases in Update options to install it."
+msgstr "Dieses Update ist eine Vorabversion. Aktiviere „Vorabversionen einbeziehen“ in den Update-Optionen, um es zu installieren."

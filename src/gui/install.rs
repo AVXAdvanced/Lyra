@@ -96,7 +96,9 @@ fn bundle_path() -> Option<PathBuf> {
 
 /// Downloads, checks and installs `release` in place of the running app.
 /// Returns the installed bundle, to be opened by [`relaunch`].
-pub fn install(release: &Release, cancel: &AtomicBool, progress: &dyn Fn(Step)) -> Result<PathBuf, Error> {
+/// `prereleases` is the user's setting: a test version is only installed
+/// when it's on, whatever the saved release says.
+pub fn install(release: &Release, prereleases: bool, cancel: &AtomicBool, progress: &dyn Fn(Step)) -> Result<PathBuf, Error> {
     progress(Step::Preparing);
     let bundle = bundle_path().ok_or_else(|| Error::Failed(tr!("Lyra can't find where it's installed.")))?;
     let parent = bundle.parent().ok_or(Error::NotWritable)?.to_path_buf();
@@ -112,6 +114,9 @@ pub fn install(release: &Release, cancel: &AtomicBool, progress: &dyn Fn(Step)) 
     };
     if !updates::is_newer(&manifest.version, env!("CARGO_PKG_VERSION")) {
         return Err(Error::Failed(tr!("This update isn't newer than the installed version.")));
+    }
+    if updates::is_prerelease(&manifest.version) && !prereleases {
+        return Err(Error::Failed(tr!("This update is a pre-release. Turn on Include pre-releases in Update options to install it.")));
     }
     if !manifest.importance.installable() {
         return Err(Error::Failed(tr!("This update has to be downloaded and installed by hand.")));

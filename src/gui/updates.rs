@@ -191,8 +191,9 @@ pub fn check(current: &str, prereleases: bool) -> Result<Option<Release>, String
 
     let mut candidates: Vec<(String, &serde_json::Value)> = list
         .iter()
-        .filter(|r| !r["draft"].as_bool().unwrap_or(true) && (prereleases || !r["prerelease"].as_bool().unwrap_or(true)))
+        .filter(|r| !r["draft"].as_bool().unwrap_or(true))
         .filter_map(|r| Some((r["tag_name"].as_str()?.trim_start_matches(['v', 'V']).to_string(), r)))
+        .filter(|(version, r)| prereleases || !(r["prerelease"].as_bool().unwrap_or(true) || is_prerelease(version)))
         .filter(|(version, _)| is_newer(version, current))
         .collect();
     candidates.sort_by(|a, b| compare(&b.0, &a.0));
@@ -221,7 +222,7 @@ pub fn check(current: &str, prereleases: bool) -> Result<Option<Release>, String
             notes: r["body"].as_str().unwrap_or_default().trim().to_string(),
             url: r["html_url"].as_str().map_or_else(releases_url, trusted_release_url),
             tag: tag.to_string(),
-            prerelease: r["prerelease"].as_bool().unwrap_or(false),
+            prerelease: r["prerelease"].as_bool().unwrap_or(false) || is_prerelease(&version),
             importance: manifest.importance,
             has_download: manifest.asset_for_this_platform().is_some(),
             version,
@@ -322,6 +323,14 @@ fn next_minor(v: &str) -> String {
     format!("{major}.{}.0", minor + 1)
 }
 
+/// A version with a suffix, such as `0.5.0-beta.1`. The version is part of
+/// the signed manifest, so unlike GitHub's pre-release tick, which anyone
+/// with access to the repository can change, it can't be altered to slip a
+/// test version to people who didn't ask for one.
+pub fn is_prerelease(version: &str) -> bool {
+    version.split('+').next().unwrap_or_default().contains('-')
+}
+
 /// Whether `candidate` comes after `current`. Versions are compared as in
 /// semantic versioning: `major.minor.patch`, then a pre-release comes before
 /// its release (`0.5.0-beta.2` < `0.5.0-rc.1` < `0.5.0`). Anything after `+`
@@ -405,6 +414,9 @@ mod tests {
         assert!(is_newer("0.5.0-beta.1", "0.5.0-beta"));
         assert!(!is_newer("0.5.0-beta.1", "0.5.0-beta.1"));
         assert!(!is_newer("0.5.0+build.2", "0.5.0+build.1"));
+        assert!(super::is_prerelease("0.5.0-beta.1"));
+        assert!(!super::is_prerelease("0.5.0"));
+        assert!(!super::is_prerelease("0.5.0+build-7"));
     }
 
     /// Records saved before the notification dot existed have no `seen`.

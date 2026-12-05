@@ -1048,11 +1048,12 @@ impl App {
             self.mock_install(cancel);
             return;
         }
+        let prereleases = ui.get_update_prereleases();
         thread::spawn(move || {
             let report = |step: install::Step| {
                 let _ = slint::invoke_from_event_loop(move || with_app(|app| app.install_step(step)));
             };
-            let result = install::install(&release, &cancel, &report);
+            let result = install::install(&release, prereleases, &cancel, &report);
             let _ = slint::invoke_from_event_loop(move || with_app(|app| app.install_finished(result)));
         });
     }

@@ -61,51 +61,55 @@ msgstr ""
 msgid "The history file couldn't be deleted ({})."
 msgstr ""
 
-#: src/gui/install.rs:101
+#: src/gui/install.rs:103
 msgid "Lyra can't find where it's installed."
 msgstr ""
 
-#: src/gui/install.rs:110
+#: src/gui/install.rs:112
 msgid "This update isn't signed by Lyra's developer, so it wasn't installed ({})."
 msgstr ""
 
-#: src/gui/install.rs:114
+#: src/gui/install.rs:116
 msgid "This update isn't newer than the installed version."
 msgstr ""
 
-#: src/gui/install.rs:117
+#: src/gui/install.rs:119
+msgid "This update is a pre-release. Turn on Include pre-releases in Update options to install it."
+msgstr ""
+
+#: src/gui/install.rs:122
 msgid "This update has to be downloaded and installed by hand."
 msgstr ""
 
-#: src/gui/install.rs:121
+#: src/gui/install.rs:126
 msgid "This update has no download for this computer."
 msgstr ""
 
-#: src/gui/install.rs:124
+#: src/gui/install.rs:129
 msgid "The update is unexpectedly large, so it wasn't downloaded."
 msgstr ""
 
-#: src/gui/install.rs:127
+#: src/gui/install.rs:132
 msgid "This update's download can't be used."
 msgstr ""
 
-#: src/gui/install.rs:171
+#: src/gui/install.rs:176
 msgid "The update couldn't be installed, and Lyra couldn't be put back. It is in {}."
 msgstr ""
 
-#: src/gui/install.rs:231
+#: src/gui/install.rs:236
 msgid "Couldn't install the update."
 msgstr ""
 
-#: src/gui/install.rs:259
+#: src/gui/install.rs:264
 msgid "The download was interrupted. Check your internet connection and try again."
 msgstr ""
 
-#: src/gui/install.rs:279 src/gui/install.rs:291 src/gui/tour.rs:238
+#: src/gui/install.rs:284 src/gui/install.rs:296 src/gui/tour.rs:238
 msgid "The download doesn't match the signed release, so it wasn't installed."
 msgstr ""
 
-#: src/gui/install.rs:299 src/gui/install.rs:332
+#: src/gui/install.rs:304 src/gui/install.rs:337
 msgid "The update's archive isn't a Lyra app, so it wasn't installed."
 msgstr ""
 
@@ -427,318 +431,318 @@ msgstr ""
 msgid "Lyra is busy encrypting or decrypting. Try again when it's done."
 msgstr ""
 
-#: src/gui/mod.rs:1066
+#: src/gui/mod.rs:1067
 msgid "Checking the release signature…"
 msgstr ""
 
-#: src/gui/mod.rs:1069
+#: src/gui/mod.rs:1070
 msgid "{0} of {1}"
 msgstr ""
 
-#: src/gui/mod.rs:1071
+#: src/gui/mod.rs:1072
 msgid "Checking the download…"
 msgstr ""
 
-#: src/gui/mod.rs:1072
+#: src/gui/mod.rs:1073
 msgid "Replacing the old version…"
 msgstr ""
 
-#: src/gui/mod.rs:1083
+#: src/gui/mod.rs:1084
 msgid "Lyra will open again in a moment."
 msgstr ""
 
-#: src/gui/mod.rs:1087
+#: src/gui/mod.rs:1088
 msgid "Lyra was updated. Quit and open it again to start the new version."
 msgstr ""
 
-#: src/gui/mod.rs:1100
+#: src/gui/mod.rs:1101
 msgid "Lyra can't replace itself in the folder it's installed in. Download the update and install it by hand."
 msgstr ""
 
-#: src/gui/mod.rs:1139
+#: src/gui/mod.rs:1140
 msgid "This was a mock update. Nothing was downloaded or installed."
 msgstr ""
 
-#: src/gui/mod.rs:1240
+#: src/gui/mod.rs:1241
 msgid "{}% translated"
 msgstr ""
 
-#: src/gui/mod.rs:1244
+#: src/gui/mod.rs:1245
 msgid "Your system's language is {}."
 msgstr ""
 
-#: src/gui/mod.rs:1245
+#: src/gui/mod.rs:1246
 msgid "Lyra isn't available in your system's language ({}), so English is used."
 msgstr ""
 
-#: src/gui/mod.rs:1246
+#: src/gui/mod.rs:1247
 msgid "Your system's language couldn't be found, so English is used."
 msgstr ""
 
-#: src/gui/mod.rs:1249
+#: src/gui/mod.rs:1250
 msgid "{}, matching the system"
 msgstr ""
 
-#: src/gui/mod.rs:1507
+#: src/gui/mod.rs:1508
 msgid "Keys unavailable"
 msgstr ""
 
-#: src/gui/mod.rs:1526
+#: src/gui/mod.rs:1527
 msgid "This system doesn't give Lyra a folder to keep its key list in."
 msgstr ""
 
-#: src/gui/mod.rs:1559
+#: src/gui/mod.rs:1560
 msgctxt "icon"
 msgid "DIR"
 msgstr ""
 
-#: src/gui/mod.rs:1564
+#: src/gui/mod.rs:1565
 msgctxt "icon"
 msgid "FILE"
 msgstr ""
 
-#: src/gui/mod.rs:1585 src/gui/mod.rs:1590 src/gui/mod.rs:1761
+#: src/gui/mod.rs:1586 src/gui/mod.rs:1591 src/gui/mod.rs:1762
 msgid "{n} file"
 msgid_plural "{n} files"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/gui/mod.rs:1586 src/gui/mod.rs:1591
+#: src/gui/mod.rs:1587 src/gui/mod.rs:1592
 msgid "{n} folder"
 msgid_plural "{n} folders"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/gui/mod.rs:1587
+#: src/gui/mod.rs:1588
 msgctxt "files and folders"
 msgid "{0} and {1}"
 msgstr ""
 
-#: src/gui/mod.rs:1603 src/gui/mod.rs:1605
+#: src/gui/mod.rs:1604 src/gui/mod.rs:1606
 msgid "package"
 msgstr ""
 
-#: src/gui/mod.rs:1640
+#: src/gui/mod.rs:1641
 msgid "There's nothing to encrypt."
 msgstr ""
 
-#: src/gui/mod.rs:1641
+#: src/gui/mod.rs:1642
 msgid "{} can't be found."
 msgstr ""
 
-#: src/gui/mod.rs:1643
+#: src/gui/mod.rs:1644
 msgid "Two items are both named “{}”. Rename one, or put them in a folder."
 msgstr ""
 
-#: src/gui/mod.rs:1645
+#: src/gui/mod.rs:1646
 msgid "{} changed while it was being encrypted. Try again."
 msgstr ""
 
-#: src/gui/mod.rs:1646
+#: src/gui/mod.rs:1647
 msgid "{} already exists."
 msgstr ""
 
-#: src/gui/mod.rs:1647
+#: src/gui/mod.rs:1648
 msgid "The password can't be empty."
 msgstr ""
 
-#: src/gui/mod.rs:1648
+#: src/gui/mod.rs:1649
 msgid "This isn't a Lyra package."
 msgstr ""
 
-#: src/gui/mod.rs:1650
+#: src/gui/mod.rs:1651
 msgid "This package uses format version {}, which this version of Lyra can't open."
 msgstr ""
 
-#: src/gui/mod.rs:1652
+#: src/gui/mod.rs:1653
 msgid "Wrong password."
 msgstr ""
 
-#: src/gui/mod.rs:1653
+#: src/gui/mod.rs:1654
 msgid "The package is damaged or has been tampered with."
 msgstr ""
 
-#: src/gui/mod.rs:1657
+#: src/gui/mod.rs:1658
 msgid "The package contains an unsafe item and was rejected: {}"
 msgstr ""
 
-#: src/gui/mod.rs:1659
+#: src/gui/mod.rs:1660
 msgid "This package is locked with a key, not a password."
 msgstr ""
 
-#: src/gui/mod.rs:1660
+#: src/gui/mod.rs:1661
 msgid "This package is locked with a password, not a key."
 msgstr ""
 
-#: src/gui/mod.rs:1661
+#: src/gui/mod.rs:1662
 msgid "None of your keys can open this package."
 msgstr ""
 
-#: src/gui/mod.rs:1662
+#: src/gui/mod.rs:1663
 msgid "Choose at least one key to lock the package with."
 msgstr ""
 
-#: src/gui/mod.rs:1663
+#: src/gui/mod.rs:1664
 msgid "This isn't a valid key."
 msgstr ""
 
-#: src/gui/mod.rs:1664
+#: src/gui/mod.rs:1665
 msgid "This isn't a Lyra key file."
 msgstr ""
 
-#: src/gui/mod.rs:1666
+#: src/gui/mod.rs:1667
 msgid "This key file uses version {}, which this version of Lyra can't open."
 msgstr ""
 
-#: src/gui/mod.rs:1668
+#: src/gui/mod.rs:1669
 msgid "Encryption error: {}"
 msgstr ""
 
-#: src/gui/mod.rs:1669
+#: src/gui/mod.rs:1670
 msgid "Input/output error: {}"
 msgstr ""
 
-#: src/gui/mod.rs:1757
+#: src/gui/mod.rs:1758
 msgid "Moved or deleted. Last location: {}"
 msgstr ""
 
-#: src/gui/mod.rs:1759
+#: src/gui/mod.rs:1760
 msgid "{n} item"
 msgid_plural "{n} items"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/gui/mod.rs:1761
+#: src/gui/mod.rs:1762
 msgctxt "items (files)"
 msgid "{0} ({1})"
 msgstr ""
 
-#: src/gui/mod.rs:1763
+#: src/gui/mod.rs:1764
 msgctxt "history: items, size, folder"
 msgid "{0}, {1}, in {2}"
 msgstr ""
 
-#: src/gui/mod.rs:1793
+#: src/gui/mod.rs:1794
 msgid "just now"
 msgstr ""
 
-#: src/gui/mod.rs:1794
+#: src/gui/mod.rs:1795
 msgid "a minute ago"
 msgstr ""
 
-#: src/gui/mod.rs:1795
+#: src/gui/mod.rs:1796
 msgid "{n} minute ago"
 msgid_plural "{n} minutes ago"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/gui/mod.rs:1819
+#: src/gui/mod.rs:1820
 msgid "Today, {}"
 msgstr ""
 
-#: src/gui/mod.rs:1820
+#: src/gui/mod.rs:1821
 msgid "Yesterday, {}"
 msgstr ""
 
-#: src/gui/mod.rs:1821
+#: src/gui/mod.rs:1822
 msgctxt "weekday, time"
 msgid "{0}, {1}"
 msgstr ""
 
-#: src/gui/mod.rs:1822
+#: src/gui/mod.rs:1823
 msgctxt "date: day month"
 msgid "{0} {1}"
 msgstr ""
 
-#: src/gui/mod.rs:1830
+#: src/gui/mod.rs:1831
 msgctxt "date: day month year"
 msgid "{0} {1} {2}"
 msgstr ""
 
-#: src/gui/mod.rs:1835
+#: src/gui/mod.rs:1836
 msgid "Monday"
 msgstr ""
 
-#: src/gui/mod.rs:1836
+#: src/gui/mod.rs:1837
 msgid "Tuesday"
 msgstr ""
 
-#: src/gui/mod.rs:1837
+#: src/gui/mod.rs:1838
 msgid "Wednesday"
 msgstr ""
 
-#: src/gui/mod.rs:1838
+#: src/gui/mod.rs:1839
 msgid "Thursday"
 msgstr ""
 
-#: src/gui/mod.rs:1839
+#: src/gui/mod.rs:1840
 msgid "Friday"
 msgstr ""
 
-#: src/gui/mod.rs:1840
+#: src/gui/mod.rs:1841
 msgid "Saturday"
 msgstr ""
 
-#: src/gui/mod.rs:1841
+#: src/gui/mod.rs:1842
 msgid "Sunday"
-msgstr ""
-
-#: src/gui/mod.rs:1848
-msgctxt "month"
-msgid "Jan"
 msgstr ""
 
 #: src/gui/mod.rs:1849
 msgctxt "month"
-msgid "Feb"
+msgid "Jan"
 msgstr ""
 
 #: src/gui/mod.rs:1850
 msgctxt "month"
-msgid "Mar"
+msgid "Feb"
 msgstr ""
 
 #: src/gui/mod.rs:1851
 msgctxt "month"
-msgid "Apr"
+msgid "Mar"
 msgstr ""
 
 #: src/gui/mod.rs:1852
 msgctxt "month"
-msgid "May"
+msgid "Apr"
 msgstr ""
 
 #: src/gui/mod.rs:1853
 msgctxt "month"
-msgid "Jun"
+msgid "May"
 msgstr ""
 
 #: src/gui/mod.rs:1854
 msgctxt "month"
-msgid "Jul"
+msgid "Jun"
 msgstr ""
 
 #: src/gui/mod.rs:1855
 msgctxt "month"
-msgid "Aug"
+msgid "Jul"
 msgstr ""
 
 #: src/gui/mod.rs:1856
 msgctxt "month"
-msgid "Sep"
+msgid "Aug"
 msgstr ""
 
 #: src/gui/mod.rs:1857
 msgctxt "month"
-msgid "Oct"
+msgid "Sep"
 msgstr ""
 
 #: src/gui/mod.rs:1858
 msgctxt "month"
-msgid "Nov"
+msgid "Oct"
 msgstr ""
 
 #: src/gui/mod.rs:1859
+msgctxt "month"
+msgid "Nov"
+msgstr ""
+
+#: src/gui/mod.rs:1860
 msgctxt "month"
 msgid "Dec"
 msgstr ""
