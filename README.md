@@ -202,7 +202,7 @@ Changes are saved immediately.
 | Extract packages | Next to the package | Or on the Desktop. |
 | Open the folder when done | On | Shows the result in Finder or Explorer, or opens its folder on Linux. You can also change this per operation in the password dialog. |
 
-**Updates** shows the installed version and checks GitHub for new releases. By default, Lyra checks when you open the Updates page, at most once every 6 hours. Use **Options…** to check only manually, or also at startup and every 6 hours while Lyra stays open. The check contacts only GitHub (`api.github.com` for the list of releases, and `github.com` for the small signed file that comes with each one) and sends no other data. When a new version is found, the Updates page shows its release notes, formatted as on GitHub (headings, lists, bold, links and so on; links open only web pages), and a badge with an arrow appears at the top right of the window; a small red dot on it means you haven't looked at that release yet, and disappears once you open the Updates page.
+**Updates** shows the installed version and checks GitHub for new releases. By default, Lyra checks when you open the Updates page, at most once every 6 hours. Use **Options…** to check only manually, or also at startup and every 6 hours while Lyra stays open. **Include pre-releases** there also offers test versions published as pre-releases on GitHub; they're marked as such on the Updates page. The check contacts only GitHub (`api.github.com` for the list of releases, and `github.com` for the small signed file that comes with each one) and sends no other data. When a new version is found, the Updates page shows its release notes, formatted as on GitHub (headings, lists, bold, links and so on; links open only web pages), and a badge with an arrow appears at the top right of the window; a small red dot on it means you haven't looked at that release yet, and disappears once you open the Updates page.
 
 On macOS, **Update to Lyra …** downloads the new version, checks it, replaces the installed app and restarts Lyra, with a window showing the progress. Lyra has to be in a folder you can write to (Applications is, for an administrator account). Otherwise, and on Windows and Linux, the button opens the release page to download it yourself. Some releases are marked:
 
@@ -262,6 +262,7 @@ save_on_desktop=false
 extract_on_desktop=false
 min_password=8          # 4 to 32
 update_checks=1         # 0 off | 1 on opening Updates | 2 also at startup and while open
+update_prereleases=false # also offer pre-releases
 history=true
 history_names=true
 history_keep=forever    # 30d | 1y | forever
@@ -369,7 +370,7 @@ A release is built, packed and signed with:
 scripts/release.sh normal      # or important, manual, hidden
 ```
 
-This builds the disk image as above, packs the same app as `Lyra-<version>-macos.tar.gz` (what Lyra updates itself from), and writes `lyra-update.json` and its signature `lyra-update.json.sig`. All four files end up in `target/release-upload/<version>/`, to be uploaded to the GitHub release tagged with the version. The level decides how Lyra offers the release: `normal`, `important` (red banner and a reminder at each start), `manual` (Lyra only opens the release page), or `hidden` (Lyra doesn't offer it at all). A release without a valid signed manifest is never offered, as if it were hidden.
+This builds the disk image as above, packs the same app as `Lyra-<version>-macos.tar.gz` (what Lyra updates itself from), and writes `lyra-update.json` and its signature `lyra-update.json.sig`. All four files end up in `target/release-upload/<version>/`, to be uploaded to the GitHub release tagged with the version. A version with a suffix, such as `0.5.0-beta.1`, should be published as a pre-release on GitHub: Lyra only offers those to people who turned on **Include pre-releases**, and sorts them before the release they lead up to. The level decides how Lyra offers the release: `normal`, `important` (red banner and a reminder at each start), `manual` (Lyra only opens the release page), or `hidden` (Lyra doesn't offer it at all). A release without a valid signed manifest is never offered, as if it were hidden.
 
 Signing asks for the passphrase of the release key in `~/.lyra-release/`, outside the repository. The keys are made once with `cargo run --example release -- keygen`, which prints the public halves for `PUBLIC_KEYS` in `src/release.rs`. After publishing, `cargo run --example release -- check` downloads the release from GitHub and checks it exactly as Lyra does. See `examples/release.rs` for details.
 

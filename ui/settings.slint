@@ -189,6 +189,7 @@ export component SettingsPage inherits Rectangle {
     in property <int> update-importance;
     // Lyra can install it itself; otherwise the button opens the release page
     in property <bool> update-installable;
+    in property <bool> update-prerelease;
     // when the last check was, e.g. "5 minutes ago" or "never"
     in property <string> last-checked;
     // development
@@ -632,7 +633,7 @@ export component SettingsPage inherits Rectangle {
 
                                         Text {
                                             text: root.update-importance == 1
-                                                ? @tr("This update fixes an important problem. Install it as soon as you can.")
+                                                ? @tr("This update is strongly recommended for all users.")
                                                 : @tr("This update can't be installed from inside Lyra. Download it from GitHub and install it yourself, the same way you first installed Lyra.");
                                             font-size: 13px;
                                             color: root.update-importance == 1 ? Theme.on-accent : Theme.bone;
@@ -650,6 +651,18 @@ export component SettingsPage inherits Rectangle {
                                 font-size: 32px;
                                 color: Theme.bone;
                                 horizontal-stretch: 1;
+                            }
+
+                            if root.update-prerelease: Text {
+                                text: @tr("Pre-release");
+                                font-size: 12px;
+                                font-weight: 600;
+                                color: Theme.accent;
+                                vertical-alignment: center;
+                            }
+
+                            if root.update-prerelease: Rectangle {
+                                width: 12px;
                             }
 
                             Text {
@@ -798,7 +811,10 @@ export component UpdateOptions inherits VerticalLayout {
     in-out property <bool> mock-update;
     // 0 normal, 1 important, 2 manual
     in-out property <int> mock-importance;
+    // also offer releases marked as pre-releases
+    in-out property <bool> prereleases;
     callback changed();
+    callback prereleases-changed();
     callback mock-changed();
     callback open-releases();
     callback open-installed-release();
@@ -819,6 +835,16 @@ export component UpdateOptions inherits VerticalLayout {
                 root.update-checks = i;
                 root.changed();
             }
+        }
+    }
+
+    Row {
+        label: @tr("Include pre-releases");
+        note: @tr("Also offer test versions published ahead of a release. They may be less stable.");
+
+        Switch {
+            checked <=> root.prereleases;
+            toggled => { root.prereleases-changed(); }
         }
     }
 

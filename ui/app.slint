@@ -89,6 +89,8 @@ export component AppWindow inherits Window {
     // when to look for updates unasked: 0 never, 1 on opening Updates,
     // 2 also at startup
     in-out property <int> update-checks: 1;
+    // also offer releases marked as pre-releases on GitHub
+    in-out property <bool> update-prereleases;
     in-out property <bool> dev-options;
     in property <bool> roundtrip-available;
     in property <string> version;
@@ -181,6 +183,8 @@ export component AppWindow inherits Window {
     in property <string> available-version;
     // the known release is marked important: the red banner beside "Lyra"
     in property <bool> update-important;
+    // the release on the Updates page is a pre-release
+    in property <bool> update-prerelease;
     // the release on the Updates page: 0 normal, 1 important, 2 manual
     in property <int> update-importance;
     // Lyra can install it itself; otherwise Update opens its page
@@ -219,6 +223,7 @@ export component AppWindow inherits Window {
     callback check-updates();
     // the Updates page came into view
     callback updates-shown();
+    callback prereleases-changed();
     callback open-releases();
     callback open-installed-release();
     callback download-update();
@@ -813,6 +818,7 @@ export component AppWindow inherits Window {
         update-error: root.update-error;
         update-importance: root.update-importance;
         update-installable: root.update-installable;
+        update-prerelease: root.update-prerelease;
         last-checked: root.last-checked;
         check-updates => { root.check-updates(); }
         download-update => { root.download-update(); }
@@ -922,7 +928,7 @@ export component AppWindow inherits Window {
             }
 
             Text {
-                text: @tr("Important update: install Lyra {} now", root.available-version);
+                text: @tr("Important update available");
                 font-size: 14px;
                 font-weight: 700;
                 color: Theme.on-accent;
@@ -1010,6 +1016,8 @@ export component AppWindow inherits Window {
 
         UpdateOptions {
             update-checks <=> root.update-checks;
+            prereleases <=> root.update-prereleases;
+            prereleases-changed => { root.prereleases-changed(); }
             last-checked: root.last-checked;
             version: root.version;
             dev-tools: root.dev-tools;
@@ -1085,7 +1093,7 @@ export component AppWindow inherits Window {
             : root.confirm-kind == 6 ? @tr("Lyra will quit, run tests/roundtrip.rs with cargo, and reopen with the results. Staged files and unsaved changes will be lost. The tests may take a while if Lyra needs to be rebuilt.")
             : root.confirm-kind == 7 ? @tr("Lyra's GitHub page will open in your web browser.")
             : root.confirm-kind == 8 ? root.notice-message
-            : root.confirm-kind == 11 ? @tr("Lyra {} fixes an important problem. Install it as soon as you can. Until then, Lyra reminds you each time it starts.", root.available-version)
+            : root.confirm-kind == 11 ? @tr("Lyra {} is strongly recommended for all users. This reminder appears each time Lyra starts until the update is installed.", root.available-version)
             : root.confirm-kind >= 9 ? root.ask-message
             : @tr("The old list can't be read. It will be deleted along with its key, and a new list will be started. Your packages are not affected.");
         action: root.confirm-kind == 1 ? @tr("Show file")

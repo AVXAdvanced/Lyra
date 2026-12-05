@@ -1515,8 +1515,8 @@ msgstr "後で"
 msgid "Important update"
 msgstr "重要なアップデート"
 
-msgid "Lyra {} fixes an important problem. Install it as soon as you can. Until then, Lyra reminds you each time it starts."
-msgstr "Lyra {}は重要な問題を修正します。できるだけ早くインストールしてください。それまで、Lyraは起動するたびにお知らせします。"
+msgid "Lyra {} is strongly recommended for all users. This reminder appears each time Lyra starts until the update is installed."
+msgstr "Lyra {}はすべてのユーザーに強く推奨されます。アップデートがインストールされるまで、Lyraの起動時に毎回このお知らせが表示されます。"
 
 msgid "Update now"
 msgstr "今すぐアップデート"
@@ -1524,8 +1524,8 @@ msgstr "今すぐアップデート"
 msgid "Download"
 msgstr "ダウンロード"
 
-msgid "Important update: install Lyra {} now"
-msgstr "重要なアップデート：今すぐLyra {}をインストール"
+msgid "Important update available"
+msgstr "重要なアップデートがあります"
 
 msgid "Update not installed"
 msgstr "アップデートはインストールされませんでした"
@@ -1557,8 +1557,8 @@ msgstr "何かを置き換える前に、ダウンロードを開発者の署名
 msgid "Manual update required"
 msgstr "手動アップデートが必要です"
 
-msgid "This update fixes an important problem. Install it as soon as you can."
-msgstr "このアップデートは重要な問題を修正します。できるだけ早くインストールしてください。"
+msgid "This update is strongly recommended for all users."
+msgstr "このアップデートはすべてのユーザーに強く推奨されます。"
 
 msgid "This update can't be installed from inside Lyra. Download it from GitHub and install it yourself, the same way you first installed Lyra."
 msgstr "このアップデートはLyra内からはインストールできません。GitHubからダウンロードし、最初にLyraをインストールしたときと同じ方法でインストールしてください。"
@@ -1580,3 +1580,12 @@ msgstr "重要"
 
 msgid "Manual"
 msgstr "手動"
+
+msgid "Pre-release"
+msgstr "プレリリース"
+
+msgid "Include pre-releases"
+msgstr "プレリリースを含める"
+
+msgid "Also offer test versions published ahead of a release. They may be less stable."
+msgstr "正式リリース前に公開されるテスト版も表示します。安定性が低い場合があります。"

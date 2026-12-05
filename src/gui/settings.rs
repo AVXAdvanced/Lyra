@@ -19,6 +19,8 @@ pub struct Settings {
     pub min_password: i32,
     /// When to look for updates without being asked: see `updates::AutoCheck`.
     pub update_checks: i32,
+    /// Also offer releases marked as pre-releases on GitHub.
+    pub update_prereleases: bool,
     /// Keep the encrypted list of packages made with Lyra.
     pub keep_history: bool,
     /// Include the names of what went into each package.
@@ -46,6 +48,7 @@ impl Default for Settings {
             extract_on_desktop: false,
             min_password: DEFAULT_MIN_PASSWORD,
             update_checks: 1,
+            update_prereleases: false,
             keep_history: true,
             history_names: true,
             history_keep: 2,
@@ -99,6 +102,7 @@ impl Settings {
                     s.min_password = raw.parse().unwrap_or(DEFAULT_MIN_PASSWORD).clamp(MIN_PASSWORD_RANGE.0, MIN_PASSWORD_RANGE.1)
                 }
                 "update_checks" => s.update_checks = raw.parse().unwrap_or(1).clamp(0, 2),
+                "update_prereleases" => s.update_prereleases = value,
                 // older files: on meant "when Lyra starts"
                 "auto_check_updates" if value => s.update_checks = 2,
                 "history" => s.keep_history = value,
@@ -130,7 +134,7 @@ impl Settings {
             _ => "system",
         };
         let text = format!(
-            "theme={theme}\naccent={}\nreduce_motion={}\nplayable_strings={}\nclear_after={}\nreveal_after={}\nsave_on_desktop={}\nextract_on_desktop={}\nmin_password={}\nupdate_checks={}\nhistory={}\nhistory_names={}\nhistory_keep={}\ndev_options={}\nlanguage={}\n",
+            "theme={theme}\naccent={}\nreduce_motion={}\nplayable_strings={}\nclear_after={}\nreveal_after={}\nsave_on_desktop={}\nextract_on_desktop={}\nmin_password={}\nupdate_checks={}\nupdate_prereleases={}\nhistory={}\nhistory_names={}\nhistory_keep={}\ndev_options={}\nlanguage={}\n",
             self.accent,
             self.reduce_motion,
             self.playable_strings,
@@ -140,6 +144,7 @@ impl Settings {
             self.extract_on_desktop,
             self.min_password,
             self.update_checks,
+            self.update_prereleases,
             self.keep_history,
             self.history_names,
             match self.history_keep {

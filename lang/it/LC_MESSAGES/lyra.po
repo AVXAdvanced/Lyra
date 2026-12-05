@@ -1531,8 +1531,8 @@ msgstr "Più tardi"
 msgid "Important update"
 msgstr "Aggiornamento importante"
 
-msgid "Lyra {} fixes an important problem. Install it as soon as you can. Until then, Lyra reminds you each time it starts."
-msgstr "Lyra {} risolve un problema importante. Installala il prima possibile. Fino ad allora, Lyra te lo ricorderà a ogni avvio."
+msgid "Lyra {} is strongly recommended for all users. This reminder appears each time Lyra starts until the update is installed."
+msgstr "Lyra {} è vivamente consigliata a tutti gli utenti. Questo promemoria compare a ogni avvio di Lyra finché l’aggiornamento non viene installato."
 
 msgid "Update now"
 msgstr "Aggiorna ora"
@@ -1540,8 +1540,8 @@ msgstr "Aggiorna ora"
 msgid "Download"
 msgstr "Scarica"
 
-msgid "Important update: install Lyra {} now"
-msgstr "Aggiornamento importante: installa ora Lyra {}"
+msgid "Important update available"
+msgstr "Aggiornamento importante disponibile"
 
 msgid "Update not installed"
 msgstr "Aggiornamento non installato"
@@ -1573,8 +1573,8 @@ msgstr "Il download viene verificato con la firma dello sviluppatore prima di so
 msgid "Manual update required"
 msgstr "Aggiornamento manuale necessario"
 
-msgid "This update fixes an important problem. Install it as soon as you can."
-msgstr "Questo aggiornamento risolve un problema importante. Installalo il prima possibile."
+msgid "This update is strongly recommended for all users."
+msgstr "Questo aggiornamento è vivamente consigliato a tutti gli utenti."
 
 msgid "This update can't be installed from inside Lyra. Download it from GitHub and install it yourself, the same way you first installed Lyra."
 msgstr "Questo aggiornamento non può essere installato da Lyra. Scaricalo da GitHub e installalo tu, come quando hai installato Lyra la prima volta."
@@ -1596,3 +1596,12 @@ msgstr "Importante"
 
 msgid "Manual"
 msgstr "Manuale"
+
+msgid "Pre-release"
+msgstr "Versione preliminare"
+
+msgid "Include pre-releases"
+msgstr "Includi versioni preliminari"
+
+msgid "Also offer test versions published ahead of a release. They may be less stable."
+msgstr "Propone anche le versioni di prova pubblicate prima di una versione. Possono essere meno stabili."

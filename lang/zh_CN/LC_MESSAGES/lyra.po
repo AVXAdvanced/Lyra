@@ -1515,8 +1515,8 @@ msgstr "稍后"
 msgid "Important update"
 msgstr "重要更新"
 
-msgid "Lyra {} fixes an important problem. Install it as soon as you can. Until then, Lyra reminds you each time it starts."
-msgstr "Lyra {} 修复了一个重要问题。请尽快安装。在此之前，Lyra 每次启动时都会提醒你。"
+msgid "Lyra {} is strongly recommended for all users. This reminder appears each time Lyra starts until the update is installed."
+msgstr "强烈建议所有用户安装 Lyra {}。在安装更新之前，Lyra 每次启动时都会显示此提醒。"
 
 msgid "Update now"
 msgstr "立即更新"
@@ -1524,8 +1524,8 @@ msgstr "立即更新"
 msgid "Download"
 msgstr "下载"
 
-msgid "Important update: install Lyra {} now"
-msgstr "重要更新：立即安装 Lyra {}"
+msgid "Important update available"
+msgstr "有重要更新可用"
 
 msgid "Update not installed"
 msgstr "更新未安装"
@@ -1557,8 +1557,8 @@ msgstr "在替换任何内容之前，下载会与开发者的签名进行核对
 msgid "Manual update required"
 msgstr "需要手动更新"
 
-msgid "This update fixes an important problem. Install it as soon as you can."
-msgstr "此更新修复了一个重要问题。请尽快安装。"
+msgid "This update is strongly recommended for all users."
+msgstr "强烈建议所有用户安装此更新。"
 
 msgid "This update can't be installed from inside Lyra. Download it from GitHub and install it yourself, the same way you first installed Lyra."
 msgstr "此更新无法在 Lyra 内安装。请从 GitHub 下载，并按照首次安装 Lyra 的方式自行安装。"
@@ -1580,3 +1580,12 @@ msgstr "重要"
 
 msgid "Manual"
 msgstr "手动"
+
+msgid "Pre-release"
+msgstr "预发布版本"
+
+msgid "Include pre-releases"
+msgstr "包含预发布版本"
+
+msgid "Also offer test versions published ahead of a release. They may be less stable."
+msgstr "同时提供正式发布前的测试版本。它们可能不太稳定。"

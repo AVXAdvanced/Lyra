@@ -235,6 +235,7 @@ pub fn run() -> Result<(), slint::PlatformError> {
     ui.set_extract_on_desktop(settings.extract_on_desktop);
     ui.set_min_password(settings.min_password);
     ui.set_update_checks(settings.update_checks);
+    ui.set_update_prereleases(settings.update_prereleases);
     ui.set_keep_history(settings.keep_history);
     ui.set_history_names(settings.history_names);
     ui.set_history_keep(settings.history_keep.clamp(0, 2));
@@ -244,7 +245,10 @@ pub fn run() -> Result<(), slint::PlatformError> {
     ui.set_dev_options(settings.dev_options);
     ui.set_roundtrip_available(dev::roundtrip_available());
     let check_at_startup = AutoCheck::from_index(settings.update_checks) == AutoCheck::AtStartup;
-    let update_record = updates::Record::load();
+    let mut update_record = updates::Record::load();
+    if !settings.update_prereleases {
+        update_record.forget_prerelease();
+    }
     let update = UpdateStatus::from_record(&update_record);
     ui.set_version(env!("CARGO_PKG_VERSION").into());
     ui.set_config_path(Settings::path().map(|p| display_path(&p)).unwrap_or_default().into());
@@ -296,6 +300,20 @@ pub fn run() -> Result<(), slint::PlatformError> {
     ui.on_open_settings_file(open_settings_file);
     ui.on_check_updates(|| with_app(|app| app.check_updates(CheckReason::Manual)));
     ui.on_updates_shown(|| with_app(|app| app.updates_shown()));
+    ui.on_prereleases_changed(|| {
+        with_app(|app| {
+            app.save_settings();
+            if !app.ui().get_update_prereleases() {
+                let mut st = app.state.borrow_mut();
+                st.update_record.forget_prerelease();
+                st.update_record.save();
+                st.update = UpdateStatus::from_record(&st.update_record);
+            }
+            app.show_update_status();
+            // what's on offer may have changed: look again now
+            app.check_updates(CheckReason::Manual);
+        })
+    });
     // only web pages: the notes come from GitHub and are cached on disk
     ui.on_open_note_link(|url| {
         if let Some(url) = notes::safe_url(&url) {
@@ -850,8 +868,9 @@ impl App {
             st.update = UpdateStatus::Checking;
         }
         self.show_update_status();
+        let prereleases = self.ui().get_update_prereleases();
         thread::spawn(move || {
-            let result = updates::check(env!("CARGO_PKG_VERSION"));
+            let result = updates::check(env!("CARGO_PKG_VERSION"), prereleases);
             let _ = slint::invoke_from_event_loop(move || with_app(|app| app.update_checked(reason, result)));
         });
     }
@@ -967,6 +986,7 @@ impl App {
         ui.set_update_state(state);
         ui.set_update_version(release.as_ref().map(|r| r.version.clone()).unwrap_or_default().into());
         ui.set_update_date(release.as_ref().map(|r| r.date.clone()).unwrap_or_default().into());
+        ui.set_update_prerelease(release.as_ref().is_some_and(|r| r.prerelease));
         let notes = release.as_ref().map(|r| notes::blocks(&r.notes)).unwrap_or_default();
         ui.set_update_notes(ModelRc::new(VecModel::from(notes)));
         ui.set_update_importance(match release.as_ref().map(|r| r.importance) {
@@ -1151,6 +1171,7 @@ impl App {
         st.settings.extract_on_desktop = ui.get_extract_on_desktop();
         st.settings.min_password = ui.get_min_password();
         st.settings.update_checks = ui.get_update_checks();
+        st.settings.update_prereleases = ui.get_update_prereleases();
         st.settings.dev_options = ui.get_dev_options();
 
         let was_on = st.settings.keep_history;

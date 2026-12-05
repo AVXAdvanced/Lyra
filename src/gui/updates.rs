@@ -96,6 +96,9 @@ pub struct Release {
     /// The release's tag, which its files are downloaded under.
     #[serde(default)]
     pub tag: String,
+    /// Marked as a pre-release on GitHub.
+    #[serde(default)]
+    pub prerelease: bool,
     /// From the signed manifest. The copy saved on disk is only used for
     /// display: installing fetches and checks the manifest again.
     #[serde(default)]
@@ -172,9 +175,9 @@ pub fn fetch_manifest(agent: &ureq::Agent, tag: &str, version: &str) -> Result<M
 }
 
 /// Asks GitHub for the newest release that's offered to users: newer than
-/// `current`, not a pre-release, with a valid signed manifest that doesn't
-/// hide it. `Ok(None)` means `current` is up to date.
-pub fn check(current: &str) -> Result<Option<Release>, String> {
+/// `current`, not a pre-release unless `prereleases`, with a valid signed
+/// manifest that doesn't hide it. `Ok(None)` means `current` is up to date.
+pub fn check(current: &str, prereleases: bool) -> Result<Option<Release>, String> {
     let agent = agent();
     let mut response = match agent.get(RELEASES_API).header("Accept", "application/vnd.github+json").call() {
         Ok(r) => r,
@@ -188,11 +191,11 @@ pub fn check(current: &str) -> Result<Option<Release>, String> {
 
     let mut candidates: Vec<(String, &serde_json::Value)> = list
         .iter()
-        .filter(|r| !r["draft"].as_bool().unwrap_or(true) && !r["prerelease"].as_bool().unwrap_or(true))
+        .filter(|r| !r["draft"].as_bool().unwrap_or(true) && (prereleases || !r["prerelease"].as_bool().unwrap_or(true)))
         .filter_map(|r| Some((r["tag_name"].as_str()?.trim_start_matches(['v', 'V']).to_string(), r)))
         .filter(|(version, _)| is_newer(version, current))
         .collect();
-    candidates.sort_by_key(|(version, _)| std::cmp::Reverse(parse(version)));
+    candidates.sort_by(|a, b| compare(&b.0, &a.0));
 
     for (version, r) in candidates.into_iter().take(MAX_CANDIDATES) {
         let tag = r["tag_name"].as_str().unwrap_or_default();
@@ -218,6 +221,7 @@ pub fn check(current: &str) -> Result<Option<Release>, String> {
             notes: r["body"].as_str().unwrap_or_default().trim().to_string(),
             url: r["html_url"].as_str().map_or_else(releases_url, trusted_release_url),
             tag: tag.to_string(),
+            prerelease: r["prerelease"].as_bool().unwrap_or(false),
             importance: manifest.importance,
             has_download: manifest.asset_for_this_platform().is_some(),
             version,
@@ -256,6 +260,15 @@ impl Record {
             record.latest = None;
         }
         record
+    }
+
+    /// Pre-releases were turned off: a pre-release found earlier is no
+    /// longer on offer, and the next check shouldn't wait.
+    pub fn forget_prerelease(&mut self) {
+        if self.latest.as_ref().is_some_and(|r| r.prerelease) {
+            self.latest = None;
+            self.checked_at = 0;
+        }
     }
 
     pub fn save(&self) {
@@ -297,6 +310,7 @@ pub fn mock(importance: Importance) -> Release {
         version,
         url: format!("{REPO_URL}/releases"),
         tag: String::new(),
+        prerelease: false,
         importance,
         has_download: true,
     }
@@ -304,22 +318,46 @@ pub fn mock(importance: Importance) -> Release {
 
 /// `0.2.100` -> `0.3.0`, so the mock is always newer than what's installed.
 fn next_minor(v: &str) -> String {
-    let [major, minor, _] = parse(v);
+    let (major, minor, _) = core(v);
     format!("{major}.{}.0", minor + 1)
 }
 
-/// Compares `major.minor.patch`, ignoring any pre-release suffix.
+/// Whether `candidate` comes after `current`. Versions are compared as in
+/// semantic versioning: `major.minor.patch`, then a pre-release comes before
+/// its release (`0.5.0-beta.2` < `0.5.0-rc.1` < `0.5.0`). Anything after `+`
+/// is ignored.
 pub fn is_newer(candidate: &str, current: &str) -> bool {
-    parse(candidate) > parse(current)
+    compare(candidate, current) == std::cmp::Ordering::Greater
 }
 
-fn parse(v: &str) -> [u64; 3] {
+fn compare(a: &str, b: &str) -> std::cmp::Ordering {
+    use std::cmp::Ordering;
+    let (a, b) = (a.split('+').next().unwrap_or_default(), b.split('+').next().unwrap_or_default());
+    let pre = |v: &str| v.split_once('-').map(|(_, p)| p.to_string());
+    core(a).cmp(&core(b)).then_with(|| match (pre(a), pre(b)) {
+        (None, None) => Ordering::Equal,
+        // a release comes after its pre-releases
+        (None, Some(_)) => Ordering::Greater,
+        (Some(_), None) => Ordering::Less,
+        (Some(x), Some(y)) => {
+            let ident = |s: &str| match s.parse::<u64>() {
+                Ok(n) => (0, n, String::new()),
+                Err(_) => (1, 0, s.to_string()),
+            };
+            // numbers before words; a shorter list first when the rest agrees
+            x.split('.').map(ident).cmp(y.split('.').map(ident))
+        }
+    })
+}
+
+/// `major.minor.patch`, missing parts as 0, ignoring any suffix.
+fn core(v: &str) -> (u64, u64, u64) {
     let core = v.split(['-', '+']).next().unwrap_or_default();
     let mut out = [0; 3];
     for (slot, part) in out.iter_mut().zip(core.split('.')) {
         *slot = part.trim().parse().unwrap_or(0);
     }
-    out
+    (out[0], out[1], out[2])
 }
 
 #[cfg(test)]
@@ -331,10 +369,10 @@ mod tests {
     #[test]
     #[ignore = "needs the network"]
     fn live_check() {
-        let latest = super::check("0.0.1").expect("GitHub answered").expect("there are releases");
+        let latest = super::check("0.0.1", false).expect("GitHub answered").expect("there are releases");
         assert!(!latest.version.is_empty() && latest.url.starts_with(super::REPO_URL));
         assert!(latest.importance != lyra::release::Importance::Hidden);
-        assert_eq!(super::check(&latest.version), Ok(None));
+        assert_eq!(super::check(&latest.version, false), Ok(None));
     }
 
     #[test]
@@ -358,6 +396,15 @@ mod tests {
         assert!(!is_newer("0.1", "0.1.0"));
         assert!(!is_newer("0.0.9", "0.1.0"));
         assert!(!is_newer("0.1.0-beta", "0.1.0"));
+        // pre-releases
+        assert!(is_newer("0.1.0", "0.1.0-beta"));
+        assert!(is_newer("0.5.0-beta.1", "0.4.2"));
+        assert!(is_newer("0.5.0-beta.2", "0.5.0-beta.1"));
+        assert!(is_newer("0.5.0-beta.10", "0.5.0-beta.2"));
+        assert!(is_newer("0.5.0-rc.1", "0.5.0-beta.9"));
+        assert!(is_newer("0.5.0-beta.1", "0.5.0-beta"));
+        assert!(!is_newer("0.5.0-beta.1", "0.5.0-beta.1"));
+        assert!(!is_newer("0.5.0+build.2", "0.5.0+build.1"));
     }
 
     /// Records saved before the notification dot existed have no `seen`.

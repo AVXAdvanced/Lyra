@@ -1547,8 +1547,8 @@ msgstr "Позже"
 msgid "Important update"
 msgstr "Важное обновление"
 
-msgid "Lyra {} fixes an important problem. Install it as soon as you can. Until then, Lyra reminds you each time it starts."
-msgstr "Lyra {} исправляет важную проблему. Установите её как можно скорее. До тех пор Lyra будет напоминать об этом при каждом запуске."
+msgid "Lyra {} is strongly recommended for all users. This reminder appears each time Lyra starts until the update is installed."
+msgstr "Lyra {} настоятельно рекомендуется всем пользователям. Это напоминание будет появляться при каждом запуске Lyra, пока обновление не будет установлено."
 
 msgid "Update now"
 msgstr "Обновить сейчас"
@@ -1556,8 +1556,8 @@ msgstr "Обновить сейчас"
 msgid "Download"
 msgstr "Скачать"
 
-msgid "Important update: install Lyra {} now"
-msgstr "Важное обновление: установите Lyra {} сейчас"
+msgid "Important update available"
+msgstr "Доступно важное обновление"
 
 msgid "Update not installed"
 msgstr "Обновление не установлено"
@@ -1589,8 +1589,8 @@ msgstr "Перед заменой загрузка сверяется с под�
 msgid "Manual update required"
 msgstr "Требуется ручное обновление"
 
-msgid "This update fixes an important problem. Install it as soon as you can."
-msgstr "Это обновление исправляет важную проблему. Установите его как можно скорее."
+msgid "This update is strongly recommended for all users."
+msgstr "Это обновление настоятельно рекомендуется всем пользователям."
 
 msgid "This update can't be installed from inside Lyra. Download it from GitHub and install it yourself, the same way you first installed Lyra."
 msgstr "Это обновление нельзя установить из Lyra. Скачайте его с GitHub и установите сами — так же, как вы впервые устанавливали Lyra."
@@ -1612,3 +1612,12 @@ msgstr "Важное"
 
 msgid "Manual"
 msgstr "Ручное"
+
+msgid "Pre-release"
+msgstr "Предварительный выпуск"
+
+msgid "Include pre-releases"
+msgstr "Предварительные выпуски"
+
+msgid "Also offer test versions published ahead of a release. They may be less stable."
+msgstr "Также предлагать тестовые версии, опубликованные до выпуска. Они могут быть менее стабильными."
