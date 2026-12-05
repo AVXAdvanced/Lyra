@@ -1531,8 +1531,8 @@ msgstr "Später"
 msgid "Important update"
 msgstr "Wichtiges Update"
 
-msgid "Lyra {} is strongly recommended for all users. This reminder appears each time Lyra starts until the update is installed."
-msgstr "Lyra {} wird allen Nutzern dringend empfohlen. Diese Erinnerung erscheint bei jedem Start von Lyra, bis das Update installiert ist."
+msgid "Lyra {} is strongly recommended for all users. This message will appear every time Lyra starts until the update is installed."
+msgstr "Lyra {} wird allen Nutzern dringend empfohlen. Diese Meldung wird bei jedem Start von Lyra angezeigt, bis das Update installiert ist."
 
 msgid "Update now"
 msgstr "Jetzt aktualisieren"

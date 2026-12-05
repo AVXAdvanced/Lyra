@@ -504,7 +504,7 @@ export component AppWindow inherits Window {
             }
 
             subline := Text {
-                y: 76px;
+                y: 82px;
                 width: parent.width;
                 horizontal-alignment: center;
                 text: root.drag-over ? @tr("Nothing is written until you confirm") : @tr("Or click to browse. Drop a .lyra file to decrypt it.");
@@ -1093,7 +1093,7 @@ export component AppWindow inherits Window {
             : root.confirm-kind == 6 ? @tr("Lyra will quit, run tests/roundtrip.rs with cargo, and reopen with the results. Staged files and unsaved changes will be lost. The tests may take a while if Lyra needs to be rebuilt.")
             : root.confirm-kind == 7 ? @tr("Lyra's GitHub page will open in your web browser.")
             : root.confirm-kind == 8 ? root.notice-message
-            : root.confirm-kind == 11 ? @tr("Lyra {} is strongly recommended for all users. This reminder appears each time Lyra starts until the update is installed.", root.available-version)
+            : root.confirm-kind == 11 ? @tr("Lyra {} is strongly recommended for all users. This message will appear every time Lyra starts until the update is installed.", root.available-version)
             : root.confirm-kind >= 9 ? root.ask-message
             : @tr("The old list can't be read. It will be deleted along with its key, and a new list will be started. Your packages are not affected.");
         action: root.confirm-kind == 1 ? @tr("Show file")

@@ -1030,7 +1030,7 @@ msgid "Lyra's GitHub page will open in your web browser."
 msgstr ""
 
 #: ui/app.slint:1096
-msgid "Lyra {} is strongly recommended for all users. This reminder appears each time Lyra starts until the update is installed."
+msgid "Lyra {} is strongly recommended for all users. This message will appear every time Lyra starts until the update is installed."
 msgstr ""
 
 #: ui/app.slint:1098
