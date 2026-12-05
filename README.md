@@ -202,7 +202,14 @@ Changes are saved immediately.
 | Extract packages | Next to the package | Or on the Desktop. |
 | Open the folder when done | On | Shows the result in Finder or Explorer, or opens its folder on Linux. You can also change this per operation in the password dialog. |
 
-**Updates** shows the installed version and checks GitHub for new releases. By default, Lyra checks when you open the Updates page, at most once every 6 hours. Use **Options…** to check only manually, or also at startup and every 6 hours while Lyra stays open. The check contacts only `api.github.com` and sends no other data. When a new version is found, the Updates page shows its release notes, formatted as on GitHub (headings, lists, bold, links and so on; links open only web pages), and a badge with an arrow appears at the top right of the window; a small red dot on it means you haven't looked at that release yet, and disappears once you open the Updates page.
+**Updates** shows the installed version and checks GitHub for new releases. By default, Lyra checks when you open the Updates page, at most once every 6 hours. Use **Options…** to check only manually, or also at startup and every 6 hours while Lyra stays open. The check contacts only GitHub (`api.github.com` for the list of releases, and `github.com` for the small signed file that comes with each one) and sends no other data. When a new version is found, the Updates page shows its release notes, formatted as on GitHub (headings, lists, bold, links and so on; links open only web pages), and a badge with an arrow appears at the top right of the window; a small red dot on it means you haven't looked at that release yet, and disappears once you open the Updates page.
+
+On macOS, **Update to Lyra …** downloads the new version, checks it, replaces the installed app and restarts Lyra, with a window showing the progress. Lyra has to be in a folder you can write to (Applications is, for an administrator account). Otherwise, and on Windows and Linux, the button opens the release page to download it yourself. Some releases are marked:
+
+- **Important**: a red banner appears next to "Lyra" at the top of the window, and Lyra reminds you each time it starts until you've updated.
+- **Manual**: the release has to be downloaded and installed by hand, so Lyra only opens its page and won't install it itself.
+
+Only releases signed by Lyra's developer are offered at all; see [Security](#security).
 
 **Development** is hidden unless **Development options** is turned on in **General** (off by default). It contains tools for testing Lyra, such as running the roundtrip tests from a source checkout.
 
@@ -306,6 +313,7 @@ What Lyra checks for:
 - **Secret keys** are only read from the credential store when they're used, never written to disk in readable form, and wiped from memory after use where possible.
 - **Passwords in memory**: the password fields are cleared as soon as you submit, and the password is passed around as a secret type rather than a plain string.
 - **Slow guessing**: age tunes the scrypt cost so that deriving the key takes about a second on the machine making the package. This makes brute-force attempts expensive.
+- **Updates** are signed. Every release Lyra offers comes with a manifest (`lyra-update.json`) listing its version, how it's offered and the SHA-256 of each download, signed with an Ed25519 release key that only the developer holds. Lyra has the public halves of a main and a backup release key built in, and ignores any release whose manifest isn't signed by one of them, so someone who took over the GitHub account or repository still couldn't get an update installed. Before installing, Lyra fetches the manifest again, checks the download's size and checksum against it, only unpacks plain files and folders inside `Lyra.app`, checks the new app's identifier and version, and refuses anything that isn't newer than the installed version. The old app is only replaced once all of that passes, by renaming, and is put back if the new one can't be moved into place.
 
 > [!WARNING]
 > The **contents** of a package are hidden, file names and sizes included. The **size of the package itself** is not, so anyone with access to the file can estimate how much data it contains. Lyra itself hasn't been audited; only age has.
@@ -353,6 +361,18 @@ On Linux, History needs a Secret Service provider running (GNOME Keyring and KWa
 
 Dependencies are built with full optimisation even in debug builds, because scrypt and ChaCha20 are very slow without it. This also keeps `cargo run` performance close to a release build.
 
+### Releases
+
+A release is built, packed and signed with:
+
+```bash
+scripts/release.sh normal      # or important, manual, hidden
+```
+
+This builds the disk image as above, packs the same app as `Lyra-<version>-macos.tar.gz` (what Lyra updates itself from), and writes `lyra-update.json` and its signature `lyra-update.json.sig`. All four files end up in `target/release-upload/<version>/`, to be uploaded to the GitHub release tagged with the version. The level decides how Lyra offers the release: `normal`, `important` (red banner and a reminder at each start), `manual` (Lyra only opens the release page), or `hidden` (Lyra doesn't offer it at all). A release without a valid signed manifest is never offered, as if it were hidden.
+
+Signing asks for the passphrase of the release key in `~/.lyra-release/`, outside the repository. The keys are made once with `cargo run --example release -- keygen`, which prints the public halves for `PUBLIC_KEYS` in `src/release.rs`. After publishing, `cargo run --example release -- check` downloads the release from GitHub and checks it exactly as Lyra does. See `examples/release.rs` for details.
+
 ### Screenshot tour
 
 Debug builds can step through every screen automatically and save a screenshot of each. This covers idle, staging, encrypting, success, failure, every History state, every Settings page, the confirmation dialogs, light mode, and the minimum and a large window size:
@@ -381,7 +401,7 @@ cargo test
 
 `tests/keys.rs` checks that key-locked packages open with any of their keys and with no others, that password and key packages can't be confused, that tampering is caught, and that key files, recovery keys and public key files round-trip (including a generated passphrase typed with different capitalisation, spacing and look-alike characters).
 
-There are also unit tests for the key list (secrets never reach `keys.json`, a damaged list is never overwritten) and for History (it stays encrypted on disk, is private on Unix, prunes and de-duplicates correctly, and forgets names when asked) and for update version comparison.
+There are also unit tests for the key list (secrets never reach `keys.json`, a damaged list is never overwritten) and for History (it stays encrypted on disk, is private on Unix, prunes and de-duplicates correctly, and forgets names when asked), for update version comparison, for update manifests (unknown keys, tampering and manifests for another version are refused) and for installing updates (archives with links or paths outside the app are refused, and a wrong version leaves the installed app untouched).
 
 ## Using the core as a Rust library
 
@@ -438,6 +458,7 @@ src/
 ├── keys.rs          keys, fingerprints, key files and generated passphrases
 ├── progress.rs      byte counting for progress callbacks
 ├── error.rs         error types
+├── release.rs       signed update manifests and the release public keys
 ├── main.rs          app entry point
 └── gui/
     ├── mod.rs       app state, drag and drop, running jobs
@@ -446,6 +467,7 @@ src/
     ├── key_screens.rs  the Keys page and its dialogs
     ├── settings.rs  reading and writing settings.conf
     ├── updates.rs   GitHub release check
+    ├── install.rs   installing an update and restarting into it (macOS)
     ├── notes.rs     release notes: Markdown into blocks the Updates page shows
     ├── i18n.rs      translations for text made in Rust
     ├── dev.rs       development options (roundtrip tests)
@@ -454,8 +476,9 @@ ui/                  Slint files for every screen, plus the theme and fonts
 lang/                translations, one .po file per language (see lang/README.md)
 Languages.md         every language Lyra may support, and its status
 assets/              app icons (SVG sources and their rendered files) and the disk image background
-scripts/             macOS app bundle for cargo run, and the release disk image
+scripts/             macOS app bundle for cargo run, the release disk image, and making a release
 examples/render_icon.rs  renders the SVG icons for macOS and Windows
+examples/release.rs  release keys, and packing, signing and checking releases
 tests/roundtrip.rs   end-to-end encrypt/decrypt tests
 tests/keys.rs        key packages, key files, recovery keys and public keys
 ```

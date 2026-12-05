@@ -1,5 +1,5 @@
 import { Theme } from "theme.slint";
-import { DialogButtons } from "widgets.slint";
+import { DialogButtons, InkButton } from "widgets.slint";
 import { LanguageRow } from "types.slint";
 
 // Small advisory dialog: a heading, an explanation and two choices, in the
@@ -14,6 +14,7 @@ export component Confirm inherits Rectangle {
     // a notice rather than a question: one button that just closes it
     in property <bool> single;
     in property <bool> cancel-default;
+    in property <string> cancel-text: @tr("Cancel");
     in property <color> heading-color: Theme.bone;
     callback confirm();
     callback cancel();
@@ -89,6 +90,7 @@ export component Confirm inherits Rectangle {
                 DialogButtons {
                     padding-top: 10px;
                     action: root.single ? @tr("OK") : root.action;
+                    cancel-text: root.cancel-text;
                     single: root.single;
                     cancel-default: root.cancel-default;
                     confirm => {
@@ -183,6 +185,184 @@ export component TranslationInfo inherits Rectangle {
                     cancel-external: true;
                     confirm => { root.close(); }
                     cancel => { root.learn-more(); }
+                }
+            }
+        }
+    }
+}
+
+// Installing an update: what's happening, a progress bar while it downloads,
+// and Cancel until the old version is being replaced. When it fails, why, and
+// a way to download the update by hand instead. Clicking outside does
+// nothing: Lyra restarts at the end.
+export component UpdateProgress inherits Rectangle {
+    in property <bool> open;
+    in property <string> version;
+    // 0 preparing, 1 downloading, 2 verifying, 3 installing, 4 restarting, 5 failed
+    in property <int> step;
+    in property <float> progress;
+    in property <string> detail;
+    in property <string> error;
+    // offer "Download" next to Close
+    in property <bool> fallback;
+    in property <bool> reduce-motion;
+    callback cancel();
+    callback close();
+    callback download();
+
+    property <bool> failed: root.step == 5;
+    property <bool> can-cancel: root.step <= 2;
+
+    visible: self.opacity > 0.01;
+    opacity: root.open ? 1 : 0;
+    animate opacity { duration: 180ms; }
+
+    changed open => {
+        if self.open {
+            keys.focus();
+        }
+    }
+
+    Rectangle {
+        background: Theme.scrim;
+    }
+
+    // swallows clicks: nothing behind it should be used meanwhile
+    TouchArea { }
+
+    keys := FocusScope {
+        key-pressed(event) => {
+            if event.text == Key.Escape {
+                if root.failed {
+                    root.close();
+                } else if root.can-cancel {
+                    root.cancel();
+                }
+                return accept;
+            }
+            if event.text == Key.Return && root.failed {
+                if root.fallback {
+                    root.download();
+                } else {
+                    root.close();
+                }
+                return accept;
+            }
+            reject
+        }
+
+        Rectangle {
+            width: Math.min(440px, root.width - 48px);
+            height: layout.preferred-height;
+            x: (root.width - self.width) / 2;
+            y: (root.height - self.height) / 2 + (root.open ? 0px : 24px);
+            animate y { duration: 260ms; easing: cubic-bezier(0.2, 0.9, 0.25, 1); }
+            background: Theme.ink-raised;
+            border-width: 1px;
+            border-color: Theme.rule;
+            border-radius: 10px;
+
+            layout := VerticalLayout {
+                padding: 28px;
+                spacing: 12px;
+
+                Text {
+                    text: root.failed ? @tr("Update not installed")
+                        : root.step == 4 ? @tr("Restarting Lyra")
+                        : @tr("Updating to Lyra {}", root.version);
+                    font-family: Theme.serif;
+                    font-size: 30px;
+                    color: root.failed ? Theme.brick : Theme.bone;
+                    wrap: word-wrap;
+                }
+
+                if root.failed: Text {
+                    text: root.error;
+                    font-size: 13px;
+                    color: Theme.bone-dim;
+                    wrap: word-wrap;
+                }
+
+                if !root.failed: VerticalLayout {
+                    spacing: 10px;
+
+                    HorizontalLayout {
+                        spacing: 12px;
+
+                        Text {
+                            text: root.step == 0 ? @tr("Preparing")
+                                : root.step == 1 ? @tr("Downloading")
+                                : root.step == 2 ? @tr("Verifying")
+                                : root.step == 3 ? @tr("Installing")
+                                : @tr("Restarting");
+                            font-size: 13px;
+                            font-weight: 600;
+                            color: Theme.bone;
+                            horizontal-stretch: 1;
+                        }
+
+                        Text {
+                            text: root.detail;
+                            font-size: 12px;
+                            color: Theme.bone-dim;
+                            horizontal-alignment: right;
+                            overflow: elide;
+                        }
+                    }
+
+                    // fills with the download, then stays full
+                    Rectangle {
+                        height: 6px;
+                        border-radius: 3px;
+                        background: Theme.rule;
+                        clip: true;
+
+                        Rectangle {
+                            x: 0px;
+                            width: parent.width * (root.step == 0 ? 0 : root.step == 1 ? Math.clamp(root.progress, 0, 1) : 1);
+                            animate width { duration: root.reduce-motion ? 0ms : 120ms; }
+                            border-radius: 3px;
+                            background: Theme.accent;
+                        }
+                    }
+
+                    Text {
+                        text: @tr("The download is checked against the developer's signature before anything is replaced. Lyra restarts when it's done.");
+                        font-size: 12px;
+                        color: Theme.bone-dim;
+                        wrap: word-wrap;
+                    }
+                }
+
+                if root.failed: DialogButtons {
+                    padding-top: 10px;
+                    single: !root.fallback;
+                    action: root.fallback ? @tr("Download") : @tr("OK");
+                    cancel-text: @tr("Close");
+                    confirm => {
+                        if root.fallback {
+                            root.download();
+                        } else {
+                            root.close();
+                        }
+                    }
+                    cancel => { root.close(); }
+                }
+
+                if !root.failed: HorizontalLayout {
+                    padding-top: 10px;
+                    alignment: end;
+
+                    InkButton {
+                        outlined: true;
+                        text: @tr("Cancel");
+                        enabled: root.can-cancel;
+                        clicked => {
+                            if root.can-cancel {
+                                root.cancel();
+                            }
+                        }
+                    }
                 }
             }
         }

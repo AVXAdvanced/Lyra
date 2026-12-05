@@ -1439,3 +1439,144 @@ msgstr "关闭"
 
 msgid "Cancel"
 msgstr "取消"
+
+msgid "Lyra can't find where it's installed."
+msgstr "Lyra 找不到自己的安装位置。"
+
+msgid "This update isn't signed by Lyra's developer, so it wasn't installed ({})."
+msgstr "此更新未经 Lyra 开发者签名，因此未安装（{}）。"
+
+msgid "This update isn't newer than the installed version."
+msgstr "此更新并不比已安装的版本新。"
+
+msgid "This update has to be downloaded and installed by hand."
+msgstr "此更新需要手动下载并安装。"
+
+msgid "This update has no download for this computer."
+msgstr "此更新没有适用于这台电脑的下载。"
+
+msgid "The update is unexpectedly large, so it wasn't downloaded."
+msgstr "此更新大得异常，因此未下载。"
+
+msgid "This update's download can't be used."
+msgstr "此更新的下载无法使用。"
+
+msgid "The update couldn't be installed, and Lyra couldn't be put back. It is in {}."
+msgstr "无法安装更新，也无法恢复 Lyra。它位于 {}。"
+
+msgid "Couldn't install the update."
+msgstr "无法安装更新。"
+
+msgid "The download was interrupted. Check your internet connection and try again."
+msgstr "下载中断。请检查网络连接后重试。"
+
+msgid "The download doesn't match the signed release, so it wasn't installed."
+msgstr "下载内容与已签名的版本不符，因此未安装。"
+
+msgid "The update's archive isn't a Lyra app, so it wasn't installed."
+msgstr "更新的压缩包不是 Lyra 应用，因此未安装。"
+
+msgid "Couldn't install the update: {}"
+msgstr "无法安装更新：{}"
+
+msgid "Lyra is busy encrypting or decrypting. Try again when it's done."
+msgstr "Lyra 正在加密或解密。请在完成后重试。"
+
+msgid "Checking the release signature…"
+msgstr "正在检查版本签名…"
+
+msgid "{0} of {1}"
+msgstr "{0} / {1}"
+
+msgid "Checking the download…"
+msgstr "正在检查下载…"
+
+msgid "Replacing the old version…"
+msgstr "正在替换旧版本…"
+
+msgid "Lyra will open again in a moment."
+msgstr "Lyra 即将重新打开。"
+
+msgid "Lyra was updated. Quit and open it again to start the new version."
+msgstr "Lyra 已更新。请退出后重新打开以启动新版本。"
+
+msgid "Lyra can't replace itself in the folder it's installed in. Download the update and install it by hand."
+msgstr "Lyra 无法在其安装文件夹中替换自身。请下载更新并手动安装。"
+
+msgid "This was a mock update. Nothing was downloaded or installed."
+msgstr "这是一次示例更新。没有下载或安装任何内容。"
+
+msgid "Cancelling…"
+msgstr "正在取消…"
+
+msgid "Later"
+msgstr "稍后"
+
+msgid "Important update"
+msgstr "重要更新"
+
+msgid "Lyra {} fixes an important problem. Install it as soon as you can. Until then, Lyra reminds you each time it starts."
+msgstr "Lyra {} 修复了一个重要问题。请尽快安装。在此之前，Lyra 每次启动时都会提醒你。"
+
+msgid "Update now"
+msgstr "立即更新"
+
+msgid "Download"
+msgstr "下载"
+
+msgid "Important update: install Lyra {} now"
+msgstr "重要更新：立即安装 Lyra {}"
+
+msgid "Update not installed"
+msgstr "更新未安装"
+
+msgid "Restarting Lyra"
+msgstr "正在重启 Lyra"
+
+msgid "Updating to Lyra {}"
+msgstr "正在更新到 Lyra {}"
+
+msgid "Preparing"
+msgstr "准备中"
+
+msgid "Downloading"
+msgstr "下载中"
+
+msgid "Verifying"
+msgstr "验证中"
+
+msgid "Installing"
+msgstr "安装中"
+
+msgid "Restarting"
+msgstr "重启中"
+
+msgid "The download is checked against the developer's signature before anything is replaced. Lyra restarts when it's done."
+msgstr "在替换任何内容之前，下载会与开发者的签名进行核对。完成后 Lyra 会重新启动。"
+
+msgid "Manual update required"
+msgstr "需要手动更新"
+
+msgid "This update fixes an important problem. Install it as soon as you can."
+msgstr "此更新修复了一个重要问题。请尽快安装。"
+
+msgid "This update can't be installed from inside Lyra. Download it from GitHub and install it yourself, the same way you first installed Lyra."
+msgstr "此更新无法在 Lyra 内安装。请从 GitHub 下载，并按照首次安装 Lyra 的方式自行安装。"
+
+msgid "Update to Lyra {}"
+msgstr "更新到 Lyra {}"
+
+msgid "Mock update importance"
+msgstr "示例更新的重要程度"
+
+msgid "Debug builds only. How the mock update is offered. Updating to it only plays the progress window."
+msgstr "仅限调试版本。示例更新的提供方式。更新时只会显示进度窗口。"
+
+msgid "Normal"
+msgstr "普通"
+
+msgid "Important"
+msgstr "重要"
+
+msgid "Manual"
+msgstr "手动"

@@ -8,6 +8,7 @@ use std::time::Duration;
 
 use slint::{ComponentHandle, Model};
 
+use super::i18n::tr;
 use super::{AppWindow, Theme, with_app};
 
 type Step = (u64, Box<dyn FnOnce(&AppWindow)>);
@@ -202,6 +203,43 @@ pub fn start_if_requested() {
         (100, Box::new(|ui| ui.window().set_size(slint::LogicalSize::new(1040.0, 1300.0)))),
         (700, Box::new(snap("15b1-release-notes", &dir))),
         (100, Box::new(|ui| ui.window().set_size(slint::LogicalSize::new(1040.0, 680.0)))),
+        (300, Box::new(|_| {})),
+        // how the levels look: important (banner beside "Lyra", red card),
+        // then manual (download by hand)
+        (100, Box::new(|ui| {
+            ui.set_mock_importance(1);
+            with_app(|app| app.show_update_status());
+        })),
+        (700, Box::new(snap("15b4-update-important", &dir))),
+        (100, Box::new(|ui| {
+            ui.set_confirm_kind(11);
+            ui.set_confirm_open(true);
+        })),
+        (500, Box::new(snap("15b5-important-reminder", &dir))),
+        (100, Box::new(|ui| {
+            ui.set_confirm_open(false);
+            ui.set_mock_importance(2);
+            with_app(|app| app.show_update_status());
+        })),
+        (600, Box::new(snap("15b6-update-manual", &dir))),
+        // the progress window, mid-download, then a failure
+        (100, Box::new(|ui| {
+            ui.set_mock_importance(0);
+            with_app(|app| app.show_update_status());
+            ui.set_install_version(ui.get_update_version());
+            ui.set_install_step(1);
+            ui.set_install_progress(0.42);
+            ui.set_install_detail("10.1 MB of 24.0 MB".into());
+            ui.set_install_open(true);
+        })),
+        (600, Box::new(snap("15b7-installing", &dir))),
+        (100, Box::new(|ui| {
+            ui.set_install_step(5);
+            ui.set_install_error(tr!("The download doesn't match the signed release, so it wasn't installed.").into());
+            ui.set_install_fallback(true);
+        })),
+        (500, Box::new(snap("15b8-install-failed", &dir))),
+        (100, Box::new(|ui| ui.set_install_open(false))),
         (300, Box::new(|_| {})),
         (100, Box::new(|ui| ui.set_update_options_open(true))),
         (600, Box::new(snap("15b2-update-options", &dir))),

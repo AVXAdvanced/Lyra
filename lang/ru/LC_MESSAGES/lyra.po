@@ -1471,3 +1471,144 @@ msgstr "Закрыть"
 
 msgid "Cancel"
 msgstr "Отмена"
+
+msgid "Lyra can't find where it's installed."
+msgstr "Lyra не может определить, где она установлена."
+
+msgid "This update isn't signed by Lyra's developer, so it wasn't installed ({})."
+msgstr "Это обновление не подписано разработчиком Lyra, поэтому оно не установлено ({})."
+
+msgid "This update isn't newer than the installed version."
+msgstr "Это обновление не новее установленной версии."
+
+msgid "This update has to be downloaded and installed by hand."
+msgstr "Это обновление нужно скачать и установить вручную."
+
+msgid "This update has no download for this computer."
+msgstr "Для этого компьютера в обновлении нет загрузки."
+
+msgid "The update is unexpectedly large, so it wasn't downloaded."
+msgstr "Обновление неожиданно большое, поэтому оно не скачано."
+
+msgid "This update's download can't be used."
+msgstr "Загрузку этого обновления нельзя использовать."
+
+msgid "The update couldn't be installed, and Lyra couldn't be put back. It is in {}."
+msgstr "Не удалось установить обновление и вернуть Lyra на место. Она находится в {}."
+
+msgid "Couldn't install the update."
+msgstr "Не удалось установить обновление."
+
+msgid "The download was interrupted. Check your internet connection and try again."
+msgstr "Загрузка прервалась. Проверьте подключение к интернету и попробуйте снова."
+
+msgid "The download doesn't match the signed release, so it wasn't installed."
+msgstr "Загрузка не совпадает с подписанным выпуском, поэтому она не установлена."
+
+msgid "The update's archive isn't a Lyra app, so it wasn't installed."
+msgstr "Архив обновления не является приложением Lyra, поэтому он не установлен."
+
+msgid "Couldn't install the update: {}"
+msgstr "Не удалось установить обновление: {}"
+
+msgid "Lyra is busy encrypting or decrypting. Try again when it's done."
+msgstr "Lyra сейчас шифрует или расшифровывает. Попробуйте снова, когда она закончит."
+
+msgid "Checking the release signature…"
+msgstr "Проверка подписи выпуска…"
+
+msgid "{0} of {1}"
+msgstr "{0} из {1}"
+
+msgid "Checking the download…"
+msgstr "Проверка загрузки…"
+
+msgid "Replacing the old version…"
+msgstr "Замена старой версии…"
+
+msgid "Lyra will open again in a moment."
+msgstr "Lyra сейчас откроется снова."
+
+msgid "Lyra was updated. Quit and open it again to start the new version."
+msgstr "Lyra обновлена. Закройте её и откройте снова, чтобы запустить новую версию."
+
+msgid "Lyra can't replace itself in the folder it's installed in. Download the update and install it by hand."
+msgstr "Lyra не может заменить себя в папке, где она установлена. Скачайте обновление и установите его вручную."
+
+msgid "This was a mock update. Nothing was downloaded or installed."
+msgstr "Это было тестовое обновление. Ничего не скачано и не установлено."
+
+msgid "Cancelling…"
+msgstr "Отмена…"
+
+msgid "Later"
+msgstr "Позже"
+
+msgid "Important update"
+msgstr "Важное обновление"
+
+msgid "Lyra {} fixes an important problem. Install it as soon as you can. Until then, Lyra reminds you each time it starts."
+msgstr "Lyra {} исправляет важную проблему. Установите её как можно скорее. До тех пор Lyra будет напоминать об этом при каждом запуске."
+
+msgid "Update now"
+msgstr "Обновить сейчас"
+
+msgid "Download"
+msgstr "Скачать"
+
+msgid "Important update: install Lyra {} now"
+msgstr "Важное обновление: установите Lyra {} сейчас"
+
+msgid "Update not installed"
+msgstr "Обновление не установлено"
+
+msgid "Restarting Lyra"
+msgstr "Перезапуск Lyra"
+
+msgid "Updating to Lyra {}"
+msgstr "Обновление до Lyra {}"
+
+msgid "Preparing"
+msgstr "Подготовка"
+
+msgid "Downloading"
+msgstr "Загрузка"
+
+msgid "Verifying"
+msgstr "Проверка"
+
+msgid "Installing"
+msgstr "Установка"
+
+msgid "Restarting"
+msgstr "Перезапуск"
+
+msgid "The download is checked against the developer's signature before anything is replaced. Lyra restarts when it's done."
+msgstr "Перед заменой загрузка сверяется с подписью разработчика. По окончании Lyra перезапустится."
+
+msgid "Manual update required"
+msgstr "Требуется ручное обновление"
+
+msgid "This update fixes an important problem. Install it as soon as you can."
+msgstr "Это обновление исправляет важную проблему. Установите его как можно скорее."
+
+msgid "This update can't be installed from inside Lyra. Download it from GitHub and install it yourself, the same way you first installed Lyra."
+msgstr "Это обновление нельзя установить из Lyra. Скачайте его с GitHub и установите сами — так же, как вы впервые устанавливали Lyra."
+
+msgid "Update to Lyra {}"
+msgstr "Обновить до Lyra {}"
+
+msgid "Mock update importance"
+msgstr "Важность тестового обновления"
+
+msgid "Debug builds only. How the mock update is offered. Updating to it only plays the progress window."
+msgstr "Только в отладочных сборках. Как предлагается тестовое обновление. Обновление лишь показывает окно прогресса."
+
+msgid "Normal"
+msgstr "Обычное"
+
+msgid "Important"
+msgstr "Важное"
+
+msgid "Manual"
+msgstr "Ручное"

@@ -1,5 +1,11 @@
 //! Looking for a newer release on GitHub.
 //!
+//! A release is only offered if it carries a manifest signed with one of
+//! the release keys (see `lyra::release`). The manifest says how the update is
+//! offered: normally, as important, as a manual download, or not at all.
+//! Releases without one, or with a signature that doesn't check out, are
+//! skipped as if they didn't exist.
+//!
 //! Checks are cheap but not free (GitHub allows 60 unauthenticated requests
 //! an hour per address), so the result is remembered on disk and automatic
 //! checks only go out when it's stale. There is no background timer: an
@@ -9,6 +15,7 @@
 use std::fs;
 use std::path::PathBuf;
 
+use lyra::release::{self, Importance, Manifest};
 use serde::{Deserialize, Serialize};
 
 use super::i18n::tr;
@@ -18,7 +25,12 @@ pub const REPO_URL: &str = "https://github.com/AVXAdvanced/Lyra";
 pub const README_URL: &str = "https://github.com/AVXAdvanced/Lyra#readme";
 /// The README's section on translations and how they're checked.
 pub const TRANSLATIONS_URL: &str = "https://github.com/AVXAdvanced/Lyra#translations";
-const LATEST_RELEASE_API: &str = "https://api.github.com/repos/AVXAdvanced/Lyra/releases/latest";
+/// The newest releases, newest first (drafts aren't listed without a login).
+const RELEASES_API: &str = "https://api.github.com/repos/AVXAdvanced/Lyra/releases?per_page=30";
+/// How many releases newer than the running one have their manifest fetched
+/// at most, looking past hidden ones. Manifests are downloads, not API
+/// requests, so they don't count against GitHub's hourly limit.
+const MAX_CANDIDATES: usize = 5;
 
 /// How often Lyra, while open, asks whether an automatic check is due. Only
 /// a stale result (`FRESH_FOR_SECS`) actually goes to GitHub.
@@ -81,39 +93,137 @@ pub struct Release {
     pub notes: String,
     /// Page to download it from.
     pub url: String,
+    /// The release's tag, which its files are downloaded under.
+    #[serde(default)]
+    pub tag: String,
+    /// From the signed manifest. The copy saved on disk is only used for
+    /// display: installing fetches and checks the manifest again.
+    #[serde(default)]
+    pub importance: Importance,
+    /// The signed manifest has a download for this platform.
+    #[serde(default)]
+    pub has_download: bool,
 }
 
-/// Asks GitHub for the latest release. `Ok(None)` means `current` is up to date
-/// (or nothing has been released yet).
+impl Release {
+    /// Whether Lyra may install it by itself, as far as the release goes
+    /// (see also `install::supported`).
+    pub fn installable(&self) -> bool {
+        self.importance.installable() && self.has_download
+    }
+}
+
+/// The URL of a file in a release. Built here, from the tag and a checked
+/// name, rather than taken from GitHub's answer.
+pub fn asset_url(tag: &str, name: &str) -> Option<String> {
+    (release::is_safe_asset_name(tag) && release::is_safe_asset_name(name))
+        .then(|| format!("{REPO_URL}/releases/download/{tag}/{name}"))
+}
+
+/// Why a manifest couldn't be used.
+#[derive(Debug)]
+pub enum ManifestError {
+    /// Couldn't download it; a sentence for the UI.
+    Network(String),
+    /// Downloaded, but not signed with a release key, or not for this release.
+    Untrusted(String),
+}
+
+/// One agent for all requests: timeouts so a stalled connection fails
+/// rather than hanging forever.
+pub fn agent() -> ureq::Agent {
+    ureq::Agent::config_builder()
+        .timeout_connect(Some(std::time::Duration::from_secs(30)))
+        .timeout_per_read(Some(std::time::Duration::from_secs(60)))
+        .user_agent(concat!("Lyra/", env!("CARGO_PKG_VERSION")))
+        .build()
+        .new_agent()
+}
+
+fn network_error(e: ureq::Error) -> String {
+    match e {
+        ureq::Error::StatusCode(403 | 429) => tr!("GitHub is rate-limiting requests from this network. Try again later."),
+        ureq::Error::StatusCode(code) => tr!("GitHub returned an error ({}).", code),
+        _ => tr!("Couldn't reach GitHub. Check your internet connection."),
+    }
+}
+
+/// Downloads a small file from a release, refusing anything over `limit`.
+fn fetch_small(agent: &ureq::Agent, url: &str, limit: u64) -> Result<Vec<u8>, ManifestError> {
+    let mut response = agent.get(url).call().map_err(|e| ManifestError::Network(network_error(e)))?;
+    response
+        .body_mut()
+        .with_config()
+        .limit(limit)
+        .read_to_vec()
+        .map_err(|_| ManifestError::Network(tr!("Couldn't reach GitHub. Check your internet connection.")))
+}
+
+/// Downloads a release's manifest and signature and checks them with the
+/// release keys built into this Lyra.
+pub fn fetch_manifest(agent: &ureq::Agent, tag: &str, version: &str) -> Result<Manifest, ManifestError> {
+    let untrusted = || ManifestError::Untrusted("unusable release tag".into());
+    let manifest_url = asset_url(tag, release::MANIFEST_NAME).ok_or_else(untrusted)?;
+    let signature_url = asset_url(tag, release::SIGNATURE_NAME).ok_or_else(untrusted)?;
+    let manifest = fetch_small(agent, &manifest_url, release::MAX_MANIFEST_BYTES)?;
+    let signature = fetch_small(agent, &signature_url, 4096)?;
+    release::verify(&manifest, &signature, release::PUBLIC_KEYS, version)
+        .map_err(|e| ManifestError::Untrusted(e.to_string()))
+}
+
+/// Asks GitHub for the newest release that's offered to users: newer than
+/// `current`, not a pre-release, with a valid signed manifest that doesn't
+/// hide it. `Ok(None)` means `current` is up to date.
 pub fn check(current: &str) -> Result<Option<Release>, String> {
-    let response = ureq::get(LATEST_RELEASE_API)
-        .header("User-Agent", concat!("Lyra/", env!("CARGO_PKG_VERSION")))
-        .header("Accept", "application/vnd.github+json")
-        .call();
-    let mut response = match response {
+    let agent = agent();
+    let mut response = match agent.get(RELEASES_API).header("Accept", "application/vnd.github+json").call() {
         Ok(r) => r,
         // GitHub answers 404 when a repository has no releases yet.
         Err(ureq::Error::StatusCode(404)) => return Ok(None),
-        Err(ureq::Error::StatusCode(403 | 429)) => {
-            return Err(tr!("GitHub is rate-limiting requests from this network. Try again later."));
-        }
-        Err(ureq::Error::StatusCode(code)) => return Err(tr!("GitHub returned an error ({}).", code)),
-        Err(_) => return Err(tr!("Couldn't reach GitHub. Check your internet connection.")),
+        Err(e) => return Err(network_error(e)),
     };
     let json: serde_json::Value =
         response.body_mut().read_json().map_err(|_| tr!("GitHub returned an unexpected response."))?;
+    let list = json.as_array().ok_or_else(|| tr!("GitHub returned an unexpected response."))?;
 
-    let tag = json["tag_name"].as_str().ok_or_else(|| tr!("GitHub returned an unexpected response."))?;
-    let version = tag.trim_start_matches(['v', 'V']).to_string();
-    if !is_newer(&version, current) {
-        return Ok(None);
+    let mut candidates: Vec<(String, &serde_json::Value)> = list
+        .iter()
+        .filter(|r| !r["draft"].as_bool().unwrap_or(true) && !r["prerelease"].as_bool().unwrap_or(true))
+        .filter_map(|r| Some((r["tag_name"].as_str()?.trim_start_matches(['v', 'V']).to_string(), r)))
+        .filter(|(version, _)| is_newer(version, current))
+        .collect();
+    candidates.sort_by_key(|(version, _)| std::cmp::Reverse(parse(version)));
+
+    for (version, r) in candidates.into_iter().take(MAX_CANDIDATES) {
+        let tag = r["tag_name"].as_str().unwrap_or_default();
+        let has_asset = |name: &str| {
+            r["assets"].as_array().is_some_and(|a| a.iter().any(|asset| asset["name"].as_str() == Some(name)))
+        };
+        if !has_asset(release::MANIFEST_NAME) || !has_asset(release::SIGNATURE_NAME) {
+            continue;
+        }
+        let manifest = match fetch_manifest(&agent, tag, &version) {
+            Ok(m) => m,
+            Err(ManifestError::Network(e)) => return Err(e),
+            Err(ManifestError::Untrusted(why)) => {
+                eprintln!("lyra: skipping release {tag}: {why}");
+                continue;
+            }
+        };
+        if manifest.importance == Importance::Hidden {
+            continue;
+        }
+        return Ok(Some(Release {
+            date: r["published_at"].as_str().unwrap_or_default().chars().take(10).collect(),
+            notes: r["body"].as_str().unwrap_or_default().trim().to_string(),
+            url: r["html_url"].as_str().map_or_else(releases_url, trusted_release_url),
+            tag: tag.to_string(),
+            importance: manifest.importance,
+            has_download: manifest.asset_for_this_platform().is_some(),
+            version,
+        }));
     }
-    Ok(Some(Release {
-        version,
-        date: json["published_at"].as_str().unwrap_or_default().chars().take(10).collect(),
-        notes: json["body"].as_str().unwrap_or_default().trim().to_string(),
-        url: json["html_url"].as_str().map_or_else(releases_url, trusted_release_url),
-    }))
+    Ok(None)
 }
 
 /// The outcome of the last successful check, kept next to the settings so a
@@ -168,7 +278,7 @@ impl Record {
 }
 
 /// A fake release so the update UI can be reviewed without a real one.
-pub fn mock() -> Release {
+pub fn mock(importance: Importance) -> Release {
     let installed = env!("CARGO_PKG_VERSION");
     let version = next_minor(installed);
     Release {
@@ -186,6 +296,9 @@ pub fn mock() -> Release {
         ),
         version,
         url: format!("{REPO_URL}/releases"),
+        tag: String::new(),
+        importance,
+        has_download: true,
     }
 }
 
@@ -211,7 +324,7 @@ fn parse(v: &str) -> [u64; 3] {
 
 #[cfg(test)]
 mod tests {
-    use super::{FRESH_FOR_SECS, REPO_URL, RETRY_AFTER_SECS, Record, is_newer, releases_url, trusted_release_url};
+    use super::{FRESH_FOR_SECS, REPO_URL, RETRY_AFTER_SECS, Record, asset_url, is_newer, releases_url, trusted_release_url};
 
     /// Asks the real GitHub API once. Not run by default:
     /// `cargo test --bin lyra live_check -- --ignored`.
@@ -220,6 +333,7 @@ mod tests {
     fn live_check() {
         let latest = super::check("0.0.1").expect("GitHub answered").expect("there are releases");
         assert!(!latest.version.is_empty() && latest.url.starts_with(super::REPO_URL));
+        assert!(latest.importance != lyra::release::Importance::Hidden);
         assert_eq!(super::check(&latest.version), Ok(None));
     }
 
@@ -253,6 +367,26 @@ mod tests {
         assert_eq!((old.checked_at, old.seen), (5, None));
         let json = serde_json::to_string(&Record { seen: Some("0.4.0".into()), ..old }).unwrap();
         assert_eq!(serde_json::from_str::<Record>(&json).unwrap().seen.as_deref(), Some("0.4.0"));
+    }
+
+    #[test]
+    fn asset_urls() {
+        assert_eq!(
+            asset_url("0.5.0", "lyra-update.json").as_deref(),
+            Some("https://github.com/AVXAdvanced/Lyra/releases/download/0.5.0/lyra-update.json")
+        );
+        assert_eq!(asset_url("../x", "lyra-update.json"), None);
+        assert_eq!(asset_url("0.5.0", "a/b"), None);
+    }
+
+    /// Records saved before importance existed load as normal releases that
+    /// can't be installed until checked again.
+    #[test]
+    fn older_releases_still_load() {
+        let r: super::Release =
+            serde_json::from_str(r#"{"version":"0.5.0","date":"","notes":"","url":""}"#).unwrap();
+        assert_eq!(r.importance, lyra::release::Importance::Normal);
+        assert!(!r.installable());
     }
 
     #[test]

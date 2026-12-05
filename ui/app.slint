@@ -14,7 +14,7 @@ import { OptionsWindow } from "options.slint";
 import { HistoryPage } from "history.slint";
 import { KeysPage, KeyDialog } from "keys.slint";
 import { TabBar } from "tabs.slint";
-import { Confirm, TranslationInfo } from "confirm.slint";
+import { Confirm, TranslationInfo, UpdateProgress } from "confirm.slint";
 import { InkButton, UpdateBadge } from "widgets.slint";
 
 export { Phase, StagedItem, HistoryEntry, HistoryItem, KeyRow, ContactRow, LockChoice, LanguageRow, NoteBlock, Theme }
@@ -179,6 +179,28 @@ export component AppWindow inherits Window {
     // a release the user hasn't looked at on the Updates page yet
     in property <bool> update-unseen;
     in property <string> available-version;
+    // the known release is marked important: the red banner beside "Lyra"
+    in property <bool> update-important;
+    // the release on the Updates page: 0 normal, 1 important, 2 manual
+    in property <int> update-importance;
+    // Lyra can install it itself; otherwise Update opens its page
+    in property <bool> update-installable;
+    // the mock's importance (Development): 0 normal, 1 important, 2 manual
+    in-out property <int> mock-importance;
+
+    // ---- installing an update ----
+    in-out property <bool> install-open;
+    in property <string> install-version;
+    // 0 preparing, 1 downloading, 2 verifying, 3 installing, 4 restarting, 5 failed
+    in property <int> install-step;
+    in property <float> install-progress;
+    in property <string> install-detail;
+    in property <string> install-error;
+    // a failure that downloading by hand can get around
+    in property <bool> install-fallback;
+    callback install-cancel();
+    callback install-close();
+    callback install-download();
 
     callback browse();
     callback remove-item(int);
@@ -789,6 +811,8 @@ export component AppWindow inherits Window {
         update-notes: root.update-notes;
         open-note-link(url) => { root.open-note-link(url); }
         update-error: root.update-error;
+        update-importance: root.update-importance;
+        update-installable: root.update-installable;
         last-checked: root.last-checked;
         check-updates => { root.check-updates(); }
         download-update => { root.download-update(); }
@@ -854,6 +878,67 @@ export component AppWindow inherits Window {
         font-italic: true;
         font-size: 34px;
         color: Theme.bone;
+    }
+
+    // An important update: a red banner beside the wordmark, until it's
+    // installed. Clicking it opens Updates.
+    important-banner := Rectangle {
+        property <length> right-edge: (root.tab == 0 ? root.zone-w : root.width) - wordmark.x - 30px - 16px;
+        x: wordmark.x + wordmark.width + 18px;
+        y: wordmark.y + (wordmark.height - self.height) / 2;
+        width: Math.max(0px, Math.min(banner-row.preferred-width, self.right-edge - self.x));
+        height: 34px;
+        border-radius: 7px;
+        clip: true;
+        background: banner-touch.pressed ? Theme.brick.darker(0.15) : banner-touch.has-hover ? Theme.brick.brighter(0.08) : Theme.brick;
+        animate background { duration: 120ms; }
+        opacity: root.update-important ? 1 : 0;
+        visible: self.opacity > 0.01;
+        animate opacity { duration: root.reduce-motion ? 0ms : 260ms; }
+
+        banner-row := HorizontalLayout {
+            padding-left: 12px;
+            padding-right: 16px;
+            spacing: 10px;
+            alignment: start;
+
+            // a warning sign: a ring with "!"
+            Rectangle {
+                width: 18px;
+                height: 18px;
+                y: (parent.height - self.height) / 2;
+                border-radius: 9px;
+                border-width: 2px;
+                border-color: Theme.on-accent;
+
+                Text {
+                    text: "!";
+                    font-size: 12px;
+                    font-weight: 800;
+                    color: Theme.on-accent;
+                    horizontal-alignment: center;
+                    vertical-alignment: center;
+                }
+            }
+
+            Text {
+                text: @tr("Important update: install Lyra {} now", root.available-version);
+                font-size: 14px;
+                font-weight: 700;
+                color: Theme.on-accent;
+                vertical-alignment: center;
+                overflow: elide;
+            }
+        }
+
+        banner-touch := TouchArea {
+            enabled: root.update-important;
+            mouse-cursor: pointer;
+            clicked => {
+                root.settings-page = 3;
+                root.tab = 3;
+            }
+        }
     }
 
     // Mirrors the wordmark on the right: same inset from the edge, centred on
@@ -929,6 +1014,7 @@ export component AppWindow inherits Window {
             version: root.version;
             dev-tools: root.dev-tools;
             mock-update <=> root.mock-update;
+            mock-importance <=> root.mock-importance;
             changed => { root.settings-changed(); }
             mock-changed => { root.mock-update-changed(); }
             open-releases => { root.open-releases(); }
@@ -978,7 +1064,10 @@ export component AppWindow inherits Window {
         // hand-editing the settings file, or deleting a key (packages locked
         // to it may never open again).
         cancel-default: root.confirm-kind == 1 || root.confirm-kind == 9;
-        heading-color: root.confirm-kind == 8 ? (root.notice-passed ? Theme.verdigris : Theme.brick) : Theme.bone;
+        heading-color: root.confirm-kind == 8 ? (root.notice-passed ? Theme.verdigris : Theme.brick)
+            : root.confirm-kind == 11 ? Theme.brick
+            : Theme.bone;
+        cancel-text: root.confirm-kind == 11 ? @tr("Later") : @tr("Cancel");
         heading: root.confirm-kind == 1 ? @tr("Open the settings file?")
             : root.confirm-kind == 2 ? @tr("Clear your history?")
             : root.confirm-kind == 3 ? @tr("Turn off history?")
@@ -986,6 +1075,7 @@ export component AppWindow inherits Window {
             : root.confirm-kind == 6 ? @tr("Run the roundtrip tests?")
             : root.confirm-kind == 7 ? @tr("Open GitHub?")
             : root.confirm-kind == 8 ? root.notice-heading
+            : root.confirm-kind == 11 ? @tr("Important update")
             : root.confirm-kind >= 9 ? root.ask-heading
             : @tr("Start a new history?");
         message: root.confirm-kind == 1 ? @tr("Lyra reads this plain text file at startup and overwrites it whenever a setting changes. Close Lyra before editing it. Invalid values are reset to their defaults.")
@@ -995,6 +1085,7 @@ export component AppWindow inherits Window {
             : root.confirm-kind == 6 ? @tr("Lyra will quit, run tests/roundtrip.rs with cargo, and reopen with the results. Staged files and unsaved changes will be lost. The tests may take a while if Lyra needs to be rebuilt.")
             : root.confirm-kind == 7 ? @tr("Lyra's GitHub page will open in your web browser.")
             : root.confirm-kind == 8 ? root.notice-message
+            : root.confirm-kind == 11 ? @tr("Lyra {} fixes an important problem. Install it as soon as you can. Until then, Lyra reminds you each time it starts.", root.available-version)
             : root.confirm-kind >= 9 ? root.ask-message
             : @tr("The old list can't be read. It will be deleted along with its key, and a new list will be started. Your packages are not affected.");
         action: root.confirm-kind == 1 ? @tr("Show file")
@@ -1005,6 +1096,7 @@ export component AppWindow inherits Window {
             : root.confirm-kind == 7 ? @tr("Open browser")
             : root.confirm-kind == 9 ? @tr("Delete key")
             : root.confirm-kind == 10 ? @tr("Remove")
+            : root.confirm-kind == 11 ? (root.update-installable ? @tr("Update now") : @tr("Download"))
             : @tr("Start over");
         confirm => {
             root.confirm-open = false;
@@ -1023,6 +1115,8 @@ export component AppWindow inherits Window {
                 root.run-roundtrip();
             } else if root.confirm-kind == 7 {
                 root.open-source();
+            } else if root.confirm-kind == 11 {
+                root.download-update();
             } else if root.confirm-kind >= 9 {
                 root.ask-confirmed();
             }
@@ -1086,5 +1180,23 @@ export component AppWindow inherits Window {
         choice-changed(i) => { root.kd-choice-changed(i); }
         key-edited(t) => { root.kd-key-edited(t); }
         open-file => { root.kd-open-file(); }
+    }
+
+    // Installing an update: above everything else, since Lyra restarts at
+    // the end of it.
+    UpdateProgress {
+        width: root.width;
+        height: root.height;
+        open: root.install-open;
+        version: root.install-version;
+        step: root.install-step;
+        progress: root.install-progress;
+        detail: root.install-detail;
+        error: root.install-error;
+        fallback: root.install-fallback;
+        reduce-motion: root.reduce-motion;
+        cancel => { root.install-cancel(); }
+        close => { root.install-close(); }
+        download => { root.install-download(); }
     }
 }

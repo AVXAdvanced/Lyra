@@ -3,6 +3,7 @@
 mod dev;
 mod history;
 mod i18n;
+mod install;
 mod key_screens;
 mod keys;
 mod notes;
@@ -15,10 +16,13 @@ use std::cell::RefCell;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::thread;
 use std::time::{Duration, Instant};
 
 use chrono::{DateTime, Datelike, Local, TimeZone, Weekday};
+use lyra::release::Importance;
 use lyra::{EXTENSION, EncryptOptions, Lock, LyraError, PackageKind, PublicKey, SecretString, Unlock};
 use slint::winit_030::{EventResult, WinitWindowAccessor, winit::event::WindowEvent};
 use slint::{ComponentHandle, Model, ModelRc, SharedString, VecModel};
@@ -77,6 +81,10 @@ struct State {
     update_failed_at: Option<i64>,
     /// The mock release (Development) has been looked at on the Updates page.
     mock_update_seen: bool,
+    /// Set while an update is being installed; setting the flag cancels it.
+    install_cancel: Option<Arc<AtomicBool>>,
+    /// The reminder about an important update has been shown this session.
+    important_warned: bool,
     history: HistoryState,
     history_query: String,
     /// `Err` holds why the key list couldn't be read.
@@ -103,6 +111,8 @@ impl Default for State {
             update_record: updates::Record::default(),
             update_failed_at: None,
             mock_update_seen: false,
+            install_cancel: None,
+            important_warned: false,
             history: HistoryState::default(),
             history_query: String::new(),
             keys: Err(String::new()),
@@ -195,6 +205,9 @@ enum Outcome {
 pub fn run() -> Result<(), slint::PlatformError> {
     // Started by "Run roundtrip tests": run them before the window opens.
     let roundtrip = dev::requested().then(dev::run_roundtrip);
+
+    // what's left of an update that never finished
+    install::clean_up();
 
     let ui = AppWindow::new()?;
     let model = Rc::new(VecModel::<StagedItem>::default());
@@ -292,6 +305,21 @@ pub fn run() -> Result<(), slint::PlatformError> {
     ui.on_open_releases(|| open_url(&updates::releases_url()));
     ui.on_open_installed_release(|| open_url(&updates::installed_release_url()));
     ui.on_download_update(|| with_app(|app| app.download_update()));
+    ui.on_install_cancel(|| {
+        with_app(|app| {
+            if let Some(cancel) = &app.state.borrow().install_cancel {
+                cancel.store(true, Ordering::Relaxed);
+            }
+            app.ui().set_install_detail(tr!("Cancelling…").into());
+        })
+    });
+    ui.on_install_close(|| with_app(|app| app.ui().set_install_open(false)));
+    ui.on_install_download(|| {
+        with_app(|app| {
+            app.ui().set_install_open(false);
+            app.open_release_page();
+        })
+    });
     ui.on_mock_update_changed(|| {
         with_app(|app| {
             // a freshly switched-on mock is a new notification, unless it
@@ -301,6 +329,12 @@ pub fn run() -> Result<(), slint::PlatformError> {
                 app.mark_update_seen();
             }
             app.show_update_status();
+            // what an important update looks like at startup
+            let ui = app.ui();
+            if ui.get_mock_update() && mock_importance(&ui) == Importance::Important && !ui.get_confirm_open() {
+                ui.set_confirm_kind(11);
+                ui.set_confirm_open(true);
+            }
         })
     });
     ui.on_history_shown(|| with_app(|app| app.refresh_history()));
@@ -343,6 +377,7 @@ pub fn run() -> Result<(), slint::PlatformError> {
         ui.set_confirm_open(true);
     }
     app.show_update_status();
+    app.warn_if_important();
     if check_at_startup {
         app.check_updates(CheckReason::Auto);
     }
@@ -851,6 +886,7 @@ impl App {
             self.mark_update_seen();
         }
         self.show_update_status();
+        self.warn_if_important();
     }
 
     fn updates_page_open(&self) -> bool {
@@ -897,8 +933,12 @@ impl App {
     /// release is shown instead, without forgetting the real result.
     fn show_update_status(&self) {
         let ui = self.ui();
+        let mock = ui.get_mock_update().then(|| updates::mock(mock_importance(&ui)));
         let st = self.state.borrow();
-        let status = if ui.get_mock_update() { UpdateStatus::Available(updates::mock()) } else { st.update.clone() };
+        let status = match &mock {
+            Some(r) => UpdateStatus::Available(r.clone()),
+            None => st.update.clone(),
+        };
         let (state, release, error) = match status {
             UpdateStatus::NotChecked => (0, None, String::new()),
             UpdateStatus::Checking => (1, None, String::new()),
@@ -906,22 +946,17 @@ impl App {
             UpdateStatus::Available(r) => (3, Some(r), String::new()),
             UpdateStatus::Failed(e) => (4, None, e),
         };
-        let r = release.unwrap_or_else(|| Release {
-            version: String::new(),
-            date: String::new(),
-            notes: String::new(),
-            url: String::new(),
-        });
         // The badge follows what's known, not the page: it stays up while a
         // new check runs, and the mock shows it too.
-        let available = if ui.get_mock_update() { Some(updates::mock()) } else { st.update_record.latest.clone() };
+        let available = mock.clone().or_else(|| st.update_record.latest.clone());
         let unseen = match &available {
             None => false,
-            Some(_) if ui.get_mock_update() => !st.mock_update_seen,
+            Some(_) if mock.is_some() => !st.mock_update_seen,
             Some(r) => st.update_record.seen.as_deref() != Some(r.version.as_str()),
         };
         ui.set_update_available(available.is_some());
         ui.set_update_unseen(unseen);
+        ui.set_update_important(available.as_ref().is_some_and(|r| r.importance == Importance::Important));
         ui.set_available_version(available.map(|r| r.version).unwrap_or_default().into());
         let last = match st.update_record.checked_at {
             _ if state == 1 => tr!("checking now…"),
@@ -930,24 +965,176 @@ impl App {
         };
         drop(st);
         ui.set_update_state(state);
-        ui.set_update_version(r.version.into());
-        ui.set_update_date(r.date.into());
-        ui.set_update_notes(ModelRc::new(VecModel::from(notes::blocks(&r.notes))));
+        ui.set_update_version(release.as_ref().map(|r| r.version.clone()).unwrap_or_default().into());
+        ui.set_update_date(release.as_ref().map(|r| r.date.clone()).unwrap_or_default().into());
+        let notes = release.as_ref().map(|r| notes::blocks(&r.notes)).unwrap_or_default();
+        ui.set_update_notes(ModelRc::new(VecModel::from(notes)));
+        ui.set_update_importance(match release.as_ref().map(|r| r.importance) {
+            Some(Importance::Important) => 1,
+            Some(Importance::Manual) => 2,
+            _ => 0,
+        });
+        ui.set_update_installable(release.is_some_and(|r| r.installable() && (mock.is_some() || install::supported())));
         ui.set_update_error(error.into());
         ui.set_last_checked(last.into());
     }
 
+    /// The release on offer: the real one, or the mock.
+    fn offered_release(&self) -> Option<Release> {
+        let ui = self.ui();
+        if ui.get_mock_update() {
+            return Some(updates::mock(mock_importance(&ui)));
+        }
+        match &self.state.borrow().update {
+            UpdateStatus::Available(r) => Some(r.clone()),
+            _ => None,
+        }
+    }
+
+    fn open_release_page(&self) {
+        let Some(r) = self.offered_release() else { return };
+        // also checked here: the cached copy on disk could have been edited
+        open_url(&updates::trusted_release_url(&r.url));
+    }
+
+    /// Update: installs the release from inside Lyra when it can, otherwise
+    /// opens its page to download it by hand, as for manual releases.
     fn download_update(&self) {
-        let url = if self.ui().get_mock_update() {
-            updates::mock().url
-        } else {
-            match &self.state.borrow().update {
-                // also checked here: the cached copy on disk could have been edited
-                UpdateStatus::Available(r) => updates::trusted_release_url(&r.url),
-                _ => return,
+        let ui = self.ui();
+        let mock = ui.get_mock_update();
+        let Some(release) = self.offered_release() else { return };
+        if !(release.installable() && (mock || install::supported())) {
+            self.open_release_page();
+            return;
+        }
+        if self.state.borrow().install_cancel.is_some() {
+            ui.set_install_open(true);
+            return;
+        }
+        ui.set_install_version(release.version.clone().into());
+        ui.set_install_progress(0.0);
+        ui.set_install_error(SharedString::new());
+        ui.set_install_fallback(false);
+        ui.set_install_open(true);
+        // restarting would cut short a package being sealed or opened
+        if ui.get_phase() == Phase::Working {
+            self.install_failed(tr!("Lyra is busy encrypting or decrypting. Try again when it's done."), false);
+            return;
+        }
+        let cancel = Arc::new(AtomicBool::new(false));
+        self.state.borrow_mut().install_cancel = Some(cancel.clone());
+        self.install_step(install::Step::Preparing);
+        if mock {
+            self.mock_install(cancel);
+            return;
+        }
+        thread::spawn(move || {
+            let report = |step: install::Step| {
+                let _ = slint::invoke_from_event_loop(move || with_app(|app| app.install_step(step)));
+            };
+            let result = install::install(&release, &cancel, &report);
+            let _ = slint::invoke_from_event_loop(move || with_app(|app| app.install_finished(result)));
+        });
+    }
+
+    fn install_step(&self, step: install::Step) {
+        let ui = self.ui();
+        if self.state.borrow().install_cancel.as_ref().is_some_and(|c| c.load(Ordering::Relaxed)) {
+            return; // keeps saying "Cancelling…"
+        }
+        let (index, detail) = match step {
+            install::Step::Preparing => (0, tr!("Checking the release signature…")),
+            install::Step::Downloading { done, total } => {
+                ui.set_install_progress(if total == 0 { 0.0 } else { done as f32 / total as f32 });
+                (1, tr!("{0} of {1}", human_bytes(done), human_bytes(total)))
             }
+            install::Step::Verifying => (2, tr!("Checking the download…")),
+            install::Step::Installing => (3, tr!("Replacing the old version…")),
         };
-        open_url(&url);
+        ui.set_install_step(index);
+        ui.set_install_detail(detail.into());
+    }
+
+    fn install_finished(&self, result: Result<PathBuf, install::Error>) {
+        match result {
+            Ok(bundle) => {
+                let ui = self.ui();
+                ui.set_install_step(4);
+                ui.set_install_detail(tr!("Lyra will open again in a moment.").into());
+                self.save_settings();
+                if let Err(e) = install::relaunch(&bundle) {
+                    eprintln!("lyra: couldn't relaunch after updating: {e}");
+                    self.install_failed(tr!("Lyra was updated. Quit and open it again to start the new version."), false);
+                    return;
+                }
+                // long enough to read "Restarting"
+                slint::Timer::single_shot(Duration::from_millis(700), || {
+                    let _ = slint::quit_event_loop();
+                });
+            }
+            Err(install::Error::Cancelled) => {
+                self.state.borrow_mut().install_cancel = None;
+                self.ui().set_install_open(false);
+            }
+            Err(install::Error::NotWritable) => self.install_failed(
+                tr!("Lyra can't replace itself in the folder it's installed in. Download the update and install it by hand."),
+                true,
+            ),
+            Err(install::Error::Failed(e)) => self.install_failed(e, true),
+        }
+    }
+
+    /// Shows why the update didn't install; `fallback` offers the download.
+    fn install_failed(&self, message: String, fallback: bool) {
+        self.state.borrow_mut().install_cancel = None;
+        let ui = self.ui();
+        ui.set_install_step(5);
+        ui.set_install_error(message.into());
+        ui.set_install_fallback(fallback);
+    }
+
+    /// Plays the progress window through with the mock release, without
+    /// downloading or installing anything.
+    fn mock_install(&self, cancel: Arc<AtomicBool>) {
+        const TOTAL: u64 = 24 * 1024 * 1024;
+        let timer = Rc::new(slint::Timer::default());
+        let tick = Rc::new(std::cell::Cell::new(0u64));
+        let keep = timer.clone();
+        timer.start(slint::TimerMode::Repeated, Duration::from_millis(50), move || {
+            let n = tick.get() + 1;
+            tick.set(n);
+            with_app(|app| {
+                if cancel.load(Ordering::Relaxed) {
+                    keep.stop();
+                    app.install_finished(Err(install::Error::Cancelled));
+                    return;
+                }
+                match n {
+                    ..10 => app.install_step(install::Step::Preparing),
+                    10..70 => app.install_step(install::Step::Downloading { done: TOTAL * (n - 10) / 60, total: TOTAL }),
+                    70..85 => app.install_step(install::Step::Verifying),
+                    85..100 => app.install_step(install::Step::Installing),
+                    _ => {
+                        keep.stop();
+                        app.install_failed(tr!("This was a mock update. Nothing was downloaded or installed."), false);
+                    }
+                }
+            });
+        });
+    }
+
+    /// Once per session, and so each time Lyra starts: a reminder that an
+    /// important update is waiting.
+    fn warn_if_important(&self) {
+        let ui = self.ui();
+        let important = !ui.get_mock_update()
+            && self.state.borrow().update_record.latest.as_ref().is_some_and(|r| r.importance == Importance::Important);
+        if !important || tour_active() || ui.get_confirm_open() || self.state.borrow().important_warned {
+            return;
+        }
+        self.state.borrow_mut().important_warned = true;
+        ui.set_confirm_kind(11);
+        ui.set_confirm_open(true);
     }
 
     fn save_settings(&self) {
@@ -1586,6 +1773,15 @@ fn last_checked_text(at: i64, now: DateTime<Local>) -> String {
         1 => tr!("a minute ago"),
         m if m < 60 => trn!("{n} minute ago", "{n} minutes ago", m),
         _ => when_text(at, now),
+    }
+}
+
+/// The importance picked for the mock update (Development).
+fn mock_importance(ui: &AppWindow) -> Importance {
+    match ui.get_mock_importance() {
+        1 => Importance::Important,
+        2 => Importance::Manual,
+        _ => Importance::Normal,
     }
 }
 

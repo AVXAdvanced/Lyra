@@ -26,6 +26,7 @@ mod format;
 pub mod keys;
 mod pack;
 mod progress;
+pub mod release;
 mod unpack;
 
 use std::fs::File;

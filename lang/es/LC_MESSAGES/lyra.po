@@ -1455,3 +1455,144 @@ msgstr "Cerrar"
 
 msgid "Cancel"
 msgstr "Cancelar"
+
+msgid "Lyra can't find where it's installed."
+msgstr "Lyra no encuentra dónde está instalado."
+
+msgid "This update isn't signed by Lyra's developer, so it wasn't installed ({})."
+msgstr "Esta actualización no está firmada por el desarrollador de Lyra, así que no se ha instalado ({})."
+
+msgid "This update isn't newer than the installed version."
+msgstr "Esta actualización no es más reciente que la versión instalada."
+
+msgid "This update has to be downloaded and installed by hand."
+msgstr "Esta actualización se tiene que descargar e instalar a mano."
+
+msgid "This update has no download for this computer."
+msgstr "Esta actualización no tiene descarga para este ordenador."
+
+msgid "The update is unexpectedly large, so it wasn't downloaded."
+msgstr "La actualización es inesperadamente grande, así que no se ha descargado."
+
+msgid "This update's download can't be used."
+msgstr "La descarga de esta actualización no se puede usar."
+
+msgid "The update couldn't be installed, and Lyra couldn't be put back. It is in {}."
+msgstr "No se pudo instalar la actualización ni restaurar Lyra. Está en {}."
+
+msgid "Couldn't install the update."
+msgstr "No se pudo instalar la actualización."
+
+msgid "The download was interrupted. Check your internet connection and try again."
+msgstr "La descarga se interrumpió. Comprueba tu conexión a internet e inténtalo de nuevo."
+
+msgid "The download doesn't match the signed release, so it wasn't installed."
+msgstr "La descarga no coincide con la versión firmada, así que no se ha instalado."
+
+msgid "The update's archive isn't a Lyra app, so it wasn't installed."
+msgstr "El archivo de la actualización no es una app de Lyra, así que no se ha instalado."
+
+msgid "Couldn't install the update: {}"
+msgstr "No se pudo instalar la actualización: {}"
+
+msgid "Lyra is busy encrypting or decrypting. Try again when it's done."
+msgstr "Lyra está cifrando o descifrando. Inténtalo de nuevo cuando termine."
+
+msgid "Checking the release signature…"
+msgstr "Comprobando la firma de la versión…"
+
+msgid "{0} of {1}"
+msgstr "{0} de {1}"
+
+msgid "Checking the download…"
+msgstr "Comprobando la descarga…"
+
+msgid "Replacing the old version…"
+msgstr "Sustituyendo la versión anterior…"
+
+msgid "Lyra will open again in a moment."
+msgstr "Lyra se abrirá de nuevo en un momento."
+
+msgid "Lyra was updated. Quit and open it again to start the new version."
+msgstr "Lyra se ha actualizado. Ciérralo y vuelve a abrirlo para iniciar la nueva versión."
+
+msgid "Lyra can't replace itself in the folder it's installed in. Download the update and install it by hand."
+msgstr "Lyra no puede sustituirse a sí mismo en la carpeta donde está instalado. Descarga la actualización e instálala a mano."
+
+msgid "This was a mock update. Nothing was downloaded or installed."
+msgstr "Era una actualización de prueba. No se ha descargado ni instalado nada."
+
+msgid "Cancelling…"
+msgstr "Cancelando…"
+
+msgid "Later"
+msgstr "Más tarde"
+
+msgid "Important update"
+msgstr "Actualización importante"
+
+msgid "Lyra {} fixes an important problem. Install it as soon as you can. Until then, Lyra reminds you each time it starts."
+msgstr "Lyra {} corrige un problema importante. Instálalo lo antes posible. Hasta entonces, Lyra te lo recordará cada vez que se inicie."
+
+msgid "Update now"
+msgstr "Actualizar ahora"
+
+msgid "Download"
+msgstr "Descargar"
+
+msgid "Important update: install Lyra {} now"
+msgstr "Actualización importante: instala Lyra {} ahora"
+
+msgid "Update not installed"
+msgstr "Actualización no instalada"
+
+msgid "Restarting Lyra"
+msgstr "Reiniciando Lyra"
+
+msgid "Updating to Lyra {}"
+msgstr "Actualizando a Lyra {}"
+
+msgid "Preparing"
+msgstr "Preparando"
+
+msgid "Downloading"
+msgstr "Descargando"
+
+msgid "Verifying"
+msgstr "Verificando"
+
+msgid "Installing"
+msgstr "Instalando"
+
+msgid "Restarting"
+msgstr "Reiniciando"
+
+msgid "The download is checked against the developer's signature before anything is replaced. Lyra restarts when it's done."
+msgstr "La descarga se comprueba con la firma del desarrollador antes de sustituir nada. Lyra se reinicia al terminar."
+
+msgid "Manual update required"
+msgstr "Se requiere actualización manual"
+
+msgid "This update fixes an important problem. Install it as soon as you can."
+msgstr "Esta actualización corrige un problema importante. Instálala lo antes posible."
+
+msgid "This update can't be installed from inside Lyra. Download it from GitHub and install it yourself, the same way you first installed Lyra."
+msgstr "Esta actualización no se puede instalar desde Lyra. Descárgala de GitHub e instálala tú mismo, igual que instalaste Lyra la primera vez."
+
+msgid "Update to Lyra {}"
+msgstr "Actualizar a Lyra {}"
+
+msgid "Mock update importance"
+msgstr "Importancia de la actualización de prueba"
+
+msgid "Debug builds only. How the mock update is offered. Updating to it only plays the progress window."
+msgstr "Solo en compilaciones de depuración. Cómo se ofrece la actualización de prueba. Actualizar a ella solo muestra la ventana de progreso."
+
+msgid "Normal"
+msgstr "Normal"
+
+msgid "Important"
+msgstr "Importante"
+
+msgid "Manual"
+msgstr "Manual"

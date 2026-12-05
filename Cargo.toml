@@ -9,6 +9,10 @@ age = "0.13.0"
 arboard = { version = "3.7.0", default-features = false }
 chrono = { version = "0.4.45", default-features = false, features = ["clock", "std"] }
 dirs = "7.0.0"
+# checking the signature on update manifests (src/release.rs); shares curve25519-dalek with age
+ed25519-dalek = { version = "3.0.0", default-features = false, features = ["zeroize"] }
+# unpacking downloaded updates (.tar.gz); already part of the dependency tree
+flate2 = "1.1.11"
 getrandom = "0.4.3"
 rfd = "0.18.0"
 serde = { version = "1.0.229", features = ["derive"] }
@@ -40,6 +44,8 @@ keyring = { version = "3.6.3", features = ["windows-native"] }
 keyring = { version = "3.6.3", features = ["sync-secret-service", "crypto-rust", "vendored"] }
 
 [dev-dependencies]
+# the passphrase prompts of examples/release.rs
+rpassword = "7.5.5"
 # examples/render_icon.rs; already part of Slint's dependency tree
 resvg = { version = "0.49.0", default-features = false }
 

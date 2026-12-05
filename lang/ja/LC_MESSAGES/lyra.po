@@ -1439,3 +1439,144 @@ msgstr "閉じる"
 
 msgid "Cancel"
 msgstr "キャンセル"
+
+msgid "Lyra can't find where it's installed."
+msgstr "Lyraのインストール場所が見つかりません。"
+
+msgid "This update isn't signed by Lyra's developer, so it wasn't installed ({})."
+msgstr "このアップデートはLyraの開発者によって署名されていないため、インストールされませんでした（{}）。"
+
+msgid "This update isn't newer than the installed version."
+msgstr "このアップデートはインストール済みのバージョンより新しくありません。"
+
+msgid "This update has to be downloaded and installed by hand."
+msgstr "このアップデートは手動でダウンロードしてインストールする必要があります。"
+
+msgid "This update has no download for this computer."
+msgstr "このアップデートには、このコンピュータ用のダウンロードがありません。"
+
+msgid "The update is unexpectedly large, so it wasn't downloaded."
+msgstr "アップデートのサイズが想定外に大きいため、ダウンロードしませんでした。"
+
+msgid "This update's download can't be used."
+msgstr "このアップデートのダウンロードは使用できません。"
+
+msgid "The update couldn't be installed, and Lyra couldn't be put back. It is in {}."
+msgstr "アップデートをインストールできず、Lyraを元に戻すこともできませんでした。Lyraは{}にあります。"
+
+msgid "Couldn't install the update."
+msgstr "アップデートをインストールできませんでした。"
+
+msgid "The download was interrupted. Check your internet connection and try again."
+msgstr "ダウンロードが中断されました。インターネット接続を確認して、もう一度お試しください。"
+
+msgid "The download doesn't match the signed release, so it wasn't installed."
+msgstr "ダウンロードが署名済みのリリースと一致しないため、インストールされませんでした。"
+
+msgid "The update's archive isn't a Lyra app, so it wasn't installed."
+msgstr "アップデートのアーカイブがLyraのアプリではないため、インストールされませんでした。"
+
+msgid "Couldn't install the update: {}"
+msgstr "アップデートをインストールできませんでした：{}"
+
+msgid "Lyra is busy encrypting or decrypting. Try again when it's done."
+msgstr "Lyraは暗号化または復号の処理中です。完了してからもう一度お試しください。"
+
+msgid "Checking the release signature…"
+msgstr "リリースの署名を確認しています…"
+
+msgid "{0} of {1}"
+msgstr "{0} / {1}"
+
+msgid "Checking the download…"
+msgstr "ダウンロードを確認しています…"
+
+msgid "Replacing the old version…"
+msgstr "古いバージョンを置き換えています…"
+
+msgid "Lyra will open again in a moment."
+msgstr "まもなくLyraが再び開きます。"
+
+msgid "Lyra was updated. Quit and open it again to start the new version."
+msgstr "Lyraをアップデートしました。新しいバージョンを使うには、Lyraを終了してもう一度開いてください。"
+
+msgid "Lyra can't replace itself in the folder it's installed in. Download the update and install it by hand."
+msgstr "Lyraはインストールされているフォルダ内で自身を置き換えられません。アップデートをダウンロードして手動でインストールしてください。"
+
+msgid "This was a mock update. Nothing was downloaded or installed."
+msgstr "これはサンプルのアップデートです。何もダウンロード・インストールされていません。"
+
+msgid "Cancelling…"
+msgstr "キャンセルしています…"
+
+msgid "Later"
+msgstr "後で"
+
+msgid "Important update"
+msgstr "重要なアップデート"
+
+msgid "Lyra {} fixes an important problem. Install it as soon as you can. Until then, Lyra reminds you each time it starts."
+msgstr "Lyra {}は重要な問題を修正します。できるだけ早くインストールしてください。それまで、Lyraは起動するたびにお知らせします。"
+
+msgid "Update now"
+msgstr "今すぐアップデート"
+
+msgid "Download"
+msgstr "ダウンロード"
+
+msgid "Important update: install Lyra {} now"
+msgstr "重要なアップデート：今すぐLyra {}をインストール"
+
+msgid "Update not installed"
+msgstr "アップデートはインストールされませんでした"
+
+msgid "Restarting Lyra"
+msgstr "Lyraを再起動しています"
+
+msgid "Updating to Lyra {}"
+msgstr "Lyra {}にアップデート中"
+
+msgid "Preparing"
+msgstr "準備中"
+
+msgid "Downloading"
+msgstr "ダウンロード中"
+
+msgid "Verifying"
+msgstr "確認中"
+
+msgid "Installing"
+msgstr "インストール中"
+
+msgid "Restarting"
+msgstr "再起動中"
+
+msgid "The download is checked against the developer's signature before anything is replaced. Lyra restarts when it's done."
+msgstr "何かを置き換える前に、ダウンロードを開発者の署名と照合します。完了するとLyraが再起動します。"
+
+msgid "Manual update required"
+msgstr "手動アップデートが必要です"
+
+msgid "This update fixes an important problem. Install it as soon as you can."
+msgstr "このアップデートは重要な問題を修正します。できるだけ早くインストールしてください。"
+
+msgid "This update can't be installed from inside Lyra. Download it from GitHub and install it yourself, the same way you first installed Lyra."
+msgstr "このアップデートはLyra内からはインストールできません。GitHubからダウンロードし、最初にLyraをインストールしたときと同じ方法でインストールしてください。"
+
+msgid "Update to Lyra {}"
+msgstr "Lyra {}にアップデート"
+
+msgid "Mock update importance"
+msgstr "サンプルアップデートの重要度"
+
+msgid "Debug builds only. How the mock update is offered. Updating to it only plays the progress window."
+msgstr "デバッグビルドのみ。サンプルのアップデートをどのように表示するか。アップデートしても進行状況ウインドウが表示されるだけです。"
+
+msgid "Normal"
+msgstr "通常"
+
+msgid "Important"
+msgstr "重要"
+
+msgid "Manual"
+msgstr "手動"

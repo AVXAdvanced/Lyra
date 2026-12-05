@@ -185,6 +185,10 @@ export component SettingsPage inherits Rectangle {
     // the release notes, block by block
     in property <[NoteBlock]> update-notes;
     in property <string> update-error;
+    // 0 normal, 1 important, 2 manual
+    in property <int> update-importance;
+    // Lyra can install it itself; otherwise the button opens the release page
+    in property <bool> update-installable;
     // when the last check was, e.g. "5 minutes ago" or "never"
     in property <string> last-checked;
     // development
@@ -576,6 +580,69 @@ export component SettingsPage inherits Rectangle {
                     if root.update-state == 3: VerticalLayout {
                         spacing: 6px;
 
+                        // above the release: important, or install by hand
+                        if root.update-importance != 0: VerticalLayout {
+                            padding-bottom: 12px;
+
+                            Rectangle {
+                                border-radius: 8px;
+                                border-width: 1px;
+                                border-color: Theme.brick;
+                                background: root.update-importance == 1 ? Theme.brick : Theme.brick.with-alpha(0.12);
+
+                                HorizontalLayout {
+                                    padding: 14px;
+                                    padding-left: 16px;
+                                    spacing: 14px;
+
+                                    // a ring with "!", level with the title
+                                    VerticalLayout {
+                                        alignment: start;
+
+                                        Rectangle {
+                                            width: 22px;
+                                            height: 22px;
+                                            border-radius: 11px;
+                                            border-width: 2px;
+                                            border-color: root.update-importance == 1 ? Theme.on-accent : Theme.brick;
+
+                                            Text {
+                                                text: "!";
+                                                font-size: 14px;
+                                                font-weight: 800;
+                                                color: root.update-importance == 1 ? Theme.on-accent : Theme.brick;
+                                                horizontal-alignment: center;
+                                                vertical-alignment: center;
+                                            }
+                                        }
+                                    }
+
+                                    VerticalLayout {
+                                        spacing: 3px;
+                                        alignment: start;
+                                        horizontal-stretch: 1;
+
+                                        Text {
+                                            text: root.update-importance == 1 ? @tr("Important update") : @tr("Manual update required");
+                                            font-size: 14px;
+                                            font-weight: 700;
+                                            color: root.update-importance == 1 ? Theme.on-accent : Theme.brick;
+                                            wrap: word-wrap;
+                                        }
+
+                                        Text {
+                                            text: root.update-importance == 1
+                                                ? @tr("This update fixes an important problem. Install it as soon as you can.")
+                                                : @tr("This update can't be installed from inside Lyra. Download it from GitHub and install it yourself, the same way you first installed Lyra.");
+                                            font-size: 13px;
+                                            color: root.update-importance == 1 ? Theme.on-accent : Theme.bone;
+                                            wrap: word-wrap;
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
                         HorizontalLayout {
                             Text {
                                 text: @tr("Lyra {}", root.update-version);
@@ -614,7 +681,9 @@ export component SettingsPage inherits Rectangle {
                         }
 
                         InkButton {
-                            text: @tr("Download Lyra {}", root.update-version);
+                            text: root.update-installable ? @tr("Update to Lyra {}", root.update-version) : @tr("Download Lyra {}", root.update-version);
+                            external: !root.update-installable;
+                            fill: root.update-importance == 1 ? Theme.brick : Theme.accent;
                             clicked => { root.download-update(); }
                         }
                     }
@@ -727,6 +796,8 @@ export component UpdateOptions inherits VerticalLayout {
     in property <string> version;
     in property <bool> dev-tools;
     in-out property <bool> mock-update;
+    // 0 normal, 1 important, 2 manual
+    in-out property <int> mock-importance;
     callback changed();
     callback mock-changed();
     callback open-releases();
@@ -791,6 +862,21 @@ export component UpdateOptions inherits VerticalLayout {
         Switch {
             checked <=> root.mock-update;
             toggled => { root.mock-changed(); }
+        }
+    }
+
+    if root.dev-tools: Row {
+        label: @tr("Mock update importance");
+        note: @tr("Debug builds only. How the mock update is offered. Updating to it only plays the progress window.");
+
+        Segmented {
+            width: 330px;
+            options: [@tr("Normal"), @tr("Important"), @tr("Manual")];
+            selected: root.mock-importance;
+            changed(i) => {
+                root.mock-importance = i;
+                root.mock-changed();
+            }
         }
     }
 }
