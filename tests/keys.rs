@@ -183,3 +183,18 @@ fn public_key_file_roundtrip() {
     assert!(matches!(parse_public_key("# just a comment"), Err(LyraError::InvalidKey)));
     assert!(matches!(parse_public_key("age1notakey"), Err(LyraError::InvalidKey)));
 }
+
+#[test]
+fn check_unlock_finds_whether_a_key_opens_it() {
+    let t = tempfile::tempdir().unwrap();
+    let mine = SecretKey::generate();
+    let other = SecretKey::generate();
+    let pkg = lock_to(t.path(), &[&mine]);
+
+    lyra::check_unlock(&pkg, &Unlock::Keys(vec![other.clone(), mine.clone()])).unwrap();
+    assert!(matches!(lyra::check_unlock(&pkg, &Unlock::Keys(vec![other])), Err(LyraError::NoMatchingKey)));
+    assert!(matches!(
+        lyra::check_unlock(&pkg, &Unlock::Password(SecretString::from("pw".to_string()))),
+        Err(LyraError::NeedsKey)
+    ));
+}

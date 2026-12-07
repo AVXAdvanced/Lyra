@@ -35,7 +35,19 @@ pub struct Settings {
     pub dev_options: bool,
     /// A language folder in `lang/`, or empty to follow the system.
     pub language: String,
+    /// The staged pane: docked on the left rather than the right,
+    pub pane_left: bool,
+    /// how wide it's pulled out (logical pixels; 0 tucked away),
+    pub pane_width: i32,
+    /// whether it covers all of Home,
+    pub pane_stretched: bool,
+    /// and whether, tucked away, it pops out when files are staged. Off,
+    /// Home has the names and buttons itself.
+    pub pane_auto: bool,
 }
+
+/// The staged pane's width until it's pulled to another.
+pub const DEFAULT_PANE_WIDTH: i32 = 320;
 
 impl Default for Settings {
     fn default() -> Self {
@@ -56,6 +68,10 @@ impl Default for Settings {
             accent: 0,
             dev_options: false,
             language: String::new(),
+            pane_left: false,
+            pane_width: DEFAULT_PANE_WIDTH,
+            pane_stretched: false,
+            pane_auto: true,
         }
     }
 }
@@ -110,6 +126,10 @@ impl Settings {
                 // "system", or a code like "de"; unknown ones fall back to English
                 "language" => s.language = if raw == "system" { String::new() } else { raw.to_string() },
                 "history_names" => s.history_names = value,
+                "pane_side" => s.pane_left = raw == "left",
+                "pane_width" => s.pane_width = raw.parse().unwrap_or(DEFAULT_PANE_WIDTH).clamp(0, 100_000),
+                "pane_stretched" => s.pane_stretched = value,
+                "pane_auto" => s.pane_auto = value,
                 "history_keep" => {
                     s.history_keep = match raw {
                         "30d" => 0,
@@ -134,7 +154,7 @@ impl Settings {
             _ => "system",
         };
         let text = format!(
-            "theme={theme}\naccent={}\nreduce_motion={}\nplayable_strings={}\nclear_after={}\nreveal_after={}\nsave_on_desktop={}\nextract_on_desktop={}\nmin_password={}\nupdate_checks={}\nupdate_prereleases={}\nhistory={}\nhistory_names={}\nhistory_keep={}\ndev_options={}\nlanguage={}\n",
+            "theme={theme}\naccent={}\nreduce_motion={}\nplayable_strings={}\nclear_after={}\nreveal_after={}\nsave_on_desktop={}\nextract_on_desktop={}\nmin_password={}\nupdate_checks={}\nupdate_prereleases={}\nhistory={}\nhistory_names={}\nhistory_keep={}\ndev_options={}\nlanguage={}\npane_side={}\npane_width={}\npane_stretched={}\npane_auto={}\n",
             self.accent,
             self.reduce_motion,
             self.playable_strings,
@@ -154,6 +174,10 @@ impl Settings {
             },
             self.dev_options,
             if self.language.is_empty() { "system" } else { &self.language },
+            if self.pane_left { "left" } else { "right" },
+            self.pane_width,
+            self.pane_stretched,
+            self.pane_auto,
         );
         let _ = fs::write(path, text);
     }

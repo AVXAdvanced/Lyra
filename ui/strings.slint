@@ -68,8 +68,12 @@ component LyreString inherits Rectangle {
     property <float> s: root.since - root.pos * 0.36;
     property <float> env: (root.s > 0 && root.s < 2.4) ? root.power * (1 - root.s / 2.4) * (1 - root.s / 2.4) : 0;
     property <float> freq: 2.1 + root.pos * 2.4;
-    property <float> a1: (root.hum + env * (11 - root.pos * 4)) * Math.sin((root.t * freq * 360 + root.index * 47) * 1deg);
-    property <float> a2: (root.hum * 0.45 + env * 4) * Math.sin((root.t * freq * 720 + root.index * 91) * 1deg);
+    // Follows the clock only while the string is moving: humming, strummed
+    // or plucked. A still string then has nothing to recalculate or redraw.
+    property <bool> moving: root.hum > 0.001 || root.env > 0 || root.ringing;
+    property <float> clock: root.moving ? root.t : 0;
+    property <float> a1: (root.hum + env * (11 - root.pos * 4)) * Math.sin((root.clock * freq * 360 + root.index * 47) * 1deg);
+    property <float> a2: (root.hum * 0.45 + env * 4) * Math.sin((root.clock * freq * 720 + root.index * 91) * 1deg);
     property <float> sag: root.slack * (18 + root.pos * 20);
 
     // A pluck by hand: the string is pulled at `hit-pos` towards `hit-dir`
@@ -127,12 +131,21 @@ component LyreString inherits Rectangle {
         root.last-y = root.pointer-y;
     }
 
+    // Drawn in a box just around the string, not across the whole window.
+    // The string's ends are at its sides, its rest line halfway down; `room`
+    // leaves space for the widest swing (a full sag plus a strum).
+    property <length> room: 90px;
+    x: root.x0;
+    y: root.y0 - root.room;
+    width: root.x1 - root.x0;
+    height: 2 * root.room;
+
     StringPath {
         width: root.width;
         height: root.height;
-        x0: root.x0 / 1px;
-        x1: root.x1 / 1px;
-        y0: root.y0 / 1px;
+        x0: 0;
+        x1: root.width / 1px;
+        y0: root.room / 1px;
         c1: root.c1;
         c2: root.c2;
         stroke: root.tone.mix(Theme.bone, 1 - root.glow * 0.6);
@@ -146,9 +159,9 @@ component LyreString inherits Rectangle {
         visible: root.lit > 0.001;
         width: root.width;
         height: root.height;
-        x0: root.x0 / 1px;
-        x1: root.x1 / 1px;
-        y0: root.y0 / 1px;
+        x0: 0;
+        x1: root.width / 1px;
+        y0: root.room / 1px;
         c1: root.c1;
         c2: root.c2;
         u: root.lit;
@@ -166,11 +179,16 @@ export component Strings inherits Rectangle {
     in property <bool> drag-over;
     in property <float> progress;
     in property <bool> reduce-motion;
+    // the staged pane's width, on whichever side it's docked
+    in property <length> left-inset;
     in property <length> right-inset;
     in property <bool> pointer-in;
     in property <length> pointer-x;
     in property <length> pointer-y;
     in property <bool> playable: true;
+    // the band the strings fill (groups' glass cards are placed in it)
+    out property <length> band-top: root.top;
+    out property <length> band-bottom: root.bottom;
 
     // Inside the top band's fade (solid to ~53px, clear at 86px) and the tab
     // bar's fade (the 32px above its top edge), about one string every 38px.
@@ -208,7 +226,10 @@ export component Strings inherits Rectangle {
         }
     }
 
-    property <float> hum: root.phase == Phase.failure ? 0
+    // Still while files are staged, so there is nothing to redraw behind
+    // the groups' glass, which re-blurs whatever moves beneath it.
+    property <bool> still: root.phase == Phase.staged && !root.drag-over;
+    property <float> hum: root.phase == Phase.failure || root.still ? 0
         : root.drag-over ? 2.6
         : root.phase == Phase.working ? 1.3
         : root.phase == Phase.idle ? 0.35 : 0.8;
@@ -279,13 +300,11 @@ export component Strings inherits Rectangle {
         : root.phase == Phase.success ? 1 : 0;
 
     // a touch past each edge so the curve's end caps never show
-    property <length> x0: -2px;
+    property <length> x0: root.left-inset - 2px;
     property <length> x1: root.width - root.right-inset + 2px;
 
     for i in root.count: LyreString {
-        property <float> p: i / Math.max(1, root.count - 1);
-        width: root.width;
-        height: root.height;
+        property <float> p: i / (root.count - 1);
         index: i;
         pos: self.p;
         marked: Math.mod(i, 7) == 3;
@@ -300,7 +319,7 @@ export component Strings inherits Rectangle {
         tone: root.tone-of(i, self.p);
         lit-color: root.lit-color;
         lit: root.lit;
-        playable: root.playable && !root.reduce-motion && root.phase != Phase.failure;
+        playable: root.playable && !root.still && !root.reduce-motion && root.phase != Phase.failure;
         pointer-in: root.pointer-in;
         pointer-x: root.pointer-x;
         pointer-y: root.pointer-y;

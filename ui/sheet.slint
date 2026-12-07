@@ -1,5 +1,5 @@
 import { Theme } from "theme.slint";
-import { LockChoice } from "types.slint";
+import { LockChoice, PackageTab } from "types.slint";
 import { DialogButtons, Field, InkButton, QuietButton, Segmented, Toggle } from "widgets.slint";
 import { CheckRow } from "keys.slint";
 
@@ -11,6 +11,8 @@ export component Sheet inherits Rectangle {
     in property <string> note;
     in property <string> action;
     in-out property <string> pkg-name;
+    // encrypting several groups at once: their names come from the list
+    in property <bool> ask-name: true;
     in property <string> folder;
     in-out property <string> password;
     in-out property <string> confirm;
@@ -18,8 +20,17 @@ export component Sheet inherits Rectangle {
     in property <string> error;
     // encrypting: 0 password, 1 keys
     in-out property <int> lock-mode;
-    // decrypting a package that's locked with a key: no password needed
-    in property <bool> key-package;
+    // decrypting: the selected package still needs its password
+    in property <bool> needs-password: true;
+    // decrypting: about the selected package, when it needs no password
+    in property <string> pkg-status;
+    // decrypting: "Password", or which package it's for when there are several
+    in property <string> password-label: @tr("Password");
+    // decrypting several packages: one tab each, along the bottom
+    in property <[PackageTab]> pkg-tabs;
+    in property <int> pkg-selected;
+    // trying a password on the packages
+    in property <bool> busy;
     in property <[LockChoice]> lock-choices;
     // a line under the choices, e.g. that you won't be able to open it yourself
     in property <string> lock-note;
@@ -29,12 +40,14 @@ export component Sheet inherits Rectangle {
     callback choose-folder();
     callback submit();
     callback cancel();
+    callback select-package(int);
 
     visible: self.opacity > 0.01;
     opacity: root.open ? 1 : 0;
     animate opacity { duration: 220ms; }
 
-    property <bool> wants-password: root.decrypt-mode ? !root.key-package : root.lock-mode == 0;
+    property <bool> wants-password: root.decrypt-mode ? root.needs-password : root.lock-mode == 0;
+    property <bool> tabbed: root.decrypt-mode && root.pkg-tabs.length > 1;
 
     // bumped on open so the password field takes focus (see Field.autofocus)
     property <int> focus-token;
@@ -63,7 +76,8 @@ export component Sheet inherits Rectangle {
 
         panel := Rectangle {
             width: Math.min(460px, root.width - 48px);
-            height: layout.preferred-height;
+            height: layout.preferred-height + (root.tabbed ? tabs.height : 0px);
+            clip: true;
             x: (root.width - self.width) / 2;
             y: (root.height - self.height) / 2 + (root.open ? 0px : 40px);
             animate y { duration: 340ms; easing: cubic-bezier(0.2, 0.9, 0.25, 1); }
@@ -73,6 +87,9 @@ export component Sheet inherits Rectangle {
             border-radius: 10px;
 
             layout := VerticalLayout {
+                // the tabs take the rest of the panel
+                y: 0px;
+                height: self.preferred-height;
                 padding: 28px;
                 spacing: 16px;
 
@@ -92,7 +109,7 @@ export component Sheet inherits Rectangle {
                     wrap: word-wrap;
                 }
 
-                if !root.decrypt-mode: Field {
+                if !root.decrypt-mode && root.ask-name: Field {
                     label: @tr("Package name");
                     text <=> root.pkg-name;
                     suffix: ".lyra";
@@ -155,14 +172,14 @@ export component Sheet inherits Rectangle {
                 if root.wants-password: Field {
                     autofocus: true;
                     focus-token: root.focus-token;
-                    label: @tr("Password");
+                    label: root.decrypt-mode ? root.password-label : @tr("Password");
                     text <=> root.password;
                     password: true;
                     accepted => { root.submit(); }
                 }
 
-                if root.decrypt-mode && root.key-package: Text {
-                    text: @tr("This package is locked with a key. Lyra will use the matching key on this computer, so no password is needed.");
+                if root.decrypt-mode && !root.needs-password: Text {
+                    text: root.pkg-status;
                     font-size: 13px;
                     color: Theme.bone;
                     wrap: word-wrap;
@@ -240,9 +257,75 @@ export component Sheet inherits Rectangle {
                 }
 
                 DialogButtons {
-                    action: root.action;
+                    action: root.busy ? @tr("Checking…") : root.action;
+                    enabled: !root.busy;
                     confirm => { root.submit(); }
                     cancel => { root.cancel(); }
+                }
+            }
+
+            // one tab per package, along the bottom edge; the selected one
+            // opens into the panel above it
+            tabs := Rectangle {
+                visible: root.tabbed;
+                y: layout.preferred-height;
+                height: 44px;
+                background: Theme.ink;
+
+                Rectangle {
+                    y: 0px;
+                    height: 1px;
+                    background: Theme.rule;
+                }
+
+                strip := Flickable {
+                    content-width: Math.max(self.width, root.pkg-tabs.length * 150px + 24px);
+                    interactive: self.content-width > self.width;
+
+                    for t[i] in root.pkg-tabs: Rectangle {
+                        property <bool> on: i == root.pkg-selected;
+                        x: 12px + i * 150px;
+                        y: 0px;
+                        width: 146px;
+                        height: 38px;
+                        border-radius: 6px;
+                        background: self.on ? Theme.ink-raised : tab-touch.has-hover ? Theme.ink-raised.with-alpha(0.5) : transparent;
+
+                        // covers the rule above, so the selected tab joins the panel
+                        if self.on: Rectangle {
+                            y: 0px;
+                            height: 6px;
+                            background: Theme.ink-raised;
+                        }
+
+                        Text {
+                            x: 12px;
+                            width: 18px;
+                            height: parent.height;
+                            vertical-alignment: center;
+                            font-size: 13px;
+                            font-weight: 600;
+                            text: t.state == 1 ? "✓" : t.state == 2 ? "!" : t.state == 3 ? "…" : "•";
+                            color: t.state == 1 ? Theme.verdigris : t.state == 2 ? Theme.brick : Theme.bone-dim;
+                        }
+
+                        Text {
+                            x: 30px;
+                            width: parent.width - 30px - 10px;
+                            height: parent.height;
+                            vertical-alignment: center;
+                            overflow: elide;
+                            font-size: 12px;
+                            text: t.name;
+                            color: parent.on ? Theme.bone : Theme.bone-dim;
+                        }
+
+                        tab-touch := TouchArea {
+                            enabled: !root.busy;
+                            mouse-cursor: pointer;
+                            clicked => { root.select-package(i); }
+                        }
+                    }
                 }
             }
         }

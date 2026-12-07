@@ -221,3 +221,21 @@ fn assert_no_staging_dirs(dir: &Path) {
         .collect();
     assert!(leftovers.is_empty(), "staging left behind: {leftovers:?}");
 }
+
+#[test]
+fn check_unlock_tries_a_password_without_extracting() {
+    let t = tempfile::tempdir().unwrap();
+    let src = t.path().join("note.txt");
+    fs::write(&src, b"hello").unwrap();
+    let pkg = t.path().join("note.lyra");
+    enc(&[src], &pkg, "right").unwrap();
+
+    lyra::check_unlock(&pkg, &lyra::Unlock::Password(pw("right"))).unwrap();
+    assert!(matches!(
+        lyra::check_unlock(&pkg, &lyra::Unlock::Password(pw("wrong"))),
+        Err(LyraError::WrongPassphrase)
+    ));
+    assert!(matches!(lyra::check_unlock(&pkg, &lyra::Unlock::Keys(vec![])), Err(LyraError::NeedsPassword)));
+    // nothing was written next to it
+    assert_eq!(fs::read_dir(t.path()).unwrap().count(), 2);
+}

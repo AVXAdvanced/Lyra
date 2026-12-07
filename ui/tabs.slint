@@ -113,6 +113,23 @@ export component TabBar inherits Rectangle {
     // opaque, so scrolled page content slides under the bar instead of through it
     background: Theme.ink;
 
+    // The owner draws the bar into a cached layer (cache-rendering-hint),
+    // and a layer is sized to what's drawn in it. On Home the bar narrows
+    // and widens with the staged pane, which would make a new layer texture
+    // on every frame of the slide. This invisible strip keeps the drawing at
+    // the widest the bar gets, so the one texture is redrawn instead.
+    in property <length> layer-width: self.width;
+
+    Rectangle {
+        x: 0px;
+        y: 0px;
+        width: root.layer-width;
+        height: root.height;
+        // without one it would count as empty and have no size; transparent
+        // isn't drawn
+        background: transparent;
+    }
+
     // the bar itself never passes clicks to whatever is behind it
     TouchArea { }
 

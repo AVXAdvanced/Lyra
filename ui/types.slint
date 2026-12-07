@@ -9,6 +9,62 @@ export struct StagedItem {
     size: string,
     // 0..1, gives each floating icon its own drift
     seed: float,
+    // a .lyra file: decrypted rather than encrypted
+    package: bool,
+    // where it floats on Home: which of the spots, and its place among the
+    // items there
+    spot: int,
+    slot: int,
+    slots: int,
+}
+
+// Where a group of staged items floats on Home: with several groups, each
+// has a tile of its own. x is a fraction of the open area's width; y is how
+// far from its middle, as a fraction of its height. rx and ry are the radii
+// of the ring the items sit on, in the same units.
+export struct GroupSpot {
+    x: float,
+    y: float,
+    rx: float,
+    ry: float,
+    // with several groups, its tile (see groups.rs): column, row, and
+    // whether it's the full height of two rows
+    col: int,
+    row: int,
+    // how many columns it spans, once it's grown
+    span: int,
+    tall: bool,
+    // its Encrypt button's label
+    label: string,
+    // the group's package name; empty for the spot the packages share
+    name: string,
+    // which group it is, or -1 for the packages
+    group: int,
+}
+
+// A row of the staged list, placed by Rust.
+export struct PaneRow {
+    // 0 a staged item, 1 a group's box (its name, and its own Encrypt
+    // button), 2 the "Packages" caption
+    kind: int,
+    y: length,
+    h: length,
+    // the item's index in the staged items
+    item: int,
+    group: int,
+    // inside a group's box
+    inset: bool,
+    // a group's package name
+    name: string,
+    // a group's button
+    label: string,
+}
+
+// One package's tab in the decrypt dialog, when several are opened at once.
+export struct PackageTab {
+    name: string,
+    // 0 needs a password, 1 ready to open, 2 can't be opened, 3 being checked
+    state: int,
 }
 
 // One top-level file or folder inside a package in History.

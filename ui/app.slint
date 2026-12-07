@@ -4,7 +4,7 @@ import "fonts/IBMPlexMono-Regular.ttf";
 import "fonts/IBMPlexMono-Medium.ttf";
 
 import { Theme, Page } from "theme.slint";
-import { Phase, StagedItem, HistoryEntry, HistoryItem, KeyRow, ContactRow, LockChoice, LanguageRow, NoteBlock } from "types.slint";
+import { Phase, StagedItem, HistoryEntry, HistoryItem, KeyRow, ContactRow, LockChoice, LanguageRow, NoteBlock, PackageTab, GroupSpot, PaneRow } from "types.slint";
 import { Strings, Drift, Clearing } from "strings.slint";
 import { Floater } from "glyphs.slint";
 import { StagePane } from "pane.slint";
@@ -17,7 +17,124 @@ import { TabBar } from "tabs.slint";
 import { Confirm, TranslationInfo, UpdateProgress } from "confirm.slint";
 import { InkButton, UpdateBadge } from "widgets.slint";
 
-export { Phase, StagedItem, HistoryEntry, HistoryItem, KeyRow, ContactRow, LockChoice, LanguageRow, NoteBlock, Theme }
+export { Phase, StagedItem, HistoryEntry, HistoryItem, KeyRow, ContactRow, LockChoice, LanguageRow, NoteBlock, PackageTab, GroupSpot, PaneRow, Theme }
+
+// Kept inside an element drawn into a cached layer (cache-rendering-hint):
+// a layer is sized to what's drawn in it, so an element whose size follows
+// the staged pane would get a new layer texture on every frame of the pane's
+// slide. With this invisible strip across the window the layer keeps one
+// size, and the same texture is redrawn instead. Place it at `x: -parent.x`.
+component LayerPin inherits Rectangle {
+    y: 0px;
+    height: 1px;
+    // Without a background Slint treats it as an empty element, which has
+    // no size of its own and so wouldn't widen the layer. Transparent isn't
+    // drawn.
+    background: transparent;
+}
+
+// A round button in the corner of Home, for the staged pane: an icon drawn
+// from SVG path commands on a 20 by 20 grid, and its label on hover.
+component PaneButton inherits Rectangle {
+    in property <string> icon;
+    in property <string> label;
+    in property <bool> active;
+    // the label lines up with the button's right edge rather than its left
+    in property <bool> tip-right;
+    callback clicked();
+
+    width: 36px;
+    height: 36px;
+    border-radius: 18px;
+    background: touch.pressed ? Theme.neutral : Theme.ink-raised.with-alpha(touch.has-hover ? 0.95 : 0.8);
+    border-width: 1px;
+    border-color: root.active ? Theme.accent : Theme.bone.with-alpha(touch.has-hover ? 0.24 : 0.1);
+    animate background, border-color { duration: 120ms; }
+
+    Path {
+        x: 8px;
+        y: 8px;
+        width: 20px;
+        height: 20px;
+        viewbox-width: 20;
+        viewbox-height: 20;
+        commands: root.icon;
+        fill: transparent;
+        stroke: root.active ? Theme.accent : Theme.bone;
+        stroke-width: 1.4px;
+    }
+
+    Rectangle {
+        visible: touch.has-hover && root.label != "";
+        x: root.tip-right ? root.width - self.width : 0px;
+        y: -self.height - 8px;
+        width: tip.preferred-width + 20px;
+        height: 26px;
+        border-radius: 6px;
+        background: Theme.ink-raised;
+        border-width: 1px;
+        border-color: Theme.rule;
+
+        tip := Text {
+            text: root.label;
+            font-size: 12px;
+            color: Theme.bone;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+        }
+    }
+
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}
+
+// A package name to type, with ".lyra" after it: on Home's cards and bar,
+// when the staged pane never shows itself.
+component NameField inherits Rectangle {
+    in property <string> name;
+    callback edited(string);
+
+    height: 30px;
+    min-width: 120px;
+    preferred-width: 220px;
+    border-radius: 6px;
+    border-width: 1px;
+    border-color: input.has-focus ? Theme.accent : Theme.bone.with-alpha(0.12);
+    background: Theme.ink.with-alpha(0.45);
+
+    input := TextInput {
+        x: 10px;
+        width: parent.width - 24px - sfx.width;
+        height: parent.height;
+        text: root.name;
+        font-size: 13px;
+        color: Theme.bone;
+        vertical-alignment: center;
+        single-line: true;
+        selection-background-color: Theme.accent.with-alpha(0.35);
+        selection-foreground-color: Theme.bone;
+        edited => { root.edited(self.text); }
+    }
+
+    sfx := Text {
+        x: parent.width - self.width - 10px;
+        height: parent.height;
+        text: ".lyra";
+        font-size: 13px;
+        color: Theme.bone-faint;
+        vertical-alignment: center;
+    }
+
+    // a new name from Rust, e.g. after files moved; never while typing
+    property <bool> differs: root.name != input.text;
+    changed differs => {
+        if self.differs && !input.has-focus {
+            input.text = root.name;
+        }
+    }
+}
 
 export component AppWindow inherits Window {
     title: "Lyra";
@@ -37,7 +154,27 @@ export component AppWindow inherits Window {
     in property <bool> drag-over;
     in property <float> progress;
     in property <string> summary;
-    in property <string> action-label;
+    // empty when there's nothing to encrypt, or nothing to decrypt
+    in property <string> encrypt-label;
+    in property <string> decrypt-label;
+    // staged items in groups: where each group floats, and the list's rows
+    in property <[GroupSpot]> spots;
+    in property <[PaneRow]> pane-rows;
+    in property <length> pane-rows-height;
+    // while an item is dragged: the group it would join, -2 for a new one,
+    // -1 for nowhere; and where in the list a new group would go
+    in property <int> drop-group: -1;
+    in property <length> drop-line-y;
+    // while a file is dragged on Home to start a new group: the x of the
+    // gutter it would split off at; negative for nowhere
+    in property <length> drop-bridge: -1px;
+    // ... or which column a gutter across it would split; -1 for none
+    in property <int> drop-rail: -1;
+    // how the groups' tiles are laid out (see groups.rs)
+    in property <int> tile-cols: 1;
+    in property <int> tile-rows: 1;
+    // how far the tiles are scrolled to the right
+    in-out property <length> scroll-x;
     in property <string> work-caption;
     // shown before any data has moved: deriving a key, or reading keys
     in property <string> work-prep: @tr("Deriving key from password");
@@ -51,13 +188,19 @@ export component AppWindow inherits Window {
     in property <string> sheet-note;
     in property <string> sheet-action;
     in-out property <string> pkg-name;
+    in property <bool> sheet-ask-name: true;
     in property <string> folder;
     in-out property <string> password;
     in-out property <string> confirm;
     in-out property <bool> reveal;
     in property <string> sheet-error;
     in-out property <int> lock-mode;
-    in property <bool> key-package;
+    in property <bool> needs-password: true;
+    in property <string> pkg-status;
+    in property <string> password-label;
+    in property <[PackageTab]> pkg-tabs;
+    in property <int> pkg-selected;
+    in property <bool> sheet-busy;
     in property <[LockChoice]> lock-choices;
     in property <string> lock-note;
 
@@ -209,7 +352,22 @@ export component AppWindow inherits Window {
     callback browse();
     callback remove-item(int);
     callback clear-all();
-    callback open-sheet();
+    // true to decrypt the staged packages, false to encrypt everything else
+    callback open-sheet(bool);
+    callback select-package(int);
+    callback encrypt-group(int);
+    callback rename-group(int, string);
+    // an item dragged in the list: its index and the pointer's y there
+    callback list-drag(int, length);
+    callback list-drop(int);
+    // an item dragged on Home: its index, its centre measured from the left
+    // of the cards' grid (scrolling included) and from its top, a column's
+    // width and the grid's height
+    callback float-drag(int, length, length, length, length);
+    callback float-drop(int, length, length, length, length);
+    // dragged to the remove edge, and let go there
+    callback float-off();
+    callback float-remove(int);
     callback choose-folder();
     callback submit();
     callback cancel-sheet();
@@ -260,6 +418,8 @@ export component AppWindow inherits Window {
 
     // re-check which packages still exist each time the list is shown
     changed tab => {
+        // a peek at the staged pane ends with Home
+        root.pane-peek = false;
         if self.tab == 1 {
             root.history-shown();
         }
@@ -279,12 +439,158 @@ export component AppWindow inherits Window {
 
     // ---- derived ----
     property <int> max-floating: 28;
-    property <bool> show-pane: root.items.length > 0 && (root.phase == Phase.staged || root.phase == Phase.failure);
-    property <length> pane-full: Math.clamp(root.width * 0.3, 280px, 360px);
-    property <length> pane-w: root.show-pane ? root.pane-full : 0px;
-    animate pane-w { duration: 440ms; easing: cubic-bezier(0.2, 0.9, 0.25, 1); }
+    // ---- the staged pane ----
+    // Docked, a solid section on one side, as wide as it's pulled; all of
+    // Home at most, and then it's only the list. Tucked away (width 0), it
+    // can float over Home as frosted glass instead. Saved in the settings.
+    in-out property <bool> pane-left;
+    in-out property <length> pane-width: 320px;
+    in-out property <bool> pane-stretched;
+    // tucked away: pops out by itself when files are staged; off, Home has
+    // the names and buttons itself
+    in-out property <bool> pane-auto: true;
+    // floating as glass over Home; not saved (in-out for the screenshot tour)
+    in-out property <bool> pane-floating;
+    // while its edge is pulled: follows the pointer without easing
+    property <bool> resizing;
+    // while it changes sides: it and its buttons fade out, then back in
+    property <bool> flipping;
+    // what a pointed-at Encrypt or Decrypt button acts on, lit on Home:
+    // the pane's (see StagePane.hover-set), or Home's own
+    property <int> home-hover-set;
+    property <int> home-hover-group: -1;
+    property <int> hover-set: pane.hover-set != 0 ? pane.hover-set : root.home-hover-set;
+    property <int> hover-group: pane.hover-set != 0 ? pane.hover-group : root.home-hover-group;
+    function home-hover(on: bool, set: int, group: int) {
+        if on {
+            root.home-hover-set = set;
+            root.home-hover-group = group;
+        } else if root.home-hover-set == set && root.home-hover-group == group {
+            root.home-hover-set = 0;
+            root.home-hover-group = -1;
+        }
+    }
+    // files staged, or failed and still there
+    property <bool> has-files: root.items.length > 0 && (root.phase == Phase.staged || root.phase == Phase.failure);
+    // shown for the pointer at the window's edge on its side, files or not,
+    // until the pointer goes back out over Home
+    // (in-out for the screenshot tour)
+    in-out property <bool> pane-peek;
+    // Pulled out past floating, it stays out, files or not (but makes way
+    // while files are encrypted or decrypted).
+    property <bool> calm: root.phase == Phase.idle || root.phase == Phase.staged || root.phase == Phase.failure;
+    property <bool> pane-docked: root.pane-stretched || root.pane-width >= 1px;
+    property <bool> show-pane: root.has-files || root.pane-peek || (root.pane-docked && root.calm);
+    property <bool> covering: root.pane-stretched;
+    property <length> lay-w: root.covering ? root.width : Math.min(root.pane-width, root.width);
+    property <bool> tucked: root.lay-w < 1px;
+    // showing itself with files is a promise: it can't be tucked away then
+    property <bool> pane-kept: root.pane-auto && root.has-files;
+    changed has-files => {
+        root.pane-floating = root.has-files && root.pane-auto && root.tucked;
+    }
+    // the pointer back over Home, well clear of the pane: a peek is over
+    property <bool> off-pane: zone.has-hover && !root.resizing
+        && (zone.mouse-x + root.zone-x < pane-box.x - 24px
+            || zone.mouse-x + root.zone-x > pane-box.x + pane-box.width + 24px);
+    changed off-pane => {
+        if self.off-pane {
+            root.pane-peek = false;
+        }
+    }
+    property <length> pane-w: !root.show-pane ? 0px : root.lay-w;
+    animate pane-w { duration: root.resizing ? 0ms : 440ms; easing: cubic-bezier(0.2, 0.9, 0.25, 1); }
+    property <length> float-w: Math.clamp(root.width * 0.3, 300px, 360px);
     property <length> zone-w: root.width - root.pane-w;
-    property <length> mid-y: root.height * 0.47;
+    property <length> zone-x: root.pane-left ? root.pane-w : 0px;
+    // Home with its own names and buttons, the pane set never to show itself
+    // (only with files staged, so nothing moves on an empty Home)
+    property <bool> home-controls: root.has-files && !root.pane-auto && root.tucked && !root.pane-floating;
+    // the tab bar crosses the pane once Home is too narrow for it
+    property <bool> bar-over-pane: root.tab == 0 && root.pane-w > 1px && root.zone-w < 520px;
+    // the top band, the wordmark and the update badge keep to Home
+    property <length> band-x: root.tab == 0 ? root.zone-x : 0px;
+    property <length> band-w: root.tab == 0 ? root.zone-w : root.width;
+    property <length> bar-x: root.tab == 0 && !root.bar-over-pane ? root.zone-x : 0px;
+    property <length> bar-w: root.tab == 0 && !root.bar-over-pane ? root.zone-w : root.width;
+    // A file on Home being dragged, and where (in the window). The edge
+    // across from the pane removes it: its side of the window glows red, the
+    // more so once the file is close enough to go.
+    // (in-out for the screenshot tour)
+    in-out property <bool> home-drag;
+    in-out property <length> home-drag-x;
+    property <bool> remove-left: !root.pane-left;
+    property <length> remove-reach: 120px;
+    property <bool> remove-armed: root.remove-left ? root.home-drag-x < root.remove-reach
+        : root.home-drag-x > root.width - root.remove-reach;
+    // where the k-th of the pane's buttons goes, counted from the corner
+    pure function slot(k: int) -> length {
+        pane-buttons.on-left ? k * 44px : pane-buttons.width - 36px - k * 44px
+    }
+    // its edge (or tab) taken hold of: floating, it docks there; covering
+    // Home, it's as wide as the window
+    function grip-down() {
+        root.resizing = true;
+        if pane-box.floating {
+            root.pane-width = root.float-w + 16px;
+            root.pane-floating = false;
+        }
+        if root.covering {
+            root.pane-width = root.width;
+        }
+        root.pane-stretched = false;
+    }
+    // the edge moves with the pointer, so each move is measured from where
+    // it was grabbed
+    function grip-move(dx: length) {
+        root.pane-width = Math.clamp(root.pane-width + (root.pane-left ? 1 : -1) * dx, 0px, root.width);
+    }
+    function grip-up() {
+        root.resizing = false;
+        root.settle-pane();
+    }
+    // let go of its edge: tucked away when nearly closed, stretched when
+    // nearly all of Home
+    function settle-pane() {
+        if root.pane-width < 140px {
+            // kept out: back to floating rather than away
+            root.pane-width = 0px;
+            root.pane-floating = root.pane-kept;
+        } else if root.pane-width > root.width - 100px {
+            root.pane-stretched = true;
+        }
+        root.settings-changed();
+    }
+    property <length> mid-y: root.height * 0.47 - (root.home-controls ? 26px : 0px);
+    // Files in groups: a glass card each, on a grid over the strings (see
+    // groups.rs). Three columns fit; more scroll. The grid runs from under
+    // the wordmark to just above the hint, `grid-m` in from the sides, and
+    // each card is `card-in` in from its cell, so `2 * card-in` of gutter
+    // separates them.
+    property <bool> tiled: root.spots.length > 1 && root.pull < 0.5;
+    property <length> grid-m: 12px;
+    property <length> grid-top: 80px;
+    property <length> grid-bottom: root.height - 136px - (root.home-controls ? 52px : 0px);
+    property <length> grid-mid: (root.grid-top + root.grid-bottom) / 2;
+    property <length> card-in: 7px;
+    property <length> col-w: (root.zone-w - 2 * root.grid-m) / (root.tiled ? Math.min(root.tile-cols, 3) : 1);
+    property <length> max-scroll: root.tiled && root.tile-cols > 3 ? root.tile-cols * root.col-w - (root.zone-w - 2 * root.grid-m) : 0px;
+    property <length> sx: Math.clamp(root.scroll-x, 0px, root.max-scroll);
+    pure function card-x(s: GroupSpot) -> length {
+        root.grid-m + s.col * root.col-w - root.sx + root.card-in
+    }
+    pure function card-y(s: GroupSpot) -> length {
+        (root.tile-rows == 2 && !s.tall && s.row == 1 ? root.grid-mid : root.grid-top) + root.card-in
+    }
+    // How large `n` files can be (1 natural size) on a grid `c` across, in
+    // a room `w` by `h`; 0 for more columns than files. A file and its name
+    // take about 156 by 120.
+    pure function fit(n: int, w: length, h: length, c: int) -> float {
+        c > Math.max(1, n) ? 0 : Math.min(1, w / c / 156px, h / Math.ceil(n / c) / 120px)
+    }
+    pure function card-h(s: GroupSpot) -> length {
+        (root.tile-rows == 2 && !s.tall ? (root.grid-bottom - root.grid-top) / 2 : root.grid-bottom - root.grid-top) - 2 * root.card-in
+    }
     property <float> t: root.reduce-motion ? 0 : animation-tick() / 1s;
     // Files are drawn into the centre while sealing and stay tucked away on the
     // result screens; after a failure they float back out when OK is pressed.
@@ -416,311 +722,842 @@ export component AppWindow inherits Window {
             drag-over: root.drag-over;
             progress: root.progress;
             reduce-motion: root.reduce-motion;
-            right-inset: root.pane-w;
+            left-inset: root.pane-left ? root.pane-w : 0px;
+            right-inset: root.pane-left ? 0px : root.pane-w;
             pointer-in: zone.has-hover;
-            pointer-x: zone.mouse-x;
+            pointer-x: zone.mouse-x + root.zone-x;
             pointer-y: zone.mouse-y;
             playable: root.playable-strings;
         }
 
-        Drift {
+        // Everything on Home but the strings and the pane: in the open area
+        // beside the pane, on whichever side that is.
+        zone-box := Rectangle {
+            x: root.zone-x;
             width: root.zone-w;
             height: root.height;
-            active: root.phase == Phase.success;
-            falling: false;
-            tone: Theme.verdigris;
-            reduce-motion: root.reduce-motion;
-        }
 
-        Drift {
-            width: root.zone-w;
-            height: root.height;
-            active: root.phase == Phase.failure;
-            falling: true;
-            tone: Theme.brick;
-            reduce-motion: root.reduce-motion;
-        }
+            Drift {
+                width: root.zone-w;
+                height: root.height;
+                active: root.phase == Phase.success;
+                falling: false;
+                tone: Theme.verdigris;
+                reduce-motion: root.reduce-motion;
+            }
 
-        // Click anywhere in the open area to choose files. Always tracks the
-        // pointer so the strings can be played in every state.
-        zone := TouchArea {
-            width: root.zone-w;
-            height: root.height;
-            mouse-cursor: root.phase == Phase.idle ? MouseCursor.pointer : MouseCursor.default;
-            clicked => {
-                if root.phase == Phase.idle || root.phase == Phase.staged {
-                    root.browse();
+            Drift {
+                width: root.zone-w;
+                height: root.height;
+                active: root.phase == Phase.failure;
+                falling: true;
+                tone: Theme.brick;
+                reduce-motion: root.reduce-motion;
+            }
+
+            // Click anywhere in the open area to choose files. Always tracks the
+            // pointer so the strings can be played in every state.
+            zone := TouchArea {
+                width: root.zone-w;
+                height: root.height;
+                mouse-cursor: root.phase == Phase.idle ? MouseCursor.pointer : MouseCursor.default;
+                clicked => {
+                    if root.phase == Phase.idle || root.phase == Phase.staged {
+                        root.browse();
+                    }
+                }
+                // the wheel or trackpad scrolls tiles that don't all fit
+                scroll-event(e) => {
+                    if root.max-scroll > 0px {
+                        root.scroll-x = Math.clamp(root.sx - e.delta-x - e.delta-y, 0px, root.max-scroll);
+                        return accept;
+                    }
+                    reject
                 }
             }
-        }
 
-        // ---- floating staged items ----
-        for item[i] in root.items: Floater {
-            visible: i < root.max-floating;
-            item: item;
-            index: i;
-            count: Math.min(root.items.length, root.max-floating);
-            cx: root.zone-w / 2;
-            cy: root.mid-y;
-            rx: root.zone-w * 0.33;
-            ry: root.height * 0.25;
-            t: root.t;
-            pull: root.pull;
-            excited: root.drag-over;
-            accent: root.drag-over ? Theme.bone : Theme.accent;
-        }
+            // ---- groups: a frosted glass card each ----
+            // The strings stay still while files are staged, so the blur under
+            // the cards is only worked out again when something moves there.
+            // They run sharp through the gutters and soft under the glass.
+            for s in root.tiled ? root.spots : []: card := Rectangle {
+                property <bool> target: root.drop-group == s.group && s.group >= 0;
+                property <bool> packages: s.group < 0;
+                x: root.card-x(s);
+                y: root.card-y(s);
+                width: s.span * root.col-w - 2 * root.card-in;
+                height: root.card-h(s);
+                visible: self.x + self.width > 0px && self.x < root.zone-w && root.zone-w > 200px;
+                border-radius: 14px;
+                backdrop-blur: 6px;
+                background: self.target ? Theme.accent.mix(Theme.ink-raised, 0.14).with-alpha(0.72)
+                    : Theme.ink-raised.with-alpha(self.packages ? 0.42 : 0.6);
+                border-width: 1px;
+                border-color: self.target ? Theme.accent : Theme.bone.with-alpha(self.packages ? 0.06 : 0.1);
+                drop-shadow-blur: self.target ? 30px : 22px;
+                drop-shadow-offset-y: self.target ? 8px : 5px;
+                drop-shadow-color: #000000.with-alpha(self.packages ? 0 : Theme.dark ? 0.32 : 0.1);
+                animate background, border-color, drop-shadow-blur, drop-shadow-offset-y { duration: 160ms; }
 
-        // ---- centre: idle ----
-        Rectangle {
-            x: 0px;
-            y: root.mid-y - 52px;
-            width: root.zone-w;
-            height: 104px;
-            opacity: root.phase == Phase.idle ? 1 : 0;
-            animate opacity { duration: 320ms; }
-            // Drawn once into a texture and reused until its own content
-            // changes: the strings behind redraw every frame, and large text
-            // and the Clearing's gradients would otherwise be redrawn with them.
-            // Hidden once faded out, rather than blended in at 0% every frame.
-            visible: self.opacity > 0.01;
-            cache-rendering-hint: true;
+                // light catching the top edge of the glass
+                Rectangle {
+                    x: 16px;
+                    y: 0px;
+                    width: parent.width - 32px;
+                    height: 1px;
+                    background: @linear-gradient(90deg,
+                        Theme.bone.with-alpha(0) 0%,
+                        Theme.bone.with-alpha(card.packages ? 0.06 : 0.16) 50%,
+                        Theme.bone.with-alpha(0) 100%);
+                }
 
-            Clearing {
-                property <length> w: Math.min(parent.width, Math.max(headline.preferred-width, subline.preferred-width) + 260px);
-                x: (parent.width - self.w) / 2;
-                y: -10px;
+                // the pane never showing itself: a name to type, and its
+                // own button at the bottom
+                property <bool> own-controls: root.home-controls;
+
+                NameField {
+                    visible: card.own-controls && !card.packages;
+                    x: 12px;
+                    y: 10px;
+                    width: parent.width - 24px;
+                    name: s.name;
+                    edited(text) => { root.rename-group(s.group, text); }
+                }
+
+                card-btn := InkButton {
+                    visible: card.own-controls;
+                    x: 12px;
+                    y: parent.height - self.height - 10px;
+                    width: parent.width - 24px;
+                    height: 32px;
+                    font-size: 13px;
+                    text: card.packages ? root.decrypt-label : s.label;
+                    enabled: root.phase == Phase.staged;
+                    clicked => {
+                        if card.packages {
+                            root.open-sheet(true);
+                        } else {
+                            root.encrypt-group(s.group);
+                        }
+                    }
+                }
+
+                property <bool> btn-hovered: card-btn.hovered && card.own-controls;
+                changed btn-hovered => {
+                    root.home-hover(self.btn-hovered, card.packages ? 2 : 3, card.packages ? -1 : s.group);
+                }
+
+                Text {
+                    visible: !card.own-controls || card.packages;
+                    x: 16px;
+                    y: 12px;
+                    width: parent.width - 32px;
+                    text: card.packages ? @tr("Packages") : s.name + ".lyra";
+                    font-size: 13px;
+                    color: card.target ? Theme.accent : card.packages ? Theme.bone-dim : Theme.bone;
+                    horizontal-alignment: center;
+                    overflow: elide;
+                }
+            }
+
+            // ---- where a new group would split off, while a file is dragged ----
+            Rectangle {
+                visible: root.drop-bridge >= 0px;
+                x: root.grid-m + root.drop-bridge - root.sx - 2px;
+                y: root.grid-top + root.card-in;
+                width: 4px;
+                height: root.grid-bottom - root.grid-top - 2 * root.card-in;
+                border-radius: 2px;
+                background: Theme.accent;
+                drop-shadow-blur: 10px;
+                drop-shadow-color: Theme.accent.with-alpha(0.6);
+            }
+
+            Rectangle {
+                visible: root.drop-rail >= 0;
+                x: root.grid-m + root.drop-rail * root.col-w - root.sx + root.card-in;
+                y: root.grid-mid - 2px;
+                width: root.col-w - 2 * root.card-in;
+                height: 4px;
+                border-radius: 2px;
+                background: Theme.accent;
+                drop-shadow-blur: 10px;
+                drop-shadow-color: Theme.accent.with-alpha(0.6);
+            }
+
+            // ---- the scroll bar, once the tiles don't all fit ----
+            Rectangle {
+                property <length> track: root.zone-w - 2 * 32px;
+                property <length> content: root.tile-cols * root.col-w;
+                property <length> view: root.zone-w - 2 * root.grid-m;
+                x: 32px;
+                // just above the tab bar's fade, under the hint
+                y: root.height - 102px;
+                width: self.track;
+                height: 6px;
+                border-radius: 3px;
+                background: Theme.rule.with-alpha(0.6);
+                opacity: root.max-scroll > 0px ? 1 : 0;
+                visible: self.opacity > 0.01;
+                animate opacity { duration: 240ms; }
+
+                thumb := Rectangle {
+                    property <length> drag-from;
+                    x: parent.track * root.sx / parent.content;
+                    width: Math.max(40px, parent.track * parent.view / parent.content);
+                    height: parent.height;
+                    border-radius: 3px;
+                    background: thumb-touch.has-hover || thumb-touch.pressed ? Theme.bone-dim : Theme.bone-faint;
+
+                    thumb-touch := TouchArea {
+                        mouse-cursor: pointer;
+                        pointer-event(e) => {
+                            if e.kind == PointerEventKind.down {
+                                thumb.drag-from = root.sx;
+                            }
+                        }
+                        moved => {
+                            if self.pressed {
+                                root.scroll-x = Math.clamp(
+                                    thumb.drag-from + (self.mouse-x - self.pressed-x) * thumb.parent-content / thumb.parent-track,
+                                    0px, root.max-scroll);
+                            }
+                        }
+                    }
+                    property <length> parent-content: root.tile-cols * root.col-w;
+                    property <length> parent-track: root.zone-w - 2 * 32px;
+                }
+            }
+
+            // ---- floating staged items ----
+            // ---- the remove edge, while a file is dragged ----
+            // Under the files, so the one dragged stays on top. Drawn only
+            // while dragging.
+            Rectangle {
+                property <length> w: 180px;
+                x: root.remove-left ? 0px : parent.width - self.w;
                 width: self.w;
-                height: parent.height + 16px;
+                height: parent.height;
+                opacity: root.home-drag ? 1 : 0;
+                visible: self.opacity > 0.01;
+                animate opacity { duration: 180ms; }
+
+                Rectangle {
+                    background: @linear-gradient(root.remove-left ? 90deg : 270deg,
+                        Theme.brick.with-alpha(root.remove-armed ? 0.42 : 0.16) 0%,
+                        Theme.brick.with-alpha(root.remove-armed ? 0.12 : 0.04) 45%,
+                        Theme.brick.with-alpha(0) 100%);
+                    animate background { duration: 140ms; }
+                }
+
+                // the shine along the very edge
+                Rectangle {
+                    x: root.remove-left ? 0px : parent.width - self.width;
+                    width: root.remove-armed ? 4px : 2px;
+                    background: Theme.brick.with-alpha(root.remove-armed ? 1 : 0.6);
+                    drop-shadow-blur: 14px;
+                    drop-shadow-color: Theme.brick.with-alpha(0.8);
+                }
+
+                Rectangle {
+                    x: root.remove-left ? 18px : parent.width - self.width - 18px;
+                    y: (parent.height - self.height) / 2;
+                    width: remove-text.preferred-width + 24px;
+                    height: 28px;
+                    border-radius: 14px;
+                    background: root.remove-armed ? Theme.brick : Theme.ink-raised.with-alpha(0.85);
+                    border-width: 1px;
+                    border-color: Theme.brick.with-alpha(0.7);
+                    animate background { duration: 140ms; }
+
+                    remove-text := Text {
+                        text: root.remove-armed ? @tr("Let go to remove") : @tr("Drag here to remove");
+                        font-size: 12px;
+                        color: root.remove-armed ? Theme.ink : Theme.brick;
+                        horizontal-alignment: center;
+                        vertical-alignment: center;
+                    }
+                }
             }
 
-            headline := Text {
-                y: 0px;
-                width: parent.width;
-                horizontal-alignment: center;
-                text: root.drag-over ? @tr("Release to add") : @tr("Drop files to encrypt");
-                font-family: Theme.serif;
-                font-size: Math.clamp(root.zone-w / 14, 44px, 64px);
-                color: Theme.bone;
+            for item[i] in root.items: Floater {
+                property <GroupSpot> spot: root.spots[item.spot];
+                visible: i < root.max-floating && self.cx > -80px && self.cx < root.zone-w + 80px && root.zone-w > 200px;
+                item: item;
+                index: item.slot;
+                count: Math.min(item.slots, root.max-floating);
+                // On a card: a grid in the room below its name (see the cards
+                // above), as many across as lets the files be largest. They
+                // shrink as it fills; past what a card holds, it grows (see
+                // groups.rs).
+                property <length> card-w: self.spot.span * root.col-w - 2 * root.card-in;
+                property <length> room-w: self.card-w - 16px;
+                // below the name (a field, with Home's own buttons) and above
+                // the card's button, if it has one
+                property <length> head: root.home-controls ? 50px : 40px;
+                property <length> room-h: root.card-h(self.spot) - self.head - 8px - (root.home-controls ? 44px : 0px);
+                property <float> f1: root.fit(self.count, self.room-w, self.room-h, 1);
+                property <float> f2: root.fit(self.count, self.room-w, self.room-h, 2);
+                property <float> f3: root.fit(self.count, self.room-w, self.room-h, 3);
+                property <float> f4: root.fit(self.count, self.room-w, self.room-h, 4);
+                property <float> f5: root.fit(self.count, self.room-w, self.room-h, 5);
+                property <int> best: self.f5 > Math.max(self.f1, self.f2, self.f3, self.f4) ? 5
+                    : self.f4 > Math.max(self.f1, self.f2, self.f3) ? 4
+                    : self.f3 > Math.max(self.f1, self.f2) ? 3
+                    : self.f2 > self.f1 ? 2 : 1;
+                property <float> fitted: Math.clamp(Math.max(self.f1, self.f2, self.f3, self.f4, self.f5), 0.5, 1);
+                size: root.tiled ? self.fitted : 1;
+                // still on a card, so it keeps to the grid and nothing moves
+                // under the glass (which would have to be blurred again)
+                drift: root.tiled && !root.drag-over ? 0 : 1;
+                grid-cols: self.best;
+                // an item's natural spacing at its size, or less to fit
+                cell-w: Math.min(self.room-w / self.best, 172px * self.fitted);
+                cell-h: Math.min(self.room-h / Math.ceil(self.count / self.best), 132px * self.fitted);
+                cx: root.tiled ? root.card-x(self.spot) + self.card-w / 2 : root.zone-w * self.spot.x;
+                cy: root.tiled ? root.card-y(self.spot) + self.head + self.room-h / 2 : root.mid-y + root.height * self.spot.y;
+                rx: root.zone-w * self.spot.rx;
+                ry: root.height * self.spot.ry;
+                t: root.t;
+                pull: root.pull;
+                excited: root.drag-over;
+                accent: root.drag-over ? Theme.bone : Theme.accent;
+                dimmed: (root.hover-set == 1 && item.package) || (root.hover-set == 2 && !item.package)
+                    || (root.hover-set == 3 && (item.package || self.spot.group != root.hover-group));
+                // packages too, if only to the remove edge
+                draggable: root.phase == Phase.staged;
+                column: root.tiled;
+                // measured from the grid's left (scrolling included) and top
+                drag-moved(x, y) => {
+                    root.home-drag = true;
+                    root.home-drag-x = x + root.zone-x;
+                    if root.remove-armed {
+                        root.float-off();
+                    } else {
+                        root.float-drag(i, x - root.grid-m + root.sx, y - root.grid-top, root.col-w, root.grid-bottom - root.grid-top);
+                    }
+                }
+                dropped(x, y) => {
+                    root.home-drag-x = x + root.zone-x;
+                    root.home-drag = false;
+                    if root.remove-armed {
+                        root.float-remove(i);
+                    } else {
+                        root.float-drop(i, x - root.grid-m + root.sx, y - root.grid-top, root.col-w, root.grid-bottom - root.grid-top);
+                    }
+                }
+                clicked => { root.browse(); }
             }
 
-            subline := Text {
-                y: 82px;
-                width: parent.width;
-                horizontal-alignment: center;
-                text: root.drag-over ? @tr("Nothing is written until you confirm") : @tr("Or click to browse. Drop a .lyra file to decrypt it.");
-                font-size: 14px;
-                color: Theme.bone-dim;
+            // ---- centre: idle ----
+            Rectangle {
+                x: 0px;
+                y: root.mid-y - 52px;
+                width: root.zone-w;
+                height: 104px;
+                opacity: root.phase == Phase.idle ? 1 : 0;
+                animate opacity { duration: 320ms; }
+                // Drawn once into a texture and reused until its own content
+                // changes: the strings behind redraw every frame, and large text
+                // and the Clearing's gradients would otherwise be redrawn with them.
+                // Hidden once faded out, rather than blended in at 0% every frame.
+                visible: self.opacity > 0.01;
+                cache-rendering-hint: true;
+
+                LayerPin {
+                    x: -parent.x - root.zone-x;
+                    width: root.width;
+                }
+
+                Clearing {
+                    property <length> w: Math.min(parent.width, Math.max(headline.preferred-width, subline.preferred-width) + 260px);
+                    x: (parent.width - self.w) / 2;
+                    y: -10px;
+                    width: self.w;
+                    height: parent.height + 16px;
+                }
+
+                headline := Text {
+                    y: 0px;
+                    width: parent.width;
+                    horizontal-alignment: center;
+                    text: root.drag-over ? @tr("Release to add") : @tr("Drop files to encrypt");
+                    font-family: Theme.serif;
+                    font-size: Math.clamp(root.zone-w / 14, 44px, 64px);
+                    color: Theme.bone;
+                }
+
+                subline := Text {
+                    y: 82px;
+                    width: parent.width;
+                    horizontal-alignment: center;
+                    text: root.drag-over ? @tr("Nothing is written until you confirm") : @tr("Or click to browse. Drop a .lyra file to decrypt it.");
+                    font-size: 14px;
+                    color: Theme.bone-dim;
+                }
             }
-        }
 
-        // ---- centre: working ----
-        Rectangle {
-            x: 0px;
-            y: root.mid-y - 80px;
-            width: root.zone-w;
-            height: 160px;
-            // fade in slowly once the files have gone in, fade out fast for the result
-            opacity: root.phase == Phase.working ? 1 : 0;
-            animate opacity { duration: root.phase == Phase.working ? 700ms : 120ms; easing: ease-in; }
-            // Drawn once into a texture and reused until its own content
-            // changes: the strings behind redraw every frame, and large text
-            // and the Clearing's gradients would otherwise be redrawn with them.
-            // Hidden once faded out, rather than blended in at 0% every frame.
-            visible: self.opacity > 0.01;
-            cache-rendering-hint: true;
+            // ---- centre: working ----
+            Rectangle {
+                x: 0px;
+                y: root.mid-y - 80px;
+                width: root.zone-w;
+                height: 160px;
+                // fade in slowly once the files have gone in, fade out fast for the result
+                opacity: root.phase == Phase.working ? 1 : 0;
+                animate opacity { duration: root.phase == Phase.working ? 700ms : 120ms; easing: ease-in; }
+                // Drawn once into a texture and reused until its own content
+                // changes: the strings behind redraw every frame, and large text
+                // and the Clearing's gradients would otherwise be redrawn with them.
+                // Hidden once faded out, rather than blended in at 0% every frame.
+                visible: self.opacity > 0.01;
+                cache-rendering-hint: true;
 
-            Clearing {
+                LayerPin {
+                    x: -parent.x - root.zone-x;
+                    width: root.width;
+                }
+
+                Clearing {
+                    x: (parent.width - self.width) / 2;
+                    y: 8px;
+                    width: Math.min(parent.width, 520px);
+                    height: parent.height;
+                    strength: 0.8;
+                }
+
+                Text {
+                    y: 0px;
+                    width: parent.width;
+                    horizontal-alignment: center;
+                    text: @tr("{}%", Math.round(root.progress * 100));
+                    font-family: Theme.serif;
+                    font-size: 112px;
+                    color: Theme.bone;
+                }
+
+                Text {
+                    y: 136px;
+                    width: parent.width;
+                    horizontal-alignment: center;
+                    text: root.progress < 0.002 ? root.work-prep : root.work-caption;
+                    font-size: 14px;
+                    color: Theme.bone-dim;
+                }
+            }
+
+            // ---- centre: success ----
+            Rectangle {
+                property <bool> shown: root.phase == Phase.success;
+                x: (root.zone-w - self.width) / 2;
+                width: Math.min(root.zone-w - 80px, 460px);
+                height: self.preferred-height;
+                y: root.mid-y - self.height / 2 + (self.shown ? 0px : 20px);
+                animate y { duration: 700ms; easing: cubic-bezier(0.2, 0.9, 0.25, 1); }
+                opacity: self.shown ? 1 : 0;
+                animate opacity { duration: 400ms; delay: 150ms; }
+                // Drawn once into a texture and reused until its own content
+                // changes: the strings behind redraw every frame, and large text
+                // and the Clearing's gradients would otherwise be redrawn with them.
+                // Hidden once faded out, rather than blended in at 0% every frame.
+                visible: self.opacity > 0.01;
+                cache-rendering-hint: true;
+
+                LayerPin {
+                    x: -parent.x - root.zone-x;
+                    width: root.width;
+                }
+
+                Clearing {
+                    x: -140px;
+                    width: parent.width + 280px;
+                    height: parent.height;
+                }
+
+                VerticalLayout {
+                    padding: 28px;
+                    spacing: 10px;
+
+                    Text {
+                        text: root.result-title;
+                        font-family: Theme.serif;
+                        font-size: 56px;
+                        color: Theme.verdigris;
+                        horizontal-alignment: center;
+                    }
+
+                    Text {
+                        text: root.result-detail;
+                        font-size: 14px;
+                        color: Theme.bone-dim;
+                        horizontal-alignment: center;
+                        wrap: word-wrap;
+                    }
+
+                    HorizontalLayout {
+                        padding-top: 14px;
+                        alignment: center;
+
+                        InkButton {
+                            width: Math.max(120px, self.preferred-width);
+                            text: @tr("Done");
+                            fill: Theme.verdigris;
+                            enabled: root.phase == Phase.success;
+                            clicked => { root.dismiss(); }
+                        }
+                    }
+                }
+            }
+
+            // ---- centre: failure ----
+            Rectangle {
+                property <bool> shown: root.phase == Phase.failure;
+                x: (root.zone-w - self.width) / 2;
+                width: Math.min(root.zone-w - 80px, 460px);
+                height: self.preferred-height;
+                y: root.mid-y - self.height / 2 + (self.shown ? 0px : -20px);
+                animate y { duration: 900ms; easing: cubic-bezier(0.3, 1.3, 0.4, 1); }
+                opacity: self.shown ? 1 : 0;
+                animate opacity { duration: 400ms; delay: 150ms; }
+                // Drawn once into a texture and reused until its own content
+                // changes: the strings behind redraw every frame, and large text
+                // and the Clearing's gradients would otherwise be redrawn with them.
+                // Hidden once faded out, rather than blended in at 0% every frame.
+                visible: self.opacity > 0.01;
+                cache-rendering-hint: true;
+
+                LayerPin {
+                    x: -parent.x - root.zone-x;
+                    width: root.width;
+                }
+
+                Clearing {
+                    x: -140px;
+                    width: parent.width + 280px;
+                    height: parent.height;
+                }
+
+                VerticalLayout {
+                    padding: 28px;
+                    spacing: 10px;
+
+                    Text {
+                        text: root.result-title;
+                        font-family: Theme.serif;
+                        font-size: 56px;
+                        color: Theme.brick;
+                        horizontal-alignment: center;
+                    }
+
+                    Text {
+                        text: root.result-detail;
+                        font-size: 14px;
+                        color: Theme.bone-dim;
+                        horizontal-alignment: center;
+                        wrap: word-wrap;
+                    }
+
+                    HorizontalLayout {
+                        padding-top: 14px;
+                        alignment: center;
+
+                        InkButton {
+                            width: Math.max(120px, self.preferred-width);
+                            text: @tr("Try again");
+                            fill: Theme.brick;
+                            enabled: root.phase == Phase.failure;
+                            clicked => { root.dismiss(); }
+                        }
+                    }
+                }
+            }
+
+            // ---- Home's own buttons, the pane never showing itself ----
+            // A glass bar under the files: everything's name with a single
+            // group (each card has its own otherwise), then what's staged
+            // can be encrypted, decrypted or cleared.
+            home-bar := Rectangle {
+                property <bool> shown: root.home-controls && root.phase == Phase.staged && root.zone-w > 240px;
                 x: (parent.width - self.width) / 2;
-                y: 8px;
-                width: Math.min(parent.width, 520px);
+                y: root.height - 184px;
+                width: Math.min(bar-row.preferred-width, parent.width - 32px);
+                height: 44px;
+                border-radius: 12px;
+                backdrop-blur: 10px;
+                background: Theme.ink-raised.with-alpha(0.7);
+                border-width: 1px;
+                border-color: Theme.bone.with-alpha(0.1);
+                drop-shadow-blur: 22px;
+                drop-shadow-offset-y: 5px;
+                drop-shadow-color: #000000.with-alpha(Theme.dark ? 0.32 : 0.1);
+                opacity: self.shown ? 1 : 0;
+                visible: self.opacity > 0.01;
+                animate opacity { duration: 220ms; }
+
+                bar-row := HorizontalLayout {
+                    padding: 6px;
+                    spacing: 6px;
+
+                    if !root.tiled && root.encrypt-label != "": NameField {
+                        // the layout's padding puts it level with the buttons
+                        y: 7px;
+                        name: root.spots.length > 0 ? root.spots[0].name : "";
+                        edited(text) => { root.rename-group(0, text); }
+                    }
+
+                    if root.encrypt-label != "": InkButton {
+                        height: 32px;
+                        font-size: 13px;
+                        text: root.encrypt-label;
+                        enabled: root.phase == Phase.staged;
+                        clicked => { root.open-sheet(false); }
+                        changed hovered => { root.home-hover(self.hovered, 1, -1); }
+                    }
+
+                    if root.decrypt-label != "": InkButton {
+                        height: 32px;
+                        font-size: 13px;
+                        text: root.decrypt-label;
+                        outlined: root.encrypt-label != "";
+                        label-color: root.encrypt-label != "" ? Theme.bone : Theme.on-accent;
+                        enabled: root.phase == Phase.staged;
+                        clicked => { root.open-sheet(true); }
+                        changed hovered => { root.home-hover(self.hovered, 2, -1); }
+                    }
+
+                    // clear everything
+                    Rectangle {
+                        width: 32px;
+                        height: 32px;
+                        border-radius: 6px;
+                        background: clear-touch.pressed ? Theme.neutral.darker(0.15) : clear-touch.has-hover ? Theme.neutral.brighter(0.08) : Theme.neutral;
+                        animate background { duration: 120ms; }
+
+                        for a in [45deg, -45deg]: Rectangle {
+                            width: 13px;
+                            height: 1.4px;
+                            background: clear-touch.has-hover ? Theme.brick : Theme.bone;
+                            transform-rotation: a;
+                        }
+
+                        clear-touch := TouchArea {
+                            mouse-cursor: pointer;
+                            clicked => { root.clear-all(); }
+                        }
+                    }
+                }
+            }
+
+            // ---- action ----
+            // A hint under the files, with the strings cleared behind it the way
+            // they are behind the headline.
+            Rectangle {
+                x: 0px;
+                // up a little while the tiles' scroll bar is below it
+                y: root.height - 124px - (root.max-scroll > 0px ? 14px : 0px);
+                width: root.zone-w;
+                height: hint.preferred-height;
+                opacity: root.phase == Phase.staged ? 1 : 0;
+                visible: self.opacity > 0.01;
+                animate opacity { duration: 300ms; }
+                // Drawn once into a texture and reused until its own content
+                // changes: the strings behind redraw every frame, and large text
+                // and the Clearing's gradients would otherwise be redrawn with them.
+                // Hidden once faded out, rather than blended in at 0% every frame.
+                cache-rendering-hint: true;
+
+                LayerPin {
+                    x: -parent.x - root.zone-x;
+                    width: root.width;
+                }
+
+                Clearing {
+                    property <length> w: Math.min(parent.width, hint.preferred-width + 160px);
+                    x: (parent.width - self.w) / 2;
+                    width: self.w;
+                    feather: 10px;
+                }
+
+                hint := Text {
+                    width: parent.width;
+                    horizontal-alignment: center;
+                    text: root.items.length > root.max-floating
+                        ? @tr("{n} more in the list" | "{n} more in the list" % (root.items.length - root.max-floating))
+                        : @tr("Drop or click to add more");
+                    font-size: 12px;
+                    color: Theme.bone-faint;
+                }
+            }
+
+        }
+
+        // ---- the staged pane ----
+        // One pane for every shape, so its rows keep their state as it
+        // changes. Floating, it's glass over Home: the strings are still
+        // while files are staged, so the blur behind it is rarely redone.
+        pane-box := Rectangle {
+            property <bool> floating: (root.pane-floating || root.pane-peek) && root.tucked && root.show-pane;
+            // Tucked away it's glass, slid just off the window's edge (only
+            // its tab showing) and in by this much; docked, it's as wide as
+            // pulled and pushes Home aside.
+            property <float> slide: self.floating ? 1 : 0;
+            animate slide { duration: root.reduce-motion ? 0ms : 300ms; easing: cubic-bezier(0.2, 0.9, 0.25, 1); }
+            property <bool> glass: root.tucked;
+            // docked, it slides in at least this wide rather than squeezing
+            property <length> docked-w: Math.max(root.pane-w, 300px);
+            x: self.glass
+                ? (root.pane-left ? -root.float-w + (root.float-w + 16px) * self.slide
+                    : root.width - (root.float-w + 16px) * self.slide)
+                : (root.pane-left ? root.pane-w - self.docked-w : root.width - root.pane-w);
+            // floating: below the wordmark's band, above the tab bar
+            y: self.glass ? 96px : 0px;
+            width: self.glass ? root.float-w : self.docked-w;
+            height: self.glass ? root.height - 96px - 84px
+                : root.bar-over-pane ? root.height - 68px : root.height;
+            animate y, height { duration: root.reduce-motion ? 0ms : 240ms; easing: cubic-bezier(0.2, 0.9, 0.25, 1); }
+            visible: self.glass ? self.slide > 0.005 : root.pane-w > 1px;
+            clip: true;
+            border-radius: self.glass ? 16px : 0px;
+            backdrop-blur: self.glass ? 14px : 0px;
+            background: self.glass ? Theme.ink-raised.with-alpha(0.66) : Theme.ink-raised;
+            border-width: self.glass ? 1px : 0px;
+            border-color: Theme.bone.with-alpha(0.1);
+            drop-shadow-blur: self.glass ? 30px : 0px;
+            drop-shadow-offset-y: 8px;
+            drop-shadow-color: #000000.with-alpha(Theme.dark ? 0.4 : 0.14);
+            opacity: root.flipping ? 0 : 1;
+            animate opacity { duration: 160ms; }
+
+            // the rule along the edge it shares with Home
+            Rectangle {
+                visible: !pane-box.glass;
+                x: root.pane-left ? parent.width - 1px : 0px;
+                width: 1px;
+                background: Theme.rule;
+            }
+
+            pane := StagePane {
+                // pulled wide, the list keeps a readable width in the middle
+                x: (parent.width - self.width) / 2;
+                width: Math.min(parent.width, 640px);
                 height: parent.height;
-                strength: 0.8;
-            }
-
-            Text {
-                y: 0px;
-                width: parent.width;
-                horizontal-alignment: center;
-                text: @tr("{}%", Math.round(root.progress * 100));
-                font-family: Theme.serif;
-                font-size: 112px;
-                color: Theme.bone;
-            }
-
-            Text {
-                y: 136px;
-                width: parent.width;
-                horizontal-alignment: center;
-                text: root.progress < 0.002 ? root.work-prep : root.work-caption;
-                font-size: 14px;
-                color: Theme.bone-dim;
+                background: transparent;
+                edge-rule: false;
+                items: root.items;
+                summary: root.summary;
+                encrypt-label: root.encrypt-label;
+                decrypt-label: root.decrypt-label;
+                rows: root.pane-rows;
+                rows-height: root.pane-rows-height;
+                drop-group: root.drop-group;
+                drop-line-y: root.drop-line-y;
+                can-act: root.phase == Phase.staged;
+                encrypt-group(g) => { root.encrypt-group(g); }
+                rename-group(g, name) => { root.rename-group(g, name); }
+                drag-moved(i, y) => { root.list-drag(i, y); }
+                dropped(i) => { root.list-drop(i); }
+                remove(i) => { root.remove-item(i); }
+                clear => { root.clear-all(); }
+                encrypt => { root.open-sheet(false); }
+                decrypt => { root.open-sheet(true); }
             }
         }
 
-        // ---- centre: success ----
-        Rectangle {
-            property <bool> shown: root.phase == Phase.success;
-            x: (root.zone-w - self.width) / 2;
-            width: Math.min(root.zone-w - 80px, 460px);
-            height: self.preferred-height;
-            y: root.mid-y - self.height / 2 + (self.shown ? 0px : 20px);
-            animate y { duration: 700ms; easing: cubic-bezier(0.2, 0.9, 0.25, 1); }
-            opacity: self.shown ? 1 : 0;
-            animate opacity { duration: 400ms; delay: 150ms; }
-            // Drawn once into a texture and reused until its own content
-            // changes: the strings behind redraw every frame, and large text
-            // and the Clearing's gradients would otherwise be redrawn with them.
-            // Hidden once faded out, rather than blended in at 0% every frame.
-            visible: self.opacity > 0.01;
-            cache-rendering-hint: true;
+        // The tab on its inner edge. Hidden, the pane is just off the window
+        // with only this sticking out: the pointer on it brings the pane out,
+        // files or not. Out, it's a handle: pull it to dock the pane, widen
+        // it, narrow it, tuck it away. Not there while the pane covers Home.
+        pane-tab := Rectangle {
+            property <length> w: 14px;
+            property <bool> shown: root.show-pane && (pane-box.visible || root.pane-w > 1px);
+            x: root.pane-left ? pane-box.x + pane-box.width - 1px : pane-box.x - self.w + 1px;
+            y: pane-box.y + (pane-box.height - self.height) / 2;
+            width: self.w;
+            height: 68px;
+            visible: !root.covering && self.opacity > 0.01
+                && (root.phase == Phase.idle || root.phase == Phase.staged || root.phase == Phase.failure);
+            opacity: root.flipping ? 0 : 1;
+            animate opacity { duration: 160ms; }
+            border-top-left-radius: root.pane-left ? 0px : 8px;
+            border-bottom-left-radius: root.pane-left ? 0px : 8px;
+            border-top-right-radius: root.pane-left ? 8px : 0px;
+            border-bottom-right-radius: root.pane-left ? 8px : 0px;
+            background: tab-touch.pressed ? Theme.neutral
+                : Theme.ink-raised.with-alpha(tab-touch.has-hover ? 0.98 : root.tucked ? 0.86 : 1);
+            border-width: 1px;
+            border-color: tab-touch.pressed ? Theme.accent
+                : Theme.bone.with-alpha(tab-touch.has-hover ? 0.3 : self.shown ? 0.12 : 0.22);
+            drop-shadow-blur: 10px;
+            drop-shadow-color: #000000.with-alpha(Theme.dark ? 0.35 : 0.1);
+            animate background, border-color { duration: 120ms; }
 
-            Clearing {
-                x: -140px;
-                width: parent.width + 280px;
-                height: parent.height;
+            // the grip
+            for k in [-1, 1]: Rectangle {
+                x: (parent.width - 1px) / 2 + k * 2px;
+                y: (parent.height - self.height) / 2;
+                width: 1px;
+                height: 22px;
+                background: tab-touch.pressed ? Theme.accent
+                    : Theme.bone.with-alpha(tab-touch.has-hover ? 0.7 : pane-tab.shown ? 0.32 : 0.5);
             }
 
-            VerticalLayout {
-                padding: 28px;
-                spacing: 10px;
-
-                Text {
-                    text: root.result-title;
-                    font-family: Theme.serif;
-                    font-size: 56px;
-                    color: Theme.verdigris;
-                    horizontal-alignment: center;
+            tab-touch := TouchArea {
+                mouse-cursor: pane-tab.shown ? MouseCursor.ew-resize : MouseCursor.pointer;
+                changed has-hover => {
+                    if self.has-hover && !pane-tab.shown {
+                        root.pane-peek = true;
+                    }
                 }
-
-                Text {
-                    text: root.result-detail;
-                    font-size: 14px;
-                    color: Theme.bone-dim;
-                    horizontal-alignment: center;
-                    wrap: word-wrap;
+                pointer-event(e) => {
+                    if e.kind == PointerEventKind.down {
+                        root.pane-peek = root.pane-peek || !pane-tab.shown;
+                        root.grip-down();
+                    } else if e.kind == PointerEventKind.up && root.resizing {
+                        root.grip-up();
+                    }
                 }
-
-                HorizontalLayout {
-                    padding-top: 14px;
-                    alignment: center;
-
-                    InkButton {
-                        width: Math.max(120px, self.preferred-width);
-                        text: @tr("Done");
-                        fill: Theme.verdigris;
-                        enabled: root.phase == Phase.success;
-                        clicked => { root.dismiss(); }
+                moved => {
+                    if self.pressed {
+                        root.grip-move(self.mouse-x - self.pressed-x);
                     }
                 }
             }
         }
 
-        // ---- centre: failure ----
+        // The rest of its inner edge pulls it too.
         Rectangle {
-            property <bool> shown: root.phase == Phase.failure;
-            x: (root.zone-w - self.width) / 2;
-            width: Math.min(root.zone-w - 80px, 460px);
-            height: self.preferred-height;
-            y: root.mid-y - self.height / 2 + (self.shown ? 0px : -20px);
-            animate y { duration: 900ms; easing: cubic-bezier(0.3, 1.3, 0.4, 1); }
-            opacity: self.shown ? 1 : 0;
-            animate opacity { duration: 400ms; delay: 150ms; }
-            // Drawn once into a texture and reused until its own content
-            // changes: the strings behind redraw every frame, and large text
-            // and the Clearing's gradients would otherwise be redrawn with them.
-            // Hidden once faded out, rather than blended in at 0% every frame.
-            visible: self.opacity > 0.01;
-            cache-rendering-hint: true;
+            visible: pane-box.visible && !root.flipping && !root.tucked;
+            x: (root.pane-left ? pane-box.x + pane-box.width : pane-box.x) - 6px;
+            y: pane-box.y;
+            width: 12px;
+            height: pane-box.height;
 
-            Clearing {
-                x: -140px;
-                width: parent.width + 280px;
-                height: parent.height;
-            }
-
-            VerticalLayout {
-                padding: 28px;
-                spacing: 10px;
-
-                Text {
-                    text: root.result-title;
-                    font-family: Theme.serif;
-                    font-size: 56px;
-                    color: Theme.brick;
-                    horizontal-alignment: center;
+            grip := TouchArea {
+                mouse-cursor: MouseCursor.ew-resize;
+                pointer-event(e) => {
+                    if e.kind == PointerEventKind.down {
+                        root.grip-down();
+                    } else if e.kind == PointerEventKind.up && root.resizing {
+                        root.grip-up();
+                    }
                 }
-
-                Text {
-                    text: root.result-detail;
-                    font-size: 14px;
-                    color: Theme.bone-dim;
-                    horizontal-alignment: center;
-                    wrap: word-wrap;
-                }
-
-                HorizontalLayout {
-                    padding-top: 14px;
-                    alignment: center;
-
-                    InkButton {
-                        width: Math.max(120px, self.preferred-width);
-                        text: @tr("Try again");
-                        fill: Theme.brick;
-                        enabled: root.phase == Phase.failure;
-                        clicked => { root.dismiss(); }
+                moved => {
+                    if self.pressed {
+                        root.grip-move(self.mouse-x - self.pressed-x);
                     }
                 }
             }
         }
 
-        // ---- action ----
-        // A hint under the files, with the strings cleared behind it the way
-        // they are behind the headline.
-        Rectangle {
-            x: 0px;
-            y: root.height - 124px;
-            width: root.zone-w;
-            height: hint.preferred-height;
-            opacity: root.phase == Phase.staged ? 1 : 0;
-            visible: self.opacity > 0.01;
-            animate opacity { duration: 300ms; }
-            // Drawn once into a texture and reused until its own content
-            // changes: the strings behind redraw every frame, and large text
-            // and the Clearing's gradients would otherwise be redrawn with them.
-            // Hidden once faded out, rather than blended in at 0% every frame.
-            cache-rendering-hint: true;
-
-            Clearing {
-                property <length> w: Math.min(parent.width, hint.preferred-width + 160px);
-                x: (parent.width - self.w) / 2;
-                width: self.w;
-                feather: 10px;
+        // halfway through fading out, the pane and its buttons change sides
+        Timer {
+            interval: 170ms;
+            running: root.flipping;
+            triggered => {
+                root.pane-left = !root.pane-left;
+                root.flipping = false;
+                root.settings-changed();
             }
-
-            hint := Text {
-                width: parent.width;
-                horizontal-alignment: center;
-                text: root.items.length > root.max-floating
-                    ? @tr("{n} more in the list" | "{n} more in the list" % (root.items.length - root.max-floating))
-                    : @tr("Drop or click to add more");
-                font-size: 12px;
-                color: Theme.bone-faint;
-            }
-        }
-
-        // ---- side pane ----
-        StagePane {
-            x: root.width - root.pane-w;
-            width: root.pane-full;
-            height: root.height;
-            visible: root.pane-w > 1px;
-            items: root.items;
-            summary: root.summary;
-            action: root.action-label;
-            can-act: root.phase == Phase.staged;
-            remove(i) => { root.remove-item(i); }
-            clear => { root.clear-all(); }
-            act => { root.open-sheet(); }
         }
     }
 
@@ -863,9 +1700,9 @@ export component AppWindow inherits Window {
     // It ends above Page.title-y, so a page at rest is never covered. On Home
     // it stops at the staged pane, which has its own header.
     Rectangle {
-        x: 0px;
+        x: root.band-x;
         y: 0px;
-        width: root.tab == 0 ? root.zone-w : root.width;
+        width: root.band-w;
         height: 86px;
         background: @linear-gradient(180deg,
             Theme.ink 0%,
@@ -877,7 +1714,10 @@ export component AppWindow inherits Window {
 
     // wordmark
     wordmark := Text {
-        x: 30px;
+        x: root.band-x + 30px;
+        // gone while the pane leaves Home too narrow for it
+        opacity: root.band-w < 180px ? 0 : 1;
+        animate opacity { duration: 160ms; }
         y: 18px;
         text: "Lyra";
         font-family: Theme.wordmark;
@@ -889,7 +1729,7 @@ export component AppWindow inherits Window {
     // An important update: a red banner beside the wordmark, until it's
     // installed. Clicking it opens Updates.
     important-banner := Rectangle {
-        property <length> right-edge: (root.tab == 0 ? root.zone-w : root.width) - wordmark.x - 30px - 16px;
+        property <length> right-edge: root.band-x + root.band-w - 30px - 30px - 16px;
         x: wordmark.x + wordmark.width + 18px;
         y: wordmark.y + (wordmark.height - self.height) / 2;
         width: Math.max(0px, Math.min(banner-row.preferred-width, self.right-edge - self.x));
@@ -950,7 +1790,7 @@ export component AppWindow inherits Window {
     // Mirrors the wordmark on the right: same inset from the edge, centred on
     // it. On Home it keeps to the left of the staged pane, like the band.
     UpdateBadge {
-        x: (root.tab == 0 ? root.zone-w : root.width) - wordmark.x - self.width;
+        x: root.band-x + root.band-w - 30px - self.width;
         y: wordmark.y + (wordmark.height - self.height) / 2;
         shown: root.update-available;
         unseen: root.update-unseen;
@@ -965,9 +1805,9 @@ export component AppWindow inherits Window {
     // The same fade above the tab bar, for the bottom strings and for
     // content scrolling under the bar.
     Rectangle {
-        x: 0px;
+        x: root.bar-x;
         y: root.height - 68px - self.height;
-        width: root.tab == 0 ? root.zone-w : root.width;
+        width: root.bar-w;
         height: 32px;
         background: @linear-gradient(0deg,
             Theme.ink 0%,
@@ -979,9 +1819,10 @@ export component AppWindow inherits Window {
     TabBar {
         // static over the moving strings: drawn once, redrawn only when it changes
         cache-rendering-hint: true;
-        x: 0px;
+        layer-width: root.width;
+        x: root.bar-x;
         y: root.height - self.height;
-        width: root.tab == 0 ? root.zone-w : root.width;
+        width: root.bar-w;
         tabs: [@tr("Home"), @tr("History"), @tr("Keys"), @tr("Settings")];
         current <=> root.tab;
         // only the current page's sub-tabs: the bar keeps the outgoing ones
@@ -1004,6 +1845,85 @@ export component AppWindow inherits Window {
             }
         }
         reduce-motion: root.reduce-motion;
+    }
+
+    // ---- the pane's buttons, in the bottom corner on its side ----
+    // Tucked away: show it, whether it shows itself, which side. Pulled
+    // out: which side. Covering Home: back out a little, and which side,
+    // on the far side. Changing sides fades them out and back in mirrored.
+    pane-buttons := Rectangle {
+        // in the corner of Home on the pane's side; covering Home, the
+        // other side of the window
+        property <bool> on-left: root.pane-left != root.covering;
+        property <length> step: 44px;
+        // what's there: showing and tucking the list (tucked away, with files
+        // it isn't kept out for) or back out a little (covering Home) in the
+        // corner, then always whether it shows itself, and the other side
+        property <bool> pop: root.tucked && root.has-files && !root.pane-kept;
+        property <bool> back: root.covering;
+        property <int> lead: (self.pop || self.back) ? 1 : 0;
+        // in the window's corner while the tab bar spans the window
+        x: root.covering || root.bar-over-pane ? (self.on-left ? 16px : root.width - 16px - self.width)
+            : (self.on-left ? root.zone-x + 16px : root.zone-x + root.zone-w - 16px - self.width);
+        y: root.height - 52px;
+        width: 3 * self.step - 8px;
+        height: 36px;
+        visible: root.calm && root.tab == 0 && self.opacity > 0.01;
+        opacity: root.flipping ? 0 : 1;
+        animate opacity { duration: 160ms; }
+
+        // tucked away: show it as glass, or tuck it away again
+        PaneButton {
+            visible: pane-buttons.pop;
+            x: root.slot(0);
+            active: pane-box.floating;
+            tip-right: !pane-buttons.on-left;
+            icon: root.pane-left ? "M2.5 4.5h15v11h-15z M7.5 4.5v11" : "M2.5 4.5h15v11h-15z M12.5 4.5v11";
+            label: pane-box.floating ? @tr("Tuck the list away") : @tr("Show the list");
+            clicked => {
+                root.pane-floating = !pane-box.floating;
+                root.pane-peek = false;
+            }
+        }
+
+        // tucked away: whether it pops out by itself
+        PaneButton {
+            x: root.slot(pane-buttons.lead);
+            active: root.pane-auto;
+            tip-right: !pane-buttons.on-left;
+            icon: root.pane-auto
+                ? "M1.5 10c2-3.6 5-5.5 8.5-5.5s6.5 1.9 8.5 5.5c-2 3.6-5 5.5-8.5 5.5s-6.5-1.9-8.5-5.5z M12.5 10a2.5 2.5 0 1 1-5 0a2.5 2.5 0 1 1 5 0z"
+                : "M1.5 10c2-3.6 5-5.5 8.5-5.5s6.5 1.9 8.5 5.5c-2 3.6-5 5.5-8.5 5.5s-6.5-1.9-8.5-5.5z M3.5 16.5l13-13";
+            label: root.pane-auto ? @tr("The list shows itself when files are added") : @tr("The list never shows itself: the buttons are on Home");
+            clicked => {
+                root.pane-auto = !root.pane-auto;
+                root.pane-floating = root.pane-auto && root.has-files;
+                root.settings-changed();
+            }
+        }
+
+        // covering Home: back out a little, so its edge can be pulled
+        PaneButton {
+            visible: pane-buttons.back;
+            x: root.slot(0);
+            tip-right: !pane-buttons.on-left;
+            icon: root.pane-left ? "M12 5l-5 5 5 5" : "M8 5l5 5-5 5";
+            label: @tr("Show Home again");
+            clicked => {
+                root.pane-stretched = false;
+                root.pane-width = root.width - 220px;
+                root.settings-changed();
+            }
+        }
+
+        // the other side
+        PaneButton {
+            x: root.slot(pane-buttons.lead + 1);
+            tip-right: !pane-buttons.on-left;
+            icon: "M3 7h13 M13 4l3 3-3 3 M17 13H4 M7 10l-3 3 3 3";
+            label: root.pane-left ? @tr("Move the list to the right") : @tr("Move the list to the left");
+            clicked => { root.flipping = true; }
+        }
     }
 
     // Big enough for a page of options; confirmations still open on top.
@@ -1142,13 +2062,20 @@ export component AppWindow inherits Window {
         note: root.sheet-note;
         action: root.sheet-action;
         pkg-name <=> root.pkg-name;
+        ask-name: root.sheet-ask-name;
         folder: root.folder;
         password <=> root.password;
         confirm <=> root.confirm;
         reveal <=> root.reveal;
         error: root.sheet-error;
         lock-mode <=> root.lock-mode;
-        key-package: root.key-package;
+        needs-password: root.needs-password;
+        pkg-status: root.pkg-status;
+        password-label: root.password-label;
+        pkg-tabs: root.pkg-tabs;
+        pkg-selected: root.pkg-selected;
+        busy: root.sheet-busy;
+        select-package(i) => { root.select-package(i); }
         lock-choices: root.lock-choices;
         lock-note: root.lock-note;
         lock-toggled(i) => { root.lock-toggled(i); }

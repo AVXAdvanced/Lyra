@@ -15,6 +15,33 @@ export component Floater inherits Rectangle {
     in property <float> pull;     // 0 floating .. 1 drawn into the centre (sealing)
     in property <bool> excited;   // files hovering over the window
     in property <color> accent: Theme.accent;
+    // not part of what the hovered button would act on
+    in property <bool> dimmed;
+    // can be picked up and dropped elsewhere, into another group
+    in property <bool> draggable;
+    // on a grid rather than a ring (files on a group's card): this many
+    // across, this far apart
+    in property <bool> column;
+    in property <int> grid-cols: 1;
+    in property <length> cell-w;
+    in property <length> cell-h;
+    // drawn smaller, e.g. on a card that's filling up
+    in property <float> size: 1;
+    // while dragging and on letting go: where its centre is, in the
+    // parent's coordinates
+    callback drag-moved(length, length);
+    callback dropped(length, length);
+    // pressed and let go without dragging
+    callback clicked();
+
+    property <bool> dragging;
+    // moved far enough since it was pressed to count as a drag
+    property <bool> dragged;
+    property <length> drag-cx;
+    property <length> drag-cy;
+    // where it was grabbed, from its centre
+    property <length> grab-dx;
+    property <length> grab-dy;
 
     width: 124px;
     height: 104px;
@@ -45,134 +72,206 @@ export component Floater inherits Rectangle {
     property <angle> ang: root.count <= 7
         ? (root.index / Math.max(root.count, 1)) * 360deg + (root.count == 2 ? 0deg : -90deg)
         : root.index * 137.508deg;
-    property <length> hx: root.cx + root.rx * ring * Math.cos(ang);
-    property <length> hy: root.cy + root.ry * ring * Math.sin(ang);
+    // On a card (files in groups) they sit on a grid around the middle
+    // instead. A short last row is centred, so it sits between the names
+    // above it.
+    property <int> cols: Math.max(1, root.grid-cols);
+    property <int> rows: Math.ceil(root.count / self.cols);
+    property <int> at-row: Math.floor(root.index / self.cols);
+    property <int> in-row: Math.min(self.cols, root.count - self.at-row * self.cols);
+    property <length> hx: root.column
+        ? root.cx + (Math.mod(root.index, self.cols) - (self.in-row - 1) / 2) * root.cell-w
+        : root.cx + root.rx * ring * Math.cos(ang);
+    property <length> hy: root.column
+        ? root.cy + (self.at-row - (self.rows - 1) / 2) * root.cell-h
+        : root.cy + root.ry * ring * Math.sin(ang);
     animate hx, hy { duration: 900ms; easing: cubic-bezier(0.34, 1.4, 0.64, 1); }
 
     property <float> s: root.item.seed;
-    property <float> amp: root.excited ? 1.9 : 1;
+    // how much it bobs about; still (and off the clock) at 0
+    in property <float> drift: 1;
+    property <float> amp: (root.excited ? 1.9 : 1) * root.drift;
     animate amp { duration: 400ms; }
-    property <length> dx: (Math.sin((root.t * 0.13 + s) * 360deg) * 16px + Math.sin((root.t * 0.29 + s * 7) * 360deg) * 5px) * amp;
-    property <length> dy: (Math.cos((root.t * 0.11 + s * 3) * 360deg) * 12px + Math.sin((root.t * 0.37 + s * 5) * 360deg) * 4px) * amp;
+    property <length> dx: root.amp < 0.001 ? 0px : (Math.sin((root.t * 0.13 + s) * 360deg) * 16px + Math.sin((root.t * 0.29 + s * 7) * 360deg) * 5px) * amp;
+    property <length> dy: root.amp < 0.001 ? 0px : (Math.cos((root.t * 0.11 + s * 3) * 360deg) * 12px + Math.sin((root.t * 0.37 + s * 5) * 360deg) * 4px) * amp;
 
     property <length> fx: root.cx + (hx - root.cx) * ease + dx * ease;
     property <length> fy: root.cy + (hy - root.cy) * ease + dy * ease;
 
-    x: fx + (root.cx - fx) * root.pull - self.width / 2;
-    y: fy + (root.cy - fy) * root.pull - self.height / 2;
-    opacity: (1 - root.pull) * Math.min(1, p * 3);
-    transform-scale: pop * (1 - root.pull * 0.6);
-
-    // icon
+    x: root.dragging ? root.drag-cx - self.width / 2 : fx + (root.cx - fx) * root.pull - self.width / 2;
+    y: root.dragging ? root.drag-cy - self.height / 2 : fy + (root.cy - fy) * root.pull - self.height / 2;
+    z: root.dragging ? 10 : 0;
+    // Fading (birth, sealing) draws the floater into a layer, and a layer is
+    // sized to what's drawn in it. Were the scale applied out here, the layer
+    // would change size, and be made anew, on every frame of the pop and the
+    // pull. So the fade is applied here, the scale one level in, and the
+    // strip below keeps the layer at the largest the scaled floater gets
+    // (the pop overshoots to about 1.1, the bubble is up to 18px wider
+    // either side, and Slint measures the drawing a little taller than it
+    // looks: up to about 31px over).
+    property <float> shade: root.dimmed ? 0.25 : 1;
+    animate shade { duration: 160ms; }
     Rectangle {
-        x: (root.width - 56px) / 2;
-        y: 0px;
-        width: 56px;
-        height: 58px;
+        opacity: (1 - root.pull) * Math.min(1, p * 3) * root.shade;
 
-        if !root.item.is-dir: Rectangle {
-            Path {
-                x: 6px;
-                y: 1px;
-                width: 44px;
-                height: 56px;
-                viewbox-width: 44;
-                viewbox-height: 56;
-                commands: "M 1 1 L 30 1 L 43 14 L 43 55 L 1 55 Z";
-                fill: Theme.ink-raised;
-                stroke: root.accent;
-                stroke-width: 1.2px;
-            }
-
-            Path {
-                x: 6px;
-                y: 1px;
-                width: 44px;
-                height: 56px;
-                viewbox-width: 44;
-                viewbox-height: 56;
-                commands: "M 30 1 L 30 14 L 43 14";
-                fill: transparent;
-                stroke: root.accent;
-                stroke-width: 1.2px;
-            }
-
-            for w[k] in [20px, 26px, 16px]: Rectangle {
-                x: 14px;
-                y: 38px + k * 5px;
-                width: w;
-                height: 1px;
-                background: root.accent.with-alpha(0.35);
-            }
+        Rectangle {
+            x: -30px;
+            y: -40px;
+            width: root.width + 60px;
+            height: root.height + 80px;
+            // without one it would count as empty and have no size;
+            // transparent isn't drawn
+            background: transparent;
         }
 
-        if root.item.is-dir: Path {
-            x: 0px;
-            y: 8px;
-            width: 56px;
-            height: 46px;
-            viewbox-width: 56;
-            viewbox-height: 46;
-            commands: "M 1 4 L 20 4 L 25 10 L 55 10 L 55 45 L 1 45 Z";
-            fill: Theme.ink-raised;
-            stroke: root.accent;
-            stroke-width: 1.2px;
-        }
+        Rectangle {
+            transform-scale: pop * root.size * (1 - root.pull * 0.6);
 
-        Text {
-            x: 0px;
-            y: root.item.is-dir ? 26px : 18px;
-            width: parent.width;
-            text: root.item.tag;
-            font-family: Theme.mono;
-            font-size: 9px;
-            font-weight: 600;
-            color: root.accent;
-            horizontal-alignment: center;
+            // icon
+            Rectangle {
+                x: (root.width - 56px) / 2;
+                y: 0px;
+                width: 56px;
+                height: 58px;
+
+                if !root.item.is-dir: Rectangle {
+                    Path {
+                        x: 6px;
+                        y: 1px;
+                        width: 44px;
+                        height: 56px;
+                        viewbox-width: 44;
+                        viewbox-height: 56;
+                        commands: "M 1 1 L 30 1 L 43 14 L 43 55 L 1 55 Z";
+                        fill: Theme.ink-raised;
+                        stroke: root.accent;
+                        stroke-width: 1.2px;
+                    }
+
+                    Path {
+                        x: 6px;
+                        y: 1px;
+                        width: 44px;
+                        height: 56px;
+                        viewbox-width: 44;
+                        viewbox-height: 56;
+                        commands: "M 30 1 L 30 14 L 43 14";
+                        fill: transparent;
+                        stroke: root.accent;
+                        stroke-width: 1.2px;
+                    }
+
+                    for w[k] in [20px, 26px, 16px]: Rectangle {
+                        x: 14px;
+                        y: 38px + k * 5px;
+                        width: w;
+                        height: 1px;
+                        background: root.accent.with-alpha(0.35);
+                    }
+                }
+
+                if root.item.is-dir: Path {
+                    x: 0px;
+                    y: 8px;
+                    width: 56px;
+                    height: 46px;
+                    viewbox-width: 56;
+                    viewbox-height: 46;
+                    commands: "M 1 4 L 20 4 L 25 10 L 55 10 L 55 45 L 1 45 Z";
+                    fill: Theme.ink-raised;
+                    stroke: root.accent;
+                    stroke-width: 1.2px;
+                }
+
+                Text {
+                    x: 0px;
+                    y: root.item.is-dir ? 26px : 18px;
+                    width: parent.width;
+                    text: root.item.tag;
+                    font-family: Theme.mono;
+                    font-size: 9px;
+                    font-weight: 600;
+                    color: root.accent;
+                    horizontal-alignment: center;
+                }
+            }
+
+            // name bubble
+            bubble := Rectangle {
+                y: 70px;
+                height: 24px;
+                width: Math.min(root.width + 36px, label.preferred-width + 18px);
+                x: (root.width - self.width) / 2;
+                background: Theme.ink-raised;
+                border-radius: 5px;
+                border-width: 1px;
+                border-color: Theme.rule;
+
+                Rectangle {
+                    x: (parent.width - 8px) / 2;
+                    y: -4px;
+                    width: 8px;
+                    height: 8px;
+                    background: Theme.ink-raised;
+                    border-width: 1px;
+                    border-color: Theme.rule;
+                    transform-rotation: 45deg;
+                }
+
+                // hides the lower half of the notch's outline
+                Rectangle {
+                    x: (parent.width - 12px) / 2;
+                    y: 1px;
+                    width: 12px;
+                    height: 5px;
+                    background: Theme.ink-raised;
+                }
+
+                label := Text {
+                    x: 9px;
+                    width: parent.width - 18px;
+                    height: parent.height;
+                    text: root.item.name;
+                    font-size: 12px;
+                    color: Theme.bone;
+                    overflow: elide;
+                    vertical-alignment: center;
+                    horizontal-alignment: center;
+                }
+            }
         }
     }
 
-    // name bubble
-    bubble := Rectangle {
-        y: 70px;
-        height: 24px;
-        width: Math.min(root.width + 36px, label.preferred-width + 18px);
-        x: (root.width - self.width) / 2;
-        background: Theme.ink-raised;
-        border-radius: 5px;
-        border-width: 1px;
-        border-color: Theme.rule;
-
-        Rectangle {
-            x: (parent.width - 8px) / 2;
-            y: -4px;
-            width: 8px;
-            height: 8px;
-            background: Theme.ink-raised;
-            border-width: 1px;
-            border-color: Theme.rule;
-            transform-rotation: 45deg;
+    touch := TouchArea {
+        enabled: root.draggable;
+        mouse-cursor: root.dragging ? MouseCursor.grabbing : root.draggable ? MouseCursor.grab : MouseCursor.default;
+        pointer-event(e) => {
+            if e.kind == PointerEventKind.down {
+                root.dragged = false;
+            }
+            if e.kind == PointerEventKind.up && root.dragging {
+                root.dragging = false;
+                root.dropped(root.drag-cx, root.drag-cy);
+            }
         }
-
-        // hides the lower half of the notch's outline
-        Rectangle {
-            x: (parent.width - 12px) / 2;
-            y: 1px;
-            width: 12px;
-            height: 5px;
-            background: Theme.ink-raised;
+        moved => {
+            if self.pressed && (root.dragging || Math.abs(self.mouse-x - self.pressed-x) + Math.abs(self.mouse-y - self.pressed-y) > 6px) {
+                if !root.dragging {
+                    root.grab-dx = self.pressed-x - root.width / 2;
+                    root.grab-dy = self.pressed-y - root.height / 2;
+                    root.dragged = true;
+                    root.dragging = true;
+                }
+                // the pointer, in the parent's coordinates, less where it was grabbed
+                root.drag-cx = root.x + self.mouse-x - root.grab-dx;
+                root.drag-cy = root.y + self.mouse-y - root.grab-dy;
+                root.drag-moved(root.drag-cx, root.drag-cy);
+            }
         }
-
-        label := Text {
-            x: 9px;
-            width: parent.width - 18px;
-            height: parent.height;
-            text: root.item.name;
-            font-size: 12px;
-            color: Theme.bone;
-            overflow: elide;
-            vertical-alignment: center;
-            horizontal-alignment: center;
+        clicked => {
+            if !root.dragged {
+                root.clicked();
+            }
         }
     }
 }

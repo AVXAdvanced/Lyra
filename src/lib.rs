@@ -36,7 +36,7 @@ pub use age::secrecy::{ExposeSecret, SecretString};
 pub use error::{LyraError, Result};
 pub use keys::{KeyBundle, PublicKey, SecretKey, is_safe_name_char};
 pub use pack::{EncryptOptions, EncryptReport, encrypt_paths, encrypt_paths_with};
-pub use unpack::{DecryptReport, decrypt_package, decrypt_package_with};
+pub use unpack::{DecryptReport, check_unlock, decrypt_package, decrypt_package_with};
 
 /// File extension for Lyra packages (without the dot).
 pub const EXTENSION: &str = "lyra";

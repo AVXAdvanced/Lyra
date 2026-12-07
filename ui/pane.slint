@@ -1,32 +1,61 @@
 import { Theme } from "theme.slint";
-import { StagedItem } from "types.slint";
+import { StagedItem, PaneRow } from "types.slint";
 import { InkButton } from "widgets.slint";
 
-// Right-hand list of everything staged.
+// Right-hand list of everything staged. Rust places the rows (see
+// `pane_rows` in src/gui/mod.rs): plain rows, or, once files have been
+// dragged apart, a box for each group with its own name and Encrypt button.
 export component StagePane inherits Rectangle {
     in property <[StagedItem]> items;
+    in property <[PaneRow]> rows;
+    in property <length> rows-height;
     in property <string> summary;
-    in property <string> action;
+    // a button's label, or empty when there's nothing for it to do
+    in property <string> encrypt-label;
+    in property <string> decrypt-label;
     in property <bool> can-act;
+    // while an item is dragged: the group it would join, -2 for a new one,
+    // -1 for nowhere; and where a new group would go
+    in property <int> drop-group: -1;
+    in property <length> drop-line-y;
+    // what the pointed-at button would act on: 0 nothing, 1 everything to
+    // encrypt, 2 the packages to decrypt, 3 one group (`hover-group`)
+    out property <int> hover-set: encrypt-btn.hovered ? 1 : decrypt-btn.hovered ? 2 : root.hover-group >= 0 ? 3 : 0;
+    out property <int> hover-group: -1;
     callback remove(int);
     callback clear();
-    callback act();
+    callback encrypt();
+    callback decrypt();
+    callback encrypt-group(int);
+    callback rename-group(int, string);
+    // an item being dragged, and the pointer's y in the list
+    callback drag-moved(int, length);
+    callback dropped(int);
+    // the rule down its left edge; off where whatever holds it draws its own
+    in property <bool> edge-rule: true;
 
-    property <length> row-h: 46px;
+    // the same space around the buttons as between them and the pane's edges
+    property <length> pad: 24px;
+    property <length> button-h: 42px;
+    property <length> button-gap: 12px;
+    property <bool> both: root.encrypt-label != "" && root.decrypt-label != "";
+    // the rule above the buttons, the buttons, and the space around them
+    property <length> foot-h: 1px + root.pad + (root.both ? 2 * root.button-h + root.button-gap : root.button-h) + root.pad;
 
     background: Theme.ink-raised;
 
     Rectangle {
+        visible: root.edge-rule;
         x: 0px;
         width: 1px;
         background: Theme.rule;
     }
 
     Text {
-        x: 24px;
+        x: root.pad;
         y: 18px;
         text: @tr("Staged");
-        // stops short of "Clear all" in longer languages
+        // stops short of the clear button in longer languages
         width: clear.x - self.x - 12px;
         overflow: elide;
         font-family: Theme.serif;
@@ -35,17 +64,17 @@ export component StagePane inherits Rectangle {
     }
 
     Text {
-        x: 24px;
+        x: root.pad;
         y: 60px;
-        text: root.summary;
+        text: root.items.length == 0 ? @tr("Nothing yet") : root.summary;
         font-size: 13px;
         color: Theme.bone-dim;
     }
 
     Rectangle {
-        x: 24px;
+        x: root.pad;
         y: 92px;
-        width: root.width - 48px;
+        width: root.width - 2 * root.pad;
         height: 1px;
         background: Theme.rule;
     }
@@ -54,41 +83,206 @@ export component StagePane inherits Rectangle {
         x: 0px;
         y: 93px;
         width: root.width;
-        height: root.height - 93px - 79px;
-        content-height: root.items.length * root.row-h;
+        height: root.height - 93px - root.foot-h;
+        content-height: root.rows-height;
+        // dragging is for moving items between groups; the wheel still scrolls
+        interactive: false;
 
-        for item[i] in root.items: row := Rectangle {
-            y: i * root.row-h;
-            height: root.row-h;
-            width: list.width;
-            background: hover.has-hover ? Theme.ink.with-alpha(0.55) : transparent;
+        // group boxes first, so the items sit on top of them
+        for r in root.rows: Rectangle {
+            visible: r.kind == 1;
+            property <bool> target: root.drop-group == r.group;
+            x: 16px;
+            y: r.y;
+            width: list.width - 32px;
+            height: r.h;
+            border-radius: 8px;
+            border-width: 1px;
+            border-color: self.target ? Theme.accent : Theme.rule;
+            background: self.target ? Theme.accent.with-alpha(0.06) : Theme.ink.with-alpha(0.35);
+            animate border-color, background { duration: 120ms; }
 
-            hover := TouchArea { }
+            // the package name
+            Rectangle {
+                x: 10px;
+                y: 10px;
+                width: parent.width - 20px;
+                height: 34px;
+                border-radius: 6px;
+                border-width: 1px;
+                border-color: name-input.has-focus ? Theme.accent : Theme.rule;
+                background: Theme.ink-raised;
+
+                name-input := TextInput {
+                    x: 10px;
+                    width: parent.width - 20px - sfx.width;
+                    height: parent.height;
+                    text: r.name;
+                    font-size: 13px;
+                    color: Theme.bone;
+                    vertical-alignment: center;
+                    single-line: true;
+                    selection-background-color: Theme.accent.with-alpha(0.35);
+                    selection-foreground-color: Theme.bone;
+                    edited => { root.rename-group(r.group, self.text); }
+                }
+
+                sfx := Text {
+                    x: parent.width - self.width - 10px;
+                    height: parent.height;
+                    text: ".lyra";
+                    font-size: 13px;
+                    color: Theme.bone-faint;
+                    vertical-alignment: center;
+                }
+            }
+
+            property <bool> name-changed: r.name != name-input.text;
+            changed name-changed => {
+                // a new name from Rust, e.g. after items moved; never while typing
+                if self.name-changed && !name-input.has-focus {
+                    name-input.text = r.name;
+                }
+            }
+
+            group-btn := InkButton {
+                x: 10px;
+                y: parent.height - self.height - 10px;
+                width: parent.width - 20px;
+                height: 34px;
+                font-size: 13px;
+                text: r.label;
+                enabled: root.can-act;
+                clicked => { root.encrypt-group(r.group); }
+            }
+
+            property <bool> btn-hovered: group-btn.hovered;
+            changed btn-hovered => {
+                if self.btn-hovered {
+                    root.hover-group = r.group;
+                } else if root.hover-group == r.group {
+                    root.hover-group = -1;
+                }
+            }
+        }
+
+        for r in root.rows: Text {
+            visible: r.kind == 2;
+            x: root.pad;
+            y: r.y;
+            height: r.h;
+            text: @tr("Packages");
+            font-size: 12px;
+            color: Theme.bone-dim;
+            vertical-alignment: center;
+        }
+
+        // where a new group would go
+        Rectangle {
+            visible: root.drop-group == -2;
+            x: 16px;
+            y: root.drop-line-y - 18px;
+            width: list.width - 32px;
+            height: 36px;
+            border-radius: 8px;
+            border-width: 1px;
+            border-color: Theme.accent;
+            background: Theme.accent.with-alpha(0.08);
+
+            Text {
+                text: @tr("Drop here for a separate package");
+                font-size: 12px;
+                color: Theme.accent;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+            }
+        }
+
+        for r in root.rows: row := Rectangle {
+            property <StagedItem> item: root.items[r.item];
+            property <bool> lit: (root.hover-set == 1 && !item.package)
+                || (root.hover-set == 2 && item.package)
+                || (root.hover-set == 3 && !item.package && r.group == root.hover-group);
+            property <bool> can-drag: root.can-act && !item.package;
+            property <bool> dragging;
+            property <bool> dragged;
+            // where the pointer is in the list while dragging, and where in
+            // the row it was grabbed
+            property <length> drag-y;
+            property <length> grab;
+            property <length> inset: r.inset ? 16px : 0px;
+            visible: r.kind == 0;
+            x: row.inset;
+            y: row.dragging ? row.drag-y - row.grab : r.y;
+            z: row.dragging ? 10 : 0;
+            height: r.h;
+            width: list.width - 2 * row.inset;
+            background: row.dragging ? Theme.ink-raised
+                : row.lit ? Theme.accent.with-alpha(0.12)
+                : hover.has-hover ? Theme.ink.with-alpha(0.55) : transparent;
+            border-radius: row.dragging ? 6px : 0px;
+            border-width: row.dragging ? 1px : 0px;
+            border-color: Theme.accent;
+            opacity: root.hover-set != 0 && !row.lit ? 0.35 : 1;
+            animate opacity { duration: 140ms; }
+
+            hover := TouchArea {
+                mouse-cursor: row.dragging ? MouseCursor.grabbing : row.can-drag ? MouseCursor.grab : MouseCursor.default;
+                pointer-event(e) => {
+                    if e.kind == PointerEventKind.down {
+                        row.dragged = false;
+                        row.grab = self.mouse-y;
+                    }
+                    if e.kind == PointerEventKind.up && row.dragging {
+                        row.dragging = false;
+                        root.dropped(r.item);
+                    }
+                }
+                moved => {
+                    if self.pressed && row.can-drag && (row.dragging || Math.abs(self.mouse-y - self.pressed-y) > 5px) {
+                        row.dragged = true;
+                        row.drag-y = row.y + self.mouse-y;
+                        row.dragging = true;
+                        root.drag-moved(r.item, row.drag-y);
+                    }
+                }
+            }
+
+            // marks what the hovered button will act on
+            Rectangle {
+                x: 0px;
+                width: 3px;
+                background: Theme.accent;
+                opacity: row.lit ? 1 : 0;
+                animate opacity { duration: 140ms; }
+            }
 
             // type tag
             Rectangle {
-                x: 24px;
+                x: root.pad - row.inset / 2;
                 y: (parent.height - 20px) / 2;
                 width: 40px;
                 height: 20px;
                 border-radius: 4px;
                 border-width: 1px;
                 border-color: item.is-dir ? Theme.bone-faint : Theme.accent.mix(Theme.ink, 0.8);
+                // packages are filled, so they stand apart from what gets encrypted
+                background: item.package ? Theme.accent : transparent;
 
                 Text {
                     text: item.tag;
                     font-family: Theme.mono;
                     font-size: 9px;
                     font-weight: 600;
-                    color: item.is-dir ? Theme.bone-dim : Theme.accent;
+                    color: item.package ? Theme.on-accent : item.is-dir ? Theme.bone-dim : Theme.accent;
                     horizontal-alignment: center;
                     vertical-alignment: center;
                 }
             }
 
             Text {
-                x: 76px;
-                width: parent.width - 76px - 92px;
+                x: root.pad - row.inset / 2 + 52px;
+                width: parent.width - self.x - 92px;
                 height: parent.height;
                 text: item.name;
                 font-size: 13px;
@@ -98,7 +292,7 @@ export component StagePane inherits Rectangle {
             }
 
             Text {
-                x: parent.width - 24px - 80px;
+                x: parent.width - root.pad + row.inset / 2 - 80px;
                 width: 80px;
                 height: parent.height;
                 text: item.size;
@@ -107,71 +301,111 @@ export component StagePane inherits Rectangle {
                 color: Theme.bone-faint;
                 horizontal-alignment: right;
                 vertical-alignment: center;
-                opacity: hover.has-hover ? 0 : 1;
+                opacity: hover.has-hover && !row.dragging ? 0 : 1;
             }
 
             // remove
             Rectangle {
-                x: parent.width - 24px - 22px;
+                x: parent.width - root.pad + row.inset / 2 - 22px;
                 y: (parent.height - 22px) / 2;
                 width: 22px;
                 height: 22px;
-                opacity: hover.has-hover ? 1 : 0;
+                opacity: hover.has-hover && !row.dragging ? 1 : 0;
                 // hidden, not just transparent, so it isn't drawn while unseen
                 visible: self.opacity > 0.01;
                 animate opacity { duration: 120ms; }
 
                 x-touch := TouchArea {
                     mouse-cursor: pointer;
-                    clicked => { root.remove(i); }
+                    clicked => { root.remove(r.item); }
                 }
 
-                for r in [45deg, -45deg]: Rectangle {
+                for a in [45deg, -45deg]: Rectangle {
                     width: 12px;
                     height: 1.2px;
                     background: x-touch.has-hover ? Theme.brick : Theme.bone-dim;
-                    transform-rotation: r;
+                    transform-rotation: a;
                 }
             }
 
             Rectangle {
-                x: 24px;
+                x: root.pad - row.inset / 2;
                 y: parent.height - 1px;
-                width: parent.width - 48px;
+                width: parent.width - 2 * root.pad + row.inset;
                 height: 1px;
                 background: Theme.rule.with-alpha(0.5);
+                visible: !row.dragging;
             }
         }
     }
 
-    // styled like the plain (not highlighted) choice in confirmations
-    clear := InkButton {
-        // outside a layout an element would otherwise fill the pane's width
-        width: self.preferred-width;
-        height: 34px;
-        x: root.width - self.width - 24px;
-        y: 21px;
+    // Clear all: a square as tall as the buttons below, as far from the top
+    // as from the side
+    // opened with nothing staged (the pointer at the window's edge)
+    Text {
+        visible: root.items.length == 0;
+        x: root.pad;
+        y: 93px + 40px;
+        width: root.width - 2 * root.pad;
+        text: @tr("Drop files or folders anywhere in the window, or click Home to choose them.");
+        wrap: word-wrap;
+        horizontal-alignment: center;
         font-size: 13px;
-        text: @tr("Clear all");
-        fill: Theme.neutral;
-        label-color: Theme.bone;
-        clicked => { root.clear(); }
+        color: Theme.bone-dim;
+    }
+
+    clear := Rectangle {
+        visible: root.items.length > 0;
+        x: root.width - root.pad - self.width;
+        y: root.pad;
+        width: root.button-h;
+        height: root.button-h;
+        border-radius: 6px;
+        background: clear-touch.pressed ? Theme.neutral.darker(0.15) : clear-touch.has-hover ? Theme.neutral.brighter(0.08) : Theme.neutral;
+        animate background { duration: 120ms; }
+
+        for a in [45deg, -45deg]: Rectangle {
+            width: 16px;
+            height: 1.5px;
+            background: clear-touch.has-hover ? Theme.brick : Theme.bone;
+            transform-rotation: a;
+        }
+
+        clear-touch := TouchArea {
+            mouse-cursor: pointer;
+            clicked => { root.clear(); }
+        }
     }
 
     Rectangle {
-        x: 24px;
-        y: root.height - 79px;
-        width: root.width - 48px;
+        x: root.pad;
+        y: root.height - root.foot-h;
+        width: root.width - 2 * root.pad;
         height: 1px;
         background: Theme.rule;
     }
 
-    InkButton {
-        x: 24px;
-        y: root.height - 55px;
-        width: root.width - 48px;
-        text: root.action;
-        enabled: root.can-act;
-        clicked => { root.act(); }
+    // With both, Encrypt sits above Decrypt. Hovering either lights up the
+    // rows (and floating icons) it would act on.
+    encrypt-btn := InkButton {
+        x: root.pad;
+        y: root.height - root.pad - root.button-h - (root.both ? root.button-h + root.button-gap : 0px);
+        width: root.width - 2 * root.pad;
+        height: root.button-h;
+        visible: root.encrypt-label != "";
+        text: root.encrypt-label;
+        enabled: root.can-act && root.encrypt-label != "";
+        clicked => { root.encrypt(); }
+    }
+
+    decrypt-btn := InkButton {
+        x: root.pad;
+        y: root.height - root.pad - root.button-h;
+        width: root.width - 2 * root.pad;
+        height: root.button-h;
+        visible: root.decrypt-label != "";
+        text: root.decrypt-label;
+        enabled: root.can-act && root.decrypt-label != "";
+        clicked => { root.decrypt(); }
     }
 }

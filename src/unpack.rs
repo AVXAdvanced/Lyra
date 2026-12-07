@@ -1,7 +1,7 @@
 //! Decrypt: `.lyra` -> age -> tar -> files on disk.
 
 use std::fs::{self, File};
-use std::io::{self, BufReader};
+use std::io::{self, BufRead, BufReader};
 use std::iter;
 use std::path::Path;
 
@@ -51,31 +51,9 @@ pub fn decrypt_package_with(
     let file = File::open(package)?;
     let total = file.metadata()?.len();
     let mut tracker = Tracker::new(total, progress);
-    let mut input = BufReader::new(TrackedReader::new(file, &mut tracker));
+    let input = BufReader::new(TrackedReader::new(file, &mut tracker));
 
-    let version = format::read_header(&mut input)?;
-    let decryptor = age::Decryptor::new_buffered(input)?;
-    // The header and the age stanzas must agree on how the package is locked.
-    let plaintext = match (version, unlock) {
-        (format::VERSION_PASSWORD, _) | (format::VERSION_KEYS, _)
-            if decryptor.is_scrypt() != (version == format::VERSION_PASSWORD) =>
-        {
-            return Err(LyraError::Corrupted);
-        }
-        (format::VERSION_PASSWORD, Unlock::Password(passphrase)) => {
-            let identity = age::scrypt::Identity::new(passphrase);
-            decryptor.decrypt(iter::once(&identity as _))?
-        }
-        (format::VERSION_PASSWORD, Unlock::Keys(_)) => return Err(LyraError::NeedsPassword),
-        (_, Unlock::Password(_)) => return Err(LyraError::NeedsKey),
-        (_, Unlock::Keys(keys)) => {
-            let identities = keys.iter().map(|k| k.identity() as &dyn age::Identity);
-            decryptor.decrypt(identities).map_err(|e| match e {
-                age::DecryptError::NoMatchingKeys => LyraError::NoMatchingKey,
-                other => other.into(),
-            })?
-        }
-    };
+    let plaintext = unlock_stream(input, &unlock)?;
 
     let parent = match dest_dir.parent() {
         Some(p) if !p.as_os_str().is_empty() => p,
@@ -126,6 +104,44 @@ pub fn decrypt_package_with(
         });
     }
     Ok(report)
+}
+
+/// Finds out whether `unlock` opens `package`, without decrypting its
+/// contents: only the small key that locks them is unwrapped. With a password
+/// this still costs one full key derivation (about a second).
+///
+/// Gives [`LyraError::WrongPassphrase`] or [`LyraError::NoMatchingKey`] when it
+/// doesn't, and the same errors as [`decrypt_package_with`] for a package of
+/// the other kind or one that isn't a package at all.
+pub fn check_unlock(package: &Path, unlock: &Unlock) -> Result<()> {
+    let input = BufReader::new(File::open(package)?);
+    unlock_stream(input, unlock).map(drop)
+}
+
+/// Reads the header and unwraps the package's key: what's left of `input`
+/// is the decrypted (and still to be authenticated) tar stream.
+fn unlock_stream<R: BufRead>(mut input: R, unlock: &Unlock) -> Result<age::stream::StreamReader<R>> {
+    let version = format::read_header(&mut input)?;
+    let decryptor = age::Decryptor::new_buffered(input)?;
+    // The header and the age stanzas must agree on how the package is locked.
+    if decryptor.is_scrypt() != (version == format::VERSION_PASSWORD) {
+        return Err(LyraError::Corrupted);
+    }
+    match (version, unlock) {
+        (format::VERSION_PASSWORD, Unlock::Password(passphrase)) => {
+            let identity = age::scrypt::Identity::new(passphrase.clone());
+            Ok(decryptor.decrypt(iter::once(&identity as _))?)
+        }
+        (format::VERSION_PASSWORD, Unlock::Keys(_)) => Err(LyraError::NeedsPassword),
+        (_, Unlock::Password(_)) => Err(LyraError::NeedsKey),
+        (_, Unlock::Keys(keys)) => {
+            let identities = keys.iter().map(|k| k.identity() as &dyn age::Identity);
+            decryptor.decrypt(identities).map_err(|e| match e {
+                age::DecryptError::NoMatchingKeys => LyraError::NoMatchingKey,
+                other => other.into(),
+            })
+        }
+    }
 }
 
 /// macOS marks files that arrive from the internet (browsers, Mail, AirDrop)

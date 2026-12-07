@@ -1,6 +1,7 @@
 //! Slint frontend. All state lives here; the `.slint` files only render it.
 
 mod dev;
+mod groups;
 mod history;
 mod i18n;
 mod install;
@@ -59,6 +60,11 @@ struct Entry {
     id: i32,
     path: PathBuf,
     is_dir: bool,
+    /// A `.lyra` file: decrypted, never encrypted again.
+    package: bool,
+    /// The id of the group it's encrypted with (see [`Group`]); unused for
+    /// packages.
+    group: u32,
     /// `None` while a folder's size is still being computed.
     size: Option<u64>,
 }
@@ -71,8 +77,29 @@ struct State {
     settings: Settings,
     /// Files dropped in the current drag, collected before staging as a batch.
     pending_drop: Vec<PathBuf>,
-    /// After success, OK clears the stage; after failure it keeps it for a retry.
+    /// After success, OK clears what was encrypted or decrypted (`processed`);
+    /// after failure it keeps it for a retry.
     clear_on_dismiss: bool,
+    /// Ids of the entries the last job worked on.
+    processed: Vec<i32>,
+    /// What's staged to encrypt, in groups, in the order shown.
+    groups: Vec<Group>,
+    next_group: u32,
+    /// The encrypt dialog is for this group only; `None` for everything.
+    sheet_group: Option<usize>,
+    /// Where the item being dragged would go if let go now.
+    drop_target: groups::Drop,
+    /// The open dialog decrypts packages rather than encrypting.
+    sheet_decrypt: bool,
+    /// The packages in the decrypt dialog, in staged order.
+    opening: Vec<Slot>,
+    /// The package whose tab is selected.
+    opening_selected: usize,
+    /// Bumped whenever the decrypt dialog opens or closes, so a password or
+    /// key check that ends afterwards is ignored.
+    opening_serial: u64,
+    /// A password is being tried on the packages.
+    opening_busy: bool,
     /// What the Updates page shows for real; the mock never touches this.
     update: UpdateStatus,
     /// The last successful check, as saved on disk.
@@ -107,6 +134,16 @@ impl Default for State {
             settings: Settings::default(),
             pending_drop: Vec::new(),
             clear_on_dismiss: false,
+            processed: Vec::new(),
+            groups: Vec::new(),
+            next_group: 0,
+            sheet_group: None,
+            drop_target: groups::Drop::Stay,
+            sheet_decrypt: false,
+            opening: Vec::new(),
+            opening_selected: 0,
+            opening_serial: 0,
+            opening_busy: false,
             update: UpdateStatus::default(),
             update_record: updates::Record::default(),
             update_failed_at: None,
@@ -123,6 +160,56 @@ impl Default for State {
         }
     }
 }
+
+/// Files encrypted together into one package. There's always one while
+/// anything is staged to encrypt; more once files are dragged apart.
+struct Group {
+    id: u32,
+    /// The package's name, without `.lyra`.
+    name: String,
+    /// The name was typed in, so it isn't made up from the files any more.
+    named: bool,
+}
+
+/// A package in the decrypt dialog.
+struct Slot {
+    id: i32,
+    path: PathBuf,
+    status: SlotStatus,
+}
+
+enum SlotStatus {
+    /// Needs a password.
+    Locked,
+    /// A password the user entered opens it.
+    Unlocked(SecretString),
+    /// Locked with keys, not checked yet: tried when decrypting.
+    KeyUnchecked,
+    /// One of the user's keys opens it.
+    MyKey,
+    /// Can't be opened, and why.
+    Bad(String),
+}
+
+impl SlotStatus {
+    fn ready(&self) -> bool {
+        matches!(self, Self::Unlocked(_) | Self::KeyUnchecked | Self::MyKey)
+    }
+
+    /// For the tab: 0 needs a password, 1 ready, 2 can't be opened, 3 being checked.
+    fn tab_state(&self) -> i32 {
+        match self {
+            Self::Locked => 0,
+            Self::Unlocked(_) | Self::MyKey => 1,
+            Self::Bad(_) => 2,
+            Self::KeyUnchecked => 3,
+        }
+    }
+}
+
+/// How many packages a password is tried on at once. Each try derives a key
+/// with scrypt, which takes about 256 MiB of memory.
+const PASSWORD_TRIES_AT_ONCE: usize = 2;
 
 struct LockTarget {
     name: String,
@@ -175,6 +262,8 @@ enum CheckReason {
 struct App {
     ui: slint::Weak<AppWindow>,
     model: Rc<VecModel<StagedItem>>,
+    pane_rows: Rc<VecModel<PaneRow>>,
+    spots: Rc<VecModel<GroupSpot>>,
     history_model: Rc<VecModel<HistoryEntry>>,
     lock_model: Rc<VecModel<LockChoice>>,
     state: RefCell<State>,
@@ -196,10 +285,22 @@ fn with_app(f: impl FnOnce(&Rc<App>)) {
 
 enum Outcome {
     Sealed { output: PathBuf, items: usize, files: u64, bytes: u64 },
-    Opened { dest: PathBuf, files: u64 },
+    /// Several groups, each into its own package; and those that failed
+    /// (package, why).
+    SealedEach { done: Vec<SealedPack>, failed: Vec<(PathBuf, String)> },
+    /// Packages decrypted (id, where to, files), and those that failed
+    /// (package, why).
+    Opened { done: Vec<(i32, PathBuf, u64)>, failed: Vec<(PathBuf, String)> },
     Failed(LyraError),
     /// Something outside the package went wrong, e.g. the keychain.
     Problem { title: String, detail: String },
+}
+
+struct SealedPack {
+    ids: Vec<i32>,
+    output: PathBuf,
+    files: u64,
+    bytes: u64,
 }
 
 pub fn run() -> Result<(), slint::PlatformError> {
@@ -212,6 +313,10 @@ pub fn run() -> Result<(), slint::PlatformError> {
     let ui = AppWindow::new()?;
     let model = Rc::new(VecModel::<StagedItem>::default());
     ui.set_items(ModelRc::from(model.clone()));
+    let pane_rows = Rc::new(VecModel::<PaneRow>::default());
+    ui.set_pane_rows(ModelRc::from(pane_rows.clone()));
+    let spots = Rc::new(VecModel::<GroupSpot>::default());
+    ui.set_spots(ModelRc::from(spots.clone()));
     let history_model = Rc::new(VecModel::<HistoryEntry>::default());
     ui.set_history(ModelRc::from(history_model.clone()));
     let lock_model = Rc::new(VecModel::<LockChoice>::default());
@@ -229,6 +334,10 @@ pub fn run() -> Result<(), slint::PlatformError> {
     theme.set_accent_index(settings.accent.clamp(0, accents - 1));
     ui.set_reduce_motion(settings.reduce_motion);
     ui.set_playable_strings(settings.playable_strings);
+    ui.set_pane_left(settings.pane_left);
+    ui.set_pane_width(settings.pane_width as f32);
+    ui.set_pane_stretched(settings.pane_stretched);
+    ui.set_pane_auto(settings.pane_auto);
     ui.set_clear_after(settings.clear_after);
     ui.set_reveal_after(settings.reveal_after);
     ui.set_save_on_desktop(settings.save_on_desktop);
@@ -256,6 +365,8 @@ pub fn run() -> Result<(), slint::PlatformError> {
     let app = Rc::new(App {
         ui: ui.as_weak(),
         model,
+        pane_rows,
+        spots,
         history_model,
         lock_model,
         state: RefCell::new(State { settings, keys: open_keyring(), update, update_record, ..Default::default() }),
@@ -279,11 +390,33 @@ pub fn run() -> Result<(), slint::PlatformError> {
     });
     ui.on_remove_item(|index| with_app(|app| app.remove(index as usize)));
     ui.on_clear_all(|| with_app(|app| app.clear()));
-    ui.on_open_sheet(|| with_app(|app| app.open_sheet()));
+    ui.on_open_sheet(|decrypt| with_app(|app| app.open_sheet_for(decrypt)));
+    ui.on_select_package(|i| with_app(|app| app.select_package(i as usize)));
+    ui.on_encrypt_group(|g| with_app(|app| app.open_sheet_with(false, Some(g as usize))));
+    ui.on_rename_group(|g, name| with_app(|app| app.rename_group(g as usize, name.to_string())));
+    ui.on_list_drag(|i, y| with_app(|app| app.list_drag(i as usize, y)));
+    ui.on_list_drop(|i| with_app(|app| app.drop_item(i as usize)));
+    ui.on_float_drag(|i, x, y, w, h| with_app(|app| app.float_drag(i as usize, (x, y), (w, h))));
+    ui.on_float_drop(|i, x, y, w, h| {
+        with_app(|app| {
+            app.float_drag(i as usize, (x, y), (w, h));
+            app.drop_item(i as usize);
+        })
+    });
+    // a file on Home dragged to the remove edge: no group to drop it into,
+    // and gone if let go there
+    ui.on_float_off(|| with_app(|app| app.clear_drop()));
+    ui.on_float_remove(|i| {
+        with_app(|app| {
+            app.clear_drop();
+            app.remove(i as usize);
+        })
+    });
     ui.on_choose_folder(|| with_app(|app| app.choose_folder()));
     ui.on_submit(|| with_app(|app| app.submit()));
     ui.on_cancel_sheet(|| {
         with_app(|app| {
+            app.close_opening();
             let ui = app.ui();
             ui.set_password(SharedString::new());
             ui.set_confirm(SharedString::new());
@@ -419,6 +552,10 @@ pub fn run() -> Result<(), slint::PlatformError> {
 
     #[cfg(debug_assertions)]
     tour::start_if_requested();
+    #[cfg(debug_assertions)]
+    tour::start_groups_if_requested();
+    #[cfg(debug_assertions)]
+    tour::start_pane_if_requested();
 
     ui.run()
 }
@@ -466,12 +603,17 @@ impl App {
         let ui = self.ui();
         ui.set_tab(0);
         if ui.get_phase() == Phase::Success {
-            self.clear();
+            let done = std::mem::take(&mut self.state.borrow_mut().processed);
+            self.state.borrow_mut().clear_on_dismiss = false;
+            self.remove_ids(&done);
         }
 
         let mut added = 0;
         {
             let mut st = self.state.borrow_mut();
+            // Files to encrypt join the group there is. Once there are
+            // several, what's added together becomes a group of its own.
+            let mut target = None;
             for path in paths {
                 let path = fs::canonicalize(&path).unwrap_or(path);
                 if st.entries.iter().any(|e| e.path == path) {
@@ -481,11 +623,20 @@ impl App {
                 let id = st.next_id;
                 st.next_id += 1;
                 let is_dir = meta.is_dir();
-                let entry = Entry { id, path, is_dir, size: (!is_dir).then_some(meta.len()) };
+                let package = is_package(&path, is_dir);
+                let group = if package {
+                    0
+                } else {
+                    *target.get_or_insert_with(|| match st.groups.as_slice() {
+                        [only] => only.id,
+                        _ => new_group(&mut st, None),
+                    })
+                };
+                let entry = Entry { id, path, is_dir, package, group, size: (!is_dir).then_some(meta.len()) };
                 if is_dir {
                     spawn_folder_size(id, entry.path.clone());
                 }
-                self.model.push(item_for(&entry));
+                self.model.push(item_for(&entry, 0, 0, 1));
                 st.entries.push(entry);
                 added += 1;
             }
@@ -516,11 +667,23 @@ impl App {
         self.refresh();
     }
 
+    /// Unstages the entries with these ids, e.g. what was just encrypted.
+    fn remove_ids(&self, ids: &[i32]) {
+        let mut st = self.state.borrow_mut();
+        for i in (0..st.entries.len()).rev() {
+            if ids.contains(&st.entries[i].id) {
+                st.entries.remove(i);
+                self.model.remove(i);
+            }
+        }
+        drop(st);
+        self.refresh();
+    }
+
     fn folder_sized(&self, id: i32, bytes: u64) {
         let mut st = self.state.borrow_mut();
         if let Some(i) = st.entries.iter().position(|e| e.id == id) {
             st.entries[i].size = Some(bytes);
-            self.model.set_row_data(i, item_for(&st.entries[i]));
         }
         drop(st);
         self.refresh();
@@ -529,6 +692,7 @@ impl App {
     /// Recompute everything derived from the staged entries.
     fn refresh(&self) {
         let ui = self.ui();
+        tidy_groups(&mut self.state.borrow_mut());
         let st = self.state.borrow();
         let n = st.entries.len();
 
@@ -536,55 +700,325 @@ impl App {
             ui.set_phase(if n == 0 { Phase::Idle } else { Phase::Staged });
         }
 
-        let decrypt = is_decrypt_mode(&st.entries);
-        ui.set_decrypt_mode(decrypt);
+        let packages = st.entries.iter().filter(|e| e.package).count();
+        let others = n - packages;
 
         let total: Option<u64> = st.entries.iter().map(|e| e.size).sum();
         let size = total.map_or_else(|| tr!("measuring…"), human_bytes);
         ui.set_summary(trn!("{n} item, {}", "{n} items, {}", n, size).into());
 
-        let label = if decrypt { tr!("Decrypt") } else { trn!("Encrypt {n} item", "Encrypt {n} items", n) };
-        ui.set_action_label(label.into());
+        let encrypt = match (others, st.groups.len()) {
+            (0, _) => String::new(),
+            (_, g) if g > 1 => trn!("Encrypt {n} group", "Encrypt {n} groups", g),
+            (n, _) => trn!("Encrypt {n} item", "Encrypt {n} items", n),
+        };
+        let decrypt = match (packages, others) {
+            (0, _) => String::new(),
+            (1, 0) => tr!("Decrypt"),
+            (p, _) => trn!("Decrypt {n} package", "Decrypt {n} packages", p),
+        };
+        ui.set_encrypt_label(encrypt.into());
+        ui.set_decrypt_label(decrypt.into());
+        drop(st);
+        self.show_groups();
     }
 
+    /// Each group's members (indexes into the entries), in the groups' order,
+    /// and the staged packages.
+    fn members(st: &State) -> (Vec<Vec<usize>>, Vec<usize>) {
+        let groups = st
+            .groups
+            .iter()
+            .map(|g| (0..st.entries.len()).filter(|&i| !st.entries[i].package && st.entries[i].group == g.id).collect())
+            .collect();
+        let packages = (0..st.entries.len()).filter(|&i| st.entries[i].package).collect();
+        (groups, packages)
+    }
+
+    /// Places the staged items: their rows in the list and where they float.
+    fn show_groups(&self) {
+        let ui = self.ui();
+        let st = self.state.borrow();
+        let (members, packages) = Self::members(&st);
+        let sizes: Vec<usize> = members.iter().map(Vec::len).collect();
+        let tiling = groups::tiling(&sizes, packages.len());
+
+        // which tile each item floats in, and its place there
+        let mut place = vec![(0usize, 0usize, 1usize); st.entries.len()];
+        if tiling.tiles.len() == 1 {
+            for (i, p) in place.iter_mut().enumerate() {
+                *p = (0, i, st.entries.len());
+            }
+        } else {
+            let clusters = members.iter().chain((!packages.is_empty()).then_some(&packages));
+            for (s, cluster) in clusters.enumerate() {
+                for (k, &i) in cluster.iter().enumerate() {
+                    place[i] = (s, k, cluster.len());
+                }
+            }
+        }
+        let items: Vec<StagedItem> =
+            st.entries.iter().zip(&place).map(|(e, &(spot, slot, slots))| item_for(e, spot, slot, slots)).collect();
+        sync_model(&self.model, items);
+
+        // Without tiles, everything rings the middle (as fractions of the
+        // open area); tiles are placed in the UI from their column and row.
+        let spot_rows: Vec<GroupSpot> = tiling
+            .tiles
+            .iter()
+            .map(|t| GroupSpot {
+                x: 0.5,
+                y: 0.0,
+                rx: 0.33,
+                ry: 0.25,
+                col: t.col as i32,
+                row: t.row as i32,
+                span: t.span as i32,
+                tall: t.tall,
+                name: t.group.map(|g| st.groups[g].name.clone()).unwrap_or_default().into(),
+                // its Encrypt button, when Home has the buttons itself
+                label: t
+                    .group
+                    .map(|g| {
+                        let n = members[g].len();
+                        trn!("Encrypt {n} item", "Encrypt {n} items", n)
+                    })
+                    .unwrap_or_default()
+                    .into(),
+                group: t.group.map_or(-1, |g| g as i32),
+            })
+            .collect();
+        sync_model(&self.spots, spot_rows);
+        ui.set_tile_cols(tiling.cols as i32);
+        ui.set_tile_rows(tiling.rows as i32);
+
+        let layout = groups::list_layout(&members, &packages);
+        let rows: Vec<PaneRow> = layout
+            .rows
+            .iter()
+            .map(|r| PaneRow {
+                kind: r.kind as i32,
+                y: r.y,
+                h: r.h,
+                item: r.item as i32,
+                group: r.group as i32,
+                inset: r.inset,
+                name: match r.kind {
+                    groups::RowKind::GroupBox => st.groups[r.group].name.clone().into(),
+                    _ => SharedString::new(),
+                },
+                label: match r.kind {
+                    groups::RowKind::GroupBox => {
+                        let n = members[r.group].len();
+                        trn!("Encrypt {n} item", "Encrypt {n} items", n).into()
+                    }
+                    _ => SharedString::new(),
+                },
+            })
+            .collect();
+        sync_model(&self.pane_rows, rows);
+        ui.set_pane_rows_height(layout.height);
+    }
+
+    /// The group an item to encrypt is in, and how many items that has.
+    fn group_of(st: &State, members: &[Vec<usize>], index: usize) -> Option<(usize, usize)> {
+        let e = st.entries.get(index).filter(|e| !e.package)?;
+        let g = st.groups.iter().position(|g| g.id == e.group)?;
+        Some((g, members[g].len()))
+    }
+
+    /// An item is being dragged in the list; `y` is the pointer's height there.
+    fn list_drag(&self, index: usize, y: f32) {
+        let st = self.state.borrow();
+        let (members, packages) = Self::members(&st);
+        let Some((from, from_len)) = Self::group_of(&st, &members, index) else { return };
+        let layout = groups::list_layout(&members, &packages);
+        let (target, marker) = layout.drop_at(y, from, from_len);
+        drop(st);
+        self.show_drop(target, marker);
+    }
+
+    /// An item is being dragged on Home; see `float-drag` for the units.
+    fn float_drag(&self, index: usize, at: (f32, f32), area: (f32, f32)) {
+        let st = self.state.borrow();
+        let (members, packages) = Self::members(&st);
+        let Some((from, from_len)) = Self::group_of(&st, &members, index) else { return };
+        let sizes: Vec<usize> = members.iter().map(Vec::len).collect();
+        let tiling = groups::tiling(&sizes, packages.len());
+        let (target, split) = groups::tile_drop(&tiling, members.len(), at, area, from, from_len);
+        // in the list, a new group would go at the end
+        let layout = groups::list_layout(&members, &packages);
+        let (_, marker) = layout.drop_at(layout.height + 1000.0, usize::MAX, 0);
+        drop(st);
+        self.show_drop(target, marker);
+        let ui = self.ui();
+        ui.set_drop_bridge(match split {
+            Some(groups::Split::Column(x)) => x,
+            _ => -1.0,
+        });
+        ui.set_drop_rail(match split {
+            Some(groups::Split::Row(col)) => col as i32,
+            _ => -1,
+        });
+    }
+
+    fn show_drop(&self, target: groups::Drop, marker: f32) {
+        self.state.borrow_mut().drop_target = target;
+        let ui = self.ui();
+        ui.set_drop_group(match target {
+            groups::Drop::Stay => -1,
+            groups::Drop::Join(g) => g as i32,
+            groups::Drop::New(_) => -2,
+        });
+        ui.set_drop_line_y(marker);
+    }
+
+    /// Nowhere to drop the dragged item, and nothing marked as if there were.
+    fn clear_drop(&self) {
+        self.show_drop(groups::Drop::Stay, 0.0);
+        self.ui().set_drop_bridge(-1.0);
+        self.ui().set_drop_rail(-1);
+    }
+
+    /// The dragged item was let go: it moves to where it was dropped.
+    fn drop_item(&self, index: usize) {
+        let mut st = self.state.borrow_mut();
+        let target = std::mem::replace(&mut st.drop_target, groups::Drop::Stay);
+        if index < st.entries.len() && !st.entries[index].package {
+            match target {
+                groups::Drop::Stay => {}
+                groups::Drop::Join(g) => {
+                    if let Some(id) = st.groups.get(g).map(|g| g.id) {
+                        st.entries[index].group = id;
+                    }
+                }
+                groups::Drop::New(at) => {
+                    let id = new_group(&mut st, Some(at));
+                    st.entries[index].group = id;
+                }
+            }
+        }
+        drop(st);
+        self.ui().set_drop_group(-1);
+        self.ui().set_drop_bridge(-1.0);
+        self.ui().set_drop_rail(-1);
+        self.refresh();
+    }
+
+    /// A group's name was typed in the list. An empty name goes back to
+    /// one made up from its files.
+    fn rename_group(&self, index: usize, name: String) {
+        let mut st = self.state.borrow_mut();
+        let Some(group) = st.groups.get_mut(index) else { return };
+        let name = name.trim().trim_end_matches(".lyra").trim().to_string();
+        group.named = !name.is_empty();
+        group.name = name;
+        drop(st);
+        self.show_groups();
+    }
+
+    /// Opens the dialog for whatever is staged: decrypting when it's all
+    /// packages, otherwise encrypting.
     fn open_sheet(&self) {
+        let decrypt = self.state.borrow().entries.iter().all(|e| e.package);
+        self.open_sheet_for(decrypt);
+    }
+
+    fn open_sheet_for(&self, decrypt: bool) {
+        self.open_sheet_with(decrypt, None);
+    }
+
+    /// Encrypting takes every staged item that isn't a package, or only
+    /// those in `group`; with several groups, each becomes its own package.
+    /// Decrypting takes every package.
+    fn open_sheet_with(&self, decrypt: bool, group: Option<usize>) {
         let ui = self.ui();
         let mut st = self.state.borrow_mut();
-        let Some(first) = st.entries.first() else { return };
+        let group = if decrypt { None } else { group.filter(|&g| g < st.groups.len()) };
+        let chosen = chosen_entries(&st, decrypt, group);
+        let Some(first) = chosen.first() else { return };
+        let first_path = first.path.clone();
+        let picked: Vec<(i32, PathBuf)> = chosen.iter().map(|e| (e.id, e.path.clone())).collect();
+        let several = !decrypt && group.is_none() && st.groups.len() > 1;
+        let default_name = match group {
+            Some(g) if st.groups.len() > 1 => st.groups[g].name.clone(),
+            _ if decrypt => String::new(),
+            // typed on Home, with everything in one group
+            _ if st.groups.len() == 1 && st.groups[0].named => st.groups[0].name.clone(),
+            _ => default_package_name(&chosen),
+        };
+        let counts = if decrypt { String::new() } else { describe_counts(&chosen) };
 
-        if is_decrypt_mode(&st.entries) {
-            let name = file_name(&first.path);
-            let key_package = lyra::package_kind(&first.path).ok() == Some(PackageKind::Keys);
+        st.sheet_decrypt = decrypt;
+        st.sheet_group = group;
+        ui.set_sheet_ask_name(!several);
+        ui.set_decrypt_mode(decrypt);
+        ui.set_sheet_busy(false);
+        if decrypt {
+            let slots: Vec<Slot> = picked
+                .into_iter()
+                .map(|(id, path)| Slot {
+                    status: match lyra::package_kind(&path) {
+                        Ok(PackageKind::Password) => SlotStatus::Locked,
+                        Ok(PackageKind::Keys) => SlotStatus::KeyUnchecked,
+                        Err(e) => SlotStatus::Bad(error_text(&e)),
+                    },
+                    id,
+                    path,
+                })
+                .collect();
             st.target_dir = if st.settings.extract_on_desktop {
-                dirs::desktop_dir().unwrap_or_else(|| parent_of(&first.path))
+                dirs::desktop_dir().unwrap_or_else(|| parent_of(&first_path))
             } else {
-                parent_of(&first.path)
+                parent_of(&first_path)
             };
-            ui.set_key_package(key_package);
-            ui.set_sheet_heading(tr!("Decrypt {}", name).into());
-            ui.set_sheet_note(
-                if key_package {
-                    tr!("The contents go into a new folder, so nothing is overwritten.")
-                } else {
-                    tr!("Enter the password used to encrypt this package. The contents go into a new folder, so nothing is overwritten.")
-                }
-                .into(),
-            );
-            ui.set_sheet_action(tr!("Decrypt").into());
+            if let [only] = slots.as_slice() {
+                ui.set_sheet_heading(tr!("Decrypt {}", file_name(&only.path)).into());
+                ui.set_sheet_note(
+                    if matches!(only.status, SlotStatus::Locked) {
+                        tr!("Enter the password used to encrypt this package. The contents go into a new folder, so nothing is overwritten.")
+                    } else {
+                        tr!("The contents go into a new folder, so nothing is overwritten.")
+                    }
+                    .into(),
+                );
+            } else {
+                ui.set_sheet_heading(trn!("Decrypt {n} package", "Decrypt {n} packages", slots.len()).into());
+                ui.set_sheet_note(
+                    tr!("A password you enter is tried on every locked package. Each one goes into a new folder.").into(),
+                );
+            }
+            st.opening_selected = slots.iter().position(|s| matches!(s.status, SlotStatus::Locked)).unwrap_or(0);
+            st.opening_serial += 1;
+            st.opening_busy = false;
+            let check_keys = slots.len() > 1 && slots.iter().any(|s| matches!(s.status, SlotStatus::KeyUnchecked));
+            st.opening = slots;
+            if check_keys {
+                self.check_keys(&mut st);
+            }
         } else {
             st.target_dir = if st.settings.save_on_desktop {
-                dirs::desktop_dir().unwrap_or_else(|| parent_of(&first.path))
+                dirs::desktop_dir().unwrap_or_else(|| parent_of(&first_path))
             } else {
-                parent_of(&first.path)
+                parent_of(&first_path)
             };
-            let name = unique_stem(&st.target_dir, &default_package_name(&st.entries));
+            let name = unique_stem(&st.target_dir, &default_name);
             ui.set_pkg_name(name.into());
-            ui.set_sheet_heading(tr!("Encrypt {}", describe_counts(&st.entries)).into());
-            ui.set_sheet_note(
-                tr!("All items are packed into one .lyra file. If you lose the password or key, the files can't be recovered.").into(),
-            );
+            if several {
+                let n = st.groups.len();
+                ui.set_sheet_heading(trn!("Encrypt {n} group", "Encrypt {n} groups", n).into());
+                ui.set_sheet_note(
+                    tr!("Each group becomes its own .lyra file, named as in the list, all locked the same way. If you lose the password or key, the files can't be recovered.").into(),
+                );
+            } else {
+                ui.set_sheet_heading(tr!("Encrypt {}", counts).into());
+                ui.set_sheet_note(
+                    tr!("All items are packed into one .lyra file. If you lose the password or key, the files can't be recovered.").into(),
+                );
+            }
             ui.set_sheet_action(tr!("Encrypt").into());
-            ui.set_key_package(false);
+            ui.set_needs_password(true);
+            ui.set_pkg_tabs(ModelRc::default());
             st.lock_targets = match &st.keys {
                 Ok(ring) => ring
                     .keys
@@ -605,8 +1039,227 @@ impl App {
         ui.set_sheet_error(SharedString::new());
         ui.set_reveal(st.settings.reveal_after);
         drop(st);
-        self.refresh_lock_choices();
+        if decrypt {
+            self.show_opening();
+        } else {
+            self.refresh_lock_choices();
+        }
         ui.set_sheet_open(true);
+    }
+
+    /// Shows the decrypt dialog's packages: the tabs, and what the selected
+    /// one still needs.
+    fn show_opening(&self) {
+        let ui = self.ui();
+        let st = self.state.borrow();
+        let n = st.opening.len();
+        let Some(slot) = st.opening.get(st.opening_selected) else { return };
+        let tabs: Vec<PackageTab> = if n > 1 {
+            st.opening
+                .iter()
+                .map(|s| PackageTab { name: file_name(&s.path).into(), state: s.status.tab_state() })
+                .collect()
+        } else {
+            Vec::new()
+        };
+        ui.set_pkg_tabs(ModelRc::new(VecModel::from(tabs)));
+        ui.set_pkg_selected(st.opening_selected as i32);
+        ui.set_needs_password(matches!(slot.status, SlotStatus::Locked));
+        ui.set_password_label(
+            if n > 1 { tr!("Password for {}", file_name(&slot.path)) } else { tr!("Password") }.into(),
+        );
+        let status = match &slot.status {
+            SlotStatus::Locked => String::new(),
+            SlotStatus::Unlocked(_) => tr!("Unlocked with a password you entered."),
+            SlotStatus::KeyUnchecked if n > 1 => tr!("This package is locked with a key. Checking the keys on this computer…"),
+            SlotStatus::KeyUnchecked => tr!("This package is locked with a key. Lyra will use the matching key on this computer, so no password is needed."),
+            SlotStatus::MyKey => tr!("This package is locked with a key, and one of yours opens it. No password is needed."),
+            SlotStatus::Bad(why) => tr!("This package can't be opened: {}", why),
+        };
+        ui.set_pkg_status(status.into());
+        let ready = st.opening.iter().filter(|s| s.status.ready()).count();
+        let action = if n == 1 || ready == 0 {
+            tr!("Decrypt")
+        } else if ready == n {
+            trn!("Decrypt {n} package", "Decrypt {n} packages", n)
+        } else {
+            tr!("Decrypt {0} of {1}", ready, n)
+        };
+        ui.set_sheet_action(action.into());
+        ui.set_sheet_busy(st.opening_busy);
+    }
+
+    fn select_package(&self, index: usize) {
+        let mut st = self.state.borrow_mut();
+        if st.opening_busy || index >= st.opening.len() {
+            return;
+        }
+        st.opening_selected = index;
+        drop(st);
+        let ui = self.ui();
+        ui.set_password(SharedString::new());
+        ui.set_sheet_error(SharedString::new());
+        self.show_opening();
+    }
+
+    /// Forgets the decrypt dialog's packages and any passwords entered.
+    fn close_opening(&self) {
+        let mut st = self.state.borrow_mut();
+        st.opening.clear();
+        st.opening_serial += 1;
+        st.opening_busy = false;
+    }
+
+    /// Finds out in the background which key-locked packages the user's own
+    /// keys open.
+    fn check_keys(&self, st: &mut State) {
+        let (secrets, ids) = match &st.keys {
+            Ok(ring) => (ring.secrets.clone(), ring.key_ids()),
+            Err(e) => {
+                let why = tr!("Your keys can't be used right now. {}", e);
+                for s in st.opening.iter_mut().filter(|s| matches!(s.status, SlotStatus::KeyUnchecked)) {
+                    s.status = SlotStatus::Bad(why.clone());
+                }
+                return;
+            }
+        };
+        let serial = st.opening_serial;
+        let packages: Vec<(usize, PathBuf)> = st
+            .opening
+            .iter()
+            .enumerate()
+            .filter(|(_, s)| matches!(s.status, SlotStatus::KeyUnchecked))
+            .map(|(i, s)| (i, s.path.clone()))
+            .collect();
+        thread::spawn(move || {
+            let results = secrets.get_all(&ids).map(|keys| {
+                let unlock = Unlock::Keys(keys);
+                packages.into_iter().map(|(i, p)| (i, lyra::check_unlock(&p, &unlock))).collect::<Vec<_>>()
+            });
+            let _ = slint::invoke_from_event_loop(move || with_app(|app| app.keys_checked(serial, results)));
+        });
+    }
+
+    fn keys_checked(&self, serial: u64, results: Result<Vec<(usize, lyra::Result<()>)>, String>) {
+        let mut st = self.state.borrow_mut();
+        if serial != st.opening_serial {
+            return;
+        }
+        match results {
+            Ok(results) => {
+                for (i, r) in results {
+                    st.opening[i].status = match r {
+                        Ok(()) => SlotStatus::MyKey,
+                        Err(LyraError::NoMatchingKey) => SlotStatus::Bad(tr!(
+                            "None of the keys on this computer can open it. If it was locked to a key from another computer, import that key from the Transfer page in Keys."
+                        )),
+                        Err(e) => SlotStatus::Bad(error_text(&e)),
+                    };
+                }
+            }
+            Err(e) => {
+                let why = tr!("Your keys can't be used right now. {}", e);
+                for s in st.opening.iter_mut().filter(|s| matches!(s.status, SlotStatus::KeyUnchecked)) {
+                    s.status = SlotStatus::Bad(why.clone());
+                }
+            }
+        }
+        drop(st);
+        self.show_opening();
+    }
+
+    /// Tries `password` on every package that still needs one, the selected
+    /// package first, a couple at a time.
+    fn try_password(&self, password: SharedString) {
+        let ui = self.ui();
+        let mut st = self.state.borrow_mut();
+        let selected = st.opening_selected;
+        let mut targets: Vec<(usize, PathBuf)> = st
+            .opening
+            .iter()
+            .enumerate()
+            .filter(|(_, s)| matches!(s.status, SlotStatus::Locked))
+            .map(|(i, s)| (i, s.path.clone()))
+            .collect();
+        targets.sort_by_key(|(i, _)| *i != selected);
+        st.opening_busy = true;
+        let serial = st.opening_serial;
+        drop(st);
+        ui.set_password(SharedString::new());
+        ui.set_sheet_error(SharedString::new());
+        ui.set_sheet_busy(true);
+
+        let secret = SecretString::from(password.to_string());
+        thread::spawn(move || {
+            let next = std::sync::atomic::AtomicUsize::new(0);
+            let results = std::sync::Mutex::new(Vec::new());
+            thread::scope(|scope| {
+                for _ in 0..PASSWORD_TRIES_AT_ONCE.min(targets.len()) {
+                    scope.spawn(|| {
+                        let unlock = Unlock::Password(secret.clone());
+                        loop {
+                            let k = next.fetch_add(1, Ordering::Relaxed);
+                            let Some((i, path)) = targets.get(k) else { break };
+                            let r = lyra::check_unlock(path, &unlock);
+                            results.lock().unwrap_or_else(|e| e.into_inner()).push((*i, r));
+                        }
+                    });
+                }
+            });
+            let results = results.into_inner().unwrap_or_else(|e| e.into_inner());
+            let _ = slint::invoke_from_event_loop(move || {
+                with_app(|app| app.password_tried(serial, secret, results));
+            });
+        });
+    }
+
+    fn password_tried(&self, serial: u64, secret: SecretString, results: Vec<(usize, lyra::Result<()>)>) {
+        let mut st = self.state.borrow_mut();
+        if serial != st.opening_serial {
+            return;
+        }
+        st.opening_busy = false;
+        let selected = st.opening_selected;
+        let mut opened_others = 0;
+        let mut selected_error = None;
+        for (i, r) in results {
+            match r {
+                Ok(()) => {
+                    st.opening[i].status = SlotStatus::Unlocked(secret.clone());
+                    if i != selected {
+                        opened_others += 1;
+                    }
+                }
+                Err(LyraError::WrongPassphrase) => {}
+                Err(e) => st.opening[i].status = SlotStatus::Bad(error_text(&e)),
+            }
+            if i == selected && !st.opening[i].status.ready() {
+                selected_error = Some(());
+            }
+        }
+        let error = match (selected_error, opened_others) {
+            (None, _) => {
+                // on to the next package that still needs a password
+                let n = st.opening.len();
+                if let Some(next) = (1..n)
+                    .map(|d| (selected + d) % n)
+                    .find(|&i| matches!(st.opening[i].status, SlotStatus::Locked))
+                {
+                    st.opening_selected = next;
+                }
+                String::new()
+            }
+            (Some(()), 0) if matches!(st.opening[selected].status, SlotStatus::Locked) => tr!("Wrong password."),
+            (Some(()), 0) => String::new(),
+            (Some(()), n) => trn!(
+                "That password opened {n} other package, but not this one.",
+                "That password opened {n} other packages, but not this one.",
+                n
+            ),
+        };
+        drop(st);
+        self.ui().set_sheet_error(error.into());
+        self.show_opening();
     }
 
     fn lock_toggled(&self, index: usize) {
@@ -660,31 +1313,92 @@ impl App {
         let fail = |msg: String| ui.set_sheet_error(msg.into());
 
         let st = self.state.borrow();
-        let decrypt = is_decrypt_mode(&st.entries);
-        let with_keys = if decrypt { ui.get_key_package() } else { ui.get_lock_mode() == 1 };
-        let password = ui.get_password();
-        if !with_keys && password.is_empty() {
-            return fail(tr!("Enter a password."));
+        if st.opening_busy {
+            return;
         }
+        let decrypt = st.sheet_decrypt;
+        let password = ui.get_password();
         let target_dir = st.target_dir.clone();
-        let inputs: Vec<PathBuf> = st.entries.iter().map(|e| e.path.clone()).collect();
+        let chosen: Vec<(i32, PathBuf)> =
+            chosen_entries(&st, decrypt, st.sheet_group).iter().map(|e| (e.id, e.path.clone())).collect();
+        let several = st.opening.len() > 1;
+        let selected_locked =
+            st.opening.get(st.opening_selected).is_some_and(|s| matches!(s.status, SlotStatus::Locked));
         drop(st);
+        if chosen.is_empty() {
+            return;
+        }
 
+        // with several packages, a password typed in is first tried on all
+        // of them; decrypting is a separate step
+        if decrypt && several && selected_locked && !password.is_empty() {
+            return self.try_password(password);
+        }
+
+        let with_keys;
         let job = if decrypt {
-            let package = inputs[0].clone();
-            let stem = package.file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
-            let dest = target_dir.join(unique_stem(&target_dir, &stem));
-            ui.set_work_caption(tr!("Decrypting {}", file_name(&package)).into());
-            let unlock = if with_keys {
-                match &self.state.borrow().keys {
-                    Ok(ring) => Unlocker::MyKeys(ring.secrets.clone(), ring.key_ids()),
-                    Err(e) => return fail(tr!("Your keys can't be used right now. {}", e)),
+            let mut st = self.state.borrow_mut();
+            // one package: decrypt straight away with what was entered
+            if let [only] = st.opening.as_mut_slice()
+                && matches!(only.status, SlotStatus::Locked)
+            {
+                if password.is_empty() {
+                    drop(st);
+                    return fail(tr!("Enter a password."));
                 }
-            } else {
-                Unlocker::Password(SecretString::from(password.to_string()))
+                only.status = SlotStatus::Unlocked(SecretString::from(password.to_string()));
+            }
+            let ready: Vec<&Slot> = st.opening.iter().filter(|s| s.status.ready()).collect();
+            if ready.is_empty() {
+                let msg = if st.opening.iter().any(|s| matches!(s.status, SlotStatus::Locked)) {
+                    tr!("Enter a password.")
+                } else {
+                    tr!("None of these packages can be opened.")
+                };
+                drop(st);
+                return fail(msg);
+            }
+            let keys = match &st.keys {
+                Ok(ring) => Ok((ring.secrets.clone(), ring.key_ids())),
+                Err(e) => Err(e.clone()),
             };
-            Job::Decrypt { package, dest, unlock }
+            let mut taken = Vec::new();
+            let mut packages = Vec::new();
+            for slot in ready {
+                let unlock = match &slot.status {
+                    SlotStatus::Unlocked(p) => Unlocker::Password(p.clone()),
+                    _ => match &keys {
+                        Ok((secrets, ids)) => Unlocker::MyKeys(secrets.clone(), ids.clone()),
+                        Err(e) => {
+                            let msg = tr!("Your keys can't be used right now. {}", e);
+                            drop(st);
+                            return fail(msg);
+                        }
+                    },
+                };
+                let stem = slot.path.file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
+                let name = unique_stem_besides(&target_dir, &stem, &taken);
+                taken.push(name.clone());
+                packages.push(Opening { id: slot.id, package: slot.path.clone(), dest: target_dir.join(name), unlock });
+            }
+            with_keys = packages.iter().all(|p| matches!(p.unlock, Unlocker::MyKeys(..)));
+            st.processed = packages.iter().map(|p| p.id).collect();
+            drop(st);
+            self.close_opening();
+            ui.set_work_caption(
+                match packages.as_slice() {
+                    [one] => tr!("Decrypting {}", file_name(&one.package)),
+                    many => trn!("Decrypting {n} package", "Decrypting {n} packages", many.len()),
+                }
+                .into(),
+            );
+            Job::Decrypt { packages }
         } else {
+            with_keys = ui.get_lock_mode() == 1;
+            if !with_keys && password.is_empty() {
+                return fail(tr!("Enter a password."));
+            }
+            let inputs: Vec<PathBuf> = chosen.iter().map(|(_, p)| p.clone()).collect();
             let lock = if with_keys {
                 let st = self.state.borrow();
                 let keys: Vec<PublicKey> =
@@ -710,27 +1424,69 @@ impl App {
                 }
                 Lock::Password(SecretString::from(password.to_string()))
             };
-            let raw = ui.get_pkg_name();
-            let name = raw.trim().trim_end_matches(".lyra").trim();
-            if name.is_empty() {
-                return fail(tr!("Give the package a name."));
+            let mut st = self.state.borrow_mut();
+            if st.sheet_group.is_none() && st.groups.len() > 1 {
+                // each group into its own package, named in the list
+                let (members, _) = Self::members(&st);
+                let mut packs = Vec::new();
+                let mut taken: Vec<String> = Vec::new();
+                for (g, group) in st.groups.iter().enumerate() {
+                    let name = group.name.trim();
+                    if let Err(msg) = check_name(name) {
+                        drop(st);
+                        return fail(tr!("A group's name isn't usable. {}", msg));
+                    }
+                    // a name made up from the files makes way; a typed one is kept
+                    let name = if group.named { name.to_string() } else { unique_stem_besides(&target_dir, name, &taken) };
+                    if taken.contains(&name) {
+                        drop(st);
+                        return fail(tr!("Two groups are both named \u{201c}{}\u{201d}. Rename one in the list.", name));
+                    }
+                    let file = format!("{name}.{EXTENSION}");
+                    if target_dir.join(&file).exists() {
+                        drop(st);
+                        return fail(tr!("{} already exists in that folder. Rename that group in the list.", file));
+                    }
+                    let ids = members[g].iter().map(|&i| st.entries[i].id).collect();
+                    let inputs = members[g].iter().map(|&i| st.entries[i].path.clone()).collect();
+                    packs.push(Pack { ids, inputs, output: target_dir.join(file) });
+                    taken.push(name);
+                }
+                st.processed = packs.iter().flat_map(|p| p.ids.iter().copied()).collect();
+                drop(st);
+                ui.set_work_caption(trn!("Encrypting {n} group", "Encrypting {n} groups", packs.len()).into());
+                Job::EncryptEach { packs, lock }
+            } else {
+                let raw = ui.get_pkg_name();
+                let name = raw.trim().trim_end_matches(".lyra").trim();
+                if let Err(msg) = check_name(name) {
+                    drop(st);
+                    return fail(msg);
+                }
+                let output = target_dir.join(format!("{name}.{EXTENSION}"));
+                if output.exists() {
+                    drop(st);
+                    return fail(tr!("{} already exists in that folder.", format!("{name}.{EXTENSION}")));
+                }
+                // the name typed here becomes the group's
+                if let Some(g) = st.sheet_group.filter(|_| st.groups.len() > 1)
+                    && let Some(group) = st.groups.get_mut(g)
+                {
+                    group.name = name.to_string();
+                    group.named = true;
+                }
+                st.processed = chosen.iter().map(|(id, _)| *id).collect();
+                drop(st);
+                ui.set_work_caption(tr!("Encrypting {}", describe_counts_paths(&inputs)).into());
+                Job::Encrypt { inputs, output, lock }
             }
-            if name.contains(['/', '\\']) || name.starts_with('.') {
-                return fail(tr!("Names can't contain slashes or start with a dot."));
-            }
-            let output = target_dir.join(format!("{name}.{EXTENSION}"));
-            if output.exists() {
-                return fail(tr!("{} already exists in that folder.", format!("{name}.{EXTENSION}")));
-            }
-            ui.set_work_caption(tr!("Encrypting {}", describe_counts_paths(&inputs)).into());
-            Job::Encrypt { inputs, output, lock }
         };
 
         ui.set_work_prep(
             match (&job, with_keys) {
                 (_, false) => tr!("Deriving key from password"),
                 (Job::Decrypt { .. }, true) => tr!("Reading your keys"),
-                (Job::Encrypt { .. }, true) => tr!("Locking with your keys"),
+                (Job::Encrypt { .. } | Job::EncryptEach { .. }, true) => tr!("Locking with your keys"),
             }
             .into(),
         );
@@ -774,10 +1530,10 @@ impl App {
     fn finish(&self, outcome: Outcome, reveal: bool) {
         let ui = self.ui();
         let mut st = self.state.borrow_mut();
-        let mut sealed = None;
+        let mut sealed = Vec::new();
         match outcome {
             Outcome::Sealed { output, items, files, bytes } => {
-                sealed = Some((output.clone(), files, bytes));
+                sealed.push((output.clone(), files, bytes));
                 let size = fs::metadata(&output).map(|m| human_bytes(m.len())).unwrap_or_default();
                 ui.set_result_title(tr!("Encrypted").into());
                 ui.set_result_detail(
@@ -798,17 +1554,87 @@ impl App {
                 ui.set_phase(Phase::Success);
                 ui.invoke_pluck(1.5);
             }
-            Outcome::Opened { dest, files } => {
-                ui.set_result_title(tr!("Decrypted").into());
-                ui.set_result_detail(
-                    trn!("{n} file extracted to\n{}", "{n} files extracted to\n{}", files, display_path(&dest)).into(),
-                );
-                if reveal {
-                    reveal_in_file_manager(&dest);
+            Outcome::SealedEach { done, failed } => {
+                let mut detail = match done.first() {
+                    None => String::new(),
+                    Some(first) => trn!(
+                        "{n} package saved in\n{}",
+                        "{n} packages saved in\n{}",
+                        done.len(),
+                        display_path(&parent_of(&first.output))
+                    ),
+                };
+                if !failed.is_empty() {
+                    if !detail.is_empty() {
+                        detail.push_str("\n\n");
+                    }
+                    let lines: Vec<String> =
+                        failed.iter().map(|(p, why)| format!("{}: {}", file_name(p), why)).collect();
+                    detail.push_str(&trn!(
+                        "{n} couldn't be made:\n{}",
+                        "{n} couldn't be made:\n{}",
+                        failed.len(),
+                        lines.join("\n")
+                    ));
                 }
-                st.clear_on_dismiss = st.settings.clear_after;
-                ui.set_phase(Phase::Success);
-                ui.invoke_pluck(1.5);
+                ui.set_result_detail(detail.into());
+                st.processed = done.iter().flat_map(|p| p.ids.iter().copied()).collect();
+                if done.is_empty() {
+                    ui.set_result_title(tr!("Couldn't encrypt").into());
+                    st.clear_on_dismiss = false;
+                    ui.set_phase(Phase::Failure);
+                } else {
+                    ui.set_result_title(tr!("Encrypted").into());
+                    if reveal {
+                        reveal_in_file_manager(&done[0].output);
+                    }
+                    sealed.extend(done.into_iter().map(|p| (p.output, p.files, p.bytes)));
+                    st.clear_on_dismiss = st.settings.clear_after;
+                    ui.set_phase(Phase::Success);
+                    ui.invoke_pluck(1.5);
+                }
+            }
+            Outcome::Opened { done, failed } => {
+                let mut detail = match done.as_slice() {
+                    [] => String::new(),
+                    [(_, dest, files)] => {
+                        trn!("{n} file extracted to\n{}", "{n} files extracted to\n{}", *files, display_path(dest))
+                    }
+                    many => trn!(
+                        "{n} package extracted into\n{}",
+                        "{n} packages extracted into\n{}",
+                        many.len(),
+                        display_path(&parent_of(&many[0].1))
+                    ),
+                };
+                if !failed.is_empty() {
+                    if !detail.is_empty() {
+                        detail.push_str("\n\n");
+                    }
+                    let lines: Vec<String> =
+                        failed.iter().map(|(p, why)| format!("{}: {}", file_name(p), why)).collect();
+                    detail.push_str(&trn!(
+                        "{n} couldn't be opened:\n{}",
+                        "{n} couldn't be opened:\n{}",
+                        failed.len(),
+                        lines.join("\n")
+                    ));
+                }
+                ui.set_result_detail(detail.into());
+                st.processed = done.iter().map(|(id, _, _)| *id).collect();
+                if done.is_empty() {
+                    ui.set_result_title(tr!("Couldn't decrypt").into());
+                    st.clear_on_dismiss = false;
+                    ui.set_phase(Phase::Failure);
+                } else {
+                    ui.set_result_title(tr!("Decrypted").into());
+                    if reveal {
+                        reveal_in_file_manager(&done[0].1);
+                    }
+                    st.clear_on_dismiss = st.settings.clear_after;
+                    ui.set_phase(Phase::Success);
+                    ui.invoke_pluck(1.5);
+                }
             }
             Outcome::Failed(e) => {
                 let title = match e {
@@ -836,17 +1662,18 @@ impl App {
             }
         }
         drop(st);
-        if let Some((output, files, bytes)) = sealed {
+        for (output, files, bytes) in sealed {
             self.record_package(output, files, bytes);
         }
     }
 
     fn dismiss(&self) {
         let clear = std::mem::take(&mut self.state.borrow_mut().clear_on_dismiss);
+        let done = std::mem::take(&mut self.state.borrow_mut().processed);
         let ui = self.ui();
         ui.set_phase(Phase::Staged);
         if clear {
-            self.clear();
+            self.remove_ids(&done);
         } else {
             self.refresh();
         }
@@ -1174,6 +2001,10 @@ impl App {
         st.settings.update_checks = ui.get_update_checks();
         st.settings.update_prereleases = ui.get_update_prereleases();
         st.settings.dev_options = ui.get_dev_options();
+        st.settings.pane_left = ui.get_pane_left();
+        st.settings.pane_width = ui.get_pane_width().round() as i32;
+        st.settings.pane_stretched = ui.get_pane_stretched();
+        st.settings.pane_auto = ui.get_pane_auto();
 
         let was_on = st.settings.keep_history;
         let had_names = st.settings.history_names;
@@ -1267,10 +2098,7 @@ impl App {
         let ui = self.ui();
         self.show_language();
         ui.set_reveal_label(reveal_label().into());
-        {
-            let st = self.state.borrow();
-            self.model.set_vec(st.entries.iter().map(item_for).collect::<Vec<_>>());
-        }
+        // the items' type tags are remade here too
         self.refresh();
         self.refresh_lock_choices();
         self.refresh_history();
@@ -1421,7 +2249,7 @@ impl App {
         }
         self.clear();
         self.stage(vec![package]);
-        self.open_sheet();
+        self.open_sheet_for(true);
     }
 
     fn history_reveal(&self, id: u64) {
@@ -1480,7 +2308,25 @@ impl App {
 
 enum Job {
     Encrypt { inputs: Vec<PathBuf>, output: PathBuf, lock: Lock },
-    Decrypt { package: PathBuf, dest: PathBuf, unlock: Unlocker },
+    /// Each group into its own package, one after another, all locked the
+    /// same way.
+    EncryptEach { packs: Vec<Pack>, lock: Lock },
+    /// One after another, into a new folder each.
+    Decrypt { packages: Vec<Opening> },
+}
+
+struct Pack {
+    /// The entries in it.
+    ids: Vec<i32>,
+    inputs: Vec<PathBuf>,
+    output: PathBuf,
+}
+
+struct Opening {
+    id: i32,
+    package: PathBuf,
+    dest: PathBuf,
+    unlock: Unlocker,
 }
 
 /// How a package will be opened. Keys are only read from the keychain on the
@@ -1500,18 +2346,62 @@ impl Job {
                     Err(e) => Outcome::Failed(e),
                 }
             }
-            Job::Decrypt { package, dest, unlock } => {
-                let unlock = match unlock {
-                    Unlocker::Password(p) => Unlock::Password(p),
-                    Unlocker::MyKeys(secrets, ids) => match secrets.get_all(&ids) {
-                        Ok(keys) => Unlock::Keys(keys),
-                        Err(detail) => return Outcome::Problem { title: tr!("Keys unavailable"), detail },
-                    },
-                };
-                match lyra::decrypt_package_with(&package, &dest, unlock, progress) {
-                    Ok(r) => Outcome::Opened { dest, files: r.files },
-                    Err(e) => Outcome::Failed(e),
+            Job::EncryptEach { packs, lock } => {
+                let n = packs.len() as u64;
+                let (mut done, mut failed) = (Vec::new(), Vec::new());
+                for (k, pack) in packs.into_iter().enumerate() {
+                    // each package is an equal share of the bar
+                    let mut each = |d: u64, t: u64| {
+                        let part = d.saturating_mul(1000).checked_div(t).unwrap_or(1000);
+                        progress(k as u64 * 1000 + part, n * 1000);
+                    };
+                    let options = EncryptOptions::default();
+                    match lyra::encrypt_paths_with(&pack.inputs, &pack.output, copy_lock(&lock), &options, &mut each) {
+                        Ok(r) => done.push(SealedPack {
+                            ids: pack.ids,
+                            output: pack.output,
+                            files: r.files,
+                            bytes: r.bytes,
+                        }),
+                        Err(e) => failed.push((pack.output, error_text(&e))),
+                    }
                 }
+                Outcome::SealedEach { done, failed }
+            }
+            Job::Decrypt { packages } => {
+                let single = packages.len() == 1;
+                let sizes: Vec<u64> =
+                    packages.iter().map(|o| fs::metadata(&o.package).map(|m| m.len()).unwrap_or(0)).collect();
+                let total: u64 = sizes.iter().sum();
+                // the keychain is read once, for every package that needs it
+                let mut my_keys: Option<Result<Vec<lyra::SecretKey>, String>> = None;
+                let (mut done, mut failed) = (Vec::new(), Vec::new());
+                let mut before = 0;
+                for (o, size) in packages.into_iter().zip(sizes) {
+                    let unlock = match o.unlock {
+                        Unlocker::Password(p) => Unlock::Password(p),
+                        Unlocker::MyKeys(secrets, ids) => {
+                            match my_keys.get_or_insert_with(|| secrets.get_all(&ids)) {
+                                Ok(keys) => Unlock::Keys(keys.clone()),
+                                Err(detail) if single => {
+                                    return Outcome::Problem { title: tr!("Keys unavailable"), detail: detail.clone() };
+                                }
+                                Err(detail) => {
+                                    failed.push((o.package, detail.clone()));
+                                    continue;
+                                }
+                            }
+                        }
+                    };
+                    let mut each = |d: u64, _: u64| progress(before + d, total);
+                    match lyra::decrypt_package_with(&o.package, &o.dest, unlock, &mut each) {
+                        Ok(r) => done.push((o.id, o.dest, r.files)),
+                        Err(e) if single => return Outcome::Failed(e),
+                        Err(e) => failed.push((o.package, error_text(&e))),
+                    }
+                    before += size;
+                }
+                Outcome::Opened { done, failed }
             }
         }
     }
@@ -1541,13 +2431,17 @@ fn spawn_folder_size(id: i32, path: PathBuf) {
     });
 }
 
-fn item_for(e: &Entry) -> StagedItem {
+fn item_for(e: &Entry, spot: usize, slot: usize, slots: usize) -> StagedItem {
     let tag = type_tag(&e.path, e.is_dir);
     StagedItem {
         id: e.id,
         name: file_name(&e.path).into(),
         tag: tag.into(),
         is_dir: e.is_dir,
+        package: e.package,
+        spot: spot as i32,
+        slot: slot as i32,
+        slots: slots as i32,
         size: e.size.map_or_else(|| "…".to_string(), human_bytes).into(),
         // golden-ratio sequence: well spread, stable per item
         seed: (e.id as f32 * 0.618_034).fract(),
@@ -1565,13 +2459,12 @@ fn type_tag(path: &Path, is_dir: bool) -> String {
         .unwrap_or_else(|| trc!("icon", "FILE"))
 }
 
-/// One `.lyra` file on its own means "open it"; anything else gets sealed.
-fn is_decrypt_mode(entries: &[Entry]) -> bool {
-    matches!(entries, [only] if !only.is_dir
-        && only.path.extension().is_some_and(|x| x.eq_ignore_ascii_case(EXTENSION)))
+/// `.lyra` files are decrypted; everything else is encrypted.
+fn is_package(path: &Path, is_dir: bool) -> bool {
+    !is_dir && path.extension().is_some_and(|x| x.eq_ignore_ascii_case(EXTENSION))
 }
 
-fn describe_counts(entries: &[Entry]) -> String {
+fn describe_counts(entries: &[&Entry]) -> String {
     let dirs = entries.iter().filter(|e| e.is_dir).count();
     counts_text(entries.len() - dirs, dirs)
 }
@@ -1594,7 +2487,7 @@ fn counts_text(files: usize, dirs: usize) -> String {
     }
 }
 
-fn default_package_name(entries: &[Entry]) -> String {
+fn default_package_name(entries: &[&Entry]) -> String {
     match entries {
         [one] if one.is_dir => file_name(&one.path),
         [one] => one.path.file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default(),
@@ -1616,6 +2509,108 @@ fn unique_stem(dir: &Path, name: &str) -> String {
         return name.to_string();
     }
     (2..).map(|i| format!("{name} {i}")).find(|n| !taken(n)).expect("unbounded")
+}
+
+/// A new, empty group at `at` among the groups (the end when `None`);
+/// gives its id.
+fn new_group(st: &mut State, at: Option<usize>) -> u32 {
+    let id = st.next_group;
+    st.next_group += 1;
+    let at = at.unwrap_or(st.groups.len()).min(st.groups.len());
+    st.groups.insert(at, Group { id, name: String::new(), named: false });
+    id
+}
+
+/// Keeps the groups in order: every item to encrypt is in one that exists,
+/// empty ones go, and names not typed in follow their files. Back to one
+/// group, everything is as before there were groups.
+fn tidy_groups(st: &mut State) {
+    let ids: Vec<u32> = st.groups.iter().map(|g| g.id).collect();
+    if st.entries.iter().any(|e| !e.package && !ids.contains(&e.group)) {
+        let home = match st.groups.first() {
+            Some(g) => g.id,
+            None => new_group(st, None),
+        };
+        let ids: Vec<u32> = st.groups.iter().map(|g| g.id).collect();
+        for e in st.entries.iter_mut().filter(|e| !e.package && !ids.contains(&e.group)) {
+            e.group = home;
+        }
+    }
+    let entries = &st.entries;
+    let before = st.groups.len();
+    st.groups.retain(|g| entries.iter().any(|e| !e.package && e.group == g.id));
+    // back to one group from several: its name follows its files again
+    if st.groups.len() == 1 && before > 1 {
+        st.groups[0].named = false;
+    }
+    let mut taken: Vec<String> = Vec::new();
+    for g in 0..st.groups.len() {
+        if !st.groups[g].named {
+            let id = st.groups[g].id;
+            let members: Vec<&Entry> = st.entries.iter().filter(|e| !e.package && e.group == id).collect();
+            let name = default_package_name(&members);
+            let mut unique = name.clone();
+            let mut k = 2;
+            while taken.contains(&unique) {
+                unique = format!("{name} {k}");
+                k += 1;
+            }
+            st.groups[g].name = unique;
+        }
+        taken.push(st.groups[g].name.clone());
+    }
+}
+
+/// What a dialog encrypts or decrypts: the packages; or the items to
+/// encrypt, all of them or one group's.
+fn chosen_entries(st: &State, decrypt: bool, group: Option<usize>) -> Vec<&Entry> {
+    let id = group.and_then(|g| st.groups.get(g)).map(|g| g.id);
+    st.entries
+        .iter()
+        .filter(|e| e.package == decrypt && (decrypt || id.is_none_or(|id| e.group == id)))
+        .collect()
+}
+
+/// Why a package name can't be used, if it can't.
+fn check_name(name: &str) -> Result<(), String> {
+    if name.is_empty() {
+        return Err(tr!("Give the package a name."));
+    }
+    if name.contains(['/', '\\']) || name.starts_with('.') {
+        return Err(tr!("Names can't contain slashes or start with a dot."));
+    }
+    Ok(())
+}
+
+fn copy_lock(lock: &Lock) -> Lock {
+    match lock {
+        Lock::Password(p) => Lock::Password(p.clone()),
+        Lock::Keys(keys) => Lock::Keys(keys.clone()),
+    }
+}
+
+/// Updates a model in place, row by row, so the UI keeps its elements (and
+/// whatever is being typed or dragged in them) when nothing was added or
+/// taken away.
+fn sync_model<T: Clone + PartialEq + 'static>(model: &VecModel<T>, rows: Vec<T>) {
+    if model.row_count() != rows.len() {
+        model.set_vec(rows);
+        return;
+    }
+    for (i, row) in rows.into_iter().enumerate() {
+        if model.row_data(i).as_ref() != Some(&row) {
+            model.set_row_data(i, row);
+        }
+    }
+}
+
+/// Like [`unique_stem`], also passing over names already chosen in `taken`.
+fn unique_stem_besides(dir: &Path, name: &str, taken: &[String]) -> String {
+    let free = |n: &str| !taken.iter().any(|t| t == n) && unique_stem(dir, n) == n;
+    if free(name) {
+        return name.to_string();
+    }
+    (2..).map(|i| format!("{name} {i}")).find(|n| free(n)).expect("unbounded")
 }
 
 fn parent_of(path: &Path) -> PathBuf {

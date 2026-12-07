@@ -56,6 +56,7 @@ pub fn start_if_requested() {
     let key_pkg = samples[0].parent().unwrap().join("samples 2.lyra");
     let _ = fs::remove_file(&key_pkg);
     let _ = fs::remove_dir_all(samples[0].parent().unwrap().join("samples 2"));
+    let mixed = vec![samples[0].clone(), package.clone(), key_pkg.clone()];
     let steps: Vec<Step> = vec![
         (1200, Box::new(snap("01-idle", &dir))),
         (100, Box::new(|ui| ui.set_drag_over(true))),
@@ -344,6 +345,22 @@ pub fn start_if_requested() {
         (100, Box::new(|_| with_app(|app| app.submit()))),
         (3000, Box::new(snap("27-key-encrypted", &dir))),
         (100, Box::new(|_| with_app(|app| app.dismiss()))),
+        // files and packages staged together, then both packages opened at once
+        (600, Box::new(move |_| with_app(|app| {
+            app.clear();
+            app.stage(mixed);
+        }))),
+        (1200, Box::new(snap("27a-mixed-staged", &dir))),
+        (100, Box::new(|_| with_app(|app| app.open_sheet_for(true)))),
+        (900, Box::new(snap("27b-sheet-several", &dir))),
+        (100, Box::new(|ui| ui.set_password("correct horse".into()))),
+        (100, Box::new(|_| with_app(|app| app.submit()))),
+        (300, Box::new(snap("27c-sheet-checking", &dir))),
+        (3000, Box::new(snap("27d-sheet-unlocked", &dir))),
+        (100, Box::new(|_| with_app(|app| app.submit()))),
+        (4500, Box::new(snap("27e-several-decrypted", &dir))),
+        (100, Box::new(|_| with_app(|app| app.dismiss()))),
+        (900, Box::new(snap("27f-left-staged", &dir))),
         (600, Box::new(move |_| with_app(|app| {
             app.clear();
             app.stage(vec![key_pkg]);
@@ -368,6 +385,165 @@ fn run_steps(mut steps: Vec<Step>) {
         with_app(|app| step(&app.ui()));
         run_steps(steps);
     });
+}
+
+/// A short run through the staged pane's shapes: `LYRA_TOUR_PANE=<dir> cargo
+/// run`. It sets the UI directly, so the settings file is left alone.
+pub fn start_pane_if_requested() {
+    let Some(dir) = std::env::var_os("LYRA_TOUR_PANE").map(PathBuf::from) else { return };
+    let samples = make_samples(&dir).expect("create tour samples");
+    let snap = |name: &'static str, dir: &Path| {
+        let dir = dir.to_path_buf();
+        move |ui: &AppWindow| save_snapshot(ui, &dir.join(format!("{name}.bmp")))
+    };
+    let first = samples[..4].to_vec();
+    let steps: Vec<Step> = vec![
+        // tucked away, it pops out as glass when files are staged
+        (300, Box::new(|ui| {
+            ui.set_pane_left(false);
+            ui.set_pane_stretched(false);
+            ui.set_pane_auto(true);
+            ui.set_pane_width(0.0);
+        })),
+        // nothing staged, the pointer at the window's edge
+        (800, Box::new(snap("p00-tab", &dir))),
+        (100, Box::new(|ui| ui.set_pane_peek(true))),
+        (110, Box::new(snap("p0a-sliding", &dir))),
+        (1000, Box::new(snap("p0-peek-empty", &dir))),
+        (100, Box::new(|ui| ui.set_pane_peek(false))),
+        (100, Box::new(move |_| with_app(|app| app.stage(first)))),
+        (1500, Box::new(snap("p1-floating", &dir))),
+        // pulled out wide
+        (100, Box::new(|ui| ui.set_pane_width(700.0))),
+        (1200, Box::new(snap("p2-wide", &dir))),
+        // covering Home: only the list
+        (100, Box::new(|ui| ui.set_pane_stretched(true))),
+        (1200, Box::new(snap("p3-stretched", &dir))),
+        // on the left
+        (100, Box::new(|ui| {
+            ui.set_pane_stretched(false);
+            ui.set_pane_left(true);
+            ui.set_pane_width(320.0);
+        })),
+        (1200, Box::new(snap("p4-left", &dir))),
+        // tucked away on the left, never showing itself: Home's own buttons
+        (100, Box::new(|ui| {
+            ui.set_pane_width(0.0);
+            ui.set_pane_auto(false);
+            ui.set_pane_floating(false);
+        })),
+        (1200, Box::new(snap("p5-never-one-group", &dir))),
+        (100, Box::new(|_| with_app(|app| {
+            app.list_drag(2, 600.0);
+            app.drop_item(2);
+        }))),
+        (1500, Box::new(snap("p6-never-groups", &dir))),
+        // a file dragged towards the remove edge (the pane is on the left)
+        (100, Box::new(|ui| {
+            ui.set_home_drag(true);
+            ui.set_home_drag_x(600.0);
+        })),
+        (600, Box::new(snap("p7-remove-edge", &dir))),
+        (100, Box::new(|ui| ui.set_home_drag_x(1000.0))),
+        (600, Box::new(snap("p8-remove-armed", &dir))),
+        (100, Box::new(|ui| ui.set_home_drag(false))),
+        (100, Box::new(|_| {
+            let _ = slint::quit_event_loop();
+        })),
+    ];
+    run_steps(steps);
+}
+
+/// A short run through grouping alone: `LYRA_TOUR_GROUPS=<dir> cargo run`.
+pub fn start_groups_if_requested() {
+    let Some(dir) = std::env::var_os("LYRA_TOUR_GROUPS").map(PathBuf::from) else { return };
+    let samples = make_samples(&dir).expect("create tour samples");
+    let snap = |name: &'static str, dir: &Path| {
+        let dir = dir.to_path_buf();
+        move |ui: &AppWindow| save_snapshot(ui, &dir.join(format!("{name}.bmp")))
+    };
+    let first = samples[..4].to_vec();
+    let later = vec![samples[4].clone()];
+    let folder = vec![samples[5].clone()];
+    let extra_file = dir.join("samples").join("todo.md");
+    fs::write(&extra_file, b"- nothing").expect("create tour sample");
+    let extra = vec![extra_file];
+    // two batches that fill their cards: one past a half card, one past a column
+    let batch = |name: &str, n: usize| -> Vec<std::path::PathBuf> {
+        (1..=n)
+            .map(|k| {
+                let path = dir.join("samples").join(format!("{name} {k}.txt"));
+                fs::write(&path, b"tour").expect("create tour sample");
+                path
+            })
+            .collect()
+    };
+    let six = batch("scan", 6);
+    let ten = batch("page", 10);
+    let steps: Vec<Step> = vec![
+        (300, Box::new(move |_| with_app(|app| app.stage(first)))),
+        (1500, Box::new(snap("g1-one-group", &dir))),
+        // drag the third file below the list: a group of its own
+        (100, Box::new(|_| with_app(|app| {
+            app.list_drag(2, 600.0);
+        }))),
+        (300, Box::new(snap("g2-dragging", &dir))),
+        (100, Box::new(|_| with_app(|app| app.drop_item(2)))),
+        (1500, Box::new(snap("g3-two-groups", &dir))),
+        // a file added now starts a third group
+        (100, Box::new(move |_| with_app(|app| app.stage(later)))),
+        (1500, Box::new(snap("g4-three-groups", &dir))),
+        // dragging a file on Home into the gutter between the first two cards
+        // (a grid about 704 wide, three columns, 456 high)
+        (100, Box::new(|_| with_app(|app| app.float_drag(0, (240.0, 200.0), (234.7, 456.0))))),
+        (300, Box::new(snap("g4b-in-a-gutter", &dir))),
+        (100, Box::new(|ui| {
+            ui.set_drop_group(-1);
+            ui.set_drop_bridge(-1.0);
+        })),
+        // more groups: four make two rows, five add a tall column, six fill
+        // three columns, seven scroll
+        (100, Box::new(move |_| with_app(|app| app.stage(folder)))),
+        (1500, Box::new(snap("g7-four", &dir))),
+        (100, Box::new(|_| with_app(|app| {
+            app.show_drop(super::groups::Drop::New(9), 0.0);
+            app.drop_item(0);
+        }))),
+        (1500, Box::new(snap("g8-five", &dir))),
+        (100, Box::new(|_| with_app(|app| {
+            app.show_drop(super::groups::Drop::New(9), 0.0);
+            app.drop_item(1);
+        }))),
+        (1500, Box::new(snap("g9-six", &dir))),
+        (100, Box::new(move |_| with_app(|app| app.stage(extra)))),
+        (1500, Box::new(snap("g10-seven", &dir))),
+        (100, Box::new(|ui| ui.set_scroll_x(10000.0))),
+        (600, Box::new(snap("g11-scrolled", &dir))),
+        (100, Box::new(|ui| ui.set_scroll_x(0.0))),
+        // a batch that outgrows a half card takes its column's full height,
+        // one that outgrows a column takes another
+        (100, Box::new(move |_| with_app(|app| app.stage(six)))),
+        (1500, Box::new(snap("g12-grown-down", &dir))),
+        (100, Box::new(move |_| with_app(|app| app.stage(ten)))),
+        (100, Box::new(|ui| ui.set_scroll_x(10000.0))),
+        (1500, Box::new(snap("g13-grown-wide", &dir))),
+        (100, Box::new(|ui| ui.set_scroll_x(0.0))),
+        (100, Box::new(|_| with_app(|app| app.open_sheet_for(false)))),
+        (700, Box::new(snap("g5-sheet-all-groups", &dir))),
+        (100, Box::new(|ui| ui.invoke_cancel_sheet())),
+        // everything back into the first group
+        (300, Box::new(|_| with_app(|app| {
+            for i in 0..30 {
+                app.show_drop(super::groups::Drop::Join(0), 0.0);
+                app.drop_item(i);
+            }
+        }))),
+        (1500, Box::new(snap("g6-back-to-one", &dir))),
+        (100, Box::new(|_| {
+            let _ = slint::quit_event_loop();
+        })),
+    ];
+    run_steps(steps);
 }
 
 fn make_samples(dir: &Path) -> std::io::Result<Vec<PathBuf>> {

@@ -12,6 +12,7 @@ export component InkButton inherits Rectangle {
     in property <bool> outlined;
     // adds a small arrow: the button opens something outside Lyra
     in property <bool> external;
+    out property <bool> hovered: touch.has-hover && root.enabled;
     callback clicked();
 
     property <length> arrow: root.external ? 15px : 0px;
