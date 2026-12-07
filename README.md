@@ -41,12 +41,16 @@ Lyra chooses the operation based on what you've staged. A single `.lyra` file me
 
 Safeguards:
 
-- Packages are streamed, so a 50 GB folder doesn't need 50 GB of memory.
-- It never leaves a partial result. A package is written to a hidden temp file and only renamed into place once it's complete. Extraction goes into a hidden staging folder that's only renamed after the whole package has been verified.
-- It never overwrites anything. If `photos.lyra` already exists, the suggested name becomes `photos 2`, then `photos 3`, and so on. The same goes for extraction folders.
-- It refuses packages that try to write outside their own folder (see [Security](#security)).
+- Packages are streamed, so a 50 GB folder does not need 50 GB of memory.
+- Lyra will not leave or create a partial or incomplete output. A package is written to a hidden temp file and only renamed into place once it's complete. Extraction goes into Lyra's staging folder that's only renamed after the whole package has been verified.
+- Files with the same name as the target package will not be overwritten. If `photos.lyra` already exists, the suggested name will change to `photos 2`, then `photos 3`, and so on. The same goes for extraction folders.
+- Packages attempting to write outside of their folder are stopped & rejected. (see [Security](#security)).
 
 ## Encrypting
+
+>[!NOTE]
+>"Encrypt N Files" means the same thing as "Encrypt _ Files" (Ex. Encrypt 4 Files), "N" being the variable for the amount
+>of files being encrypted.
 
 1. Drag files and folders onto the window, or click it to open a file picker. Everything you add shows up in the **Staged** list. Folder sizes show as "measuring…" until they've been counted in the background.
 2. Remove anything you didn't mean to add, or use **Clear all**.
@@ -66,7 +70,7 @@ Passwords for new packages have to be at least 8 characters by default. You can 
 
 ### What doesn't get included
 
-Only regular files and folders go into a package. Symlinks, sockets, devices and named pipes are skipped. (Windows `.lnk` shortcuts are ordinary files, so those do get included.) If you're packing a folder that contains the output file itself, that file is left out too.
+Only regular files and folders may be encrypted into a package. Symlinks, sockets, devices and named pipes are skipped. (Windows `.lnk` shortcuts are ordinary files, so those do get included.) If you're packing a folder that contains the output file itself, that file is left out too.
 
 On macOS and Linux, each file's permission bits are recorded. On Windows only the read-only flag is. Permissions aren't applied again when extracting.
 
@@ -79,30 +83,30 @@ The contents go into a new folder named after the package (`photos.lyra` → `ph
 
 ## When something goes wrong
 
-If an operation fails, Lyra shows the reason. The staged list is kept, so you can **Try again** without adding everything back.
+If an operation fails, one of the error messages below will be displayed. The staged list is kept in memory, so you can **Try again** without re-adding every file and/or re-creating all your "Groups".
 
 | Message | What it means |
 | --- | --- |
-| Wrong password | The password doesn't match. The package hasn't been touched. |
-| No matching key | None of the keys on this computer can open it. Import the key it was locked with. |
-| Keys unavailable | Lyra couldn't read your keys from the system credential store. |
-| This package is damaged | The file was changed, cut short or corrupted after it was made. |
-| Not a Lyra package | The file doesn't start with Lyra's header. |
-| Package format version N is not supported | It was made by a newer version of Lyra. |
-| Package contains an unsafe entry and was rejected | It contains a symlink, link, device or path that would escape the destination folder. |
+| Wrong password | The attempted password does not match the password.. The package has not been decrypted or edited. |
+| No matching key | None of the stored keys on this computer can open this package. Import the key it was locked with. |
+| Keys unavailable | Lyra couldn't read your keys from the system credential store. Check the "Keys" page in Lyra for an error message. |
+| This package is damaged | The file was edited, cut short or corrupted after it was made. It cannot be decrypted. |
+| Not a Lyra package | The file doesn't start with Lyra's header, and therefore belongs to a different encryption program or is damaged in a way Lyra couldn't detect properly. |
+| Package format version N is not supported | The package was created by a newer version of Lyra. Check the "Updates" tab under "Settings" or the "Releases" section on AVXAdvanced/Lyra. |
+| Package contains an unsafe entry and was rejected | The package contains a symlink, link, device or path that would escape the destination folder. The package may accidentally or intentionally harm your computer and cannot be decrypted. |
 | Two inputs are both named "…" | Two staged items have the same name. Rename one or put them in a folder. |
-| Output already exists | Something with that name appeared while Lyra was working. |
+| Output already exists | Something with that name appeared while Lyra was working. Remove the item with the same name as the package/file you're trying to process or change the output name of the package/file you're trying to process. |
 
-In all of these cases, no partial output is left on disk.
+In all above cases, atomic processing will ensure that no corrupted or incomplete files are left on your computer.
 
 ## Keys
 
-A key is an alternative to a password. Packages locked with a key open without typing anything. You can also lock a package for other people using their public keys, without sharing a password.
+A key is an alternative option to using a password. Packages locked with a key stored on your computer instead of a traditional typed password. You can also lock a package for other people using their public keys, without sharing a password.
 
 Every key has two halves:
 
-- The **secret key** opens packages. It stays in your system's credential store (the same place as the [History](#how-history-is-protected) key) and is never written to disk in readable form.
-- The **public key** (`age1pq1…`) can only lock packages. It isn't secret, so you can send it to anyone.
+- The **secret key** opens packages. It stays in your system's credential store (the same place as the [History](#how-history-is-protected) key) and is never written to disk in any readable form.
+- The **public key** (`age1pq1…`) can only lock packages. It isn't secret, so you can send it to anyone to exchange files.
 
 Keys are age hybrid post-quantum keys (ML-KEM-768 + X25519), designed to resist attacks from future quantum computers.
 
