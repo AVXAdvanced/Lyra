@@ -37,7 +37,7 @@ Lyra packs files and folders into a single encrypted `.lyra` file, locked with a
 
 Drop files or folders onto the window, choose a password, and Lyra creates a single `.lyra` file. Drop that file back in and enter the password to get a folder with everything restored as it was: the same names, folder structure and modification times.
 
-Lyra chooses the operation based on what you've staged. A single `.lyra` file means decrypt. Anything else, including a `.lyra` file mixed with other things, means encrypt.
+Lyra chooses the operation based on what you've added. `.lyra` files are decrypted, everything else is encrypted. With both in the list, a switch above the form picks which to work on.
 
 Safeguards:
 
@@ -52,16 +52,27 @@ Safeguards:
 >"Encrypt N Files" means the same thing as "Encrypt _ Files" (Ex. Encrypt 4 Files), "N" being the variable for the amount
 >of files being encrypted.
 
-1. Drag files and folders onto the window, or click it to open a file picker. Everything you add shows up in the **Staged** list. Folder sizes show as "measuring…" until they've been counted in the background.
-2. Remove anything you didn't mean to add, or use **Clear all**.
-3. Click **Encrypt N items**.
-4. Check the package name and the destination folder (**Change…** to pick another).
-5. Under **Lock with**, choose **Password** and type it twice, or choose **Keys** and tick who should be able to open it (see [Keys](#keys)).
-6. Click **Encrypt**.
+1. Drag files and folders onto the window, or click it to open a file picker. Home turns into a list of what you've added, with the form beside it. Folder sizes show as "measuring…" until they've been counted in the background.
+2. Remove anything you didn't mean to add: point at it and click the cross, or select it and press Delete. **Clear all** empties the list.
+3. Check the package name and the destination folder (**Change…** to pick another).
+4. Under **Lock with**, choose **Password** and type it twice, or choose **Keys** and tick who should be able to open it (see [Keys](#keys)).
+5. Click **Encrypt N items**, or press Enter.
+
+### Several packages at once
+
+Files in the list can be split into groups, and each group becomes a package of its own:
+
+- Drag a file below the others, or select some and click **Group**. Dragging one of several selected files moves them all.
+- Drag files from one group to another to move them.
+- **Split all** gives every file its own package, and **Merge all** puts everything back into one.
+
+Click a group's name to change it. **Encrypt N groups** locks them all the same way. To give groups different passwords, use **Encrypt only this** on each in turn.
+
+### Names and folders
 
 The suggested name is the file's name for a single file, the folder's name for a single folder, and the name of the shared parent folder when you stage several items from the same place. Otherwise it defaults to `package`. Names can't contain slashes or start with a dot.
 
-New packages are saved next to the first staged item unless you've told Lyra to use the Desktop instead.
+New packages are saved next to the first item unless you've told Lyra to use the Desktop instead.
 
 > [!IMPORTANT]
 > There's no way to recover a forgotten password. If you lose it, the contents of the package are gone.
@@ -76,14 +87,14 @@ On macOS and Linux, each file's permission bits are recorded. On Windows only th
 
 ## Decrypting
 
-1. Drop a single `.lyra` file onto the window, or click **Decrypt** on an entry in [History](#history).
-2. Click **Decrypt** and enter the password. Packages locked with a key don't ask for anything: Lyra tries the keys on this computer.
+1. Drop one or more `.lyra` files onto the window, or click **Decrypt** on an entry in [History](#history).
+2. Enter the password and press Enter. With several packages, it's tried on every locked one, and Lyra asks again for those it doesn't open. Packages locked with a key don't ask for anything: Lyra tries the keys on this computer.
 
 The contents go into a new folder named after the package (`photos.lyra` → `photos/`), next to the package or on the Desktop, depending on your settings. Lyra won't extract into a folder that already exists, so nothing gets overwritten.
 
 ## When something goes wrong
 
-If an operation fails, one of the error messages below will be displayed. The staged list is kept in memory, so you can **Try again** without re-adding every file and/or re-creating all your "Groups".
+If an operation fails, one of the error messages below will be displayed beside the form. The list is kept in memory, so you can try again without re-adding every file and/or re-creating all your groups.
 
 | Message | What it means |
 | --- | --- |
@@ -94,7 +105,7 @@ If an operation fails, one of the error messages below will be displayed. The st
 | Not a Lyra package | The file doesn't start with Lyra's header, and therefore belongs to a different encryption program or is damaged in a way Lyra couldn't detect properly. |
 | Package format version N is not supported | The package was created by a newer version of Lyra. Check the "Updates" tab under "Settings" or the "Releases" section on AVXAdvanced/Lyra. |
 | Package contains an unsafe entry and was rejected | The package contains a symlink, link, device or path that would escape the destination folder. The package may accidentally or intentionally harm your computer and cannot be decrypted. |
-| Two inputs are both named "…" | Two staged items have the same name. Rename one or put them in a folder. |
+| Two inputs are both named "…" | Two items in a package have the same name. Rename one or put them in a folder. |
 | Output already exists | Something with that name appeared while Lyra was working. Remove the item with the same name as the package/file you're trying to process or change the output name of the package/file you're trying to process. |
 
 In all above cases, atomic processing will ensure that no corrupted or incomplete files are left on your computer.
@@ -120,7 +131,7 @@ The **Keys** tab has three pages, selected from the bar at the bottom:
 
 ### Locking a package with keys
 
-In the encrypt dialog, choose **Keys** under **Lock with**. Your default key is selected; select any contacts who should also be able to open the package. Anyone holding one of the selected keys can open it. If none of your own keys are selected, Lyra warns you that you won't be able to open the package yourself.
+In the form on Home, choose **Keys** under **Lock with**. Your default key is selected; select any contacts who should also be able to open the package. Anyone holding one of the selected keys can open it. If none of your own keys are selected, Lyra warns you that you won't be able to open the package yourself.
 
 ### Backing up and moving a key
 
@@ -182,7 +193,7 @@ Changes are saved immediately.
 
 | Setting | Default | |
 | --- | --- | --- |
-| Clear the list when done | On | Empties the Staged list after a successful encrypt or decrypt. |
+| Clear the list when done | On | Takes items off the list once they've been encrypted or decrypted. |
 | Minimum password length | 8 | For new packages, from 4 to 32. |
 | Keep a history | On | See [History](#history). |
 | Remember file names | On | Turning it off also removes names already saved. |
@@ -204,7 +215,7 @@ Changes are saved immediately.
 | --- | --- | --- |
 | Save new packages | Next to the files | Or on the Desktop. |
 | Extract packages | Next to the package | Or on the Desktop. |
-| Open the folder when done | On | Shows the result in Finder or Explorer, or opens its folder on Linux. You can also change this per operation in the password dialog. |
+| Open the folder when done | On | Shows the result in Finder or Explorer, or opens its folder on Linux. |
 
 **Updates** shows the installed version and checks GitHub for new releases. By default, Lyra checks when you open the Updates page, at most once every 6 hours. Use **Options…** to check only manually, or also at startup and every 6 hours while Lyra stays open. **Include pre-releases** there also offers test versions published as pre-releases on GitHub; they're marked as such on the Updates page. The check contacts only GitHub (`api.github.com` for the list of releases, and `github.com` for the small signed file that comes with each one) and sends no other data. When a new version is found, the Updates page shows its release notes, formatted as on GitHub (headings, lists, bold, links and so on; links open only web pages), and a badge with an arrow appears at the top right of the window; a small red dot on it means you haven't looked at that release yet, and disappears once you open the Updates page.
 
@@ -380,7 +391,7 @@ Signing asks for the passphrase of the release key in `~/.lyra-release/`, outsid
 
 ### Screenshot tour
 
-Debug builds can step through every screen automatically and save a screenshot of each. This covers idle, staging, encrypting, success, failure, every History state, every Settings page, the confirmation dialogs, light mode, and the minimum and a large window size:
+Debug builds can step through every screen automatically and save a screenshot of each. This covers an empty Home, the list, encrypting, decrypting, a wrong password, every History state, every Settings page, the confirmation dialogs, light mode, and the minimum and a large window size:
 
 ```bash
 LYRA_TOUR=./tour cargo run
@@ -466,7 +477,9 @@ src/
 ├── release.rs       signed update manifests and the release public keys
 ├── main.rs          app entry point
 └── gui/
-    ├── mod.rs       app state, drag and drop, running jobs
+    ├── mod.rs       app state, startup, updates and history
+    ├── home.rs      Home: the list, the form, and running jobs
+    ├── groups.rs    where the list's rows and groups go, and what a drop does
     ├── history.rs   encrypted history and credential store access
     ├── keys.rs      the key list and secret keys in the credential store
     ├── key_screens.rs  the Keys page and its dialogs

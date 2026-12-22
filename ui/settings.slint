@@ -1,5 +1,5 @@
 import { Theme, Page } from "theme.slint";
-import { InkButton, Segmented, SecondaryButton, Slider, Switch, TranslationBadge } from "widgets.slint";
+import { GrayButton, InkButton, Segmented, Slider, Switch, TranslationBadge } from "widgets.slint";
 import { LanguageRow, NoteBlock } from "types.slint";
 
 // One block of release notes: a heading, paragraph, list item, quote, code
@@ -259,9 +259,9 @@ export component SettingsPage inherits Rectangle {
                     label: @tr("Language");
                     note: root.language-name;
 
-                    SecondaryButton {
+                    GrayButton {
+                        width: Page.control-w;
                         text: @tr("Change…");
-                        filled: true;
                         clicked => { root.language-options(); }
                     }
                 }
@@ -336,7 +336,7 @@ export component SettingsPage inherits Rectangle {
                     note: @tr("Older entries are removed automatically.");
 
                     Segmented {
-                        width: self.fit(290px);
+                        width: Page.control-w;
                         options: [@tr("30 days"), @tr("1 year"), @tr("Forever")];
                         selected: root.history-keep;
                         enabled: root.keep-history;
@@ -374,7 +374,8 @@ export component SettingsPage inherits Rectangle {
                         ? @tr("Quits Lyra, runs tests/roundtrip.rs with cargo, then reopens.")
                         : @tr("Requires the source code Lyra was built from.");
 
-                    InkButton {
+                    GrayButton {
+                        width: Page.control-w;
                         text: @tr("Run");
                         enabled: root.roundtrip-available;
                         clicked => { root.roundtrip-requested(); }
@@ -389,7 +390,7 @@ export component SettingsPage inherits Rectangle {
                     note: @tr("System follows your OS setting.");
 
                     Segmented {
-                        width: self.fit(290px);
+                        width: Page.control-w;
                         options: [@tr("System"), @tr("Light"), @tr("Dark")];
                         selected: Theme.mode;
                         changed(i) => {
@@ -437,7 +438,7 @@ export component SettingsPage inherits Rectangle {
                     note: @tr("Reduced turns off string and file animations.");
 
                     Segmented {
-                        width: self.fit(200px);
+                        width: Page.control-w;
                         options: [@tr("Animated"), @tr("Reduced")];
                         selected: root.reduce-motion ? 1 : 0;
                         changed(i) => {
@@ -466,7 +467,7 @@ export component SettingsPage inherits Rectangle {
                     note: @tr("You can choose a different folder when encrypting.");
 
                     Segmented {
-                        width: self.fit(290px);
+                        width: Page.control-w;
                         options: [@tr("Next to the files"), @tr("On the desktop")];
                         selected: root.save-on-desktop ? 1 : 0;
                         changed(i) => {
@@ -481,7 +482,7 @@ export component SettingsPage inherits Rectangle {
                     note: @tr("Contents are always extracted into a new folder.");
 
                     Segmented {
-                        width: self.fit(290px);
+                        width: Page.control-w;
                         options: [@tr("Next to the package"), @tr("On the desktop")];
                         selected: root.extract-on-desktop ? 1 : 0;
                         changed(i) => {
@@ -519,15 +520,17 @@ export component SettingsPage inherits Rectangle {
                     note: root.update-state == 1 ? @tr("Checking now…") : @tr("Last checked: {}", root.last-checked);
 
                     HorizontalLayout {
+                        width: Page.control-w;
                         spacing: 10px;
 
-                        SecondaryButton {
+                        GrayButton {
+                            equal: true;
                             text: @tr("Options…");
-                            filled: true;
                             clicked => { root.update-options(); }
                         }
 
-                        SecondaryButton {
+                        InkButton {
+                            equal: true;
                             text: root.update-state == 1 ? @tr("Checking…") : @tr("Check now");
                             enabled: root.update-state != 1;
                             clicked => { root.check-updates(); }
@@ -735,11 +738,8 @@ export component SettingsPage inherits Rectangle {
                                 alignment: center;
                                 horizontal-stretch: 0;
 
-                                SecondaryButton {
+                                GrayButton {
                                     text: @tr("Learn more…");
-                                    filled: true;
-                                    fill: Theme.on-accent;
-                                    label-color: Theme.brick;
                                     external: true;
                                     clicked => { root.open-readme(); }
                                 }
@@ -777,9 +777,9 @@ export component SettingsPage inherits Rectangle {
                     label: @tr("Settings file");
                     note: root.config-path;
 
-                    SecondaryButton {
+                    GrayButton {
+                        width: Page.control-w;
                         text: @tr("Open");
-                        filled: true;
                         clicked => { root.open-settings-file(); }
                     }
                 }
@@ -788,9 +788,9 @@ export component SettingsPage inherits Rectangle {
                     label: @tr("Source");
                     note: "github.com/AVXAdvanced/Lyra";
 
-                    SecondaryButton {
+                    GrayButton {
+                        width: Page.control-w;
                         text: @tr("Open");
-                        filled: true;
                         clicked => { root.open-source(); }
                     }
                 }
@@ -828,7 +828,7 @@ export component UpdateOptions inherits VerticalLayout {
             : @tr("When Lyra starts, while it's open, and when you open Updates, at most once every 6 hours.");
 
         Segmented {
-            width: 330px;
+            width: Page.control-w;
             options: [@tr("Off"), @tr("On opening"), @tr("At startup")];
             selected: root.update-checks;
             changed(i) => {
@@ -861,9 +861,9 @@ export component UpdateOptions inherits VerticalLayout {
         label: @tr("What's new in {}", root.version);
         note: @tr("Release notes for the installed version.");
 
-        SecondaryButton {
+        GrayButton {
+            width: Page.control-w;
             text: @tr("Open");
-            filled: true;
             external: true;
             clicked => { root.open-installed-release(); }
         }
@@ -873,9 +873,9 @@ export component UpdateOptions inherits VerticalLayout {
         label: @tr("All releases");
         note: @tr("All Lyra versions on GitHub, with release notes.");
 
-        SecondaryButton {
+        GrayButton {
+            width: Page.control-w;
             text: @tr("Open");
-            filled: true;
             external: true;
             clicked => { root.open-releases(); }
         }
@@ -896,7 +896,7 @@ export component UpdateOptions inherits VerticalLayout {
         note: @tr("Debug builds only. How the mock update is offered. Updating to it only plays the progress window.");
 
         Segmented {
-            width: 330px;
+            width: Page.control-w;
             options: [@tr("Normal"), @tr("Important"), @tr("Manual")];
             selected: root.mock-importance;
             changed(i) => {

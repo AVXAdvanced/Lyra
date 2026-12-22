@@ -1,0 +1,1032 @@
+import { Theme } from "theme.slint";
+import { Phase, StagedItem, ListRow, LockChoice } from "types.slint";
+import { GrayButton, InkButton, Segmented } from "widgets.slint";
+import { CheckRow } from "keys.slint";
+import { StatusString } from "strings.slint";
+
+// Which field of the form a problem belongs to; matches `Field` in
+// src/gui/home.rs.
+global Problem {
+    out property <int> general: 0;
+    out property <int> name: 1;
+    out property <int> password: 2;
+    out property <int> confirm: 3;
+    out property <int> keys: 4;
+}
+
+// One line of the form: the label on the left, the control on the right and
+// anything wrong with it underneath.
+component FormRow inherits HorizontalLayout {
+    in property <string> label;
+    in property <string> error;
+
+    spacing: 12px;
+
+    VerticalLayout {
+        alignment: start;
+
+        Text {
+            width: 116px;
+            min-height: 36px;
+            text: root.label;
+            font-size: 14px;
+            color: Theme.bone-dim;
+            wrap: word-wrap;
+            vertical-alignment: center;
+        }
+    }
+
+    VerticalLayout {
+        horizontal-stretch: 1;
+        alignment: start;
+        spacing: 4px;
+
+        @children
+
+        if root.error != "": Text {
+            text: root.error;
+            font-size: 12px;
+            color: Theme.brick;
+            wrap: word-wrap;
+        }
+    }
+}
+
+component Input inherits Rectangle {
+    in-out property <string> text;
+    in property <bool> password;
+    in property <bool> reveal;
+    in property <string> suffix;
+    in property <bool> bad;
+    in property <bool> enabled: true;
+    in property <string> label;
+    // takes focus whenever this changes, and when it's created after that
+    in property <bool> autofocus;
+    in property <int> focus-token;
+    callback accepted();
+    callback edited(string);
+
+    public function take-focus() {
+        input.focus();
+    }
+
+    init => {
+        if root.autofocus && root.focus-token > 0 {
+            input.focus();
+        }
+    }
+    changed focus-token => {
+        if root.autofocus {
+            input.focus();
+        }
+    }
+
+    height: 36px;
+    border-radius: 5px;
+    border-width: 1px;
+    border-color: root.bad ? Theme.brick : input.has-focus ? Theme.accent : Theme.rule;
+    background: Theme.ink-raised;
+    clip: true;
+
+    input := TextInput {
+        x: 11px;
+        width: parent.width - 22px - sfx.width;
+        height: parent.height;
+        text <=> root.text;
+        enabled: root.enabled;
+        font-size: 14px;
+        color: Theme.bone;
+        vertical-alignment: center;
+        single-line: true;
+        selection-background-color: Theme.accent.with-alpha(0.35);
+        selection-foreground-color: Theme.bone;
+        input-type: root.password && !root.reveal ? InputType.password : InputType.text;
+        accessible-label: root.label;
+        edited => { root.edited(self.text); }
+        accepted => { root.accepted(); }
+    }
+
+    sfx := Text {
+        visible: root.suffix != "";
+        x: parent.width - self.width - 11px;
+        width: root.suffix == "" ? 0px : self.preferred-width;
+        height: parent.height;
+        text: root.suffix;
+        font-size: 14px;
+        color: Theme.bone-faint;
+        vertical-alignment: center;
+    }
+}
+
+// The short type label in front of a name; filled for packages, so they stand
+// apart from what gets encrypted.
+component TypeTag inherits Rectangle {
+    in property <StagedItem> item;
+
+    width: 48px;
+    height: 24px;
+    border-radius: 5px;
+    border-width: 1px;
+    border-color: root.item.is-dir ? Theme.bone-faint : Theme.accent.mix(Theme.ink, 0.8);
+    background: root.item.package ? Theme.accent : transparent;
+
+    Text {
+        text: root.item.tag;
+        font-family: Theme.mono;
+        font-size: 11px;
+        font-weight: 600;
+        color: root.item.package ? Theme.on-accent : root.item.is-dir ? Theme.bone-dim : Theme.accent;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+}
+
+// A group's card: its package name, what's in it, and a button to encrypt it
+// alone. Its items are drawn over it by the list.
+component GroupCard inherits Rectangle {
+    in property <ListRow> info;
+    in property <bool> target;
+    in property <bool> enabled;
+    in property <bool> active;
+    callback rename(string);
+    callback encrypt();
+    callback done();
+
+    border-radius: 8px;
+    border-width: 1px;
+    border-color: root.target ? Theme.accent : Theme.rule;
+    background: root.target ? Theme.accent.mix(Theme.ink-raised, 0.12) : Theme.ink-raised;
+    opacity: root.active ? 1 : 0.45;
+    animate border-color, background { duration: 120ms; }
+
+    // a new name from Rust, e.g. after files moved; never while typing
+    property <bool> differs: root.info.name != name.text;
+    function sync() {
+        if root.differs && !name.has-focus {
+            name.text = root.info.name;
+        }
+    }
+    changed differs => { root.sync(); }
+
+    HorizontalLayout {
+        x: 10px;
+        y: 9px;
+        width: parent.width - 20px;
+        height: 36px;
+        spacing: 12px;
+
+        Rectangle {
+            horizontal-stretch: 1;
+            min-width: 120px;
+            border-radius: 5px;
+            border-width: 1px;
+            border-color: name.has-focus ? Theme.accent : name-hover.has-hover ? Theme.rule : Theme.rule.with-alpha(0);
+            background: name.has-focus ? Theme.ink : transparent;
+            clip: true;
+
+            name-hover := TouchArea {
+                mouse-cursor: text;
+                clicked => { name.focus(); }
+            }
+
+            name := TextInput {
+                x: 8px;
+                width: Math.min(self.preferred-width + 2px, parent.width - 16px - suffix.width);
+                height: parent.height;
+                text: root.info.name;
+                enabled: root.enabled;
+                font-size: 15px;
+                font-weight: 600;
+                color: Theme.bone;
+                vertical-alignment: center;
+                single-line: true;
+                selection-background-color: Theme.accent.with-alpha(0.35);
+                selection-foreground-color: Theme.bone;
+                accessible-label: @tr("Package name");
+                edited => { root.rename(self.text); }
+                accepted => { root.done(); }
+                changed has-focus => { root.sync(); }
+            }
+
+            suffix := Text {
+                x: name.x + name.width;
+                height: parent.height;
+                text: ".lyra";
+                font-size: 15px;
+                color: Theme.bone-faint;
+                vertical-alignment: center;
+            }
+        }
+
+        Text {
+            text: root.info.detail;
+            font-size: 13px;
+            color: Theme.bone-dim;
+            vertical-alignment: center;
+        }
+
+        // level with the sizes below it
+        Rectangle {
+            width: 14px;
+        }
+    }
+
+    GrayButton {
+        x: 10px;
+        y: parent.height - self.height - 10px;
+        width: parent.width - 20px;
+        text: @tr("Encrypt only this");
+        enabled: root.enabled && root.active;
+        clicked => { root.encrypt(); }
+    }
+}
+
+// Home once files are added: the list on the left, how to lock (or open)
+// them on the right, and a status line under one string. Everything is done
+// from here without opening a dialog.
+export component Workspace inherits Rectangle {
+    in property <Phase> phase;
+    // in view, with no dialog over it: takes the keyboard
+    in property <bool> active;
+    in property <bool> drag-over;
+    in property <[StagedItem]> items;
+    in property <[ListRow]> rows;
+    in property <length> rows-height;
+    in property <int> group-count;
+    // while items are dragged: the group they'd join, -2 for a new one, -1
+    // for nowhere; where a new group would go; and how many there are
+    in property <int> drop-group: -1;
+    in property <length> drop-line-y;
+    in property <int> drag-count;
+    // the selected files can become a group; the only group can be split up
+    in property <bool> can-group;
+    in property <bool> can-split;
+    in property <bool> any-selected;
+    in property <string> summary;
+
+    // ---- the form ----
+    in property <bool> decrypting;
+    // both files and packages are staged: the two labels to choose between
+    in property <bool> mixed;
+    in property <string> encrypt-label;
+    in property <string> decrypt-label;
+    in-out property <string> pkg-name;
+    in property <string> folder;
+    in-out property <int> lock-mode;
+    in-out property <string> password;
+    in-out property <string> confirm;
+    in property <bool> needs-password;
+    // decrypting: what to know about the packages
+    in property <string> pkg-status;
+    in property <[LockChoice]> lock-choices;
+    in property <string> lock-note;
+    in property <string> action;
+    in property <bool> checking;
+    in property <int> error-field;
+    in property <string> error;
+
+    // ---- the status line ----
+    in property <float> progress;
+    in property <string> work-text;
+    in property <string> result;
+    in property <bool> failed;
+    in property <bool> can-reveal;
+    in property <string> reveal-label;
+    in property <bool> reduce-motion;
+
+    callback browse(bool);
+    callback select(int, bool, bool);
+    callback select-step(int);
+    callback deselect();
+    callback remove(int);
+    callback remove-selected();
+    callback clear();
+    callback mode-changed(bool);
+    callback name-edited(string);
+    callback choose-folder();
+    callback lock-mode-changed();
+    callback lock-toggled(int);
+    callback edited();
+    callback submit();
+    callback reveal-result();
+    callback group-selected();
+    callback split-all();
+    callback merge-all();
+    callback rename-group(int, string);
+    callback encrypt-group(int);
+    // an item dragged: its index and the pointer's y in the list
+    callback drag-items(int, length);
+    callback drop-items(int);
+    callback go-keys();
+
+    property <bool> working: root.phase == Phase.working;
+    property <bool> staged: root.phase != Phase.idle;
+    property <bool> wants-password: root.decrypting ? root.needs-password : root.lock-mode == 0;
+    property <bool> several: !root.decrypting && root.group-count > 1;
+    property <int> focus-token;
+    // the password fields show what's typed; off again for the next files
+    property <bool> show-password;
+
+    property <length> status-h: 60px;
+    property <length> form-w: Math.clamp(root.width * 0.44, 380px, 480px);
+    property <length> list-w: root.width - root.form-w;
+    property <length> body-h: root.height - root.status-h;
+    property <length> head-h: 60px;
+    property <length> foot-h: 60px;
+    property <length> pad: 30px;
+    // the buttons beside a field
+    property <length> side-w: 92px;
+
+    changed staged => {
+        root.show-password = false;
+        root.list-y = 0px;
+    }
+
+    public function pluck(power: float) {
+        string.pluck(power);
+    }
+
+    // Brings a row into view, e.g. one reached with the arrow keys.
+    public function scroll-to(y: length, h: length) {
+        root.list-y = Math.clamp(root.list-y, -y, root.list-h - y - h);
+    }
+    property <length> list-h: root.body-h - root.head-h - root.foot-h;
+    // where the list is scrolled to: 0 at the top, negative further down
+    property <length> list-y;
+
+    // The next thing to type, or the list when there's nothing to type, so
+    // that Enter always goes ahead.
+    public function focus-form() {
+        scope.focus();
+        if root.wants-password {
+            root.focus-token += 1;
+        }
+    }
+
+    scope := FocusScope {
+        width: root.width;
+        height: root.height;
+
+        key-pressed(event) => {
+            if !root.active || !root.staged || root.working {
+                return reject;
+            }
+            if event.text == Key.Return {
+                root.submit();
+                return accept;
+            }
+            if event.text == Key.Delete || event.text == Key.Backspace {
+                root.remove-selected();
+                return accept;
+            }
+            if event.text == Key.UpArrow {
+                root.select-step(-1);
+                return accept;
+            }
+            if event.text == Key.DownArrow {
+                root.select-step(1);
+                return accept;
+            }
+            if event.text == Key.Escape {
+                if root.any-selected {
+                    root.deselect();
+                } else {
+                    root.clear();
+                }
+                return accept;
+            }
+            reject
+        }
+
+        // ---- the list ----
+        if root.staged: Rectangle {
+            x: 0px;
+            y: 0px;
+            width: root.list-w;
+            height: root.body-h;
+
+            Text {
+                x: root.pad;
+                y: 0px;
+                width: parent.width - 2 * root.pad;
+                height: root.head-h - 1px;
+                text: root.summary;
+                font-family: Theme.serif;
+                font-size: 28px;
+                color: Theme.bone;
+                overflow: elide;
+                vertical-alignment: center;
+            }
+
+            Rectangle {
+                y: root.head-h - 1px;
+                height: 1px;
+                background: Theme.rule;
+            }
+
+            // clicking past the last row lets go of the selection
+            TouchArea {
+                y: root.head-h;
+                height: root.list-h;
+                clicked => {
+                    scope.focus();
+                    root.deselect();
+                }
+            }
+
+            list := Flickable {
+                x: 0px;
+                y: root.head-h;
+                width: parent.width;
+                height: root.list-h;
+                // room below the last group to drop into
+                content-height: Math.max(self.height, root.rows-height + (root.rows-height + 64px > self.height ? 64px : 0px));
+                content-y <=> root.list-y;
+                // dragging moves items; the wheel still scrolls
+                interactive: false;
+
+                // cards first, so the items sit on top of them
+                for r in root.rows: Rectangle {
+                    x: 16px;
+                    y: r.y;
+                    width: list.width - 32px;
+                    height: r.h;
+                    visible: r.kind == 1;
+
+                    if r.kind == 1: GroupCard {
+                        width: parent.width;
+                        height: parent.height;
+                        info: r;
+                        target: root.drop-group == r.group;
+                        enabled: !root.working;
+                        active: !root.decrypting;
+                        rename(t) => { root.rename-group(r.group, t); }
+                        encrypt => { root.encrypt-group(r.group); }
+                        done => { root.focus-form(); }
+                    }
+
+                }
+
+                for r in root.rows: Text {
+                    visible: r.kind == 2;
+                    x: root.pad;
+                    y: r.y;
+                    height: r.h;
+                    text: @tr("Packages");
+                    font-size: 12px;
+                    color: Theme.bone-dim;
+                    vertical-alignment: center;
+                }
+
+                for r in root.rows: row := Rectangle {
+                    property <StagedItem> item: root.items[r.item];
+                    property <bool> hovered: hover.has-hover || remove.has-hover;
+                    property <length> inset: r.inset ? 17px : 0px;
+                    property <length> text-x: root.pad - self.inset;
+                    property <bool> dragging;
+                    // the pointer's place in the list, and in the row
+                    property <length> drag-y;
+                    property <length> grab;
+                    // pressed on a selected item: it's only selected alone
+                    // once let go, so that all of them can be dragged
+                    property <bool> pending;
+
+                    visible: r.kind == 0;
+                    x: row.inset;
+                    y: row.dragging ? row.drag-y - row.grab : r.y;
+                    z: row.dragging ? 10 : 0;
+                    width: list.width - 2 * row.inset;
+                    height: r.h;
+                    border-radius: row.dragging ? 6px : 0px;
+                    border-width: row.dragging ? 1px : 0px;
+                    border-color: Theme.accent;
+                    background: row.dragging ? Theme.ink-raised
+                        : item.selected ? Theme.accent.with-alpha(0.2)
+                        : row.hovered ? Theme.bone.with-alpha(0.05) : transparent;
+                    // what the form isn't about right now steps back
+                    opacity: item.active ? 1 : 0.45;
+
+                    hover := TouchArea {
+                        enabled: !root.working;
+                        mouse-cursor: row.dragging ? MouseCursor.grabbing : MouseCursor.default;
+                        pointer-event(e) => {
+                            if e.button != PointerEventButton.left {
+                                return;
+                            }
+                            if e.kind == PointerEventKind.down {
+                                scope.focus();
+                                row.grab = self.mouse-y;
+                                row.pending = item.selected && !e.modifiers.control && !e.modifiers.shift;
+                                if !row.pending {
+                                    root.select(r.item, e.modifiers.control, e.modifiers.shift);
+                                }
+                            } else if row.dragging {
+                                row.dragging = false;
+                                root.drop-items(r.item);
+                            } else if e.kind == PointerEventKind.up && row.pending {
+                                root.select(r.item, false, false);
+                            }
+                        }
+                        moved => {
+                            if self.pressed && !item.package && (row.dragging || Math.abs(self.mouse-y - self.pressed-y) > 5px) {
+                                // measured before the row moves under it
+                                row.drag-y = row.y + self.mouse-y;
+                                row.dragging = true;
+                                root.drag-items(r.item, row.drag-y);
+                            }
+                        }
+                    }
+
+                    TypeTag {
+                        x: row.text-x;
+                        y: (parent.height - self.height) / 2;
+                        item: row.item;
+                    }
+
+                    Text {
+                        x: row.text-x + 62px;
+                        width: size.x - self.x - 12px - (item.status == "" ? 0px : status.width + 12px);
+                        height: parent.height;
+                        text: item.name;
+                        font-size: 14px;
+                        color: Theme.bone;
+                        overflow: elide;
+                        vertical-alignment: center;
+                    }
+
+                    status := Text {
+                        x: size.x - self.width - 12px;
+                        width: Math.min(self.preferred-width, parent.width * 0.35);
+                        height: parent.height;
+                        text: item.status;
+                        font-size: 13px;
+                        color: item.state == 1 ? Theme.verdigris : item.state == 2 ? Theme.brick : Theme.bone-dim;
+                        overflow: elide;
+                        vertical-alignment: center;
+                    }
+
+                    size := Text {
+                        x: parent.width - self.width - 52px + row.inset;
+                        width: 84px;
+                        height: parent.height;
+                        text: item.size;
+                        font-family: Theme.mono;
+                        font-size: 12px;
+                        color: Theme.bone-dim;
+                        horizontal-alignment: right;
+                        vertical-alignment: center;
+                        visible: !(row.dragging && root.drag-count > 1);
+                    }
+
+                    // how many are being dragged
+                    if row.dragging && root.drag-count > 1: Rectangle {
+                        x: parent.width - self.width - 14px;
+                        y: (parent.height - self.height) / 2;
+                        width: Math.max(20px, count.preferred-width + 12px);
+                        height: 20px;
+                        border-radius: 10px;
+                        background: Theme.accent;
+
+                        count := Text {
+                            text: root.drag-count;
+                            font-size: 11px;
+                            font-weight: 600;
+                            color: Theme.on-accent;
+                            horizontal-alignment: center;
+                            vertical-alignment: center;
+                        }
+                    }
+
+                    if row.hovered && !row.dragging: Path {
+                        x: remove.x + (remove.width - self.width) / 2;
+                        y: (parent.height - self.height) / 2;
+                        width: 12px;
+                        height: 12px;
+                        viewbox-width: 10;
+                        viewbox-height: 10;
+                        commands: "M 1.5 1.5 L 8.5 8.5 M 8.5 1.5 L 1.5 8.5";
+                        stroke: remove.has-hover ? Theme.brick : Theme.bone-dim;
+                        stroke-width: 1.3px;
+                        fill: transparent;
+                    }
+
+                    remove := TouchArea {
+                        x: parent.width - 44px + row.inset;
+                        width: 36px;
+                        enabled: !root.working;
+                        mouse-cursor: pointer;
+                        accessible-role: button;
+                        accessible-label: @tr("Remove");
+                        clicked => { root.remove(r.item); }
+                    }
+                }
+
+                // where a new group would go
+                Rectangle {
+                    visible: root.drop-group == -2;
+                    x: 16px;
+                    y: root.drop-line-y - 20px;
+                    z: 5;
+                    width: list.width - 32px;
+                    height: 40px;
+                    border-radius: 8px;
+                    border-width: 1px;
+                    border-color: Theme.accent;
+                    background: Theme.accent.mix(Theme.ink, 0.14);
+
+                    Text {
+                        text: @tr("Drop here for a separate package");
+                        font-size: 14px;
+                        color: Theme.accent;
+                        horizontal-alignment: center;
+                        vertical-alignment: center;
+                    }
+                }
+            }
+
+            Rectangle {
+                y: parent.height - root.foot-h;
+                height: 1px;
+                background: Theme.rule;
+            }
+
+            HorizontalLayout {
+                x: 16px;
+                y: parent.height - root.foot-h;
+                width: parent.width - 32px;
+                height: root.foot-h;
+                padding-top: 12px;
+                padding-bottom: 12px;
+                spacing: 8px;
+
+                GrayButton {
+                    equal: true;
+                    text: @tr("Add…");
+                    enabled: !root.working;
+                    clicked => { root.browse(false); }
+                }
+
+                // macOS picks files and folders in one window
+                if Platform.os != OperatingSystemType.macos: GrayButton {
+                    equal: true;
+                    text: @tr("Add folder…");
+                    enabled: !root.working;
+                    clicked => { root.browse(true); }
+                }
+
+                GrayButton {
+                    equal: true;
+                    text: @tr("Remove");
+                    enabled: !root.working && root.any-selected;
+                    clicked => { root.remove-selected(); }
+                }
+
+                if !root.decrypting: GrayButton {
+                    equal: true;
+                    text: @tr("Group");
+                    enabled: !root.working && root.can-group;
+                    clicked => { root.group-selected(); }
+                }
+
+                if !root.decrypting && root.group-count > 1: GrayButton {
+                    equal: true;
+                    text: @tr("Merge all");
+                    enabled: !root.working;
+                    clicked => { root.merge-all(); }
+                }
+
+                if !root.decrypting && root.group-count == 1: GrayButton {
+                    equal: true;
+                    text: @tr("Split all");
+                    enabled: !root.working && root.can-split;
+                    clicked => { root.split-all(); }
+                }
+
+                GrayButton {
+                    equal: true;
+                    text: @tr("Clear all");
+                    enabled: !root.working;
+                    clicked => { root.clear(); }
+                }
+            }
+
+            // files from outside are over the window
+            Rectangle {
+                visible: root.drag-over;
+                x: 8px;
+                y: root.head-h + 6px;
+                width: parent.width - 16px;
+                height: root.list-h - 12px;
+                border-radius: 8px;
+                border-width: 1px;
+                border-color: Theme.accent;
+                background: Theme.accent.with-alpha(0.08);
+            }
+        }
+
+        if root.staged: Rectangle {
+            x: root.list-w;
+            y: 0px;
+            width: 1px;
+            height: root.body-h;
+            background: Theme.rule;
+        }
+
+        // ---- the form ----
+        if root.staged: Rectangle {
+            x: root.list-w + 1px;
+            y: 0px;
+            width: root.form-w - 1px;
+            height: root.body-h;
+            opacity: root.working ? 0.5 : 1;
+
+            if !root.mixed: Text {
+                x: 20px;
+                y: 0px;
+                width: parent.width - 40px;
+                height: root.head-h - 1px;
+                text: root.decrypting ? @tr("Decrypt") : @tr("Encrypt");
+                font-family: Theme.serif;
+                font-size: 28px;
+                color: Theme.bone;
+                vertical-alignment: center;
+            }
+
+            if root.mixed: Segmented {
+                x: 20px;
+                y: (root.head-h - 1px - self.height) / 2;
+                width: parent.width - 40px;
+                options: [root.encrypt-label, root.decrypt-label];
+                selected: root.decrypting ? 1 : 0;
+                changed(i) => { root.mode-changed(i == 1); }
+            }
+
+            Rectangle {
+                y: root.head-h - 1px;
+                height: 1px;
+                background: Theme.rule;
+            }
+
+            Rectangle {
+                y: parent.height - root.foot-h;
+                height: 1px;
+                background: Theme.rule;
+            }
+
+            Flickable {
+                x: 0px;
+                y: root.head-h;
+                width: parent.width;
+                height: parent.height - root.head-h - root.foot-h;
+                content-height: form.preferred-height;
+                interactive: self.content-height > self.height;
+
+                form := VerticalLayout {
+                    x: 0px;
+                    y: 0px;
+                    width: parent.width;
+                    height: self.preferred-height;
+                    padding: 20px;
+                    spacing: 12px;
+                    alignment: start;
+
+                    if !root.decrypting && !root.several: FormRow {
+                        label: @tr("Package name");
+                        error: root.error-field == Problem.name ? root.error : "";
+
+                        Input {
+                            label: @tr("Package name");
+                            text <=> root.pkg-name;
+                            suffix: ".lyra";
+                            bad: root.error != "" && root.error-field == Problem.name;
+                            edited(t) => { root.name-edited(t); }
+                            accepted => { root.submit(); }
+                        }
+                    }
+
+                    if root.several: Text {
+                        text: @tr("Each group becomes its own package, named in the list. They're all locked the same way.");
+                        font-size: 13px;
+                        color: Theme.bone-dim;
+                        wrap: word-wrap;
+                    }
+
+                    FormRow {
+                        label: root.decrypting ? @tr("Extract into") : @tr("Save in");
+
+                        HorizontalLayout {
+                            height: 36px;
+                            spacing: 8px;
+
+                            Text {
+                                text: root.folder;
+                                font-size: 14px;
+                                color: Theme.bone;
+                                overflow: elide;
+                                accessible-label: self.text;
+                                vertical-alignment: center;
+                                horizontal-stretch: 1;
+                                min-width: 0px;
+                            }
+
+                            GrayButton {
+                                width: root.side-w;
+                                text: @tr("Change…");
+                                clicked => { root.choose-folder(); }
+                            }
+                        }
+                    }
+
+                    if !root.decrypting: FormRow {
+                        label: @tr("Lock with");
+
+                        Segmented {
+                            options: [@tr("Password"), @tr("Keys")];
+                            selected: root.lock-mode;
+                            changed(i) => {
+                                root.lock-mode = i;
+                                root.lock-mode-changed();
+                                root.focus-form();
+                            }
+                        }
+                    }
+
+                    if root.wants-password: VerticalLayout {
+                        spacing: 12px;
+
+                        FormRow {
+                            label: @tr("Password");
+                            error: root.error-field == Problem.password ? root.error : "";
+
+                            HorizontalLayout {
+                                spacing: 8px;
+
+                                Input {
+                                    label: @tr("Password");
+                                    text <=> root.password;
+                                    password: true;
+                                    reveal: root.show-password;
+                                    autofocus: true;
+                                    focus-token: root.focus-token;
+                                    enabled: !root.checking;
+                                    bad: root.error != "" && root.error-field == Problem.password;
+                                    edited => { root.edited(); }
+                                    accepted => {
+                                        // on to the second field while it's empty
+                                        if !root.decrypting && root.confirm == "" && self.text != "" {
+                                            again.take-focus();
+                                        } else {
+                                            root.submit();
+                                        }
+                                    }
+                                }
+
+                                // for both fields
+                                GrayButton {
+                                    width: root.side-w;
+                                    text: root.show-password ? @tr("Hide") : @tr("Show");
+                                    clicked => { root.show-password = !root.show-password; }
+                                }
+                            }
+                        }
+
+                        FormRow {
+                            visible: !root.decrypting;
+                            height: root.decrypting ? 0px : self.preferred-height;
+                            label: @tr("Confirm password");
+                            error: root.error-field == Problem.confirm ? root.error : "";
+
+                            again := Input {
+                                label: @tr("Confirm password");
+                                text <=> root.confirm;
+                                password: true;
+                                reveal: root.show-password;
+                                bad: root.error != "" && root.error-field == Problem.confirm;
+                                edited => { root.edited(); }
+                                accepted => { root.submit(); }
+                            }
+                        }
+                    }
+
+                    if !root.decrypting && root.lock-mode == 1 && root.lock-choices.length > 0: VerticalLayout {
+                        spacing: 4px;
+
+                        Text {
+                            text: @tr("Who can open it");
+                            font-size: 13px;
+                            color: Theme.bone-dim;
+                        }
+
+                        for c[i] in root.lock-choices: CheckRow {
+                            name: c.name;
+                            fingerprint: c.fingerprint;
+                            checked: c.checked;
+                            badge: c.mine ? @tr("You") : "";
+                            toggled => { root.lock-toggled(i); }
+                        }
+
+                        if root.lock-note != "": Text {
+                            text: root.lock-note;
+                            font-size: 13px;
+                            color: Theme.bone-dim;
+                            wrap: word-wrap;
+                        }
+                    }
+
+                    if !root.decrypting && root.lock-mode == 1 && root.lock-choices.length == 0: FormRow {
+                        VerticalLayout {
+                            alignment: start;
+                            spacing: 8px;
+
+                            Text {
+                                text: @tr("You don't have a key yet.");
+                                font-size: 13px;
+                                color: Theme.bone;
+                                wrap: word-wrap;
+                            }
+
+                            GrayButton {
+                                text: @tr("Set one up in Keys");
+                                clicked => { root.go-keys(); }
+                            }
+                        }
+                    }
+
+                    if root.decrypting && root.pkg-status != "": Text {
+                        text: root.pkg-status;
+                        font-size: 13px;
+                        color: Theme.bone-dim;
+                        wrap: word-wrap;
+                    }
+
+                    if root.error != "" && (root.error-field == Problem.general || root.error-field == Problem.keys): Text {
+                        text: root.error;
+                        font-size: 13px;
+                        color: Theme.brick;
+                        wrap: word-wrap;
+                    }
+
+                    if !root.decrypting: Text {
+                        text: @tr("If you lose the password or key, the files can't be recovered.");
+                        font-size: 13px;
+                        color: Theme.bone-dim;
+                        wrap: word-wrap;
+                    }
+                }
+            }
+
+            InkButton {
+                x: 20px;
+                y: parent.height - self.height - 12px;
+                width: parent.width - 40px;
+                text: root.checking ? @tr("Checking…") : root.action;
+                enabled: !root.working && !root.checking;
+                clicked => { root.submit(); }
+            }
+
+            // nothing in the form changes while a job runs
+            if root.working: TouchArea { }
+        }
+
+        // ---- the status line ----
+        string := StatusString {
+            x: 0px;
+            y: root.body-h - self.height / 2;
+            width: root.width;
+            working: root.working;
+            progress: root.progress;
+            failed: root.failed;
+            excited: root.drag-over;
+            reduce-motion: root.reduce-motion;
+        }
+
+        Text {
+            x: root.pad;
+            y: root.body-h + 1px;
+            width: (reveal.visible ? root.list-w : root.width) - root.pad - 20px;
+            height: root.status-h - 1px;
+            text: root.working ? root.work-text : root.result != "" ? root.result
+                : root.decrypting ? @tr("Drop files anywhere to add them.")
+                : root.several ? @tr("Drag files from one group to another to move them.")
+                : root.can-split ? @tr("Drag a file below the others to put it in a package of its own.")
+                : @tr("Drop files anywhere to add them.");
+            font-size: 14px;
+            color: !root.working && root.failed ? Theme.brick
+                : !root.working && root.result != "" ? Theme.verdigris : Theme.bone-dim;
+            overflow: elide;
+            vertical-alignment: center;
+            accessible-role: text;
+            accessible-label: self.text;
+        }
+
+        // under the form, as wide as its button
+        reveal := GrayButton {
+            visible: root.can-reveal && !root.working && root.staged;
+            x: root.list-w + 21px;
+            y: root.body-h + (root.status-h - self.height) / 2;
+            width: root.form-w - 41px;
+            text: root.reveal-label;
+            clicked => { root.reveal-result(); }
+        }
+    }
+}

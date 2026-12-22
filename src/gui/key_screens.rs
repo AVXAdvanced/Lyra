@@ -101,7 +101,7 @@ pub fn connect(ui: &AppWindow) {
 }
 
 impl super::App {
-    /// Pushes the key list to the Keys page.
+    /// Pushes the key list to the Keys page, and to Home.
     pub(super) fn refresh_keys(&self) {
         let ui = self.ui();
         let st = self.state.borrow();
@@ -148,6 +148,8 @@ impl super::App {
                 ui.set_keys_error(e.clone().into());
             }
         }
+        drop(st);
+        self.keys_changed();
     }
 
     /// Runs `f` on the key list and saves it. Shows a notice if saving fails.

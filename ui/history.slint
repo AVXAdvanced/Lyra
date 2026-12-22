@@ -1,6 +1,6 @@
 import { Theme, Page } from "theme.slint";
 import { HistoryEntry } from "types.slint";
-import { InkButton, QuietButton, SecondaryButton } from "widgets.slint";
+import { GrayButton, InkButton } from "widgets.slint";
 
 // Small chevron drawn with a path; points down when closed, up when open.
 export component Chevron inherits Path {
@@ -183,30 +183,24 @@ component HistoryRow inherits VerticalLayout {
             spacing: 10px;
 
             InkButton {
-                height: 32px;
-                font-size: 13px;
+                equal: true;
                 text: @tr("Decrypt");
                 enabled: !root.entry.missing;
                 clicked => { root.decrypt(); }
             }
 
-            SecondaryButton {
+            GrayButton {
+                equal: true;
                 text: root.reveal-label;
                 enabled: !root.entry.missing;
                 clicked => { root.reveal(); }
             }
 
-            Rectangle {
-                horizontal-stretch: 1;
-            }
-
-            VerticalLayout {
-                alignment: center;
-
-                QuietButton {
-                    text: @tr("Remove from history");
-                    clicked => { root.remove(); }
-                }
+            GrayButton {
+                equal: true;
+                text: @tr("Remove from history");
+                tone: Theme.brick;
+                clicked => { root.remove(); }
             }
         }
     }
@@ -301,15 +295,15 @@ export component HistoryPage inherits Rectangle {
 
     if root.listing: HorizontalLayout {
         x: root.col-x + root.col-w - self.width;
-        y: Page.title-y + (Page.title-h - 32px) / 2;
+        y: Page.title-y + (Page.title-h - 36px) / 2;
         width: self.preferred-width;
-        height: 32px;
+        height: 36px;
         spacing: 10px;
 
         // search
         Rectangle {
             width: Math.clamp(root.col-w * 0.3, 220px, 340px);
-            border-radius: 6px;
+            border-radius: 5px;
             border-width: 1px;
             border-color: input.has-focus ? Theme.accent : Theme.rule;
             animate border-color { duration: 150ms; }
@@ -341,7 +335,7 @@ export component HistoryPage inherits Rectangle {
             }
         }
 
-        SecondaryButton {
+        GrayButton {
             text: @tr("Clear history");
             clicked => { root.clear(); }
         }
@@ -421,18 +415,15 @@ export component HistoryPage inherits Rectangle {
         if root.state == 3: HorizontalLayout {
             padding-top: 14px;
             spacing: 10px;
-            alignment: center;
 
             InkButton {
-                height: 36px;
-                font-size: 14px;
+                equal: true;
                 text: @tr("Retry");
                 clicked => { root.retry(); }
             }
 
-            SecondaryButton {
-                height: 36px;
-                font-size: 14px;
+            GrayButton {
+                equal: true;
                 text: @tr("Learn more");
                 external: true;
                 clicked => { root.help(); }
@@ -441,7 +432,6 @@ export component HistoryPage inherits Rectangle {
 
         if root.state == 2 || root.state == 4: HorizontalLayout {
             padding-top: 14px;
-            alignment: center;
 
             InkButton {
                 text: root.state == 2 ? @tr("Open settings") : @tr("Start over");

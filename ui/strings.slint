@@ -1,5 +1,4 @@
 import { Theme } from "theme.slint";
-import { Phase } from "types.slint";
 
 // One cubic segment from peg to bridge. Control-point offsets give the shape:
 // equal offsets = fundamental (a bow), opposite offsets = 2nd harmonic (an S).
@@ -175,20 +174,12 @@ component LyreString inherits Rectangle {
 // and above the tab bar (see app.slint), so the instrument dissolves into
 // them rather than stopping at a hard first or last line.
 export component Strings inherits Rectangle {
-    in property <Phase> phase;
     in property <bool> drag-over;
-    in property <float> progress;
     in property <bool> reduce-motion;
-    // the staged pane's width, on whichever side it's docked
-    in property <length> left-inset;
-    in property <length> right-inset;
     in property <bool> pointer-in;
     in property <length> pointer-x;
     in property <length> pointer-y;
     in property <bool> playable: true;
-    // the band the strings fill (groups' glass cards are placed in it)
-    out property <length> band-top: root.top;
-    out property <length> band-bottom: root.bottom;
 
     // Inside the top band's fade (solid to ~53px, clear at 86px) and the tab
     // bar's fade (the 32px above its top edge), about one string every 38px.
@@ -226,18 +217,8 @@ export component Strings inherits Rectangle {
         }
     }
 
-    // Still while files are staged, so there is nothing to redraw behind
-    // the groups' glass, which re-blurs whatever moves beneath it.
-    property <bool> still: root.phase == Phase.staged && !root.drag-over;
-    property <float> hum: root.phase == Phase.failure || root.still ? 0
-        : root.drag-over ? 2.6
-        : root.phase == Phase.working ? 1.3
-        : root.phase == Phase.idle ? 0.35 : 0.8;
+    property <float> hum: root.drag-over ? 2.6 : 0.35;
     animate hum { duration: 600ms; }
-
-    // Failure: the strings lose tension and droop, with a heavy little bounce.
-    property <float> slack: root.phase == Phase.failure ? 1 : 0;
-    animate slack { duration: 1700ms; easing: cubic-bezier(0.3, 1.35, 0.4, 1); }
 
     // ---- colour: a tuned register ----
     // Every string carries the accent. Like a harp's coloured strings, the
@@ -253,36 +234,19 @@ export component Strings inherits Rectangle {
     property <float> acc-h: Theme.accent.to-oklch().hue;
 
     // how much of the accent's colourfulness plain strings get
-    property <float> tint: root.phase == Phase.working ? 0.3
-        : root.phase == Phase.staged ? (root.drag-over ? 0.95 : 0.8)
-        : root.drag-over ? 0.7 : 0.55;
+    property <float> tint: root.drag-over ? 0.7 : 0.55;
     animate tint { duration: 700ms; }
     // how far their lightness moves towards the accent's (0 at rest)
-    property <float> lift: root.phase == Phase.staged ? (root.drag-over ? 0.85 : 0.55)
-        : root.phase == Phase.idle && root.drag-over ? 0.45 : 0;
+    property <float> lift: root.drag-over ? 0.45 : 0;
     animate lift { duration: 700ms; }
     // the C strings become the plain accent when files are on their way
-    property <float> mark-lift: root.phase == Phase.staged || (root.phase == Phase.idle && root.drag-over) ? 1 : 0;
+    property <float> mark-lift: root.drag-over ? 1 : 0;
     animate mark-lift { duration: 700ms; }
-
-    // Success and failure take over every string. `outcome` keeps the last
-    // one, so its colour stays while the strings fade back from it.
-    property <int> outcome;
-    changed phase => {
-        if self.phase == Phase.success {
-            self.outcome = 1;
-        } else if self.phase == Phase.failure {
-            self.outcome = 2;
-        }
-    }
-    property <color> outcome-tone: root.outcome == 2 ? Theme.brick.mix(Theme.ink, 0.7) : Theme.verdigris;
-    property <float> settle: root.phase == Phase.success || root.phase == Phase.failure ? 1 : 0;
-    animate settle { duration: 700ms; }
 
     // the colour of string `i`, at `pos` from the top (0) to the bottom (1)
     pure function tone-of(i: int, pos: float) -> color {
         let hue = root.acc-h + (pos - 0.5) * 48;
-        let tuned = Math.mod(i, 7) == 3
+        return Math.mod(i, 7) == 3
             // C: the accent, capped so a light accent doesn't glare and a
             // dark one (Bone in the light theme) doesn't go black
             ? oklch((Theme.dark ? Math.min(root.acc-l * 0.78, 0.6) : 0.62) * (1 - root.mark-lift) + root.acc-l * root.mark-lift,
@@ -292,16 +256,11 @@ export component Strings inherits Rectangle {
                 root.acc-c * Math.max(0.8, root.tint), hue)
             : oklch((Theme.dark ? 0.47 : 0.70) * (1 - root.lift) + root.acc-l * root.lift,
                 root.acc-c * root.tint, hue);
-        return tuned.mix(root.outcome-tone, 1 - root.settle);
     }
 
-    property <color> lit-color: root.phase == Phase.success ? Theme.verdigris : Theme.accent;
-    property <float> lit: root.phase == Phase.working ? root.progress
-        : root.phase == Phase.success ? 1 : 0;
-
     // a touch past each edge so the curve's end caps never show
-    property <length> x0: root.left-inset - 2px;
-    property <length> x1: root.width - root.right-inset + 2px;
+    property <length> x0: -2px;
+    property <length> x1: root.width + 2px;
 
     for i in root.count: LyreString {
         property <float> p: i / (root.count - 1);
@@ -315,11 +274,8 @@ export component Strings inherits Rectangle {
         since: root.since;
         power: root.pluck-power;
         hum: root.hum;
-        slack: root.slack;
         tone: root.tone-of(i, self.p);
-        lit-color: root.lit-color;
-        lit: root.lit;
-        playable: root.playable && !root.still && !root.reduce-motion && root.phase != Phase.failure;
+        playable: root.playable && !root.reduce-motion;
         pointer-in: root.pointer-in;
         pointer-x: root.pointer-x;
         pointer-y: root.pointer-y;
@@ -366,76 +322,58 @@ export component Clearing inherits Rectangle {
     }
 }
 
-// Little notes rising off the strings (success), or dust settling (failure).
-export component Drift inherits Rectangle {
-    in property <bool> active;
-    in property <bool> falling;
-    in property <color> tone;
+// One string on its own, under the list on Home: it hums and lights up from
+// the left while Lyra works, rings when a job is done, and sags after one
+// that failed.
+export component StatusString inherits Rectangle {
+    in property <bool> working;
+    in property <float> progress;
+    in property <bool> failed;
+    in property <bool> excited;
     in property <bool> reduce-motion;
 
-    property <duration> started;
-    changed active => {
-        if self.active {
-            self.started = animation-tick();
+    property <float> pluck-t;
+    property <float> pluck-power: 0;
+    property <bool> strumming;
+    property <float> t: root.reduce-motion ? 0 : animation-tick() / 1s;
+
+    public function pluck(power: float) {
+        root.pluck-t = root.t;
+        root.pluck-power = power;
+        root.strumming = !root.reduce-motion;
+    }
+
+    Timer {
+        interval: 2700ms;
+        running: root.strumming;
+        triggered => {
+            if root.reduce-motion || root.t - root.pluck-t >= 2.6 {
+                root.strumming = false;
+            }
         }
     }
 
-    // Hidden, not just transparent, once faded out: a transparent element is
-    // still drawn every frame, into a layer, only to be blended in at 0%.
-    visible: !root.reduce-motion && (root.active || self.opacity > 0.01);
-    opacity: root.active ? 1 : 0;
-    animate opacity { duration: 500ms; }
+    // room for the widest swing, above and below
+    height: 180px;
 
-    for i in 18: Rectangle {
-        property <float> e: (animation-tick() - root.started) / 1ms;
-        property <float> period: root.falling ? 3600 + Math.mod(i * 517, 1500) : 2300 + Math.mod(i * 373, 1100);
-        property <float> raw: e - Math.mod(i * 211, 900);
-        property <float> p: raw < 0 ? 0 : Math.mod(raw, period) / period;
-        property <float> lane: Math.mod(i * 0.6180339, 1);
-        property <float> fade: raw < 0 ? 0 : (p < 0.12 ? p / 0.12 : 1 - (p - 0.12) / 0.88);
-
-        x: root.width * (0.14 + lane * 0.72) + Math.sin((p * 2 + lane) * 360deg) * (root.falling ? 4px : 11px);
-        y: root.falling ? root.height * (0.40 + p * 0.52) : root.height * (0.74 - p * 0.6);
-        width: 12px;
-        height: 20px;
-        opacity: root.active ? fade * (root.falling ? 0.55 : 0.95) : 0;
-
-        // a quaver: head, stem, flag
-        if !root.falling: Rectangle {
-            Rectangle {
-                x: 0px;
-                y: 14px;
-                width: 8px;
-                height: 6px;
-                border-radius: 3px;
-                background: root.tone;
-                transform-rotation: -20deg;
-            }
-
-            Rectangle {
-                x: 7px;
-                y: 1px;
-                width: 1.2px;
-                height: 16px;
-                background: root.tone;
-            }
-
-            if Math.mod(i, 3) != 0: Rectangle {
-                x: 7px;
-                y: 1px;
-                width: 5px;
-                height: 1.5px;
-                background: root.tone;
-                transform-rotation: 25deg;
-            }
-        }
-
-        if root.falling: Rectangle {
-            x: 5px;
-            y: 9px;
-            width: 2px;
-            height: 2px;
-            background: root.tone;
-        }
+    LyreString {
+        index: 3;
+        pos: 0.4;
+        x0: -2px;
+        x1: root.width + 2px;
+        y0: root.height / 2;
+        t: root.t;
+        since: root.strumming && !root.reduce-motion ? root.t - root.pluck-t : 100;
+        power: root.pluck-power;
+        hum: root.reduce-motion ? 0 : root.working ? 1 : root.excited ? 1.8 : 0;
+        animate hum { duration: 600ms; }
+        slack: root.failed ? 0.2 : 0;
+        animate slack { duration: 1200ms; easing: cubic-bezier(0.3, 1.35, 0.4, 1); }
+        tone: root.failed ? Theme.brick : root.working ? Theme.bone-faint : Theme.accent.mix(Theme.rule, 0.6);
+        animate tone { duration: 400ms; }
+        lit-color: Theme.accent;
+        lit: root.working ? root.progress : 0;
+        playable: false;
+        pointer-in: false;
     }
 }

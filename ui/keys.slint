@@ -1,6 +1,6 @@
 import { Theme, Page } from "theme.slint";
 import { KeyRow, ContactRow } from "types.slint";
-import { DialogButtons, Field, InkButton, QuietButton, SecondaryButton, Segmented } from "widgets.slint";
+import { DialogButtons, Field, GrayButton, InkButton, Segmented } from "widgets.slint";
 import { Chevron, Tag, Notice } from "history.slint";
 
 // Square check or round radio with a name and a fingerprint, for picking keys.
@@ -344,7 +344,7 @@ export component KeyDialog inherits Rectangle {
                     accepted => { root.submit(); }
                 }
 
-                if root.kind == 8: HorizontalLayout {
+                if root.kind == 8: VerticalLayout {
                     spacing: 12px;
 
                     Text {
@@ -357,7 +357,7 @@ export component KeyDialog inherits Rectangle {
                         horizontal-stretch: 1;
                     }
 
-                    QuietButton {
+                    GrayButton {
                         text: @tr("Open file…");
                         clicked => { root.open-file(); }
                     }
@@ -421,11 +421,11 @@ component Row inherits VerticalLayout {
         }
 
         HorizontalLayout {
-            alignment: end;
+            width: Page.control-w;
             spacing: 10px;
             horizontal-stretch: 0;
-            padding-top: 20px;
-            padding-bottom: 20px;
+            padding-top: 18px;
+            padding-bottom: 18px;
             @children
         }
     }
@@ -442,11 +442,6 @@ component Section inherits Text {
     letter-spacing: 1.2px;
     color: Theme.bone-faint;
     vertical-alignment: bottom;
-}
-
-// Small text-only action shown inline with the others.
-component RowAction inherits QuietButton {
-    y: 2px;
 }
 
 component KeyItem inherits VerticalLayout {
@@ -543,9 +538,9 @@ component KeyItem inherits VerticalLayout {
     if root.open: VerticalLayout {
         padding-left: root.text-x;
         padding-right: 16px;
-        padding-top: 4px;
+        padding-top: 12px;
         padding-bottom: 18px;
-        spacing: 14px;
+        spacing: 10px;
 
         Text {
             text: root.key.backed-up
@@ -560,50 +555,51 @@ component KeyItem inherits VerticalLayout {
             spacing: 10px;
 
             InkButton {
-                height: 32px;
-                font-size: 13px;
+                equal: true;
                 text: @tr("Copy public key");
                 clicked => { root.act(0); }
             }
 
-            SecondaryButton {
+            GrayButton {
+                equal: true;
                 text: @tr("Save public key…");
                 clicked => { root.act(1); }
             }
 
-            SecondaryButton {
+            GrayButton {
+                equal: true;
                 text: @tr("Export key file…");
                 clicked => { root.act(2); }
             }
 
-            SecondaryButton {
+            GrayButton {
+                equal: true;
                 text: @tr("Recovery key…");
                 clicked => { root.act(3); }
             }
+        }
 
-            Rectangle {
-                horizontal-stretch: 1;
-            }
+        HorizontalLayout {
+            spacing: 10px;
 
-            HorizontalLayout {
-                spacing: 6px;
-
-                RowAction {
+                GrayButton {
+                    equal: true;
                     text: @tr("Rename");
                     clicked => { root.act(4); }
                 }
 
-                if !root.key.is-default: RowAction {
+                if !root.key.is-default: GrayButton {
+                    equal: true;
                     text: @tr("Make default");
                     clicked => { root.act(5); }
                 }
 
-                RowAction {
+                GrayButton {
+                    equal: true;
                     text: @tr("Delete");
                     tone: Theme.brick;
                     clicked => { root.act(6); }
                 }
-            }
         }
     }
 
@@ -671,9 +667,9 @@ component ContactItem inherits VerticalLayout {
     if root.open: VerticalLayout {
         padding-left: root.text-x;
         padding-right: 16px;
-        padding-top: 4px;
+        padding-top: 12px;
         padding-bottom: 18px;
-        spacing: 14px;
+        spacing: 10px;
 
         Text {
             text: @tr("{} can open packages you lock to them. Include one of your own keys to open them yourself.", root.contact.name);
@@ -685,34 +681,30 @@ component ContactItem inherits VerticalLayout {
         HorizontalLayout {
             spacing: 10px;
 
-            SecondaryButton {
+            GrayButton {
+                equal: true;
                 text: @tr("Copy public key");
                 clicked => { root.act(0); }
             }
 
-            SecondaryButton {
+            GrayButton {
+                equal: true;
                 text: @tr("Save public key…");
                 clicked => { root.act(1); }
             }
 
-            Rectangle {
-                horizontal-stretch: 1;
-            }
-
-            HorizontalLayout {
-                spacing: 6px;
-
-                RowAction {
+                GrayButton {
+                    equal: true;
                     text: @tr("Rename");
                     clicked => { root.act(2); }
                 }
 
-                RowAction {
+                GrayButton {
+                    equal: true;
                     text: @tr("Remove");
                     tone: Theme.brick;
                     clicked => { root.act(3); }
                 }
-            }
         }
     }
 
@@ -767,19 +759,17 @@ export component KeysPage inherits Rectangle {
 
     if root.state == 0 && root.page == 0 && root.keys.length > 0: HorizontalLayout {
         x: root.col-x + root.col-w - self.width;
-        y: Page.title-y + (Page.title-h - 32px) / 2;
+        y: Page.title-y + (Page.title-h - 36px) / 2;
         width: self.preferred-width;
-        height: 32px;
+        height: 36px;
         spacing: 10px;
 
-        SecondaryButton {
+        GrayButton {
             text: @tr("Import…");
             clicked => { root.import-file(); }
         }
 
         InkButton {
-            height: 32px;
-            font-size: 13px;
             text: @tr("New key");
             clicked => { root.new-key(); }
         }
@@ -787,9 +777,7 @@ export component KeysPage inherits Rectangle {
 
     if root.state == 0 && root.page == 1 && root.contacts.length > 0: InkButton {
         x: root.col-x + root.col-w - self.width;
-        y: Page.title-y + (Page.title-h - 32px) / 2;
-        height: 32px;
-        font-size: 13px;
+        y: Page.title-y + (Page.title-h - 36px) / 2;
         text: @tr("Add contact");
         clicked => { root.add-contact(); }
     }
@@ -868,16 +856,15 @@ export component KeysPage inherits Rectangle {
         if root.state == 0 && root.page == 0: HorizontalLayout {
             padding-top: 14px;
             spacing: 10px;
-            alignment: center;
 
             InkButton {
+                equal: true;
                 text: @tr("Create a key");
                 clicked => { root.new-key(); }
             }
 
-            SecondaryButton {
-                height: 42px;
-                font-size: 14px;
+            GrayButton {
+                equal: true;
                 text: @tr("Import a key");
                 clicked => { root.import-file(); }
             }
@@ -885,7 +872,6 @@ export component KeysPage inherits Rectangle {
 
         if root.state == 0 && root.page == 1: HorizontalLayout {
             padding-top: 14px;
-            alignment: center;
 
             InkButton {
                 text: @tr("Add contact");
@@ -917,8 +903,7 @@ export component KeysPage inherits Rectangle {
                 label: @tr("Export a key file");
                 note: root.keys.length == 0 ? @tr("You don't have a key yet.") : @tr("Saves a key as a .lyrakey file, locked with a passphrase.");
 
-                SecondaryButton {
-                    filled: true;
+                GrayButton {
                     text: @tr("Export…");
                     enabled: root.keys.length > 0;
                     clicked => { root.export-key(); }
@@ -929,8 +914,7 @@ export component KeysPage inherits Rectangle {
                 label: @tr("Import a key file");
                 note: @tr("Opens a .lyrakey file exported from Lyra on another computer.");
 
-                SecondaryButton {
-                    filled: true;
+                GrayButton {
                     text: @tr("Import…");
                     clicked => { root.import-file(); }
                 }
@@ -940,8 +924,7 @@ export component KeysPage inherits Rectangle {
                 label: @tr("Enter a recovery key");
                 note: @tr("Type in a recovery key you wrote down.");
 
-                SecondaryButton {
-                    filled: true;
+                GrayButton {
                     text: @tr("Enter…");
                     clicked => { root.enter-recovery(); }
                 }
@@ -956,15 +939,15 @@ export component KeysPage inherits Rectangle {
                 note: root.default-fingerprint != "" ? root.default-fingerprint : @tr("Create a key first.");
                 mono-note: root.default-fingerprint != "";
 
-                SecondaryButton {
-                    filled: true;
+                GrayButton {
+                    equal: true;
                     text: @tr("Copy");
                     enabled: root.default-id != "";
                     clicked => { root.key-action(root.default-id, 0); }
                 }
 
-                SecondaryButton {
-                    filled: true;
+                GrayButton {
+                    equal: true;
                     text: @tr("Save…");
                     enabled: root.default-id != "";
                     clicked => { root.key-action(root.default-id, 1); }
@@ -975,8 +958,7 @@ export component KeysPage inherits Rectangle {
                 label: @tr("Add a contact");
                 note: @tr("Paste someone's public key or open their .lyrapub file.");
 
-                SecondaryButton {
-                    filled: true;
+                GrayButton {
                     text: @tr("Add…");
                     clicked => { root.add-contact(); }
                 }

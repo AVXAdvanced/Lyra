@@ -351,10 +351,9 @@ export component UpdateProgress inherits Rectangle {
 
                 if !root.failed: HorizontalLayout {
                     padding-top: 10px;
-                    alignment: end;
 
                     InkButton {
-                        outlined: true;
+                        gray: true;
                         text: @tr("Cancel");
                         enabled: root.can-cancel;
                         clicked => {

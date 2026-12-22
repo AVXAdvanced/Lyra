@@ -1,51 +1,60 @@
 import { Theme } from "theme.slint";
 
-// Solid primary button.
+// Every button in Lyra: the shape and lettering of the tab bar's, filled with
+// the action colour, or with grey for everything that isn't the main thing to
+// do. Buttons fill whatever holds them; in a row they share its width.
 export component InkButton inherits Rectangle {
     in property <string> text;
     in property <bool> enabled: true;
+    in property <bool> gray;
     in property <color> fill: Theme.accent;
-    in property <length> font-size: 15px;
-    in property <color> label-color: Theme.on-accent;
-    // the same box, outlined and unfilled: the other choice beside a
-    // filled one
-    in property <bool> outlined;
+    // the label's colour on grey, e.g. for deleting something
+    in property <color> tone: Theme.bone;
+    // the same width as the others in its row, whatever the labels
+    in property <bool> equal;
     // adds a small arrow: the button opens something outside Lyra
     in property <bool> external;
-    out property <bool> hovered: touch.has-hover && root.enabled;
     callback clicked();
 
-    property <length> arrow: root.external ? 15px : 0px;
-    // in a translation, grows with its label up to this, then shortens it with "…"
-    property <length> cap: 280px;
-    preferred-width: Theme.fit-text ? Math.min(label.preferred-width + root.arrow + 40px, root.cap) : label.preferred-width + root.arrow + 40px;
-    min-width: Theme.fit-text ? Math.min(label.preferred-width + root.arrow + 24px, root.cap) : label.preferred-width + root.arrow + 24px;
-    height: 42px;
-    border-radius: 6px;
-    border-width: root.outlined ? 1px : 0px;
-    border-color: Theme.rule;
-    background: root.outlined
-        ? (root.enabled && touch.has-hover ? Theme.neutral : Theme.neutral.with-alpha(0))
-        : !root.enabled ? Theme.rule
-        : touch.pressed ? root.fill.darker(0.18)
-        : touch.has-hover ? root.fill.brighter(0.07) : root.fill;
+    property <length> arrow: root.external ? 16px : 0px;
+    property <color> base: root.gray ? Theme.neutral : root.fill;
+    property <color> label-color: root.gray ? root.tone : Theme.on-accent;
+
+    height: 36px;
+    min-width: 44px;
+    // in a translation, grows with its label up to a limit
+    preferred-width: root.equal ? 44px
+        : Theme.fit-text ? Math.min(label.preferred-width + root.arrow + 36px, 280px) : label.preferred-width + root.arrow + 36px;
+    horizontal-stretch: 1;
+    border-radius: 5px;
+    background: !root.enabled ? Theme.neutral.with-alpha(0.45)
+        : touch.pressed ? root.base.darker(0.15)
+        : touch.has-hover ? root.base.brighter(0.1) : root.base;
     animate background { duration: 120ms; }
+    accessible-role: button;
+    accessible-label: root.text;
+    accessible-enabled: root.enabled;
+    accessible-action-default => {
+        if root.enabled {
+            root.clicked();
+        }
+    }
 
     // label and arrow centred together
     label := Text {
-        width: Theme.fit-text ? Math.min(self.preferred-width, root.width - root.arrow - 24px) : self.preferred-width;
+        width: Math.min(self.preferred-width, root.width - root.arrow - 12px);
         x: (root.width - self.width - root.arrow) / 2;
-        overflow: Theme.fit-text ? TextOverflow.elide : TextOverflow.clip;
+        overflow: elide;
         text: root.text;
-        font-size: root.font-size;
-        font-weight: 600;
-        color: !root.enabled ? Theme.bone-faint : root.outlined ? Theme.bone : root.label-color;
-        horizontal-alignment: center;
+        font-family: Theme.serif;
+        font-size: 19px;
+        letter-spacing: 0.4px;
+        color: root.enabled ? root.label-color : Theme.bone-faint;
         vertical-alignment: center;
     }
 
     if root.external: Path {
-        x: label.x + label.width + 6px;
+        x: label.x + label.width + 7px;
         y: (root.height - self.height) / 2;
         width: 9px;
         height: 9px;
@@ -59,48 +68,18 @@ export component InkButton inherits Rectangle {
 
     touch := TouchArea {
         enabled: root.enabled;
-        mouse-cursor: pointer;
+        mouse-cursor: root.enabled ? MouseCursor.pointer : MouseCursor.default;
         clicked => { root.clicked(); }
     }
 }
 
-// Text-only button; underlined on hover.
-export component QuietButton inherits Rectangle {
-    in property <string> text;
-    in property <color> tone: Theme.bone-dim;
-    callback clicked();
-
-    width: Theme.fit-text ? Math.min(t.preferred-width + 8px, 240px) : t.preferred-width + 8px;
-    height: 28px;
-
-    t := Text {
-        width: Theme.fit-text ? root.width - 8px : self.preferred-width;
-        overflow: Theme.fit-text ? TextOverflow.elide : TextOverflow.clip;
-        text: root.text;
-        font-size: 13px;
-        color: touch.has-hover ? Theme.bone : root.tone;
-        horizontal-alignment: center;
-        vertical-alignment: center;
-    }
-
-    Rectangle {
-        x: 4px;
-        y: parent.height - 5px;
-        height: 1px;
-        width: touch.has-hover ? parent.width - 8px : 0px;
-        background: Theme.bone-dim;
-        animate width { duration: 160ms; easing: ease-out; }
-    }
-
-    touch := TouchArea {
-        mouse-cursor: pointer;
-        clicked => { root.clicked(); }
-    }
+export component GrayButton inherits InkButton {
+    gray: true;
 }
 
 // The button row at the bottom of every dialog: two identical boxes sharing
-// the full width, the highlighted one on the right and filled, the other
-// outlined. Usually the highlighted one goes ahead; set `cancel-default`
+// the full width, the highlighted one on the right in the action colour, the
+// other grey. Usually the highlighted one goes ahead; set `cancel-default`
 // when backing out is the sensible default and it's Cancel that gets the
 // fill instead. The owner should send Enter to whichever is highlighted.
 export component DialogButtons inherits HorizontalLayout {
@@ -121,12 +100,8 @@ export component DialogButtons inherits HorizontalLayout {
     padding-top: 6px;
     spacing: 12px;
 
-    if !root.single: InkButton {
-        outlined: true;
-        // equal halves whatever the labels
-        min-width: 0px;
-        preferred-width: 0px;
-        horizontal-stretch: 1;
+    if !root.single: GrayButton {
+        equal: true;
         text: root.ink-cancels ? root.action : root.cancel-text;
         external: !root.ink-cancels && root.cancel-external;
         enabled: root.enabled;
@@ -142,9 +117,7 @@ export component DialogButtons inherits HorizontalLayout {
     }
 
     InkButton {
-        min-width: 0px;
-        preferred-width: 0px;
-        horizontal-stretch: 1;
+        equal: true;
         text: root.ink-cancels ? root.cancel-text : root.action;
         external: root.ink-cancels && root.cancel-external;
         enabled: root.enabled;
@@ -184,9 +157,9 @@ export component Field inherits Rectangle {
     }
 
     property <bool> show-text: false;
-    property <length> right-room: root.password ? 52px : (root.suffix != "" ? sfx.preferred-width + 8px : 0px);
+    property <length> right-room: root.password ? 84px : (root.suffix != "" ? sfx.preferred-width + 8px : 0px);
 
-    height: 58px;
+    height: 62px;
 
     Text {
         x: 0px;
@@ -201,7 +174,7 @@ export component Field inherits Rectangle {
         x: 0px;
         y: 20px;
         width: root.width - root.right-room;
-        height: 30px;
+        height: 36px;
         text <=> root.text;
         font-size: root.mono ? 13px : 15px;
         font-family: root.mono ? Theme.mono : "";
@@ -219,77 +192,31 @@ export component Field inherits Rectangle {
         visible: root.suffix != "" && !root.password;
         x: root.width - self.width;
         y: 20px;
-        height: 30px;
+        height: 36px;
         text: root.suffix;
         font-size: 15px;
         color: Theme.bone-faint;
         vertical-alignment: center;
     }
 
-    if root.password: QuietButton {
+    if root.password: GrayButton {
         x: root.width - self.width;
-        y: 21px;
+        y: 19px;
+        width: 76px;
         text: root.show-text ? @tr("Hide") : @tr("Show");
         clicked => { root.show-text = !root.show-text; }
     }
 
     Rectangle {
-        y: 52px;
+        y: 58px;
         height: 1px;
         background: input.has-focus ? Theme.accent : Theme.rule;
         animate background { duration: 150ms; }
     }
 }
 
-// Checkbox.
-export component Toggle inherits Rectangle {
-    in property <string> text;
-    in-out property <bool> checked;
-    callback toggled();
-
-    height: 26px;
-    width: 26px + t.preferred-width;
-
-    Rectangle {
-        x: 0px;
-        y: (parent.height - 14px) / 2;
-        width: 14px;
-        height: 14px;
-        border-radius: 3px;
-        border-width: 1px;
-        border-color: root.checked ? Theme.accent : Theme.bone-faint;
-        animate border-color { duration: 140ms; }
-
-        Rectangle {
-            width: root.checked ? 6px : 0px;
-            height: self.width;
-            x: (parent.width - self.width) / 2;
-            y: (parent.height - self.height) / 2;
-            border-radius: 1px;
-            background: Theme.accent;
-            animate width { duration: 160ms; easing: ease-out; }
-        }
-    }
-
-    t := Text {
-        x: 26px;
-        height: root.height;
-        text: root.text;
-        font-size: 13px;
-        color: Theme.bone;
-        vertical-alignment: center;
-    }
-
-    TouchArea {
-        mouse-cursor: pointer;
-        clicked => {
-            root.checked = !root.checked;
-            root.toggled();
-        }
-    }
-}
-
-// Segmented control; the selection slides between cells.
+// Segmented control: a grey button split into cells; the selection, in the
+// action colour, slides between them.
 export component Segmented inherits Rectangle {
     in property <[string]> options;
     in-out property <int> selected;
@@ -300,33 +227,16 @@ export component Segmented inherits Rectangle {
 
     property <length> cell: self.width / Math.max(1, root.options.length);
 
-    // the widest option, measured by hidden copies: a vertical layout is as
-    // wide as its widest child
-    measure := VerticalLayout {
-        visible: false;
-        for opt in root.options: Text { text: opt; font-size: 13px; }
-    }
-
-    // The width to give the control in place of `base`: in a translation it
-    // widens, up to half as much again, so every option fits; past that
-    // the options end with "…". English keeps `base`.
-    public pure function fit(base: length) -> length {
-        Theme.fit-text ? Math.clamp((measure.preferred-width + 24px) * root.options.length, base, base * 1.5) : base
-    }
-
-    height: 32px;
-    border-radius: 6px;
-    border-width: 1px;
-    border-color: Theme.rule;
+    height: 36px;
+    border-radius: 5px;
+    background: Theme.neutral;
 
     Rectangle {
         x: root.cell * root.selected;
         width: root.cell;
         height: root.height;
-        background: Theme.accent.with-alpha(0.12);
-        border-radius: 6px;
-        border-width: 1px;
-        border-color: Theme.accent;
+        background: Theme.accent;
+        border-radius: 5px;
         animate x { duration: 200ms; easing: ease-out; }
     }
 
@@ -336,12 +246,15 @@ export component Segmented inherits Rectangle {
         height: root.height;
 
         Text {
-            width: Theme.fit-text ? parent.width - 12px : parent.width;
+            x: 6px;
+            width: parent.width - 12px;
             height: parent.height;
-            overflow: Theme.fit-text ? TextOverflow.elide : TextOverflow.clip;
+            overflow: elide;
             text: opt;
-            font-size: 13px;
-            color: i == root.selected ? Theme.bone : Theme.bone-dim;
+            font-family: Theme.serif;
+            font-size: 19px;
+            letter-spacing: 0.4px;
+            color: i == root.selected ? Theme.on-accent : Theme.bone;
             horizontal-alignment: center;
             vertical-alignment: center;
         }
@@ -363,19 +276,19 @@ export component Switch inherits Rectangle {
     in property <bool> enabled: true;
     callback toggled();
 
-    width: 36px;
-    height: 20px;
-    border-radius: 10px;
+    width: 48px;
+    height: 26px;
+    border-radius: 13px;
     opacity: root.enabled ? 1 : 0.4;
-    background: root.checked ? Theme.accent : Theme.rule;
+    background: root.checked ? Theme.accent : Theme.neutral;
     animate background { duration: 160ms; }
 
     Rectangle {
-        x: root.checked ? 18px : 2px;
-        y: 2px;
-        width: 16px;
-        height: 16px;
-        border-radius: 8px;
+        x: root.checked ? 25px : 3px;
+        y: 3px;
+        width: 20px;
+        height: 20px;
+        border-radius: 10px;
         background: root.checked ? Theme.on-accent : Theme.bone-dim;
         animate x { duration: 180ms; easing: ease-out; }
     }
@@ -387,67 +300,6 @@ export component Switch inherits Rectangle {
             root.checked = !root.checked;
             root.toggled();
         }
-    }
-}
-
-// Outlined button for secondary actions.
-export component SecondaryButton inherits Rectangle {
-    in property <string> text;
-    in property <bool> enabled: true;
-    // adds a small arrow: the button opens something outside Lyra
-    in property <bool> external;
-    // filled with the accent colour, like InkButton: for buttons that open
-    // a page's options window
-    in property <bool> filled;
-    // colours when filled; the defaults suit the page, others a coloured banner
-    in property <color> fill: Theme.accent;
-    in property <color> label-color: Theme.on-accent;
-    in property <length> font-size: 13px;
-    callback clicked();
-
-    property <length> arrow: root.external ? 15px : 0px;
-
-    // in a translation, grows with its label up to this, then shortens it with "…"
-    property <length> cap: 260px;
-    width: Theme.fit-text ? Math.min(t.preferred-width + root.arrow + 28px, root.cap) : t.preferred-width + root.arrow + 28px;
-    height: 32px;
-    border-radius: 6px;
-    border-width: root.filled ? 0px : 1px;
-    border-color: Theme.rule;
-    background: root.filled
-        ? (root.enabled && touch.pressed ? root.fill.darker(0.18)
-            : root.enabled && touch.has-hover ? root.fill.brighter(0.07) : root.fill)
-        : root.enabled && touch.has-hover ? Theme.neutral : Theme.neutral.with-alpha(0);
-    opacity: root.enabled ? 1 : 0.45;
-    animate background { duration: 120ms; }
-
-    t := Text {
-        x: 14px;
-        width: Theme.fit-text ? root.width - root.arrow - 28px : self.preferred-width;
-        overflow: Theme.fit-text ? TextOverflow.elide : TextOverflow.clip;
-        text: root.text;
-        font-size: root.font-size;
-        font-weight: root.filled ? 600 : 400;
-        color: root.filled ? root.label-color : Theme.bone;
-    }
-
-    if root.external: Path {
-        x: 14px + t.width + 6px;
-        y: (root.height - self.height) / 2;
-        width: 9px;
-        height: 9px;
-        viewbox-width: 9;
-        viewbox-height: 9;
-        commands: "M 1 8 L 8 1 M 3 1 L 8 1 L 8 6";
-        stroke: root.filled ? root.label-color : touch.has-hover ? Theme.bone : Theme.bone-dim;
-        stroke-width: 1.3px;
-        fill: transparent;
-    }
-
-    touch := TouchArea {
-        enabled: root.enabled;
-        mouse-cursor: root.enabled ? MouseCursor.pointer : MouseCursor.default;
-        clicked => { root.clicked(); }
     }
 }
 
