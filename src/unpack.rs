@@ -161,7 +161,7 @@ mod quarantine {
         let Ok(Some(mark)) = xattr::get_deref(package, ATTR) else { return };
         // Packages only ever contain files and folders, so nothing here
         // is a symlink; `set` wouldn't follow one anyway.
-        for entry in walkdir::WalkDir::new(extracted).follow_links(false).into_iter().flatten() {
+        for entry in crate::walk(extracted).into_iter().flatten() {
             let _ = xattr::set(entry.path(), ATTR, &mark);
         }
     }
@@ -196,7 +196,7 @@ mod mark_of_the_web {
         let Ok(mark) = fs::read(&source) else { return };
         // Packages only ever contain files and folders, and the mark only
         // matters on files.
-        for entry in walkdir::WalkDir::new(extracted).follow_links(false).into_iter().flatten() {
+        for entry in crate::walk(extracted).into_iter().flatten() {
             if entry.file_type().is_file() {
                 let _ = fs::write(stream(entry.path()), &mark);
             }

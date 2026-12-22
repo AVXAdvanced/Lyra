@@ -970,6 +970,8 @@ fn open_keyring() -> Result<Keyring, String> {
 fn spawn_folder_size(id: i32, path: PathBuf) {
     thread::spawn(move || {
         let bytes = walkdir::WalkDir::new(&path)
+            // several folders can be measured at once; don't run out of open files
+            .max_open(10)
             .into_iter()
             .filter_map(Result::ok)
             .filter(|e| e.file_type().is_file())

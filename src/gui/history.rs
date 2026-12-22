@@ -285,8 +285,18 @@ pub fn key_store() -> String {
     return tr!("the system keyring");
 }
 
+/// What actually went wrong. keyring connects to the store once per run; if
+/// that failed, every later error only says there is no store.
+pub fn keychain_cause(e: &keyring::Error) -> &keyring::Error {
+    match (e, keyring::Entry::store_status()) {
+        (keyring::Error::NoDefaultStore, Err(cause)) => cause,
+        _ => e,
+    }
+}
+
 fn keychain_error(e: keyring::Error) -> OpenError {
-    let reason = match &e {
+    let e = keychain_cause(&e);
+    let reason = match e {
         keyring::Error::NoStorageAccess(_) => {
             tr!("Lyra wasn't given access to {}, where the key that locks your history is kept.", key_store())
         }
@@ -301,7 +311,7 @@ fn keychain_error(e: keyring::Error) -> OpenError {
 /// Deletes the history key, and the old X25519 one if it's still there.
 fn delete_key() -> Result<(), String> {
     for account in [KEYCHAIN_ACCOUNT, LEGACY_KEYCHAIN_ACCOUNT] {
-        let entry = keyring::Entry::new(KEYCHAIN_SERVICE, account).map_err(|e| e.to_string())?;
+        let entry = keyring::Entry::new(KEYCHAIN_SERVICE, account).map_err(|e| keychain_cause(&e).to_string())?;
         match entry.delete_credential() {
             Ok(()) | Err(keyring::Error::NoEntry) => {}
             Err(e) => return Err(tr!("The history key couldn't be removed from the keychain ({}).", e)),

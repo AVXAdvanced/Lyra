@@ -7,7 +7,6 @@ use std::path::{Path, PathBuf};
 use std::time::UNIX_EPOCH;
 
 use age::secrecy::{ExposeSecret, SecretString};
-use walkdir::WalkDir;
 
 use crate::Lock;
 use crate::error::{LyraError, Result};
@@ -65,6 +64,25 @@ impl FileId {
         #[cfg(windows)]
         {
             use std::os::windows::fs::MetadataExt;
+            FileId(meta.creation_time())
+        }
+        #[cfg(not(any(unix, windows)))]
+        {
+            let _ = meta;
+            FileId()
+        }
+    }
+
+    /// The same, from the details walkdir gives, which are its own type.
+    fn walked(meta: &walkdir::Metadata) -> Self {
+        #[cfg(unix)]
+        {
+            use walkdir::os::unix::MetadataExt;
+            FileId((meta.dev(), meta.ino()))
+        }
+        #[cfg(windows)]
+        {
+            use walkdir::os::windows::MetadataExt;
             FileId(meta.creation_time())
         }
         #[cfg(not(any(unix, windows)))]
@@ -260,12 +278,8 @@ fn plan_entries(
             return Err(LyraError::DuplicateName(top_name.display().to_string()));
         }
 
-        for entry in WalkDir::new(&canon).follow_links(false).sort_by_file_name() {
-            let entry = entry.map_err(|e| {
-                LyraError::Io(e.into_io_error().unwrap_or_else(|| {
-                    std::io::Error::other("filesystem loop while walking input")
-                }))
-            })?;
+        for entry in crate::walk(&canon).sort_by_file_name() {
+            let entry = entry.map_err(walk_error)?;
             let path = entry.path();
             if output_canon.as_deref() == Some(path) {
                 continue;
@@ -278,8 +292,8 @@ fn plan_entries(
                 Kind::Dir
             } else if ft.is_file() {
                 // not following links, like the walk itself
-                let meta = entry.metadata().map_err(std::io::Error::from)?;
-                Kind::File { size: meta.len(), id: FileId::of(&meta) }
+                let meta = entry.metadata().map_err(walk_error)?;
+                Kind::File { size: meta.len(), id: FileId::walked(&meta) }
             } else {
                 report.skipped.push(path.to_path_buf());
                 continue;
@@ -288,6 +302,15 @@ fn plan_entries(
         }
     }
     Ok(plan)
+}
+
+/// walkdir's own message leaves out the cause, so this puts it back.
+fn walk_error(e: walkdir::Error) -> LyraError {
+    let path = e.path().map(Path::to_path_buf).unwrap_or_default();
+    LyraError::Io(match e.into_io_error() {
+        Some(io) => std::io::Error::new(io.kind(), format!("{}: {io}", path.display())),
+        None => std::io::Error::other("filesystem loop while walking input"),
+    })
 }
 
 #[cfg(unix)]

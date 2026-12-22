@@ -373,7 +373,7 @@ cargo run --example render_icon -- assets/lyra_mac.svg assets/lyra_mac.png
 cargo run --example render_icon -- assets/lyra_win_lin.svg assets/lyra_win_lin.ico
 ```
 
-On Linux, History needs a Secret Service provider running (GNOME Keyring and KWallet both work). Without one, History is unavailable but everything else works.
+On Linux, History needs a Secret Service provider running (GNOME Keyring and KWallet both work). Without one, History is unavailable but everything else works. Lyra connects to it once, so if you start one while Lyra is open, restart Lyra.
 
 Dependencies are built with full optimisation even in debug builds, because scrypt and ChaCha20 are very slow without it. This also keeps `cargo run` performance close to a release build.
 

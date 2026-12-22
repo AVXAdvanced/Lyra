@@ -38,6 +38,14 @@ pub use keys::{KeyBundle, PublicKey, SecretKey, is_safe_name_char};
 pub use pack::{EncryptOptions, EncryptReport, encrypt_paths, encrypt_paths_with};
 pub use unpack::{DecryptReport, check_unlock, decrypt_package, decrypt_package_with};
 
+/// Walks `root` without following links. Each folder being walked is kept
+/// open, so one replaced by a link meanwhile isn't followed. The limit keeps
+/// very deep trees from running out of open files (macOS allows 256); past
+/// it, the outermost folders are closed and found by path again.
+pub(crate) fn walk(root: &Path) -> walkdir::WalkDir {
+    walkdir::WalkDir::new(root).follow_links(false).max_open(64)
+}
+
 /// File extension for Lyra packages (without the dot).
 pub const EXTENSION: &str = "lyra";
 

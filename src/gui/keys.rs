@@ -19,7 +19,7 @@ use lyra::{ExposeSecret, PublicKey, SecretKey};
 use serde::{Deserialize, Serialize};
 use zeroize::Zeroizing;
 
-use super::history::key_store;
+use super::history::{key_store, keychain_cause};
 use super::i18n::tr;
 
 const KEYCHAIN_SERVICE: &str = "Lyra";
@@ -134,6 +134,7 @@ fn entry(id: &str) -> Result<keyring::Entry, String> {
 }
 
 fn keychain_error(e: keyring::Error) -> String {
+    let e = keychain_cause(&e);
     match e {
         keyring::Error::NoStorageAccess(_) => {
             tr!("Lyra wasn't given access to {0}, where your keys are kept ({1}).", key_store(), e)
