@@ -355,13 +355,17 @@ impl Record {
 
     /// Takes in a successful check's result.
     pub fn update(&mut self, now: i64, mut latest: Option<Release>) {
-        // found without the API: keep the notes an earlier check got
+        // Found without the API (no date): keep the notes an earlier check got,
+        // or its whole release if that's newer, as a pre-release can be.
         if let (Some(new), Some(old)) = (&mut latest, &self.latest)
-            && new.version == old.version
             && new.date.is_empty()
         {
-            new.date = old.date.clone();
-            new.notes = old.notes.clone();
+            if new.version == old.version {
+                new.date = old.date.clone();
+                new.notes = old.notes.clone();
+            } else if is_newer(&old.version, &new.version) {
+                *new = old.clone();
+            }
         }
         self.checked_at = now;
         self.latest = latest;
@@ -499,6 +503,25 @@ mod tests {
             assert!(!is_due(Opened, now + 59, 0, failures));
             assert!(is_due(Opened, now + 60, 0, failures));
         }
+    }
+
+    #[test]
+    fn keeps_newer_prerelease_when_found_without_the_api() {
+        let full = super::mock(lyra::release::Importance::Normal);
+        let beta = super::Release { version: "0.9.0-beta.1".into(), prerelease: true, ..full.clone() };
+        let bare = super::Release { version: "0.8.1".into(), date: String::new(), notes: String::new(), ..full.clone() };
+        let mut record = Record::default();
+        record.update(1, Some(beta.clone()));
+        record.update(2, Some(bare.clone()));
+        assert_eq!((record.checked_at, record.latest.as_ref()), (2, Some(&beta)));
+        // the finished version replaces its own beta
+        let finished = super::Release { version: "0.9.0".into(), ..bare };
+        record.update(3, Some(finished.clone()));
+        assert_eq!(record.latest, Some(finished));
+        // the API's answer always counts, even if it's older
+        let older = super::Release { version: "0.8.1".into(), date: "2026-01-01".into(), ..full };
+        record.update(4, Some(older.clone()));
+        assert_eq!(record.latest, Some(older));
     }
 
     #[test]
