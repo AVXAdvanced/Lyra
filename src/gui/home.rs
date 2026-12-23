@@ -827,7 +827,7 @@ impl App {
             (_, 0) => String::new(),
             (0, 1) => tr!("Only this person can open the package. You will not be able to open the package yourself."),
             (0, n) => trn!(
-                "Only these {n} people can open the package. You will not be able to open the package yourself.",
+                "Only this {n} person can open the package. You will not be able to open the package yourself.",
                 "Only these {n} people can open the package. You will not be able to open the package yourself.",
                 n
             ),
