@@ -11,7 +11,7 @@ Lyra packs files and folders into a single encrypted `.lyra` file, locked with a
 > untested and you have to build it yourself. Official Windows and Linux releases will be published in later updates.
 
 > [!NOTE]
-> Lyra's development is assisted using Generative AI. Lyra remains manually reviewed, and this should not impact Lyra's quality. Generative AI helps Lyra progress faster and helps find security issues and/or bugs that would've been missed otherwise. Generative AI also helps create translations for other languages which makes Lyra more accessible. 
+> Lyra's development is assisted using Generative AI. Lyra remains manually reviewed to maintain its quality. Generative AI helps Lyra progress faster and helps find security issues and/or bugs that would've been missed otherwise. Generative AI also helps create translations for other languages which makes Lyra more accessible. Lyra's encryption itself is created by the independent 'age' project.
 
 ## Contents
 
