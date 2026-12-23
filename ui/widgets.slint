@@ -157,7 +157,9 @@ export component Field inherits Rectangle {
     }
 
     property <bool> show-text: false;
-    property <length> right-room: root.password ? 84px : (root.suffix != "" ? sfx.preferred-width + 8px : 0px);
+    // wider in a translation whose "Show" or "Hide" needs it
+    property <length> show-w: Theme.fit-text ? Math.max(76px, show-measure.preferred-width + 24px) : 76px;
+    property <length> right-room: root.password ? root.show-w + 8px : (root.suffix != "" ? sfx.preferred-width + 8px : 0px);
 
     height: 62px;
 
@@ -199,10 +201,18 @@ export component Field inherits Rectangle {
         vertical-alignment: center;
     }
 
+    // as wide as the wider of the two, so the button doesn't change size
+    show-measure := VerticalLayout {
+        x: 0px;
+        y: 0px;
+        visible: false;
+        for t in [@tr("Show"), @tr("Hide")]: Text { text: t; font-family: Theme.serif; font-size: 19px; letter-spacing: 0.4px; }
+    }
+
     if root.password: GrayButton {
         x: root.width - self.width;
         y: 19px;
-        width: 76px;
+        width: root.show-w;
         text: root.show-text ? @tr("Hide") : @tr("Show");
         clicked => { root.show-text = !root.show-text; }
     }
@@ -226,6 +236,15 @@ export component Segmented inherits Rectangle {
     opacity: root.enabled ? 1 : 0.4;
 
     property <length> cell: self.width / Math.max(1, root.options.length);
+    // in a translation, slightly smaller letters before cutting a label short
+    property <float> shrink: Theme.fit-text ? Math.clamp((root.cell - 12px) / Math.max(1px, widest.preferred-width), 0.8, 1) : 1;
+
+    widest := VerticalLayout {
+        x: 0px;
+        y: 0px;
+        visible: false;
+        for opt in root.options: Text { text: opt; font-family: Theme.serif; font-size: 19px; letter-spacing: 0.4px; }
+    }
 
     height: 36px;
     border-radius: 5px;
@@ -252,7 +271,7 @@ export component Segmented inherits Rectangle {
             overflow: elide;
             text: opt;
             font-family: Theme.serif;
-            font-size: 19px;
+            font-size: 19px * root.shrink;
             letter-spacing: 0.4px;
             color: i == root.selected ? Theme.on-accent : Theme.bone;
             horizontal-alignment: center;
@@ -620,5 +639,38 @@ export component CloseButton inherits Rectangle {
     touch := TouchArea {
         mouse-cursor: pointer;
         clicked => { root.clicked(); }
+    }
+}
+
+// The logo with a version number after it, in the same style. The number is
+// drawn by src/gui/wordmark.rs at the logo's scale; the sizes here are in the
+// logo's own pixels. Give it a height; the width follows.
+export component LogoVersion inherits Rectangle {
+    in property <string> version;
+    in property <image> picture;
+    // which size of the logo to draw from, so it stays smooth
+    in property <bool> large;
+
+    property <length> px: root.height / 1443;
+    property <bool> drawn: root.picture.height > 0;
+
+    width: root.drawn ? number.x + number.width : logo.width;
+    accessible-role: image;
+    accessible-label: @tr("Lyra {}", root.version);
+
+    logo := Image {
+        x: 0px;
+        y: 0px;
+        width: 2400 * root.px;
+        height: root.height;
+        source: root.large ? @image-url("../assets/lyra_logo_large.png") : @image-url("../assets/lyra_logo_small.png");
+    }
+
+    number := Image {
+        x: 2520 * root.px;
+        y: 0px;
+        width: root.drawn ? root.height * root.picture.width / root.picture.height : 0px;
+        height: root.height;
+        source: root.picture;
     }
 }

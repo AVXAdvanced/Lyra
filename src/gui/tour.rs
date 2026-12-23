@@ -365,6 +365,12 @@ pub fn start_if_requested() {
         (900, Box::new(snap("18-appearance-light", &dir))),
         (100, Box::new(|ui| ui.set_tab(0))),
         (600, Box::new(snap("19-form-light", &dir))),
+        // the logo with the version, on paper
+        (100, Box::new(|ui| {
+            ui.set_tab(3);
+            ui.set_settings_page(4);
+        })),
+        (600, Box::new(snap("19b-about-light", &dir))),
         // the same pages at the smallest and a large window size
         (100, Box::new(|ui| {
             let theme = ui.global::<Theme>();
@@ -379,7 +385,19 @@ pub fn start_if_requested() {
             ui.set_tab(3);
             ui.set_settings_page(0);
         })),
+        // the tab bar at its tightest, without the Development tab and with
+        // it (which needs a slightly wider window)
+        (100, Box::new(|ui| ui.set_dev_options(false))),
         (700, Box::new(snap("21-narrow-general", &dir))),
+        (100, Box::new(|ui| {
+            ui.set_dev_options(true);
+            ui.window().set_size(slint::LogicalSize::new(1000.0, 580.0));
+        })),
+        (700, Box::new(snap("21b-narrow-development", &dir))),
+        (100, Box::new(|ui| {
+            ui.set_dev_options(false);
+            ui.window().set_size(slint::LogicalSize::new(920.0, 580.0));
+        })),
         (100, Box::new(|ui| ui.set_tab(2))),
         (700, Box::new(snap("22-narrow-keys", &dir))),
         (100, Box::new(|ui| {

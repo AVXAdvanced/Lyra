@@ -1,5 +1,5 @@
 import { Theme, Page } from "theme.slint";
-import { GrayButton, InkButton, Segmented, Slider, Switch, TranslationBadge, WarningTriangle } from "widgets.slint";
+import { GrayButton, InkButton, LogoVersion, Segmented, Slider, Switch, TranslationBadge, WarningTriangle } from "widgets.slint";
 import { LanguageRow, NoteBlock } from "types.slint";
 
 // One block of release notes: a heading, paragraph, list item, quote, code
@@ -181,6 +181,7 @@ export component SettingsPage inherits Rectangle {
     // 0 never checked, 1 checking, 2 up to date, 3 update available, 4 failed
     in property <int> update-state;
     in property <string> update-version;
+    in property <image> update-version-image;
     in property <string> update-date;
     // the release notes, block by block
     in property <[NoteBlock]> update-notes;
@@ -210,6 +211,7 @@ export component SettingsPage inherits Rectangle {
     callback mock-changed();
     // about
     in property <string> version;
+    in property <image> version-image;
     in property <string> config-path;
 
     callback changed();
@@ -773,11 +775,13 @@ export component SettingsPage inherits Rectangle {
                         }
 
                         HorizontalLayout {
-                            Text {
-                                text: @tr("Lyra {}", root.update-version);
-                                font-family: Theme.serif;
-                                font-size: 32px;
-                                color: Theme.bone;
+                            LogoVersion {
+                                height: 60px;
+                                version: root.update-version;
+                                picture: root.update-version-image;
+                            }
+
+                            Rectangle {
                                 horizontal-stretch: 1;
                             }
 
@@ -835,9 +839,41 @@ export component SettingsPage inherits Rectangle {
 
             // ---- about ----
             if root.page == 4: VerticalLayout {
-                // early-development warning, first so it isn't missed
+                // the installed version, as part of the logo
                 VerticalLayout {
                     padding-top: 20px;
+
+                    Rectangle {
+                        height: 184px;
+                        border-radius: 10px;
+                        border-width: 1px;
+                        border-color: Theme.rule;
+                        background: Theme.ink-raised;
+
+                        // a faint glow in the logo's own orange
+                        Rectangle {
+                            x: 1px;
+                            y: 1px;
+                            width: parent.width - 2px;
+                            height: parent.height - 2px;
+                            border-radius: 9px;
+                            background: @radial-gradient(circle, #ff8a3c.with-alpha(Theme.dark ? 0.16 : 0.2) 0%, #ff8a3c.with-alpha(0) 60%);
+                        }
+
+                        LogoVersion {
+                            x: (parent.width - self.width) / 2;
+                            y: (parent.height - self.height) / 2;
+                            height: 132px;
+                            large: true;
+                            version: root.version;
+                            picture: root.version-image;
+                        }
+                    }
+                }
+
+                // early-development warning, high up so it isn't missed
+                VerticalLayout {
+                    padding-top: 12px;
                     padding-bottom: 8px;
 
                     Rectangle {
@@ -870,14 +906,6 @@ export component SettingsPage inherits Rectangle {
                                 }
                             }
                         }
-                    }
-                }
-
-                Row {
-                    label: @tr("Version");
-
-                    Value {
-                        text: root.version;
                     }
                 }
 

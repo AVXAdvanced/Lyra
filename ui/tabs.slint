@@ -1,5 +1,11 @@
 import { Theme } from "theme.slint";
 
+component TabLabel inherits Text {
+    font-family: Theme.serif;
+    font-size: 19px;
+    letter-spacing: 0.4px;
+}
+
 component Tab inherits Rectangle {
     in property <string> text;
     in property <bool> active;
@@ -17,15 +23,12 @@ component Tab inherits Rectangle {
         animate background { duration: 140ms; }
     }
 
-    Text {
+    TabLabel {
         // in a translation, as wide as the tab allows and then "…"
-        width: Theme.fit-text ? root.width - 14px : self.preferred-width;
+        width: Theme.fit-text ? root.width - 10px : self.preferred-width;
         horizontal-alignment: center;
         overflow: Theme.fit-text ? TextOverflow.elide : TextOverflow.clip;
         text: root.text;
-        font-family: Theme.serif;
-        font-size: 19px;
-        letter-spacing: 0.4px;
         color: root.active ? root.active-color : touch.has-hover ? Theme.bone : Theme.bone-dim;
         animate color { duration: 160ms; }
     }
@@ -34,6 +37,57 @@ component Tab inherits Rectangle {
         mouse-cursor: pointer;
         clicked => { root.clicked(); }
     }
+}
+
+// How wide each tab of a box is, and where it starts. In English they all
+// share one fixed width. In a translation each is as wide as its own label
+// needs, so a long one doesn't widen the rest; when they don't all fit in
+// `room`, the space around the labels shrinks first, then the labels
+// themselves, which end with "…". Holds up to six tabs.
+component TabSizes inherits Rectangle {
+    in property <[string]> labels;
+    // English: the width of every tab
+    in property <length> fixed;
+    in property <length> room: 100000px;
+    out property <length> total: self.start(root.labels.length);
+
+    property <length> ideal-pad: 28px;
+    property <length> least: 84px;
+    property <length> ideal: root.wide(0) + root.wide(1) + root.wide(2) + root.wide(3) + root.wide(4) + root.wide(5);
+    property <length> text: root.label(0) + root.label(1) + root.label(2) + root.label(3) + root.label(4) + root.label(5);
+    property <bool> fits: root.ideal <= root.room;
+    property <length> pad: Math.clamp((root.room - root.text) / Math.max(1, root.labels.length), 14px, root.ideal-pad);
+    property <float> squeeze: Math.min(1, root.room / Math.max(1px, root.text + root.pad * root.labels.length));
+
+    pure function label(i: int) -> length {
+        i == 0 ? a.preferred-width : i == 1 ? b.preferred-width : i == 2 ? c.preferred-width
+            : i == 3 ? d.preferred-width : i == 4 ? e.preferred-width : f.preferred-width
+    }
+
+    pure function wide(i: int) -> length {
+        i < root.labels.length ? Math.max(root.least, root.label(i) + root.ideal-pad) : 0px
+    }
+
+    public pure function size(i: int) -> length {
+        i >= root.labels.length ? 0px
+            : !Theme.fit-text ? root.fixed
+            : root.fits ? root.wide(i)
+            : (root.label(i) + root.pad) * root.squeeze
+    }
+
+    public pure function start(i: int) -> length {
+        (i > 0 ? root.size(0) : 0px) + (i > 1 ? root.size(1) : 0px) + (i > 2 ? root.size(2) : 0px)
+            + (i > 3 ? root.size(3) : 0px) + (i > 4 ? root.size(4) : 0px) + (i > 5 ? root.size(5) : 0px)
+    }
+
+    visible: false;
+
+    a := TabLabel { text: root.labels[0]; }
+    b := TabLabel { text: root.labels[1]; }
+    c := TabLabel { text: root.labels[2]; }
+    d := TabLabel { text: root.labels[3]; }
+    e := TabLabel { text: root.labels[4]; }
+    f := TabLabel { text: root.labels[5]; }
 }
 
 // Bottom navigation. The main tabs sit centred on their own; when the current
@@ -75,24 +129,19 @@ export component TabBar inherits Rectangle {
         }
     }
 
-    // The widest label of each box, measured by hidden copies of the labels:
-    // a vertical layout is as wide as its widest child.
-    tabs-measure := VerticalLayout {
-        visible: false;
-        for t in root.tabs: Text { text: t; font-family: Theme.serif; font-size: 19px; letter-spacing: 0.4px; }
+    // English shrinks its sub-tabs a little on narrow windows rather than
+    // overlap; translations size every tab to its label.
+    property <length> sub-room: root.width - main-sizes.total - root.pad * 4 - root.edge * 2 - 24px;
+    main-sizes := TabSizes {
+        labels: root.tabs;
+        fixed: 96px;
     }
-    subs-measure := VerticalLayout {
-        visible: false;
-        for s in root.shown-subs: Text { text: s; font-family: Theme.serif; font-size: 19px; letter-spacing: 0.4px; }
+    sub-sizes := TabSizes {
+        labels: root.shown-subs;
+        fixed: Math.clamp(root.sub-room / Math.max(1, root.shown-subs.length), 88px, 104px);
+        room: root.sub-room;
     }
 
-    // In a translation the tabs widen for a longer label, up to a limit;
-    // past it the label ends with "…". English keeps the fixed sizes.
-    property <length> cell: Theme.fit-text ? Math.clamp(tabs-measure.preferred-width + 28px, 96px, 136px) : 96px;
-    property <length> sub-max: Theme.fit-text ? Math.clamp(subs-measure.preferred-width + 28px, 104px, 140px) : 104px;
-    // shrink the sub-tabs a little on narrow windows rather than overlap
-    property <length> sub-cell: Math.clamp(
-        (root.width - root.cell * root.tabs.length - root.pad * 4 - root.edge * 2 - 24px) / Math.max(1, root.shown-subs.length), 88px, root.sub-max);
     property <length> pad: 4px;
     property <length> box-h: 44px;
     // side margin of the split boxes, matching their gap to the bottom edge
@@ -117,7 +166,7 @@ export component TabBar inherits Rectangle {
     TouchArea { }
 
     Rectangle {
-        width: root.cell * root.tabs.length + root.pad * 2;
+        width: main-sizes.total + root.pad * 2;
         height: root.box-h;
         y: (root.height - self.height) / 2;
         x: root.edge * root.split-t + (root.width - self.width) / 2 * (1 - root.split-t);
@@ -128,19 +177,19 @@ export component TabBar inherits Rectangle {
         animate background, border-color { duration: 280ms; }
 
         Rectangle {
-            x: root.pad + root.cell * root.current;
+            x: root.pad + main-sizes.start(root.current);
             y: root.pad;
-            width: root.cell;
+            width: main-sizes.size(root.current);
             height: parent.height - root.pad * 2;
             border-radius: 5px;
             background: Theme.accent;
-            animate x { duration: root.hop; easing: cubic-bezier(0.3, 1.15, 0.5, 1); }
+            animate x, width { duration: root.hop; easing: cubic-bezier(0.3, 1.15, 0.5, 1); }
             animate background { duration: 200ms; }
         }
 
         for t[i] in root.tabs: Tab {
-            x: root.pad + root.cell * i;
-            width: root.cell;
+            x: root.pad + main-sizes.start(i);
+            width: main-sizes.size(i);
             height: parent.height;
             text: t;
             active: i == root.current;
@@ -150,7 +199,7 @@ export component TabBar inherits Rectangle {
     }
 
     Rectangle {
-        width: root.sub-cell * root.shown-subs.length + root.pad * 2;
+        width: sub-sizes.total + root.pad * 2;
         height: root.box-h;
         y: (root.height - self.height) / 2;
         x: root.width - self.width - root.edge + 28px * (1 - root.sub-t);
@@ -159,18 +208,18 @@ export component TabBar inherits Rectangle {
         animate opacity { duration: 240ms; delay: root.split ? 120ms : 0ms; }
 
         Rectangle {
-            x: root.pad + root.sub-cell * root.shown-sub;
+            x: root.pad + sub-sizes.start(root.shown-sub);
             y: root.pad;
-            width: root.sub-cell;
+            width: sub-sizes.size(root.shown-sub);
             height: parent.height - root.pad * 2;
             border-radius: 5px;
             background: Theme.neutral;
-            animate x { duration: root.hop; easing: cubic-bezier(0.3, 1.15, 0.5, 1); }
+            animate x, width { duration: root.hop; easing: cubic-bezier(0.3, 1.15, 0.5, 1); }
         }
 
         for s[i] in root.shown-subs: Tab {
-            x: root.pad + root.sub-cell * i;
-            width: root.sub-cell;
+            x: root.pad + sub-sizes.start(i);
+            width: sub-sizes.size(i);
             height: parent.height;
             text: s;
             active: i == root.shown-sub;

@@ -11,6 +11,7 @@ mod keys;
 mod notes;
 mod settings;
 mod updates;
+mod wordmark;
 #[cfg(debug_assertions)]
 mod tour;
 
@@ -231,6 +232,7 @@ pub fn run() -> Result<(), slint::PlatformError> {
     }
     let update = UpdateStatus::from_record(&update_record);
     ui.set_version(env!("CARGO_PKG_VERSION").into());
+    ui.set_version_image(wordmark::version_image(env!("CARGO_PKG_VERSION")));
     ui.set_config_path(Settings::path().map(|p| display_path(&p)).unwrap_or_default().into());
 
     let app = Rc::new(App {
@@ -570,7 +572,11 @@ impl App {
         };
         drop(st);
         ui.set_update_state(state);
-        ui.set_update_version(release.as_ref().map(|r| r.version.clone()).unwrap_or_default().into());
+        let version = release.as_ref().map(|r| r.version.clone()).unwrap_or_default();
+        if ui.get_update_version() != version.as_str() {
+            ui.set_update_version_image(wordmark::version_image(&version));
+            ui.set_update_version(version.into());
+        }
         ui.set_update_date(release.as_ref().map(|r| r.date.clone()).unwrap_or_default().into());
         ui.set_update_prerelease(release.as_ref().is_some_and(|r| r.prerelease));
         let notes = release.as_ref().map(|r| notes::blocks(&r.notes)).unwrap_or_default();

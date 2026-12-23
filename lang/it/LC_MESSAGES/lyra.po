@@ -47,10 +47,10 @@ msgid "The history file could not be deleted ({})."
 msgstr "Impossibile eliminare il file della cronologia ({})."
 
 msgid "Created {}"
-msgstr "Creato {}"
+msgstr "Creata il {}"
 
 msgid "Added {}"
-msgstr "Aggiunto {}"
+msgstr "Aggiunto il {}"
 
 msgid "The key list could not be saved"
 msgstr "Impossibile salvare l’elenco delle chiavi"

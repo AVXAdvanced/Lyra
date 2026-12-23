@@ -47,10 +47,10 @@ msgid "The history file could not be deleted ({})."
 msgstr "无法删除历史记录文件（{}）。"
 
 msgid "Created {}"
-msgstr "已创建 {}"
+msgstr "创建于 {}"
 
 msgid "Added {}"
-msgstr "已添加 {}"
+msgstr "添加于 {}"
 
 msgid "The key list could not be saved"
 msgstr "无法保存密钥列表"

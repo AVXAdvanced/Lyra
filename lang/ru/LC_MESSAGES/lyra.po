@@ -47,10 +47,10 @@ msgid "The history file could not be deleted ({})."
 msgstr "Не удалось удалить файл истории ({})."
 
 msgid "Created {}"
-msgstr "Создано: {}"
+msgstr "Создан {}"
 
 msgid "Added {}"
-msgstr "Добавлено: {}"
+msgstr "Добавлен {}"
 
 msgid "The key list could not be saved"
 msgstr "Не удалось сохранить список ключей"
@@ -572,9 +572,9 @@ msgstr "Выберите не менее одного ключа."
 
 msgid "Use at least {n} character. The minimum length can be changed in Settings under General."
 msgid_plural "Use at least {n} characters. The minimum length can be changed in Settings under General."
-msgstr[0] "Используйте не менее {n} символа. Минимальную длину можно изменить в «Настройках», в разделе «Основные»."
-msgstr[1] "Используйте не менее {n} символов. Минимальную длину можно изменить в «Настройках», в разделе «Основные»."
-msgstr[2] "Используйте не менее {n} символов. Минимальную длину можно изменить в «Настройках», в разделе «Основные»."
+msgstr[0] "Используйте не менее {n} символа. Минимальную длину можно изменить в «Настройках», в разделе «Общие»."
+msgstr[1] "Используйте не менее {n} символов. Минимальную длину можно изменить в «Настройках», в разделе «Общие»."
+msgstr[2] "Используйте не менее {n} символов. Минимальную длину можно изменить в «Настройках», в разделе «Общие»."
 
 msgid "Enter a package name."
 msgstr "Введите имя пакета."
@@ -754,13 +754,13 @@ msgid "Transfer"
 msgstr "Перенос"
 
 msgid "General"
-msgstr "Основные"
+msgstr "Общие"
 
 msgid "Development"
 msgstr "Разработка"
 
 msgid "Appearance"
-msgstr "Оформление"
+msgstr "Вид"
 
 msgid "Files"
 msgstr "Файлы"
@@ -769,7 +769,7 @@ msgid "Updates"
 msgstr "Обновления"
 
 msgid "About"
-msgstr "О программе"
+msgstr "О Lyra"
 
 msgid "Update options"
 msgstr "Параметры обновления"

@@ -108,6 +108,8 @@ export component AppWindow inherits Window {
     in-out property <bool> dev-options;
     in property <bool> roundtrip-available;
     in property <string> version;
+    // the version drawn like the logo, to go right after it
+    in property <image> version-image;
     in property <string> config-path;
 
     // ---- language ----
@@ -188,6 +190,7 @@ export component AppWindow inherits Window {
     // ---- updates ----
     in property <int> update-state;
     in property <string> update-version;
+    in property <image> update-version-image;
     in property <string> update-date;
     in property <[NoteBlock]> update-notes;
     // a link in the release notes was clicked
@@ -722,6 +725,7 @@ export component AppWindow inherits Window {
         min-password <=> root.min-password;
         update-state: root.update-state;
         update-version: root.update-version;
+        update-version-image: root.update-version-image;
         update-date: root.update-date;
         update-notes: root.update-notes;
         open-note-link(url) => { root.open-note-link(url); }
@@ -739,6 +743,7 @@ export component AppWindow inherits Window {
         extract-on-desktop <=> root.extract-on-desktop;
         reveal-after <=> root.reveal-after;
         version: root.version;
+        version-image: root.version-image;
         config-path: root.config-path;
         dev-options <=> root.dev-options;
         roundtrip-available: root.roundtrip-available;

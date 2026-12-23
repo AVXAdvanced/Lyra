@@ -47,10 +47,10 @@ msgid "The history file could not be deleted ({})."
 msgstr "No se pudo eliminar el archivo del historial ({})."
 
 msgid "Created {}"
-msgstr "Se creó {}"
+msgstr "Creada el {}"
 
 msgid "Added {}"
-msgstr "Se añadió {}"
+msgstr "Añadido el {}"
 
 msgid "The key list could not be saved"
 msgstr "No se pudo guardar la lista de claves"

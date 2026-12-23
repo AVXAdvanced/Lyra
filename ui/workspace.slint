@@ -335,7 +335,14 @@ export component Workspace inherits Rectangle {
     property <length> foot-h: 60px;
     property <length> pad: 30px;
     // the buttons beside a field
-    property <length> side-w: 92px;
+    // wider in a translation whose labels need it
+    property <length> side-w: Theme.fit-text ? Math.clamp(side-measure.preferred-width + 22px, 92px, 124px) : 92px;
+    side-measure := VerticalLayout {
+        x: 0px;
+        y: 0px;
+        visible: false;
+        for t in [@tr("Change…"), @tr("Show"), @tr("Hide")]: Text { text: t; font-family: Theme.serif; font-size: 19px; letter-spacing: 0.4px; }
+    }
 
     changed staged => {
         root.show-password = false;

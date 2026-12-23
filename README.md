@@ -239,7 +239,7 @@ A release that is signed, but made in a way your version of Lyra is too old to u
 
 **Development** is hidden unless **Development options** is turned on in **General** (off by default). It contains tools for testing Lyra, such as running the roundtrip tests and showing mock updates. Those need a debug build (`cargo run` without `--release`) and the source checkout it was built from.
 
-**About** shows the version, the package format version, the license, and buttons to open the settings file and this repository.
+**About** shows the installed version beside the logo, the package format version, the license, and buttons to open the settings file and this repository.
 
 ## Translations
 
@@ -385,6 +385,13 @@ The icons are in `assets/`: `lyra_mac.svg` is the macOS app icon, drawn on its o
 ```bash
 cargo run --example render_icon -- assets/lyra_mac.svg assets/lyra_mac.png
 cargo run --example render_icon -- assets/lyra_win_lin.svg assets/lyra_win_lin.ico
+```
+
+`lyra_logo.png` is the full logo. **About** and **Updates** show it with a version number that Lyra draws in the same style (`src/gui/wordmark.rs`), from two smaller copies, `lyra_logo_large.png` (960 pixels wide) and `lyra_logo_small.png` (240). After changing the logo, resize it again:
+
+```bash
+sips -Z 960 assets/lyra_logo.png --out assets/lyra_logo_large.png
+sips -Z 240 assets/lyra_logo.png --out assets/lyra_logo_small.png
 ```
 
 On Linux, History needs a Secret Service provider running (GNOME Keyring and KWallet both work). Without one, History is unavailable but everything else works. Lyra connects to it once, so if you start one while Lyra is open, restart Lyra.

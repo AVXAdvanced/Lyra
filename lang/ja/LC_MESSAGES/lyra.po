@@ -47,10 +47,10 @@ msgid "The history file could not be deleted ({})."
 msgstr "履歴ファイルを削除できませんでした（{}）。"
 
 msgid "Created {}"
-msgstr "{}を作成しました"
+msgstr "{}に作成"
 
 msgid "Added {}"
-msgstr "{}を追加しました"
+msgstr "{}に追加"
 
 msgid "The key list could not be saved"
 msgstr "鍵の一覧を保存できませんでした"
