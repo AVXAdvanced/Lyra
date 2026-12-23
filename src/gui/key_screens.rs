@@ -744,12 +744,7 @@ impl super::App {
     }
 
     fn copy_public(&self, public: &str) {
-        let mut cb = self.clipboard.borrow_mut();
-        if cb.is_none() {
-            *cb = arboard::Clipboard::new().ok();
-        }
-        let copied = cb.as_mut().is_some_and(|c| c.set_text(public.to_string()).is_ok());
-        drop(cb);
+        let copied = self.copy_text(public);
         self.flash(&if copied { tr!("Public key copied") } else { tr!("The clipboard could not be used") });
     }
 

@@ -4,10 +4,10 @@ import "fonts/IBMPlexMono-Regular.ttf";
 import "fonts/IBMPlexMono-Medium.ttf";
 
 import { Theme, Page } from "theme.slint";
-import { Phase, StagedItem, HistoryEntry, HistoryItem, KeyRow, ContactRow, LockChoice, LanguageRow, NoteBlock, ListRow } from "types.slint";
+import { Phase, StagedItem, HistoryEntry, HistoryItem, KeyRow, ContactRow, LockChoice, LanguageRow, Library, NoteBlock, ListRow } from "types.slint";
 import { Strings, Clearing } from "strings.slint";
 import { Workspace } from "workspace.slint";
-import { SettingsPage, UpdateOptions, LanguageOptions } from "settings.slint";
+import { SettingsPage, UpdateOptions, LanguageOptions, VersionDetails } from "settings.slint";
 import { OptionsWindow } from "options.slint";
 import { HistoryPage } from "history.slint";
 import { KeysPage, KeyDialog } from "keys.slint";
@@ -15,7 +15,7 @@ import { TabBar } from "tabs.slint";
 import { Confirm, TranslationInfo, UpdateProgress } from "confirm.slint";
 import { GrayButton, UpdateBadge } from "widgets.slint";
 
-export { Phase, StagedItem, HistoryEntry, HistoryItem, KeyRow, ContactRow, LockChoice, LanguageRow, NoteBlock, ListRow, Theme }
+export { Phase, StagedItem, HistoryEntry, HistoryItem, KeyRow, ContactRow, LockChoice, LanguageRow, Library, NoteBlock, ListRow, Theme }
 
 export component AppWindow inherits Window {
     title: "Lyra";
@@ -110,6 +110,21 @@ export component AppWindow inherits Window {
     in property <string> version;
     // the version drawn like the logo, to go right after it
     in property <image> version-image;
+    // what this copy was built from (src/gui/build_info.rs); no commit if it
+    // was built without Git
+    in property <string> build-commit;
+    in property <string> build-date;
+    in property <bool> build-development;
+    in property <string> build-system;
+    in property <string> build-rustc;
+    in property <[Library]> libraries;
+    in property <string> other-libraries;
+    // 0 not copied yet, 1 copied, 2 the clipboard refused
+    in-out property <int> build-copy-state;
+    in-out property <bool> version-details-open;
+    callback copy-build-info();
+    property <string> build-note: (root.build-commit != "" ? root.build-commit + " · " + root.build-date : @tr("Built without Git, so the commit is unknown"))
+        + (root.build-development ? " · " + @tr("Development build") : "");
     in property <string> config-path;
 
     // ---- language ----
@@ -349,6 +364,7 @@ export component AppWindow inherits Window {
     function go(tab: int, settings-page: int) {
         root.update-options-open = false;
         root.language-options-open = false;
+        root.version-details-open = false;
         root.translation-info-open = false;
         if settings-page >= 0 {
             root.settings-page = settings-page;
@@ -748,6 +764,13 @@ export component AppWindow inherits Window {
         reveal-after <=> root.reveal-after;
         version: root.version;
         version-image: root.version-image;
+        build-note: root.build-note;
+        copy-state: root.build-copy-state;
+        copy-build-info => {
+            root.copy-build-info();
+            copied.restart();
+        }
+        version-details => { root.version-details-open = true; }
         config-path: root.config-path;
         dev-options <=> root.dev-options;
         roundtrip-available: root.roundtrip-available;
@@ -1001,6 +1024,36 @@ export component AppWindow inherits Window {
                 root.translation-info-open = true;
             }
         }
+    }
+
+    OptionsWindow {
+        width: root.width;
+        height: root.height;
+        open: root.version-details-open;
+        logo-version: root.version;
+        logo-picture: root.version-image;
+        close => { root.version-details-open = false; }
+
+        VersionDetails {
+            build-note: root.build-note;
+            copy-state: root.build-copy-state;
+            system: root.build-system;
+            rustc: root.build-rustc;
+            libraries: root.libraries;
+            other-libraries: root.other-libraries;
+            copy => {
+                root.copy-build-info();
+                copied.restart();
+            }
+        }
+    }
+
+    // How long the button says "Copied". Runs whenever it does; copying again
+    // meanwhile starts the wait over.
+    copied := Timer {
+        interval: 2200ms;
+        running: root.build-copy-state != 0;
+        triggered => { root.build-copy-state = 0; }
     }
 
     TranslationInfo {

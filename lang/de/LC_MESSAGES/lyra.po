@@ -1790,3 +1790,60 @@ msgstr "Einige Objekte wurden nicht aufgenommen"
 
 msgid "Lyra does not encrypt symbolic links or special files. The following items are missing from the package:"
 msgstr "Lyra verschlüsselt keine symbolischen Links oder Spezialdateien. Die folgenden Objekte fehlen im Paket:"
+
+msgid "Build"
+msgstr "Build"
+
+msgid "Development build"
+msgstr "Entwicklungsversion"
+
+msgid "Built without Git, so the commit is unknown"
+msgstr "Ohne Git erstellt, daher ist der Commit unbekannt"
+
+msgid "Copied"
+msgstr "Kopiert"
+
+msgid "Operating system"
+msgstr "Betriebssystem"
+
+msgid "Encryption"
+msgstr "Verschlüsselung"
+
+msgid "Version 1 is locked with a password, version 2 with keys."
+msgstr "Version 1 ist mit einem Passwort gesperrt, Version 2 mit Schlüsseln."
+
+msgid "Built with"
+msgstr "Erstellt mit"
+
+msgid "Encrypts packages and key files."
+msgstr "Verschlüsselt Pakete und Schlüsseldateien."
+
+msgid "Draws the interface."
+msgstr "Zeichnet die Oberfläche."
+
+msgid "Stores secret keys in the system's credential store."
+msgstr "Speichert geheime Schlüssel im Anmeldedatenspeicher des Systems."
+
+msgid "Checks the signature on updates."
+msgstr "Prüft die Signatur von Updates."
+
+msgid "Connects to GitHub to look for updates."
+msgstr "Verbindet sich mit GitHub, um nach Updates zu suchen."
+
+msgid "The language and compiler Lyra is built with."
+msgstr "Die Sprache und der Compiler, mit denen Lyra erstellt wird."
+
+msgid "Other libraries: {}"
+msgstr "Weitere Bibliotheken: {}"
+
+msgid "Credits"
+msgstr "Mitwirkende"
+
+msgid "Created by"
+msgstr "Entwickelt von"
+
+msgid "Font by {}, under the SIL Open Font License."
+msgstr "Schriftart von {}, unter der SIL Open Font License."
+
+msgid "Show version details"
+msgstr "Versionsdetails anzeigen"

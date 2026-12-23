@@ -1764,3 +1764,60 @@ msgstr "一部の項目は含まれていません"
 
 msgid "Lyra does not encrypt symbolic links or special files. The following items are missing from the package:"
 msgstr "Lyraはシンボリックリンクと特殊ファイルを暗号化しません。次の項目はパッケージに含まれていません："
+
+msgid "Build"
+msgstr "ビルド"
+
+msgid "Development build"
+msgstr "開発ビルド"
+
+msgid "Built without Git, so the commit is unknown"
+msgstr "Gitなしでビルドされたため、コミットは不明です"
+
+msgid "Copied"
+msgstr "コピーしました"
+
+msgid "Operating system"
+msgstr "オペレーティングシステム"
+
+msgid "Encryption"
+msgstr "暗号化"
+
+msgid "Version 1 is locked with a password, version 2 with keys."
+msgstr "バージョン1はパスワード、バージョン2は鍵でロックされます。"
+
+msgid "Built with"
+msgstr "使用ライブラリ"
+
+msgid "Encrypts packages and key files."
+msgstr "パッケージと鍵ファイルを暗号化します。"
+
+msgid "Draws the interface."
+msgstr "画面を描画します。"
+
+msgid "Stores secret keys in the system's credential store."
+msgstr "秘密鍵をシステムの資格情報ストアに保存します。"
+
+msgid "Checks the signature on updates."
+msgstr "アップデートの署名を確認します。"
+
+msgid "Connects to GitHub to look for updates."
+msgstr "GitHubに接続してアップデートを確認します。"
+
+msgid "The language and compiler Lyra is built with."
+msgstr "Lyraの開発に使われている言語とコンパイラです。"
+
+msgid "Other libraries: {}"
+msgstr "その他のライブラリ：{}"
+
+msgid "Credits"
+msgstr "クレジット"
+
+msgid "Created by"
+msgstr "作成者"
+
+msgid "Font by {}, under the SIL Open Font License."
+msgstr "フォント作者：{}（SIL Open Font License）"
+
+msgid "Show version details"
+msgstr "バージョンの詳細を表示"

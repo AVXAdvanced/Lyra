@@ -1,5 +1,6 @@
 //! Slint frontend. All state lives here; the `.slint` files only render it.
 
+mod build_info;
 mod dev;
 mod groups;
 mod history;
@@ -233,6 +234,15 @@ pub fn run() -> Result<(), slint::PlatformError> {
     let update = UpdateStatus::from_record(&update_record);
     ui.set_version(env!("CARGO_PKG_VERSION").into());
     ui.set_version_image(wordmark::version_image(env!("CARGO_PKG_VERSION")));
+    ui.set_build_commit(build_info::COMMIT.into());
+    ui.set_build_date(build_info::COMMIT_DATE.into());
+    ui.set_build_development(build_info::DEVELOPMENT);
+    ui.set_build_system(build_info::system().into());
+    ui.set_build_rustc(build_info::RUSTC.into());
+    let libraries: Vec<Library> =
+        build_info::main_libraries().map(|(name, version)| Library { name: name.into(), version: version.into() }).collect();
+    ui.set_libraries(slint::ModelRc::new(slint::VecModel::from(libraries)));
+    ui.set_other_libraries(build_info::other_libraries().into());
     ui.set_config_path(Settings::path().map(|p| display_path(&p)).unwrap_or_default().into());
 
     let app = Rc::new(App {
@@ -257,6 +267,7 @@ pub fn run() -> Result<(), slint::PlatformError> {
     }
 
     ui.on_settings_changed(|| with_app(|app| app.save_settings()));
+    ui.on_copy_build_info(|| with_app(|app| app.copy_build_info()));
     ui.on_open_source(|| open_url(updates::REPO_URL));
     ui.on_open_readme(|| open_url(updates::README_URL));
     ui.on_open_translation_readme(|| open_url(updates::TRANSLATIONS_URL));
@@ -734,6 +745,21 @@ impl App {
                 }
             });
         });
+    }
+
+    /// Puts text on the clipboard; whether that worked.
+    fn copy_text(&self, text: &str) -> bool {
+        let mut clipboard = self.clipboard.borrow_mut();
+        if clipboard.is_none() {
+            *clipboard = arboard::Clipboard::new().ok();
+        }
+        clipboard.as_mut().is_some_and(|c| c.set_text(text.to_string()).is_ok())
+    }
+
+    /// Copies the build details; the button says how it went.
+    fn copy_build_info(&self) {
+        let copied = self.copy_text(&build_info::report());
+        self.ui().set_build_copy_state(if copied { 1 } else { 2 });
     }
 
     /// Brings up what the user has to know about updates, one at a time: once

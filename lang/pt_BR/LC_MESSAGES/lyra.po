@@ -1790,3 +1790,60 @@ msgstr "Alguns itens não foram incluídos"
 
 msgid "Lyra does not encrypt symbolic links or special files. The following items are missing from the package:"
 msgstr "O Lyra não criptografa links simbólicos nem arquivos especiais. Os seguintes itens não estão no pacote:"
+
+msgid "Build"
+msgstr "Compilação"
+
+msgid "Development build"
+msgstr "Versão de desenvolvimento"
+
+msgid "Built without Git, so the commit is unknown"
+msgstr "Compilado sem o Git, portanto o commit é desconhecido"
+
+msgid "Copied"
+msgstr "Copiado"
+
+msgid "Operating system"
+msgstr "Sistema operacional"
+
+msgid "Encryption"
+msgstr "Criptografia"
+
+msgid "Version 1 is locked with a password, version 2 with keys."
+msgstr "A versão 1 é bloqueada com uma senha; a versão 2, com chaves."
+
+msgid "Built with"
+msgstr "Feito com"
+
+msgid "Encrypts packages and key files."
+msgstr "Criptografa pacotes e arquivos de chave."
+
+msgid "Draws the interface."
+msgstr "Desenha a interface."
+
+msgid "Stores secret keys in the system's credential store."
+msgstr "Armazena as chaves secretas no repositório de credenciais do sistema."
+
+msgid "Checks the signature on updates."
+msgstr "Verifica a assinatura das atualizações."
+
+msgid "Connects to GitHub to look for updates."
+msgstr "Conecta-se ao GitHub para procurar atualizações."
+
+msgid "The language and compiler Lyra is built with."
+msgstr "A linguagem e o compilador usados para criar o Lyra."
+
+msgid "Other libraries: {}"
+msgstr "Outras bibliotecas: {}"
+
+msgid "Credits"
+msgstr "Créditos"
+
+msgid "Created by"
+msgstr "Criado por"
+
+msgid "Font by {}, under the SIL Open Font License."
+msgstr "Fonte de {}, sob a SIL Open Font License."
+
+msgid "Show version details"
+msgstr "Mostrar detalhes da versão"

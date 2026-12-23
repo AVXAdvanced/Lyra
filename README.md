@@ -239,7 +239,7 @@ A release that is signed, but made in a way your version of Lyra is too old to u
 
 **Development** is hidden unless **Development options** is turned on in **General** (off by default). It contains tools for testing Lyra, such as running the roundtrip tests and showing mock updates. Those need a debug build (`cargo run` without `--release`) and the source checkout it was built from.
 
-**About** shows the installed version beside the logo, the package format version, the license, and buttons to open the settings file and this repository.
+**About** shows the installed version beside the logo, the commit it was built from (**Copy** puts the build details on the clipboard for a bug report), the license, and buttons to open the settings file and this repository. Clicking the logo opens the version details: the system, the encryption, the libraries Lyra is built with, and credits.
 
 ## Translations
 
@@ -510,6 +510,7 @@ src/
     ├── updates.rs   GitHub release check
     ├── install.rs   installing an update and restarting into it (macOS)
     ├── notes.rs     release notes: Markdown into blocks the Updates page shows
+    ├── build_info.rs  the commit, compiler and libraries of this build
     ├── i18n.rs      translations for text made in Rust
     ├── dev.rs       development options (roundtrip tests)
     └── tour.rs      screenshot tour (debug builds only)

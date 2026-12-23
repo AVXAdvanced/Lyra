@@ -66,6 +66,9 @@ export global Page {
     out property <length> title-y: 92px;
     out property <length> title-size: 40px;
     out property <length> title-h: 48px;
+    // The logo with the version, with letters as large as a title's: they are
+    // drawn at 1.303 of the logo's pixels per font unit, 1000 to the em
+    out property <length> logo-h: self.title-size * 1443 / 1303;
     // y of the rule under the title
     out property <length> rule-y: self.title-y + self.title-h + 14px;
 }

@@ -61,7 +61,7 @@ msgstr ""
 msgid "The history file could not be deleted ({})."
 msgstr ""
 
-#: src/gui/home.rs:1086 src/gui/home.rs:1231 src/gui/mod.rs:1125
+#: src/gui/home.rs:1086 src/gui/home.rs:1231 src/gui/mod.rs:1151
 msgid "Incorrect password."
 msgstr ""
 
@@ -151,7 +151,7 @@ msgstr ""
 msgid "No key on this computer can open this package. If the package was locked with a key from another computer, import that key on the Transfer page in Keys."
 msgstr ""
 
-#: src/gui/home.rs:1505 src/gui/home.rs:1510 src/gui/mod.rs:1235
+#: src/gui/home.rs:1505 src/gui/home.rs:1510 src/gui/mod.rs:1261
 msgid "{n} file"
 msgid_plural "{n} files"
 msgstr[0] ""
@@ -522,7 +522,7 @@ msgstr ""
 msgid "Open a public key"
 msgstr ""
 
-#: src/gui/key_screens.rs:585 src/gui/key_screens.rs:761
+#: src/gui/key_screens.rs:585 src/gui/key_screens.rs:756
 msgid "Lyra public key"
 msgstr ""
 
@@ -614,39 +614,35 @@ msgstr ""
 msgid "The key could not be read"
 msgstr ""
 
-#: src/gui/key_screens.rs:753
+#: src/gui/key_screens.rs:748
 msgid "Public key copied"
 msgstr ""
 
-#: src/gui/key_screens.rs:753
-msgid "The clipboard could not be used"
-msgstr ""
-
-#: src/gui/key_screens.rs:759
+#: src/gui/key_screens.rs:754
 msgid "Save public key"
 msgstr ""
 
-#: src/gui/key_screens.rs:769
+#: src/gui/key_screens.rs:764
 msgid "Saved {}"
 msgstr ""
 
-#: src/gui/key_screens.rs:770
+#: src/gui/key_screens.rs:765
 msgid "The public key could not be saved"
 msgstr ""
 
-#: src/gui/key_screens.rs:781
+#: src/gui/key_screens.rs:776
 msgid "This key already exists as your key “{}”."
 msgstr ""
 
-#: src/gui/key_screens.rs:782
+#: src/gui/key_screens.rs:777
 msgid "This key already exists as your contact “{}”."
 msgstr ""
 
-#: src/gui/key_screens.rs:787
+#: src/gui/key_screens.rs:782
 msgid "invalid key"
 msgstr ""
 
-#: src/gui/key_screens.rs:809
+#: src/gui/key_screens.rs:804
 msgid "key"
 msgstr ""
 
@@ -678,326 +674,326 @@ msgstr ""
 msgid "{0} could not be read ({1})."
 msgstr ""
 
-#: src/gui/mod.rs:1048
+#: src/gui/mod.rs:1074
 msgid "No folder for storing the key list is available on this system."
 msgstr ""
 
-#: src/gui/mod.rs:1070
+#: src/gui/mod.rs:1096
 msgctxt "icon"
 msgid "DIR"
 msgstr ""
 
-#: src/gui/mod.rs:1075
+#: src/gui/mod.rs:1101
 msgctxt "icon"
 msgid "FILE"
 msgstr ""
 
-#: src/gui/mod.rs:1113
+#: src/gui/mod.rs:1139
 msgid "There is nothing to encrypt."
 msgstr ""
 
-#: src/gui/mod.rs:1114
+#: src/gui/mod.rs:1140
 msgid "{} could not be found."
 msgstr ""
 
-#: src/gui/mod.rs:1116
+#: src/gui/mod.rs:1142
 msgid "Two items are named “{}”. Rename one of them, or place them in a folder."
 msgstr ""
 
-#: src/gui/mod.rs:1118
+#: src/gui/mod.rs:1144
 msgid "{} was modified during encryption. Try again."
 msgstr ""
 
-#: src/gui/mod.rs:1119
+#: src/gui/mod.rs:1145
 msgid "{} already exists."
 msgstr ""
 
-#: src/gui/mod.rs:1120
+#: src/gui/mod.rs:1146
 msgid "The password cannot be empty."
 msgstr ""
 
-#: src/gui/mod.rs:1121
+#: src/gui/mod.rs:1147
 msgid "This is not a Lyra package."
 msgstr ""
 
-#: src/gui/mod.rs:1123
+#: src/gui/mod.rs:1149
 msgid "This package uses format version {}, which this version of Lyra cannot open."
 msgstr ""
 
-#: src/gui/mod.rs:1126
+#: src/gui/mod.rs:1152
 msgid "The package is damaged or has been tampered with."
 msgstr ""
 
-#: src/gui/mod.rs:1130
+#: src/gui/mod.rs:1156
 msgid "The package contains an unsafe item and was rejected: {}"
 msgstr ""
 
-#: src/gui/mod.rs:1132
+#: src/gui/mod.rs:1158
 msgid "Cancelled. The extracted files were deleted."
 msgstr ""
 
-#: src/gui/mod.rs:1133
+#: src/gui/mod.rs:1159
 msgid "This package is locked with a key, not a password."
 msgstr ""
 
-#: src/gui/mod.rs:1134
+#: src/gui/mod.rs:1160
 msgid "This package is locked with a password, not a key."
 msgstr ""
 
-#: src/gui/mod.rs:1135
+#: src/gui/mod.rs:1161
 msgid "None of your keys can open this package."
 msgstr ""
 
-#: src/gui/mod.rs:1136
+#: src/gui/mod.rs:1162
 msgid "Select at least one key to lock the package with."
 msgstr ""
 
-#: src/gui/mod.rs:1137
+#: src/gui/mod.rs:1163
 msgid "This is not a valid key."
 msgstr ""
 
-#: src/gui/mod.rs:1138
+#: src/gui/mod.rs:1164
 msgid "This is not a Lyra key file."
 msgstr ""
 
-#: src/gui/mod.rs:1140
+#: src/gui/mod.rs:1166
 msgid "This key file uses version {}, which this version of Lyra cannot open."
 msgstr ""
 
-#: src/gui/mod.rs:1142
+#: src/gui/mod.rs:1168
 msgid "Encryption error: {}"
 msgstr ""
 
-#: src/gui/mod.rs:1143
+#: src/gui/mod.rs:1169
 msgid "Input/output error: {}"
 msgstr ""
 
-#: src/gui/mod.rs:1231
+#: src/gui/mod.rs:1257
 msgid "Moved or deleted. Last location: {}"
 msgstr ""
 
-#: src/gui/mod.rs:1233
+#: src/gui/mod.rs:1259
 msgid "{n} item"
 msgid_plural "{n} items"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/gui/mod.rs:1235
+#: src/gui/mod.rs:1261
 msgctxt "items (files)"
 msgid "{0} ({1})"
 msgstr ""
 
-#: src/gui/mod.rs:1237
+#: src/gui/mod.rs:1263
 msgctxt "history: items, size, folder"
 msgid "{0}, {1}, in {2}"
 msgstr ""
 
-#: src/gui/mod.rs:1267
+#: src/gui/mod.rs:1293
 msgid "just now"
 msgstr ""
 
-#: src/gui/mod.rs:1268
+#: src/gui/mod.rs:1294
 msgid "a minute ago"
 msgstr ""
 
-#: src/gui/mod.rs:1269
+#: src/gui/mod.rs:1295
 msgid "{n} minute ago"
 msgid_plural "{n} minutes ago"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/gui/mod.rs:1302
+#: src/gui/mod.rs:1328
 msgid "Today, {}"
 msgstr ""
 
-#: src/gui/mod.rs:1303
+#: src/gui/mod.rs:1329
 msgid "Yesterday, {}"
 msgstr ""
 
-#: src/gui/mod.rs:1304
+#: src/gui/mod.rs:1330
 msgctxt "weekday, time"
 msgid "{0}, {1}"
 msgstr ""
 
-#: src/gui/mod.rs:1305
+#: src/gui/mod.rs:1331
 msgctxt "date: day month"
 msgid "{0} {1}"
 msgstr ""
 
-#: src/gui/mod.rs:1313
+#: src/gui/mod.rs:1339
 msgctxt "date: day month year"
 msgid "{0} {1} {2}"
 msgstr ""
 
-#: src/gui/mod.rs:1318
+#: src/gui/mod.rs:1344
 msgid "Monday"
 msgstr ""
 
-#: src/gui/mod.rs:1319
+#: src/gui/mod.rs:1345
 msgid "Tuesday"
 msgstr ""
 
-#: src/gui/mod.rs:1320
+#: src/gui/mod.rs:1346
 msgid "Wednesday"
 msgstr ""
 
-#: src/gui/mod.rs:1321
+#: src/gui/mod.rs:1347
 msgid "Thursday"
 msgstr ""
 
-#: src/gui/mod.rs:1322
+#: src/gui/mod.rs:1348
 msgid "Friday"
 msgstr ""
 
-#: src/gui/mod.rs:1323
+#: src/gui/mod.rs:1349
 msgid "Saturday"
 msgstr ""
 
-#: src/gui/mod.rs:1324
+#: src/gui/mod.rs:1350
 msgid "Sunday"
 msgstr ""
 
-#: src/gui/mod.rs:1331
+#: src/gui/mod.rs:1357
 msgctxt "month"
 msgid "Jan"
 msgstr ""
 
-#: src/gui/mod.rs:1332
+#: src/gui/mod.rs:1358
 msgctxt "month"
 msgid "Feb"
 msgstr ""
 
-#: src/gui/mod.rs:1333
+#: src/gui/mod.rs:1359
 msgctxt "month"
 msgid "Mar"
 msgstr ""
 
-#: src/gui/mod.rs:1334
+#: src/gui/mod.rs:1360
 msgctxt "month"
 msgid "Apr"
 msgstr ""
 
-#: src/gui/mod.rs:1335
+#: src/gui/mod.rs:1361
 msgctxt "month"
 msgid "May"
 msgstr ""
 
-#: src/gui/mod.rs:1336
+#: src/gui/mod.rs:1362
 msgctxt "month"
 msgid "Jun"
 msgstr ""
 
-#: src/gui/mod.rs:1337
+#: src/gui/mod.rs:1363
 msgctxt "month"
 msgid "Jul"
 msgstr ""
 
-#: src/gui/mod.rs:1338
+#: src/gui/mod.rs:1364
 msgctxt "month"
 msgid "Aug"
 msgstr ""
 
-#: src/gui/mod.rs:1339
+#: src/gui/mod.rs:1365
 msgctxt "month"
 msgid "Sep"
 msgstr ""
 
-#: src/gui/mod.rs:1340
+#: src/gui/mod.rs:1366
 msgctxt "month"
 msgid "Oct"
 msgstr ""
 
-#: src/gui/mod.rs:1341
+#: src/gui/mod.rs:1367
 msgctxt "month"
 msgid "Nov"
 msgstr ""
 
-#: src/gui/mod.rs:1342
+#: src/gui/mod.rs:1368
 msgctxt "month"
 msgid "Dec"
 msgstr ""
 
-#: src/gui/mod.rs:294
+#: src/gui/mod.rs:305
 msgid "Cancelling…"
 msgstr ""
 
-#: src/gui/mod.rs:361
+#: src/gui/mod.rs:372
 msgid "Roundtrip tests passed"
 msgstr ""
 
-#: src/gui/mod.rs:361
+#: src/gui/mod.rs:372
 msgid "Roundtrip tests failed"
 msgstr ""
 
-#: src/gui/mod.rs:50
+#: src/gui/mod.rs:51
 msgid "Show in Finder"
 msgstr ""
 
-#: src/gui/mod.rs:52
+#: src/gui/mod.rs:53
 msgid "Show in Explorer"
 msgstr ""
 
-#: src/gui/mod.rs:54
+#: src/gui/mod.rs:55
 msgid "Open folder"
 msgstr ""
 
-#: src/gui/mod.rs:569
+#: src/gui/mod.rs:580
 msgid "checking now…"
 msgstr ""
 
-#: src/gui/mod.rs:633
+#: src/gui/mod.rs:644
 msgid "Lyra is currently encrypting or decrypting. Try again when the operation is complete."
 msgstr ""
 
-#: src/gui/mod.rs:659
+#: src/gui/mod.rs:670
 msgid "Verifying the release signature…"
 msgstr ""
 
-#: src/gui/mod.rs:662
+#: src/gui/mod.rs:673
 msgid "{0} of {1}"
 msgstr ""
 
-#: src/gui/mod.rs:664
+#: src/gui/mod.rs:675
 msgid "Verifying the download…"
 msgstr ""
 
-#: src/gui/mod.rs:665
+#: src/gui/mod.rs:676
 msgid "Replacing the previous version…"
 msgstr ""
 
-#: src/gui/mod.rs:676
+#: src/gui/mod.rs:687
 msgid "Lyra will reopen shortly."
 msgstr ""
 
-#: src/gui/mod.rs:680
+#: src/gui/mod.rs:691
 msgid "Lyra was updated. Quit and reopen Lyra to use the new version."
 msgstr ""
 
-#: src/gui/mod.rs:693
+#: src/gui/mod.rs:704
 msgid "Lyra cannot be updated automatically in the current installation folder. Download the update and install the new version manually."
 msgstr ""
 
-#: src/gui/mod.rs:732
+#: src/gui/mod.rs:743
 msgid "This was a mock update. Nothing was downloaded or installed."
 msgstr ""
 
-#: src/gui/mod.rs:848
+#: src/gui/mod.rs:874
 msgid "{}% translated"
 msgstr ""
 
-#: src/gui/mod.rs:852
+#: src/gui/mod.rs:878
 msgid "Your system language is {}."
 msgstr ""
 
-#: src/gui/mod.rs:853
+#: src/gui/mod.rs:879
 msgid "Lyra is not available in your system language ({}). English is used instead."
 msgstr ""
 
-#: src/gui/mod.rs:854
+#: src/gui/mod.rs:880
 msgid "Your system language could not be determined. English is used instead."
 msgstr ""
 
-#: src/gui/mod.rs:857
+#: src/gui/mod.rs:883
 msgid "{}, matching the system"
 msgstr ""
 
@@ -1017,239 +1013,255 @@ msgstr ""
 msgid "The response from GitHub could not be read. Try again later."
 msgstr ""
 
-#: ui/app.slint:1029
+#: ui/app.slint:1010 ui/settings.slint:321
+msgid "Language"
+msgstr ""
+
+#: ui/app.slint:1033 ui/settings.slint:688 ui/widgets.slint:657
+msgid "Lyra {}"
+msgstr ""
+
+#: ui/app.slint:1083
 msgid "Later"
 msgstr ""
 
-#: ui/app.slint:1029 ui/confirm.slint:17 ui/confirm.slint:393 ui/widgets.slint:87
+#: ui/app.slint:1083 ui/confirm.slint:17 ui/confirm.slint:393 ui/widgets.slint:87
 msgid "Cancel"
 msgstr ""
 
-#: ui/app.slint:1030
+#: ui/app.slint:1084
 msgid "Open the settings file?"
 msgstr ""
 
-#: ui/app.slint:1031
+#: ui/app.slint:1085
 msgid "Clear your history?"
 msgstr ""
 
-#: ui/app.slint:1032
+#: ui/app.slint:1086
 msgid "Turn off history?"
 msgstr ""
 
-#: ui/app.slint:1033
+#: ui/app.slint:1087
 msgid "Turn on development options?"
 msgstr ""
 
-#: ui/app.slint:1034
+#: ui/app.slint:1088
 msgid "Run the roundtrip tests?"
 msgstr ""
 
-#: ui/app.slint:1035
+#: ui/app.slint:1089
 msgid "Open GitHub?"
 msgstr ""
 
-#: ui/app.slint:1037 ui/settings.slint:756
+#: ui/app.slint:1091 ui/settings.slint:804
 msgid "Important update"
 msgstr ""
 
-#: ui/app.slint:1038
+#: ui/app.slint:1092
 msgid "Do not install Lyra {}"
 msgstr ""
 
-#: ui/app.slint:1039
+#: ui/app.slint:1093
 msgid "Lyra {} cannot be installed"
 msgstr ""
 
-#: ui/app.slint:1041
+#: ui/app.slint:1095
 msgid "Start a new history?"
 msgstr ""
 
-#: ui/app.slint:1042
+#: ui/app.slint:1096
 msgid "Lyra reads this text file at startup and overwrites the file whenever a setting changes. Close Lyra before editing the file. Invalid values are reset to their defaults."
 msgstr ""
 
-#: ui/app.slint:1043
+#: ui/app.slint:1097
 msgid "All entries will be removed from the list. The packages are not moved or deleted and can still be decrypted."
 msgstr ""
 
-#: ui/app.slint:1044
+#: ui/app.slint:1098
 msgid "The list and its key will be deleted, and new packages will no longer be recorded. Your packages are not affected."
 msgstr ""
 
-#: ui/app.slint:1045
+#: ui/app.slint:1099
 msgid "These tools are intended for testing Lyra during development and are not required for normal use. Some of them quit or restart Lyra."
 msgstr ""
 
-#: ui/app.slint:1046
+#: ui/app.slint:1100
 msgid "Lyra will quit, run tests/roundtrip.rs with cargo, and reopen with the results. Staged files and unsaved changes will be lost. The tests take longer if Lyra has to be rebuilt."
 msgstr ""
 
-#: ui/app.slint:1047
+#: ui/app.slint:1101
 msgid "Lyra's GitHub page will open in your web browser."
 msgstr ""
 
-#: ui/app.slint:1049
+#: ui/app.slint:1103
 msgid "Update to Lyra {} as soon as possible. This message appears each time Lyra starts until the update is installed."
 msgstr ""
 
-#: ui/app.slint:1050
+#: ui/app.slint:1104
 msgid "This update cannot be installed because the signature does not match the Lyra signing key. The release may not come from the developer of Lyra. Do not download or install this version manually. The installed version of Lyra is not affected."
 msgstr ""
 
-#: ui/app.slint:1051
+#: ui/app.slint:1105
 msgid "This update cannot be installed because the signature file is missing. The release may still be uploading. Check again later."
 msgstr ""
 
-#: ui/app.slint:1052
+#: ui/app.slint:1106
 msgid "This update cannot be installed because the update information is missing or incomplete. The release may still be uploading. Check again later."
 msgstr ""
 
-#: ui/app.slint:1054
+#: ui/app.slint:1108
 msgid "The existing list cannot be read. The list and its key will be deleted, and a new list will be created. Your packages are not affected."
 msgstr ""
 
-#: ui/app.slint:1055
+#: ui/app.slint:1109
 msgid "Show file"
 msgstr ""
 
-#: ui/app.slint:1056 ui/history.slint:339
+#: ui/app.slint:1110 ui/history.slint:339
 msgid "Clear history"
 msgstr ""
 
-#: ui/app.slint:1057
+#: ui/app.slint:1111
 msgid "Turn off"
 msgstr ""
 
-#: ui/app.slint:1058
+#: ui/app.slint:1112
 msgid "Turn on"
 msgstr ""
 
-#: ui/app.slint:1059
+#: ui/app.slint:1113
 msgid "Quit and run"
 msgstr ""
 
-#: ui/app.slint:1060
+#: ui/app.slint:1114
 msgid "Open browser"
 msgstr ""
 
-#: ui/app.slint:1061
+#: ui/app.slint:1115
 msgid "Delete key"
 msgstr ""
 
-#: ui/app.slint:1062 ui/keys.slint:704 ui/workspace.slint:626 ui/workspace.slint:686
+#: ui/app.slint:1116 ui/keys.slint:704 ui/workspace.slint:626 ui/workspace.slint:686
 msgid "Remove"
 msgstr ""
 
-#: ui/app.slint:1063
+#: ui/app.slint:1117
 msgid "Update now"
 msgstr ""
 
-#: ui/app.slint:1063 ui/confirm.slint:376
+#: ui/app.slint:1117 ui/confirm.slint:376
 msgid "Download"
 msgstr ""
 
-#: ui/app.slint:1064 ui/history.slint:437
+#: ui/app.slint:1118 ui/history.slint:437
 msgid "Start over"
 msgstr ""
 
-#: ui/app.slint:1123
+#: ui/app.slint:1177
 msgid "Some files could not be marked"
 msgstr ""
 
-#: ui/app.slint:1127
+#: ui/app.slint:1181
 msgid "Cancel & Delete"
 msgstr ""
 
-#: ui/app.slint:1128
+#: ui/app.slint:1182
 msgid "Keep files"
 msgstr ""
 
-#: ui/app.slint:1138
+#: ui/app.slint:1192
 msgid "Some items were not included"
 msgstr ""
 
-#: ui/app.slint:1140
+#: ui/app.slint:1194
 msgid "Lyra does not encrypt symbolic links or special files. The following items are missing from the package:"
 msgstr ""
 
-#: ui/app.slint:133
+#: ui/app.slint:126
+msgid "Built without Git, so the commit is unknown"
+msgstr ""
+
+#: ui/app.slint:127
+msgid "Development build"
+msgstr ""
+
+#: ui/app.slint:148
 msgid "Show in folder"
 msgstr ""
 
-#: ui/app.slint:203 src/gui/mod.rs:570
+#: ui/app.slint:218 src/gui/mod.rs:581
 msgid "never"
 msgstr ""
 
-#: ui/app.slint:362
+#: ui/app.slint:378
 msgid "File"
 msgstr ""
 
-#: ui/app.slint:365
+#: ui/app.slint:381
 msgid "Choose Files…"
 msgstr ""
 
-#: ui/app.slint:376
+#: ui/app.slint:392
 msgid "About Lyra"
 msgstr ""
 
-#: ui/app.slint:383
+#: ui/app.slint:399
 msgid "Settings…"
 msgstr ""
 
-#: ui/app.slint:391
+#: ui/app.slint:407
 msgid "Go"
 msgstr ""
 
-#: ui/app.slint:394 ui/app.slint:930
+#: ui/app.slint:410 ui/app.slint:953
 msgid "Home"
 msgstr ""
 
-#: ui/app.slint:401 ui/app.slint:930 ui/history.slint:290
+#: ui/app.slint:417 ui/app.slint:953 ui/history.slint:290
 msgid "History"
 msgstr ""
 
-#: ui/app.slint:408 ui/app.slint:930 ui/workspace.slint:851
+#: ui/app.slint:424 ui/app.slint:953 ui/workspace.slint:851
 msgid "Keys"
 msgstr ""
 
-#: ui/app.slint:415 ui/app.slint:930
+#: ui/app.slint:431 ui/app.slint:953
 msgid "Settings"
 msgstr ""
 
-#: ui/app.slint:423
+#: ui/app.slint:439
 msgid "Help"
 msgstr ""
 
-#: ui/app.slint:426
+#: ui/app.slint:442
 msgid "Lyra Help"
 msgstr ""
 
-#: ui/app.slint:431
+#: ui/app.slint:447
 msgid "Release Notes"
 msgstr ""
 
-#: ui/app.slint:436
+#: ui/app.slint:452
 msgid "Check for Updates…"
 msgstr ""
 
-#: ui/app.slint:447
+#: ui/app.slint:463
 msgid "Lyra on GitHub"
 msgstr ""
 
-#: ui/app.slint:511
+#: ui/app.slint:527
 msgid "Release to add"
 msgstr ""
 
-#: ui/app.slint:511
+#: ui/app.slint:527
 msgid "Drop files to encrypt"
 msgstr ""
 
-#: ui/app.slint:521
+#: ui/app.slint:537
 msgid "No files are written until you confirm"
 msgstr ""
 
-#: ui/app.slint:521
+#: ui/app.slint:537
 msgid "Click to browse, or drop a .lyra file to decrypt."
 msgstr ""
 
@@ -1257,67 +1269,63 @@ msgstr ""
 msgid "Deriving key from password"
 msgstr ""
 
-#: ui/app.slint:609
+#: ui/app.slint:625
 msgid "{}%"
 msgstr ""
 
-#: ui/app.slint:875
+#: ui/app.slint:898
 msgid "Important update available"
 msgstr ""
 
-#: ui/app.slint:934 ui/keys.slint:741
+#: ui/app.slint:957 ui/keys.slint:741
 msgid "Your keys"
 msgstr ""
 
-#: ui/app.slint:934 ui/keys.slint:741
+#: ui/app.slint:957 ui/keys.slint:741
 msgid "Contacts"
 msgstr ""
 
-#: ui/app.slint:934 ui/keys.slint:741
+#: ui/app.slint:957 ui/keys.slint:741
 msgid "Transfer"
 msgstr ""
 
-#: ui/app.slint:937 ui/app.slint:938 ui/settings.slint:235
+#: ui/app.slint:960 ui/app.slint:961 ui/settings.slint:256
 msgid "General"
 msgstr ""
 
-#: ui/app.slint:937 ui/settings.slint:235
+#: ui/app.slint:960 ui/settings.slint:256
 msgid "Development"
 msgstr ""
 
-#: ui/app.slint:937 ui/app.slint:938 ui/settings.slint:235
+#: ui/app.slint:960 ui/app.slint:961 ui/settings.slint:256
 msgid "Appearance"
 msgstr ""
 
-#: ui/app.slint:937 ui/app.slint:938 ui/settings.slint:235
+#: ui/app.slint:960 ui/app.slint:961 ui/settings.slint:256
 msgid "Files"
 msgstr ""
 
-#: ui/app.slint:937 ui/app.slint:938 ui/settings.slint:235
+#: ui/app.slint:960 ui/app.slint:961 ui/settings.slint:256
 msgid "Updates"
 msgstr ""
 
-#: ui/app.slint:937 ui/app.slint:938 ui/settings.slint:235
+#: ui/app.slint:960 ui/app.slint:961 ui/settings.slint:256
 msgid "About"
 msgstr ""
 
-#: ui/app.slint:968
+#: ui/app.slint:991
 msgid "Update options"
-msgstr ""
-
-#: ui/app.slint:987 ui/settings.slint:273
-msgid "Language"
 msgstr ""
 
 #: ui/confirm.slint:128 ui/confirm.slint:376
 msgid "OK"
 msgstr ""
 
-#: ui/confirm.slint:201 ui/settings.slint:1085
+#: ui/confirm.slint:201 ui/settings.slint:1222
 msgid "Reviewed translation"
 msgstr ""
 
-#: ui/confirm.slint:202 ui/settings.slint:1086
+#: ui/confirm.slint:202 ui/settings.slint:1223
 msgid "AI-generated translation"
 msgstr ""
 
@@ -1691,7 +1699,7 @@ msgstr ""
 msgid "Create a key first."
 msgstr ""
 
-#: ui/keys.slint:944
+#: ui/keys.slint:944 ui/settings.slint:174
 msgid "Copy"
 msgstr ""
 
@@ -1727,429 +1735,497 @@ msgstr ""
 msgid "Done"
 msgstr ""
 
-#: ui/settings.slint:1047
-msgid "In use"
+#: ui/settings.slint:1030
+msgid "Operating system"
+msgstr ""
+
+#: ui/settings.slint:1038
+msgid "Encryption"
+msgstr ""
+
+#: ui/settings.slint:1039
+msgid "age: scrypt for passwords, ML-KEM-768 + X25519 for keys, ChaCha20-Poly1305 for the data."
+msgstr ""
+
+#: ui/settings.slint:1043
+msgid "Package format"
+msgstr ""
+
+#: ui/settings.slint:1044
+msgid "Version 1 is locked with a password, version 2 with keys."
+msgstr ""
+
+#: ui/settings.slint:1052
+msgid "Built with"
+msgstr ""
+
+#: ui/settings.slint:1057
+msgid "Encrypts packages and key files."
+msgstr ""
+
+#: ui/settings.slint:1058
+msgid "Draws the interface."
+msgstr ""
+
+#: ui/settings.slint:1059
+msgid "Stores secret keys in the system's credential store."
+msgstr ""
+
+#: ui/settings.slint:1060
+msgid "Checks the signature on updates."
+msgstr ""
+
+#: ui/settings.slint:1061
+msgid "Connects to GitHub to look for updates."
+msgstr ""
+
+#: ui/settings.slint:1071
+msgid "The language and compiler Lyra is built with."
+msgstr ""
+
+#: ui/settings.slint:1081
+msgid "Other libraries: {}"
+msgstr ""
+
+#: ui/settings.slint:1088
+msgid "Credits"
 msgstr ""
 
 #: ui/settings.slint:1092
+msgid "Created by"
+msgstr ""
+
+#: ui/settings.slint:1101 ui/settings.slint:1106
+msgid "Font by {}, under the SIL Open Font License."
+msgstr ""
+
+#: ui/settings.slint:1184
+msgid "In use"
+msgstr ""
+
+#: ui/settings.slint:1229
 msgid "Reviewed by a fluent speaker. Click to learn more."
 msgstr ""
 
-#: ui/settings.slint:1093
+#: ui/settings.slint:1230
 msgid "Not yet reviewed by a fluent speaker. Click to learn more."
 msgstr ""
 
-#: ui/settings.slint:1117
+#: ui/settings.slint:1254
 msgid "Match the system"
 msgstr ""
 
-#: ui/settings.slint:1147
+#: ui/settings.slint:1284
 msgid "Translations marked with a seal have been reviewed by a fluent speaker. All others were generated with AI. Missing translations are shown in English."
 msgstr ""
 
-#: ui/settings.slint:278 ui/workspace.slint:344 ui/workspace.slint:841
+#: ui/settings.slint:168
+msgid "Build"
+msgstr ""
+
+#: ui/settings.slint:172
+msgid "Copied"
+msgstr ""
+
+#: ui/settings.slint:173 src/gui/key_screens.rs:748
+msgid "The clipboard could not be used"
+msgstr ""
+
+#: ui/settings.slint:299
+msgid "Show version details"
+msgstr ""
+
+#: ui/settings.slint:326 ui/workspace.slint:344 ui/workspace.slint:841
 msgid "Change…"
 msgstr ""
 
-#: ui/settings.slint:284
+#: ui/settings.slint:332
 msgid "Clear the list when finished"
 msgstr ""
 
-#: ui/settings.slint:285
+#: ui/settings.slint:333
 msgid "Removes staged items after encryption or decryption."
 msgstr ""
 
-#: ui/settings.slint:294
+#: ui/settings.slint:342
 msgid "Minimum password length"
 msgstr ""
 
-#: ui/settings.slint:295
+#: ui/settings.slint:343
 msgid "Applies to new packages only. Longer passwords are more difficult to guess."
 msgstr ""
 
-#: ui/settings.slint:302
+#: ui/settings.slint:350
 msgid "{n} character"
 msgid_plural "{n} characters"
 msgstr[0] ""
 msgstr[1] ""
 
-#: ui/settings.slint:320
+#: ui/settings.slint:368
 msgid "Keep a history"
 msgstr ""
 
-#: ui/settings.slint:321
+#: ui/settings.slint:369
 msgid "Records the packages you create. The list is stored encrypted on this computer."
 msgstr ""
 
-#: ui/settings.slint:338
+#: ui/settings.slint:386
 msgid "Remember file names"
 msgstr ""
 
-#: ui/settings.slint:339
+#: ui/settings.slint:387
 msgid "Stores the names of the items in each package. Turning this off deletes saved names."
 msgstr ""
 
-#: ui/settings.slint:339
+#: ui/settings.slint:387
 msgid "History stores only item counts and sizes."
 msgstr ""
 
-#: ui/settings.slint:349
+#: ui/settings.slint:397
 msgid "Keep entries for"
 msgstr ""
 
-#: ui/settings.slint:350
+#: ui/settings.slint:398
 msgid "Older entries are removed automatically."
 msgstr ""
 
-#: ui/settings.slint:354
+#: ui/settings.slint:402
 msgid "30 days"
 msgstr ""
 
-#: ui/settings.slint:354
+#: ui/settings.slint:402
 msgid "1 year"
 msgstr ""
 
-#: ui/settings.slint:354
+#: ui/settings.slint:402
 msgid "Forever"
 msgstr ""
 
-#: ui/settings.slint:365
+#: ui/settings.slint:413
 msgid "Development options"
 msgstr ""
 
-#: ui/settings.slint:366
+#: ui/settings.slint:414
 msgid "Adds a Development page with tools for testing Lyra."
 msgstr ""
 
-#: ui/settings.slint:386
+#: ui/settings.slint:434
 msgid "Run roundtrip tests"
 msgstr ""
 
-#: ui/settings.slint:388
+#: ui/settings.slint:436
 msgid "Quits Lyra, runs tests/roundtrip.rs with cargo, and reopens Lyra."
 msgstr ""
 
-#: ui/settings.slint:389
+#: ui/settings.slint:437
 msgid "Requires the source code from which Lyra was built."
 msgstr ""
 
-#: ui/settings.slint:393
+#: ui/settings.slint:441
 msgid "Run"
 msgstr ""
 
-#: ui/settings.slint:400
+#: ui/settings.slint:448
 msgid "Show a mock update"
 msgstr ""
 
-#: ui/settings.slint:401
+#: ui/settings.slint:449
 msgid "Debug builds only. Displays a simulated update."
 msgstr ""
 
-#: ui/settings.slint:410
+#: ui/settings.slint:458
 msgid "Mock update importance"
 msgstr ""
 
-#: ui/settings.slint:411
+#: ui/settings.slint:459
 msgid "Debug builds only. Selects the type of update to simulate."
 msgstr ""
 
-#: ui/settings.slint:415
+#: ui/settings.slint:463
 msgid "Normal"
 msgstr ""
 
-#: ui/settings.slint:415
+#: ui/settings.slint:463
 msgid "Important"
 msgstr ""
 
-#: ui/settings.slint:415
+#: ui/settings.slint:463
 msgid "Manual"
 msgstr ""
 
-#: ui/settings.slint:415
+#: ui/settings.slint:463
 msgid "Newer format"
 msgstr ""
 
-#: ui/settings.slint:425
+#: ui/settings.slint:473
 msgid "Mock blocked update"
 msgstr ""
 
-#: ui/settings.slint:426
+#: ui/settings.slint:474
 msgid "Debug builds only. Simulates a newer version that cannot be installed."
 msgstr ""
 
-#: ui/settings.slint:430
+#: ui/settings.slint:478
 msgid "Off"
 msgstr ""
 
-#: ui/settings.slint:430
+#: ui/settings.slint:478
 msgid "No info"
 msgstr ""
 
-#: ui/settings.slint:430
+#: ui/settings.slint:478
 msgid "No signature"
 msgstr ""
 
-#: ui/settings.slint:430
+#: ui/settings.slint:478
 msgid "Wrong key"
 msgstr ""
 
-#: ui/settings.slint:443
+#: ui/settings.slint:491
 msgid "Theme"
 msgstr ""
 
-#: ui/settings.slint:444
+#: ui/settings.slint:492
 msgid "System follows the setting of your operating system."
 msgstr ""
 
-#: ui/settings.slint:448
+#: ui/settings.slint:496
 msgid "System"
 msgstr ""
 
-#: ui/settings.slint:448
+#: ui/settings.slint:496
 msgid "Light"
 msgstr ""
 
-#: ui/settings.slint:448
+#: ui/settings.slint:496
 msgid "Dark"
 msgstr ""
 
-#: ui/settings.slint:458
+#: ui/settings.slint:506
 msgid "Accent colour"
 msgstr ""
 
-#: ui/settings.slint:491
+#: ui/settings.slint:539
 msgid "Motion"
 msgstr ""
 
-#: ui/settings.slint:492
+#: ui/settings.slint:540
 msgid "Reduced turns off string and file animations."
 msgstr ""
 
-#: ui/settings.slint:496
+#: ui/settings.slint:544
 msgid "Animated"
 msgstr ""
 
-#: ui/settings.slint:496
+#: ui/settings.slint:544
 msgid "Reduced"
 msgstr ""
 
-#: ui/settings.slint:506
+#: ui/settings.slint:554
 msgid "Playable strings"
 msgstr ""
 
-#: ui/settings.slint:507
+#: ui/settings.slint:555
 msgid "Requires Animated motion."
 msgstr ""
 
-#: ui/settings.slint:507
+#: ui/settings.slint:555
 msgid "Move the pointer across the strings to play them."
 msgstr ""
 
-#: ui/settings.slint:520
+#: ui/settings.slint:568
 msgid "Save new packages"
 msgstr ""
 
-#: ui/settings.slint:521
+#: ui/settings.slint:569
 msgid "A different folder can be chosen when encrypting."
 msgstr ""
 
-#: ui/settings.slint:525
+#: ui/settings.slint:573
 msgid "Next to the files"
 msgstr ""
 
-#: ui/settings.slint:525 ui/settings.slint:540
+#: ui/settings.slint:573 ui/settings.slint:588
 msgid "On the desktop"
 msgstr ""
 
-#: ui/settings.slint:535
+#: ui/settings.slint:583
 msgid "Extract packages"
 msgstr ""
 
-#: ui/settings.slint:536
+#: ui/settings.slint:584
 msgid "Contents are always extracted into a new folder."
 msgstr ""
 
-#: ui/settings.slint:540
+#: ui/settings.slint:588
 msgid "Next to the package"
 msgstr ""
 
-#: ui/settings.slint:550
+#: ui/settings.slint:598
 msgid "Open the folder when finished"
 msgstr ""
 
-#: ui/settings.slint:551
+#: ui/settings.slint:599
 msgid "Shows the new package or the extracted files."
 msgstr ""
 
-#: ui/settings.slint:565
+#: ui/settings.slint:613
 msgid "Installed version"
 msgstr ""
 
-#: ui/settings.slint:573
+#: ui/settings.slint:621
 msgid "Check for updates"
 msgstr ""
 
-#: ui/settings.slint:574
+#: ui/settings.slint:622
 msgid "Checking now…"
 msgstr ""
 
-#: ui/settings.slint:574
+#: ui/settings.slint:622
 msgid "Last checked: {}"
 msgstr ""
 
-#: ui/settings.slint:582
+#: ui/settings.slint:630
 msgid "Options…"
 msgstr ""
 
-#: ui/settings.slint:588 ui/settings.slint:686 ui/workspace.slint:989 src/gui/home.rs:66
+#: ui/settings.slint:636 ui/settings.slint:734 ui/workspace.slint:989 src/gui/home.rs:66
 msgid "Checking…"
 msgstr ""
 
-#: ui/settings.slint:588
+#: ui/settings.slint:636
 msgid "Check now"
 msgstr ""
 
-#: ui/settings.slint:640 ui/widgets.slint:657
-msgid "Lyra {}"
-msgstr ""
-
-#: ui/settings.slint:648
+#: ui/settings.slint:696
 msgid "This update cannot be installed because the signature does not match. Do not install this version manually."
 msgstr ""
 
-#: ui/settings.slint:649
+#: ui/settings.slint:697
 msgid "This update cannot be installed because the signature file is missing."
 msgstr ""
 
-#: ui/settings.slint:650
+#: ui/settings.slint:698
 msgid "This update cannot be installed because the update information is missing."
 msgstr ""
 
-#: ui/settings.slint:687
+#: ui/settings.slint:735
 msgid "No installable updates"
 msgstr ""
 
-#: ui/settings.slint:688
+#: ui/settings.slint:736
 msgid "Lyra is up to date"
 msgstr ""
 
-#: ui/settings.slint:689
+#: ui/settings.slint:737
 msgid "Updates could not be checked"
 msgstr ""
 
-#: ui/settings.slint:690
+#: ui/settings.slint:738
 msgid "Not checked yet"
 msgstr ""
 
-#: ui/settings.slint:698
+#: ui/settings.slint:746
 msgid "The latest installable version is already installed."
 msgstr ""
 
-#: ui/settings.slint:699
+#: ui/settings.slint:747
 msgid "Lyra {} is the latest version."
 msgstr ""
 
-#: ui/settings.slint:701
+#: ui/settings.slint:749
 msgid "Checking GitHub for new versions."
 msgstr ""
 
-#: ui/settings.slint:702
+#: ui/settings.slint:750
 msgid "Available updates are shown here."
 msgstr ""
 
-#: ui/settings.slint:756
+#: ui/settings.slint:804
 msgid "Manual installation required"
 msgstr ""
 
-#: ui/settings.slint:765
+#: ui/settings.slint:813
 msgid "Install this update as soon as possible."
 msgstr ""
 
-#: ui/settings.slint:766
+#: ui/settings.slint:814
 msgid "This update must be downloaded from GitHub and installed manually."
 msgstr ""
 
-#: ui/settings.slint:788
+#: ui/settings.slint:836
 msgid "Pre-release"
 msgstr ""
 
-#: ui/settings.slint:808
+#: ui/settings.slint:856
 msgid "A new version is available. The installed version is {}."
 msgstr ""
 
-#: ui/settings.slint:828
+#: ui/settings.slint:876
 msgid "Update to Lyra {}"
 msgstr ""
 
-#: ui/settings.slint:828
+#: ui/settings.slint:876
 msgid "Download Lyra {}"
 msgstr ""
 
-#: ui/settings.slint:858
-msgid "Package format"
-msgstr ""
-
-#: ui/settings.slint:859
-msgid "age: scrypt for passwords, ML-KEM-768 + X25519 for keys, ChaCha20-Poly1305 for the data."
-msgstr ""
-
-#: ui/settings.slint:867
+#: ui/settings.slint:896
 msgid "License"
 msgstr ""
 
-#: ui/settings.slint:875
+#: ui/settings.slint:904
 msgid "Settings file"
 msgstr ""
 
-#: ui/settings.slint:880 ui/settings.slint:891 ui/settings.slint:954 ui/settings.slint:966
+#: ui/settings.slint:909 ui/settings.slint:920 ui/settings.slint:983 ui/settings.slint:995
 msgid "Open"
 msgstr ""
 
-#: ui/settings.slint:886
+#: ui/settings.slint:915
 msgid "Source"
 msgstr ""
 
-#: ui/settings.slint:918
+#: ui/settings.slint:947
 msgid "Check automatically"
 msgstr ""
 
-#: ui/settings.slint:920
+#: ui/settings.slint:949
 msgid "Lyra checks for updates at startup, about once an hour, and when the Updates page is opened."
 msgstr ""
 
-#: ui/settings.slint:921
+#: ui/settings.slint:950
 msgid "Lyra checks for updates only when Check now is clicked."
 msgstr ""
 
-#: ui/settings.slint:930
+#: ui/settings.slint:959
 msgid "Include pre-releases"
 msgstr ""
 
-#: ui/settings.slint:931
+#: ui/settings.slint:960
 msgid "Provides access to test versions before general release. Test versions may contain more errors."
 msgstr ""
 
-#: ui/settings.slint:940
+#: ui/settings.slint:969
 msgid "Last checked"
 msgstr ""
 
-#: ui/settings.slint:941
+#: ui/settings.slint:970
 msgid "Lyra only requests version information from GitHub. Your files and settings are never sent."
 msgstr ""
 
-#: ui/settings.slint:949
+#: ui/settings.slint:978
 msgid "New in {}"
 msgstr ""
 
-#: ui/settings.slint:950
+#: ui/settings.slint:979
 msgid "View the changes in the installed version."
 msgstr ""
 
-#: ui/settings.slint:961
+#: ui/settings.slint:990
 msgid "All releases"
 msgstr ""
 
-#: ui/settings.slint:962
+#: ui/settings.slint:991
 msgid "View all versions of Lyra and their changes on GitHub."
 msgstr ""
 

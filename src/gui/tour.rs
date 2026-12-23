@@ -329,6 +329,30 @@ pub fn start_if_requested() {
             with_app(|app| app.show_update_status());
         })),
         (500, Box::new(snap("15c-settings-about", &dir))),
+        // "Copied" goes away by itself (without touching the real clipboard)
+        (100, Box::new(|ui| ui.set_build_copy_state(1))),
+        (300, Box::new(snap("15c0-build-copied", &dir))),
+        (2500, Box::new(|ui| assert_eq!(ui.get_build_copy_state(), 0, "\"Copied\" is still shown"))),
+        // and again, now that the timer has run once
+        (100, Box::new(|ui| ui.set_build_copy_state(1))),
+        (2800, Box::new(|ui| assert_eq!(ui.get_build_copy_state(), 0, "\"Copied\" is still shown"))),
+        // clicking the logo opens the details; then the end of them
+        (100, Box::new(|ui| {
+            let size = ui.window().size().to_logical(ui.window().scale_factor());
+            let position = slint::LogicalPosition::new(size.width - 80.0, 118.0);
+            let button = PointerEventButton::Left;
+            ui.window().dispatch_event(WindowEvent::PointerMoved { position });
+            ui.window().dispatch_event(WindowEvent::PointerPressed { position, button });
+            ui.window().dispatch_event(WindowEvent::PointerReleased { position, button });
+        })),
+        (600, Box::new(snap("15c1-version-details", &dir))),
+        (100, Box::new(|ui| {
+            let size = ui.window().size().to_logical(ui.window().scale_factor());
+            let position = slint::LogicalPosition::new(size.width / 2.0, size.height / 2.0);
+            ui.window().dispatch_event(WindowEvent::PointerScrolled { position, delta_x: 0.0, delta_y: -5000.0 });
+        })),
+        (600, Box::new(snap("15c1b-version-details-end", &dir))),
+        (100, Box::new(|ui| ui.set_version_details_open(false))),
         (100, Box::new(|ui| {
             ui.set_confirm_kind(1);
             ui.set_confirm_open(true);

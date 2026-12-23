@@ -1,6 +1,6 @@
 import { Theme, Page } from "theme.slint";
 import { GrayButton, InkButton, LogoVersion, Segmented, Slider, Switch, TranslationBadge, WarningTriangle } from "widgets.slint";
-import { LanguageRow, NoteBlock } from "types.slint";
+import { LanguageRow, Library, NoteBlock } from "types.slint";
 
 // One block of release notes: a heading, paragraph, list item, quote, code
 // block or rule, styled like the rest of Lyra. The text inside is Markdown
@@ -159,6 +159,23 @@ component Gap inherits Rectangle {
     height: root.size;
 }
 
+// Which build this is, and a button that copies its details for a bug report.
+component BuildRow inherits Row {
+    // 0 not copied yet, 1 copied, 2 the clipboard refused
+    in property <int> copy-state;
+    callback copy();
+
+    label: @tr("Build");
+
+    GrayButton {
+        width: Page.control-w;
+        text: root.copy-state == 1 ? @tr("Copied")
+            : root.copy-state == 2 ? @tr("The clipboard could not be used")
+            : @tr("Copy");
+        clicked => { root.copy(); }
+    }
+}
+
 export component SettingsPage inherits Rectangle {
     in property <int> page;
 
@@ -212,7 +229,11 @@ export component SettingsPage inherits Rectangle {
     // about
     in property <string> version;
     in property <image> version-image;
+    in property <string> build-note;
+    in property <int> copy-state;
     in property <string> config-path;
+    callback copy-build-info();
+    callback version-details();
 
     callback changed();
     // switching history off erases it, so it's confirmed first
@@ -250,12 +271,38 @@ export component SettingsPage inherits Rectangle {
             padding-bottom: 24px;
             alignment: start;
 
-            Text {
+            Rectangle {
                 height: Page.title-h;
-                text: root.titles[root.page];
-                font-family: Theme.serif;
-                font-size: Page.title-size;
-                color: Theme.bone;
+
+                title := Text {
+                    x: 0px;
+                    y: 0px;
+                    text: root.titles[root.page];
+                    font-family: Theme.serif;
+                    font-size: Page.title-size;
+                    color: Theme.bone;
+                }
+
+                // the installed version, as part of the logo: across from the
+                // title, with letters as large as the title's and on the same
+                // baseline. Clicking it opens the details.
+                if root.page == 4: LogoVersion {
+                    x: parent.width - self.width;
+                    y: title.font-metrics.ascent - self.height * 1050 / 1443;
+                    height: Page.logo-h;
+                    version: root.version;
+                    picture: root.version-image;
+                    opacity: logo-touch.pressed ? 0.7 : logo-touch.has-hover ? 0.85 : 1;
+                    animate opacity { duration: 120ms; }
+                    accessible-role: button;
+                    accessible-description: @tr("Show version details");
+                    accessible-action-default => { root.version-details(); }
+
+                    logo-touch := TouchArea {
+                        mouse-cursor: MouseCursor.pointer;
+                        clicked => { root.version-details(); }
+                    }
+                }
             }
 
             Gap {
@@ -838,29 +885,10 @@ export component SettingsPage inherits Rectangle {
 
             // ---- about ----
             if root.page == 4: VerticalLayout {
-                // the installed version, as part of the logo
-                VerticalLayout {
-                    padding-top: 20px;
-                    padding-bottom: 8px;
-
-                    HorizontalLayout {
-                        alignment: start;
-
-                        LogoVersion {
-                            height: 64px;
-                            version: root.version;
-                            picture: root.version-image;
-                        }
-                    }
-                }
-
-                Row {
-                    label: @tr("Package format");
-                    note: @tr("age: scrypt for passwords, ML-KEM-768 + X25519 for keys, ChaCha20-Poly1305 for the data.");
-
-                    Value {
-                        text: "v1, v2";
-                    }
+                BuildRow {
+                    note: root.build-note;
+                    copy-state: root.copy-state;
+                    copy => { root.copy-build-info(); }
                 }
 
                 Row {
@@ -967,6 +995,114 @@ export component UpdateOptions inherits VerticalLayout {
             external: true;
             clicked => { root.open-releases(); }
         }
+    }
+}
+
+component Heading inherits Text {
+    height: 64px;
+    font-family: Theme.serif;
+    font-size: 24px;
+    color: Theme.bone;
+    vertical-alignment: bottom;
+}
+
+// Contents of the window behind the logo on About: what this copy of Lyra is
+// made of. Rust collects it in src/gui/build_info.rs.
+export component VersionDetails inherits VerticalLayout {
+    in property <string> build-note;
+    in property <int> copy-state;
+    in property <string> system;
+    in property <string> rustc;
+    in property <[Library]> libraries;
+    in property <string> other-libraries;
+    callback copy();
+
+    alignment: start;
+
+    BuildRow {
+        note: root.build-note;
+        copy-state: root.copy-state;
+        copy => { root.copy(); }
+    }
+
+    Row {
+        label: @tr("Operating system");
+
+        Value {
+            text: root.system;
+        }
+    }
+
+    Row {
+        label: @tr("Encryption");
+        note: @tr("age: scrypt for passwords, ML-KEM-768 + X25519 for keys, ChaCha20-Poly1305 for the data.");
+    }
+
+    Row {
+        label: @tr("Package format");
+        note: @tr("Version 1 is locked with a password, version 2 with keys.");
+
+        Value {
+            text: "1, 2";
+        }
+    }
+
+    Heading {
+        text: @tr("Built with");
+    }
+
+    for library in root.libraries: Row {
+        label: library.name;
+        note: library.name == "age" ? @tr("Encrypts packages and key files.")
+            : library.name == "slint" ? @tr("Draws the interface.")
+            : library.name == "keyring" ? @tr("Stores secret keys in the system's credential store.")
+            : library.name == "ed25519-dalek" ? @tr("Checks the signature on updates.")
+            : library.name == "ureq" ? @tr("Connects to GitHub to look for updates.")
+            : "";
+
+        Value {
+            text: library.version;
+        }
+    }
+
+    Row {
+        label: "Rust";
+        note: @tr("The language and compiler Lyra is built with.");
+
+        Value {
+            text: root.rustc;
+        }
+    }
+
+    Gap { }
+
+    Text {
+        text: @tr("Other libraries: {}", root.other-libraries);
+        font-size: 12px;
+        color: Theme.bone-dim;
+        wrap: word-wrap;
+    }
+
+    Heading {
+        text: @tr("Credits");
+    }
+
+    Row {
+        label: @tr("Created by");
+
+        Value {
+            text: "AVXAdvanced";
+        }
+    }
+
+    Row {
+        label: "Instrument Serif";
+        note: @tr("Font by {}, under the SIL Open Font License.", "The Instrument Serif Project Authors");
+    }
+
+    Row {
+        label: "IBM Plex Mono";
+        note: @tr("Font by {}, under the SIL Open Font License.", "IBM Corp.");
     }
 }
 

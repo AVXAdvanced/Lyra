@@ -4,9 +4,12 @@
 //! (see `lang/README.md`). The same files serve both halves of the app:
 //! Slint bundles them for `@tr()` in the `.slint` files, and this script turns
 //! them into a table for the `tr!` macros in Rust (`src/gui/i18n.rs`).
+//!
+//! Also records what the build is made of, for `src/gui/build_info.rs`.
 
 use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
+use std::process::Command;
 use std::{env, fs};
 
 const LANG_DIR: &str = "lang";
@@ -22,6 +25,8 @@ fn main() {
     let catalogs = po_files();
     let out = PathBuf::from(env::var_os("OUT_DIR").expect("cargo sets OUT_DIR"));
     fs::write(out.join("translations.rs"), rust_table(&catalogs)).expect("failed to write the translation table");
+    fs::write(out.join("libraries.rs"), libraries_table()).expect("failed to write the library table");
+    build_identity();
 
     // Strings without an explicit context share one entry between Slint and
     // Rust, rather than one per component.
@@ -42,6 +47,100 @@ fn windows_resources() {
     let mut res = winresource::WindowsResource::new();
     res.set_icon(ICON).set("ProductName", "Lyra").set("FileDescription", "Lyra");
     res.compile().expect("couldn't add the icon to the Windows executable");
+}
+
+/// Passes on the commit and the compiler. Without Git, or outside Lyra's own
+/// repository (a source archive), the commit stays empty.
+fn build_identity() {
+    // what a build is made from; other files can't make it differ
+    const INPUTS: &[&str] = &["src", "ui", "lang", "assets", "build.rs", "Cargo.toml", "Cargo.lock"];
+
+    let mut commit = String::new();
+    let mut date = String::new();
+    // an archive unpacked inside some other repository isn't tracked there
+    if git(&["ls-files", "--error-unmatch", "Cargo.toml"]).is_some()
+        && let Some(head) = git(&["log", "-1", "--format=%h %cs"])
+        && let Some((hash, day)) = head.split_once(' ')
+    {
+        commit = hash.into();
+        date = day.into();
+        // grows with every commit and checkout
+        if let Some(log) = git(&["rev-parse", "--git-path", "logs/HEAD"]).filter(|p| Path::new(p).exists()) {
+            println!("cargo:rerun-if-changed={log}");
+        }
+        // Only for release builds: keeping it right means running this script,
+        // and with it the Slint compiler, after every change to the source.
+        if env::var("PROFILE").as_deref() == Ok("release") {
+            for input in INPUTS {
+                println!("cargo:rerun-if-changed={input}");
+            }
+            let mut status = vec!["--no-optional-locks", "status", "--porcelain", "--"];
+            status.extend(INPUTS);
+            if git(&status).is_none_or(|changes| !changes.is_empty()) {
+                commit.push_str("-dirty");
+            }
+        }
+    }
+    println!("cargo:rustc-env=LYRA_COMMIT={commit}");
+    println!("cargo:rustc-env=LYRA_COMMIT_DATE={date}");
+
+    // "rustc 1.92.0 (ded5c06cf 2025-12-08)"
+    let rustc = env::var_os("RUSTC").and_then(|rustc| output(Command::new(rustc).arg("--version"))).unwrap_or_default();
+    println!("cargo:rustc-env=LYRA_RUSTC={}", rustc.split(' ').nth(1).unwrap_or("unknown"));
+}
+
+fn git(args: &[&str]) -> Option<String> {
+    output(Command::new("git").args(args))
+}
+
+/// What a command printed, or `None` if it's missing or failed.
+fn output(command: &mut Command) -> Option<String> {
+    let out = command.output().ok().filter(|out| out.status.success())?;
+    Some(String::from_utf8(out.stdout).ok()?.trim().to_string())
+}
+
+/// Generates `static LIBRARIES`: the name and exact version of everything in
+/// Cargo.toml that ends up in the app.
+fn libraries_table() -> String {
+    println!("cargo:rerun-if-changed=Cargo.toml");
+    println!("cargo:rerun-if-changed=Cargo.lock");
+    let manifest = fs::read_to_string("Cargo.toml").expect("failed to read Cargo.toml");
+    let lock = fs::read_to_string("Cargo.lock").expect("failed to read Cargo.lock");
+    let unix = env::var("CARGO_CFG_TARGET_OS").is_ok_and(|os| os == "macos" || os == "linux");
+
+    // `(name, version, the rest)` of every package in the lock file
+    let packages: Vec<(&str, &str, &str)> = lock
+        .split("[[package]]")
+        .filter_map(|package| {
+            let field = |key: &str| package.lines().find_map(|l| l.strip_prefix(key)?.strip_prefix(" = \"")?.strip_suffix('"'));
+            Some((field("name")?, field("version")?, package))
+        })
+        .collect();
+    let lyra = packages.iter().find(|p| p.0 == "lyra").expect("Cargo.lock lists Lyra").2;
+
+    let mut names: Vec<&str> = Vec::new();
+    let mut included = false;
+    for line in manifest.lines() {
+        if line.starts_with('[') {
+            included = line == "[dependencies]" || (unix && line.starts_with("[target.") && line.ends_with(".dependencies]"));
+        } else if included && !line.starts_with('#') {
+            names.extend(line.split_once(" = ").map(|(name, _)| name));
+        }
+    }
+    names.sort_unstable();
+
+    let mut s = String::from("pub static LIBRARIES: &[(&str, &str)] = &[\n");
+    for name in names {
+        // the version is spelled out there if several are in use
+        let version = lyra
+            .lines()
+            .find_map(|l| l.trim().strip_prefix('"')?.strip_prefix(name)?.strip_prefix(' ')?.strip_suffix("\","))
+            .or_else(|| packages.iter().find(|p| p.0 == name).map(|p| p.1))
+            .unwrap_or_else(|| panic!("{name} isn't in Cargo.lock"));
+        writeln!(s, "    ({name:?}, {version:?}),").unwrap();
+    }
+    s.push_str("];\n");
+    s
 }
 
 /// `(language code, path)` for every language, sorted by code.

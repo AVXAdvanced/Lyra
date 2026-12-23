@@ -1,5 +1,5 @@
-import { Theme } from "theme.slint";
-import { DialogButtons } from "widgets.slint";
+import { Theme, Page } from "theme.slint";
+import { DialogButtons, LogoVersion } from "widgets.slint";
 
 // A large panel for a page's less-used options. It opens like a
 // confirmation (scrim, fade, slight rise) but fills most of the window, with
@@ -9,6 +9,9 @@ import { DialogButtons } from "widgets.slint";
 export component OptionsWindow inherits Rectangle {
     in property <bool> open;
     in property <string> heading;
+    // if set, the logo with this version stands in for the heading
+    in property <string> logo-version;
+    in property <image> logo-picture;
     // a dialog is open on top; the keyboard goes back here when it closes
     in property <bool> covered;
     callback close();
@@ -70,11 +73,28 @@ export component OptionsWindow inherits Rectangle {
                 padding-bottom: 28px;
                 spacing: 0px;
 
-                Text {
-                    text: root.heading;
-                    font-family: Theme.serif;
-                    font-size: 38px;
-                    color: Theme.bone;
+                Rectangle {
+                    // as tall as the text either way, so the rule stays put
+                    height: title.preferred-height;
+
+                    title := Text {
+                        x: 0px;
+                        y: 0px;
+                        visible: root.logo-version == "";
+                        text: root.heading;
+                        font-family: Theme.serif;
+                        font-size: 38px;
+                        color: Theme.bone;
+                    }
+
+                    // the same size as on About
+                    if root.logo-version != "": LogoVersion {
+                        x: 0px;
+                        y: title.font-metrics.ascent - self.height * 1050 / 1443;
+                        height: Page.logo-h;
+                        version: root.logo-version;
+                        picture: root.logo-picture;
+                    }
                 }
 
                 Rectangle {

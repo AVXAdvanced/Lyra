@@ -1764,3 +1764,60 @@ msgstr "部分项目未包含在内"
 
 msgid "Lyra does not encrypt symbolic links or special files. The following items are missing from the package:"
 msgstr "Lyra 不会加密符号链接或特殊文件。以下项目未包含在加密包中："
+
+msgid "Build"
+msgstr "构建"
+
+msgid "Development build"
+msgstr "开发版本"
+
+msgid "Built without Git, so the commit is unknown"
+msgstr "构建时未使用 Git，因此提交未知"
+
+msgid "Copied"
+msgstr "已复制"
+
+msgid "Operating system"
+msgstr "操作系统"
+
+msgid "Encryption"
+msgstr "加密"
+
+msgid "Version 1 is locked with a password, version 2 with keys."
+msgstr "版本 1 使用密码锁定，版本 2 使用密钥锁定。"
+
+msgid "Built with"
+msgstr "使用的库"
+
+msgid "Encrypts packages and key files."
+msgstr "对加密包和密钥文件进行加密。"
+
+msgid "Draws the interface."
+msgstr "绘制界面。"
+
+msgid "Stores secret keys in the system's credential store."
+msgstr "将私钥存储在系统的凭据存储中。"
+
+msgid "Checks the signature on updates."
+msgstr "检查更新的签名。"
+
+msgid "Connects to GitHub to look for updates."
+msgstr "连接 GitHub 以查找更新。"
+
+msgid "The language and compiler Lyra is built with."
+msgstr "用于构建 Lyra 的语言和编译器。"
+
+msgid "Other libraries: {}"
+msgstr "其他库：{}"
+
+msgid "Credits"
+msgstr "致谢"
+
+msgid "Created by"
+msgstr "作者"
+
+msgid "Font by {}, under the SIL Open Font License."
+msgstr "字体作者：{}，采用 SIL Open Font License 许可。"
+
+msgid "Show version details"
+msgstr "显示版本详情"
