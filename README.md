@@ -11,8 +11,7 @@ Lyra packs files and folders into a single encrypted `.lyra` file, locked with a
 > untested and you have to build it yourself. Official Windows and Linux releases will be published in later updates.
 
 > [!NOTE]
-> Lyra is a spiritual successor to my previous encryption project, [Friend File Encryptor](https://github.com/AVXAdvanced/FFE), which is no longer maintained.
-> The two projects don't share any technology or code.
+> Lyra's development is assisted using Generative AI. Lyra remains manually reviewed, and this should not impact Lyra's quality. Generative AI helps Lyra progress faster and helps find security issues and/or bugs that would've been missed otherwise. Generative AI also helps create translations for other languages which makes Lyra more accessible. 
 
 ## Contents
 
