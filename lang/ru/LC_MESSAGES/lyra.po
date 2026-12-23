@@ -1810,3 +1810,9 @@ msgstr "Без подп."
 
 msgid "Wrong key"
 msgstr "Неверный"
+
+msgid "Some items were not included"
+msgstr "Некоторые объекты не включены"
+
+msgid "Lyra does not encrypt symbolic links or special files. The following items are missing from the package:"
+msgstr "Lyra не шифрует символические ссылки и специальные файлы. В пакете отсутствуют следующие объекты:"

@@ -1758,3 +1758,9 @@ msgstr "缺少签名"
 
 msgid "Wrong key"
 msgstr "密钥不符"
+
+msgid "Some items were not included"
+msgstr "部分项目未包含在内"
+
+msgid "Lyra does not encrypt symbolic links or special files. The following items are missing from the package:"
+msgstr "Lyra 不会加密符号链接或特殊文件。以下项目未包含在加密包中："

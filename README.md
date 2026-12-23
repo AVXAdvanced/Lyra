@@ -81,7 +81,7 @@ Passwords for new packages have to be at least 8 characters by default. You can 
 
 ### What doesn't get included
 
-Only regular files and folders may be encrypted into a package. Symlinks, sockets, devices and named pipes inside a folder are skipped. If you add a symlink to the list directly, the file or folder it points to is packed instead. (Windows `.lnk` shortcuts are ordinary files, so those do get included.) If you're packing a folder that contains the output file itself, that file is left out too.
+Only regular files and folders may be encrypted into a package. Symlinks, sockets, devices and named pipes inside a folder are skipped, and Lyra lists them once the package is created. If you add a symlink to the list directly, the file or folder it points to is packed instead. (Windows `.lnk` shortcuts are ordinary files, so those do get included.) If you're packing a folder that contains the output file itself, that file is left out too.
 
 On macOS and Linux, each file's permission bits are recorded. On Windows, only the read-only flag is. They're applied again when extracting. Folder permissions aren't recorded.
 

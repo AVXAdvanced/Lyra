@@ -187,6 +187,10 @@ export component AppWindow inherits Window {
     in property <string> unmarked-message;
     in property <string> unmarked-files;
 
+    // Links and special files that were left out of a new package.
+    in-out property <bool> skipped-open;
+    in property <string> skipped-files;
+
     // ---- updates ----
     in property <int> update-state;
     in property <string> update-version;
@@ -340,7 +344,7 @@ export component AppWindow inherits Window {
     // ---- macOS menu bar ----
     // A dialog that's waiting for input; menu items that change the page wait
     // for it. The options windows only show settings, so they just close.
-    property <bool> dialog-open: root.kd-open || root.confirm-open || root.install-open || root.unmarked-open;
+    property <bool> dialog-open: root.kd-open || root.confirm-open || root.install-open || root.unmarked-open || root.skipped-open;
 
     function go(tab: int, settings-page: int) {
         root.update-options-open = false;
@@ -1124,6 +1128,18 @@ export component AppWindow inherits Window {
         cancel-text: @tr("Keep files");
         confirm => { root.unmarked-answered(false); }
         cancel => { root.unmarked-answered(true); }
+    }
+
+    Confirm {
+        width: root.width;
+        height: root.height;
+        open: root.skipped-open;
+        single: true;
+        heading: @tr("Some items were not included");
+        heading-color: Theme.amber;
+        message: @tr("Lyra does not encrypt symbolic links or special files. The following items are missing from the package:");
+        details: root.skipped-files;
+        cancel => { root.skipped-open = false; }
     }
 
     // Installing an update: above everything else, since Lyra restarts at

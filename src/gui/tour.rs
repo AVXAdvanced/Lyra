@@ -167,6 +167,12 @@ pub fn start_if_requested() {
         })),
         (700, Box::new(snap("11g2-unmarked-files", &dir))),
         (100, Box::new(|ui| ui.invoke_unmarked_answered(false))),
+        (300, Box::new(|ui| {
+            ui.set_skipped_files("~/Documents/Project/latest\n~/Documents/Project/tools/python".into());
+            ui.set_skipped_open(true);
+        })),
+        (600, Box::new(snap("11g3-skipped-links", &dir))),
+        (300, Box::new(|ui| ui.set_skipped_open(false))),
         (100, Box::new(|ui| {
             ui.set_keys_expanded("".into());
             ui.set_keys_page(1);

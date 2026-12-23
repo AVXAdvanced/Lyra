@@ -1784,3 +1784,9 @@ msgstr "Sans signature"
 
 msgid "Wrong key"
 msgstr "Autre clé"
+
+msgid "Some items were not included"
+msgstr "Certains éléments n’ont pas été inclus"
+
+msgid "Lyra does not encrypt symbolic links or special files. The following items are missing from the package:"
+msgstr "Lyra ne chiffre pas les liens symboliques ni les fichiers spéciaux. Les éléments suivants sont absents du paquet :"

@@ -6,8 +6,8 @@
 
 use super::*;
 
-/// How many files the warning about unmarked ones lists before "and N more".
-const UNMARKED_SHOWN: usize = 200;
+/// How many files a message lists before "and N more".
+const FILES_SHOWN: usize = 200;
 
 /// Which field of the form a problem belongs to; matches `Problem` in
 /// `ui/workspace.slint`.
@@ -1195,6 +1195,12 @@ impl App {
                 for d in &done {
                     self.record_package(d);
                 }
+                let skipped: Vec<PathBuf> =
+                    done.iter().flat_map(|d| &d.skipped).map(|p| display_path(p).into()).collect();
+                if !skipped.is_empty() {
+                    ui.set_skipped_files(file_list(&skipped).into());
+                    ui.set_skipped_open(true);
+                }
                 let output = done.first().map(|d| d.output.clone());
                 (done.into_iter().flat_map(|d| d.ids).collect::<Vec<_>>(), failed, (text, output))
             }
@@ -1311,7 +1317,7 @@ impl App {
 /// Runs on the worker thread and waits for the answer.
 pub(super) fn ask_unmarked(package: &Path, files: &[PathBuf]) -> bool {
     let message = tr!("{} was downloaded, but the following files could not be marked as coming from the internet. Your system may open these files without the usual warning. Keep these files only if you trust the creator of the package.", file_name(package));
-    let list = unmarked_list(files);
+    let list = file_list(files);
     let (answer, answered) = mpsc::channel();
     let _ = slint::invoke_from_event_loop(move || {
         with_app(|app| {
@@ -1325,15 +1331,15 @@ pub(super) fn ask_unmarked(package: &Path, files: &[PathBuf]) -> bool {
     answered.recv().unwrap_or(false)
 }
 
-/// One file per line. The names come from whoever made the package.
-fn unmarked_list(files: &[PathBuf]) -> String {
+/// One file per line. The names can come from whoever made the package.
+fn file_list(files: &[PathBuf]) -> String {
     let mut lines: Vec<String> = files
         .iter()
-        .take(UNMARKED_SHOWN)
+        .take(FILES_SHOWN)
         .map(|f| f.display().to_string().chars().filter(|&c| lyra::is_safe_name_char(c)).collect())
         .collect();
-    if files.len() > UNMARKED_SHOWN {
-        lines.push(trn!("and {n} more", "and {n} more", files.len() - UNMARKED_SHOWN));
+    if files.len() > FILES_SHOWN {
+        lines.push(trn!("and {n} more", "and {n} more", files.len() - FILES_SHOWN));
     }
     lines.join("\n")
 }
@@ -1383,6 +1389,8 @@ struct SealedPack {
     output: PathBuf,
     files: u64,
     bytes: u64,
+    /// Links and special files in the folders, which were left out.
+    skipped: Vec<PathBuf>,
 }
 
 struct Opening {
@@ -1420,7 +1428,13 @@ impl Job {
                     let options = EncryptOptions::default();
                     match lyra::encrypt_paths_with(&pack.inputs, &pack.output, copy_lock(&lock), &options, &mut each) {
                         Ok(r) => {
-                            done.push(SealedPack { ids: pack.ids, output: pack.output, files: r.files, bytes: r.bytes })
+                            done.push(SealedPack {
+                                ids: pack.ids,
+                                output: pack.output,
+                                files: r.files,
+                                bytes: r.bytes,
+                                skipped: r.skipped,
+                            })
                         }
                         Err(e) => failed.push((pack.output, e)),
                     }
@@ -1642,12 +1656,29 @@ mod tests {
         assert_eq!(taken, ["notes 2", "report", "Report 2"]);
     }
 
+    #[cfg(unix)]
+    #[test]
+    fn links_left_out_are_reported() {
+        let dir = tempfile::tempdir().unwrap();
+        let folder = dir.path().join("folder");
+        fs::create_dir(&folder).unwrap();
+        fs::write(folder.join("real.txt"), "text").unwrap();
+        std::os::unix::fs::symlink("real.txt", folder.join("link.txt")).unwrap();
+        let pack = Pack { ids: vec![1], inputs: vec![folder], output: dir.path().join("out.lyra") };
+        let job = Job::Encrypt { packs: vec![pack], lock: Lock::Password("a long password".to_string().into()) };
+        let Outcome::Sealed { done, failed } = job.run(&mut |_, _| {}, &mut |_, _| false) else { panic!() };
+        assert!(failed.is_empty());
+        assert_eq!(done[0].files, 1);
+        assert_eq!(done[0].skipped.len(), 1);
+        assert!(done[0].skipped[0].ends_with("folder/link.txt"));
+    }
+
     #[test]
     fn unmarked_files_are_listed_safely() {
         let odd = PathBuf::from("a/good\u{202e}gpj\nb.app");
-        assert_eq!(unmarked_list(&[odd, "c".into()]), "a/goodgpjb.app\nc");
-        let many = vec![PathBuf::from("x"); UNMARKED_SHOWN + 3];
-        assert_eq!(unmarked_list(&many).lines().count(), UNMARKED_SHOWN + 1);
+        assert_eq!(file_list(&[odd, "c".into()]), "a/goodgpjb.app\nc");
+        let many = vec![PathBuf::from("x"); FILES_SHOWN + 3];
+        assert_eq!(file_list(&many).lines().count(), FILES_SHOWN + 1);
     }
 
     /// Packing `photos/` beside itself, then opening `photos.lyra` elsewhere
