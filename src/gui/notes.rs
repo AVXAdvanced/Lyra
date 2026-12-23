@@ -2,17 +2,17 @@
 //! Updates page can show.
 //!
 //! Slint's `StyledText` renders inline Markdown (bold, italic, strikethrough,
-//! code and links) but rejects headings, quotes, code blocks and rules, and a
-//! single one of those would make it refuse the whole text. So the notes are
-//! parsed here: each heading, paragraph, list item, quote, code block or rule
-//! becomes its own block, styled by the UI, and only the inline content of
-//! each block goes through `StyledText`, re-written in the Markdown it
-//! understands.
+//! code and links) but rejects headings, quotes, code blocks, tables and
+//! rules, and a single one of those would make it refuse the whole text. So
+//! the notes are parsed here: each heading, paragraph, list item, quote, code
+//! block, table or rule becomes its own block, styled by the UI, and only the
+//! inline content of each block or table cell goes through `StyledText`,
+//! re-written in the Markdown it understands.
 
-use pulldown_cmark::{Event, HeadingLevel, Options, Parser, Tag, TagEnd};
-use slint::{SharedString, StyledText};
+use pulldown_cmark::{Alignment, Event, HeadingLevel, Options, Parser, Tag, TagEnd};
+use slint::{ModelRc, SharedString, StyledText, VecModel};
 
-use super::NoteBlock;
+use super::{NoteBlock, NoteCell, NoteRow};
 
 /// The longest notes shown; anything past this is cut at a block boundary.
 const MAX_LEN: usize = 20_000;
@@ -28,6 +28,7 @@ pub enum Kind {
     Quote = 5,
     Code = 6,
     Rule = 7,
+    Table = 8,
 }
 
 /// A block before it becomes a `NoteBlock`: the parts tests can look at.
@@ -42,6 +43,46 @@ pub struct Block {
     pub markdown: String,
     /// The same without any formatting, if that Markdown is ever refused.
     pub plain: String,
+    /// A table's rows; empty for every other kind.
+    pub rows: Vec<Row>,
+    /// A table's columns, as many as each row has cells.
+    pub columns: Vec<Column>,
+}
+
+impl Block {
+    fn new(kind: Kind, depth: usize) -> Self {
+        Block {
+            kind,
+            depth: depth as i32,
+            marker: String::new(),
+            markdown: String::new(),
+            plain: String::new(),
+            rows: Vec::new(),
+            columns: Vec::new(),
+        }
+    }
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Row {
+    pub header: bool,
+    pub cells: Vec<Cell>,
+}
+
+/// A table cell's content, in the same two forms as a block's.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Cell {
+    pub markdown: String,
+    pub plain: String,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Column {
+    /// 0 start, 1 centre, 2 end: what `NoteCell.align` holds in the UI.
+    pub align: i32,
+    /// How much of the table's width it gets, relative to the others. Every
+    /// row is laid out on its own, so this is what lines the columns up.
+    pub share: usize,
 }
 
 pub fn blocks(markdown: &str) -> Vec<NoteBlock> {
@@ -52,9 +93,24 @@ fn to_note_block(b: Block) -> NoteBlock {
     let text = if b.kind == Kind::Code {
         StyledText::from_plain_text(&b.plain)
     } else {
-        StyledText::from_markdown(&b.markdown).unwrap_or_else(|_| StyledText::from_plain_text(&b.plain))
+        styled(&b.markdown, &b.plain)
     };
-    NoteBlock { kind: b.kind as i32, depth: b.depth, marker: SharedString::from(b.marker), text }
+    let rows: Vec<NoteRow> = b.rows.iter().map(|row| to_note_row(row, &b.columns)).collect();
+    NoteBlock { kind: b.kind as i32, depth: b.depth, marker: SharedString::from(b.marker), text, rows: model(rows) }
+}
+
+fn to_note_row(row: &Row, columns: &[Column]) -> NoteRow {
+    let cells = row.cells.iter().zip(columns);
+    let cells = cells.map(|(cell, column)| NoteCell { text: styled(&cell.markdown, &cell.plain), align: column.align, share: column.share as f32 });
+    NoteRow { header: row.header, cells: model(cells.collect()) }
+}
+
+fn styled(markdown: &str, plain: &str) -> StyledText {
+    StyledText::from_markdown(markdown).unwrap_or_else(|_| StyledText::from_plain_text(plain))
+}
+
+fn model<T: Clone + 'static>(items: Vec<T>) -> ModelRc<T> {
+    ModelRc::new(VecModel::from(items))
 }
 
 /// An inline style being collected, closed by its end event.
@@ -82,8 +138,9 @@ struct Builder {
     /// inside a heading: its kind
     heading: Option<Kind>,
     in_code: bool,
-    /// a table row, collected cell by cell
-    in_table_head: bool,
+    /// the table being collected, row by row; its cells are written in
+    /// `current` and moved here
+    table: Option<Block>,
     length: usize,
 }
 
@@ -99,6 +156,8 @@ pub fn parse(markdown: &str) -> Vec<Block> {
         b.event(event);
     }
     b.finish();
+    // cut off in the middle of a table: show the rows so far
+    b.finish_table();
     b.blocks
 }
 
@@ -134,7 +193,7 @@ impl Builder {
             }
             Event::Rule => {
                 self.finish();
-                self.push(Block { kind: Kind::Rule, depth: 0, marker: String::new(), markdown: String::new(), plain: String::new() });
+                self.push(Block::new(Kind::Rule, 0));
             }
             Event::TaskListMarker(done) => {
                 if let Some(block) = self.current.as_mut() {
@@ -194,31 +253,32 @@ impl Builder {
                     }
                     _ => ["•", "◦", "▪"][depth % 3].to_string(),
                 };
-                self.current = Some(Block {
-                    kind: Kind::Item,
-                    depth: depth as i32,
-                    marker,
-                    markdown: String::new(),
-                    plain: String::new(),
-                });
+                self.current = Some(Block { marker, ..Block::new(Kind::Item, depth) });
             }
             Tag::Strong => self.frame(Frame::Strong),
             Tag::Emphasis => self.frame(Frame::Emphasis),
             Tag::Strikethrough => self.frame(Frame::Strike),
             Tag::Link { dest_url, .. } => self.frame(Frame::Link(dest_url.to_string())),
             Tag::Image { .. } => self.frame(Frame::Image),
-            Tag::TableHead => {
+            Tag::Table(alignments) => {
                 self.finish();
-                self.in_table_head = true;
+                let columns = alignments.iter().map(|a| Column {
+                    align: match a {
+                        Alignment::None | Alignment::Left => 0,
+                        Alignment::Center => 1,
+                        Alignment::Right => 2,
+                    },
+                    share: 0,
+                });
+                self.table = Some(Block { columns: columns.collect(), ..Block::new(Kind::Table, self.lists.len()) });
             }
-            Tag::TableRow => self.finish(),
-            Tag::TableCell => {
-                // cells of a row, side by side in one line
-                if let Some(block) = self.current.as_mut().filter(|b| !b.plain.is_empty()) {
-                    block.plain.push_str("  ·  ");
-                    block.markdown.push_str("  ·  ");
+            Tag::TableHead | Tag::TableRow => {
+                if let Some(table) = self.table.as_mut() {
+                    table.rows.push(Row { header: matches!(tag, Tag::TableHead), cells: Vec::new() });
                 }
-                if self.in_table_head {
+            }
+            Tag::TableCell => {
+                if self.table.as_ref().and_then(|t| t.rows.last()).is_some_and(|r| r.header) {
                     self.frame(Frame::Strong);
                 }
             }
@@ -228,15 +288,19 @@ impl Builder {
 
     fn end(&mut self, tag: TagEnd) {
         match tag {
-            TagEnd::Paragraph | TagEnd::Heading(_) | TagEnd::Item | TagEnd::TableRow => {
+            TagEnd::Paragraph | TagEnd::Heading(_) | TagEnd::Item => {
                 self.finish();
                 self.heading = None;
             }
-            TagEnd::TableHead => {
-                self.finish();
-                self.in_table_head = false;
+            TagEnd::TableCell => {
+                // empty cells count too, or the rest would move over
+                let cell = self.take().map(|b| Cell { markdown: b.markdown, plain: b.plain }).unwrap_or_default();
+                self.length += cell.plain.len() + 1;
+                if let Some(row) = self.table.as_mut().and_then(|t| t.rows.last_mut()) {
+                    row.cells.push(cell);
+                }
             }
-            TagEnd::TableCell if self.in_table_head => self.close(),
+            TagEnd::Table => self.finish_table(),
             TagEnd::BlockQuote(_) => {
                 self.finish();
                 self.quotes = self.quotes.saturating_sub(1);
@@ -263,13 +327,7 @@ impl Builder {
     fn open(&mut self, kind: Kind) -> &mut Block {
         if self.current.is_none() {
             let kind = self.heading.unwrap_or(if self.quotes > 0 && kind == Kind::Paragraph { Kind::Quote } else { kind });
-            self.current = Some(Block {
-                kind,
-                depth: self.lists.len() as i32,
-                marker: String::new(),
-                markdown: String::new(),
-                plain: String::new(),
-            });
+            self.current = Some(Block::new(kind, self.lists.len()));
         }
         self.current.as_mut().expect("just set")
     }
@@ -285,6 +343,8 @@ impl Builder {
         let Some(block) = self.current.as_mut() else { return };
         let inner = block.markdown.split_off(at.min(block.markdown.len()));
         let wrapped = match frame {
+            // bold inside bold (a table's header is bold already) adds nothing
+            Frame::Strong if self.frames.iter().any(|(f, _)| matches!(f, Frame::Strong)) => inner,
             Frame::Strong => wrap(&inner, "**"),
             Frame::Emphasis => wrap(&inner, "*"),
             Frame::Strike => wrap(&inner, "~~"),
@@ -307,15 +367,34 @@ impl Builder {
 
     /// Ends the current block, keeping it if it has anything to show.
     fn finish(&mut self) {
+        if let Some(block) = self.take().filter(|b| !b.plain.trim().is_empty()) {
+            self.push(block);
+        }
+    }
+
+    /// Ends the current block and hands it over.
+    fn take(&mut self) -> Option<Block> {
         while !self.frames.is_empty() {
             self.close();
         }
-        if let Some(mut block) = self.current.take() {
-            let trimmed = block.markdown.trim_end().len();
-            block.markdown.truncate(trimmed);
-            if !block.plain.trim().is_empty() {
-                self.push(block);
-            }
+        let mut block = self.current.take()?;
+        let trimmed = block.markdown.trim_end().len();
+        block.markdown.truncate(trimmed);
+        Some(block)
+    }
+
+    /// Ends the table, if one is open, and works out its columns' widths.
+    fn finish_table(&mut self) {
+        let Some(mut table) = self.table.take() else { return };
+        // rows with nothing in them, such as the header Markdown insists on
+        // when a table has none
+        table.rows.retain(|r| r.cells.iter().any(|c| !c.plain.trim().is_empty()));
+        for (i, column) in table.columns.iter_mut().enumerate() {
+            let widest = table.rows.iter().filter_map(|r| r.cells.get(i)).map(|c| text_width(&c.plain)).max().unwrap_or(0);
+            column.share = widest.clamp(MIN_COLUMN, MAX_COLUMN);
+        }
+        if !table.rows.is_empty() {
+            self.push(table);
         }
     }
 
@@ -323,6 +402,19 @@ impl Builder {
         self.length += block.plain.len() + 1;
         self.blocks.push(block);
     }
+}
+
+/// The least and most a column counts for when a table's width is shared
+/// out, in letters: a short one keeps room for its padding, and a long one
+/// wraps rather than squeezing the others.
+const MIN_COLUMN: usize = 8;
+const MAX_COLUMN: usize = 40;
+
+/// Roughly how wide `text` is, in Latin letters: its longest line, with
+/// Chinese, Japanese and Korean characters counting twice.
+fn text_width(text: &str) -> usize {
+    let width = |line: &str| line.chars().map(|c| if ('\u{1100}'..='\u{115f}').contains(&c) || c >= '\u{2e80}' { 2 } else { 1 }).sum();
+    text.lines().map(width).max().unwrap_or(0)
 }
 
 /// `text` as literal Markdown: every ASCII punctuation mark escaped, so
@@ -400,11 +492,18 @@ fn wrap(inner: &str, marker: &str) -> String {
 
 /// Links in the notes may only open web pages. Anything else (`file:`, app
 /// schemes, `javascript:`) is shown as plain text instead.
-pub fn safe_url(url: &str) -> Option<&str> {
-    let lower = url.get(..8).unwrap_or(url).to_ascii_lowercase();
-    let web = lower.starts_with("https://") || lower.starts_with("http://");
-    let plain = url.len() <= 2048 && !url.chars().any(|c| c.is_whitespace() || c.is_control() || "<>\"'`\\^{}|".contains(c));
-    (web && plain).then_some(url)
+///
+/// The address comes back the way the browser will read it, as it's shown to
+/// the user before it's opened: letters from other alphabets in the site's
+/// name become `xn--…`, and invisible characters `%…`. One with a user name,
+/// as in `https://github.com@example.com`, only serves to mislead.
+pub fn safe_url(url: &str) -> Option<String> {
+    if url.len() > 2048 || url.chars().any(|c| c.is_whitespace() || c.is_control() || "<>\"'`\\^{}|".contains(c)) {
+        return None;
+    }
+    let url = url::Url::parse(url).ok()?;
+    let web = matches!(url.scheme(), "https" | "http");
+    (web && url.username().is_empty() && url.password().is_none()).then(|| url.into())
 }
 
 #[cfg(test)]
@@ -457,6 +556,42 @@ mod tests {
     }
 
     #[test]
+    fn tables() {
+        let md = "Before\n\n| Platform | **File** | Size |\n|:--|:-:|--:|\n| macOS | `Lyra.dmg` | 12 |\n| Linux | | [9](https://e.com) |\n\nAfter";
+        let blocks = parse(md);
+        assert_eq!(blocks.iter().map(|b| b.kind).collect::<Vec<_>>(), [Kind::Paragraph, Kind::Table, Kind::Paragraph]);
+        let table = &blocks[1];
+        let plain: Vec<Vec<&str>> = table.rows.iter().map(|r| r.cells.iter().map(|c| c.plain.as_str()).collect()).collect();
+        // an empty cell keeps its place
+        assert_eq!(plain, [["Platform", "File", "Size"], ["macOS", "Lyra.dmg", "12"], ["Linux", "", "9"]]);
+        assert_eq!(table.rows.iter().map(|r| r.header).collect::<Vec<_>>(), [true, false, false]);
+        assert_eq!(table.columns.iter().map(|c| c.align).collect::<Vec<_>>(), [0, 1, 2]);
+        // the header is bold once, even where the notes make it bold too
+        assert_eq!(table.rows[0].cells[1].markdown, "**File**");
+        assert_eq!(table.rows[1].cells[1].markdown, "`Lyra.dmg`");
+        assert_eq!(table.rows[2].cells[2].markdown, "[9](<https://e.com/>)");
+        for cell in table.rows.iter().flat_map(|r| &r.cells) {
+            assert!(slint::StyledText::from_markdown(&cell.markdown).is_ok(), "{}", cell.markdown);
+        }
+    }
+
+    #[test]
+    fn unusual_tables() {
+        // no header text: only the rows are shown
+        let blocks = parse("| | |\n|-|-|\n| a | b |");
+        assert_eq!(blocks[0].rows.len(), 1);
+        assert!(!blocks[0].rows[0].header);
+        // rows with too few or too many cells are evened out
+        let blocks = parse("| a | b |\n|-|-|\n| 1 |\n| 1 | 2 | 3 |");
+        assert!(blocks[0].rows.iter().all(|r| r.cells.len() == 2));
+        // one too long is cut, not dropped
+        let long = format!("| a | b |\n|-|-|\n{}", "| some text | more text |\n".repeat(5000));
+        let blocks = parse(&long);
+        assert_eq!(blocks.len(), 1);
+        assert!(blocks[0].rows.len() > 100 && blocks[0].rows.len() < 5000);
+    }
+
+    #[test]
     fn markdown_in_text_stays_text() {
         // characters that would be formatting once re-written are escaped
         let blocks = parse(r"Use \*stars\* and \# signs, 1\. not a list, <b>not bold</b>, {braces}");
@@ -476,10 +611,15 @@ mod tests {
 
     #[test]
     fn only_web_links() {
-        assert_eq!(safe_url("https://github.com/x"), Some("https://github.com/x"));
+        assert_eq!(safe_url("https://github.com/x?a=1&b=2#c").as_deref(), Some("https://github.com/x?a=1&b=2#c"));
         for bad in ["file:///etc/passwd", "javascript:alert(1)", "lyra://x", "https://a b", "https://x/\"y"] {
             assert_eq!(safe_url(bad), None, "{bad}");
         }
+        // an address can't pass for another one: a user name that looks like
+        // the site, a Cyrillic "і", or text running right to left
+        assert_eq!(safe_url("https://github.com@example.com/"), None);
+        assert_eq!(safe_url("https://g\u{456}thub.com/").as_deref(), Some("https://xn--gthub-n2e.com/"));
+        assert_eq!(safe_url("https://e.com/\u{202e}x").as_deref(), Some("https://e.com/%E2%80%AEx"));
         // a link to something else keeps its text but isn't a link
         let blocks = parse("[click](file:///Applications/Calculator.app)");
         assert_eq!(blocks[0].markdown, "click");

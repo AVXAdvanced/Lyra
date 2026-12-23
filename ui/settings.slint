@@ -3,7 +3,7 @@ import { GrayButton, InkButton, LogoVersion, Segmented, Slider, Switch, Translat
 import { LanguageRow, Library, NoteBlock } from "types.slint";
 
 // One block of release notes: a heading, paragraph, list item, quote, code
-// block or rule, styled like the rest of Lyra. The text inside is Markdown
+// block, table or rule, styled like the rest of Lyra. The text inside is Markdown
 // (bold, italic, code, links), rendered by StyledText.
 component NoteView inherits VerticalLayout {
     in property <NoteBlock> block;
@@ -14,8 +14,8 @@ component NoteView inherits VerticalLayout {
     property <bool> heading: root.block.kind >= 1 && root.block.kind <= 3;
 
     padding-top: root.heading && !root.first ? (root.block.kind == 3 ? 10px : 16px)
-        // a quote or code block sets itself off from a list above it
-        : (root.block.kind == 5 || root.block.kind == 6) && !root.first ? 6px : 0px;
+        // a quote, code block or table sets itself off from a list above it
+        : (root.block.kind == 5 || root.block.kind == 6 || root.block.kind == 8) && !root.first ? 6px : 0px;
     padding-bottom: root.block.kind == 4 ? 4px : root.heading ? 6px : 10px;
 
     // ---- heading or paragraph ----
@@ -102,6 +102,56 @@ component NoteView inherits VerticalLayout {
         Rectangle {
             height: 1px;
             background: Theme.rule;
+        }
+    }
+
+    // ---- table: rows of cells, with a line between the rows ----
+    if root.block.kind == 8: HorizontalLayout {
+        padding-left: root.block.depth * 18px;
+
+        Rectangle {
+            border-radius: 6px;
+            border-width: 1px;
+            border-color: Theme.rule;
+            clip: true;
+
+            VerticalLayout {
+                padding: 1px;
+
+                for row[r] in root.block.rows: Rectangle {
+                    background: row.header ? Theme.ink : transparent;
+
+                    if r > 0: Rectangle {
+                        y: 0;
+                        height: 1px;
+                        background: Theme.rule;
+                    }
+
+                    HorizontalLayout {
+                        // With nothing preferred, the width is shared out by
+                        // the stretch alone, so columns line up in every row.
+                        for cell in row.cells: HorizontalLayout {
+                            min-width: 0px;
+                            preferred-width: 0px;
+                            horizontal-stretch: cell.share;
+                            padding-left: 12px;
+                            padding-right: 12px;
+                            padding-top: 7px;
+                            padding-bottom: 7px;
+
+                            StyledText {
+                                text: cell.text;
+                                horizontal-alignment: cell.align == 1 ? center : cell.align == 2 ? right : left;
+                                default-font-size: 13px;
+                                default-color: Theme.bone;
+                                link-color: Theme.accent;
+                                selectable: true;
+                                link-clicked(url) => { root.link-clicked(url); }
+                            }
+                        }
+                    }
+                }
+            }
         }
     }
 }

@@ -535,6 +535,11 @@ pub fn mock(importance: Importance) -> Release {
                 - Fixed the staged list losing its scroll position.\n\
                 - `settings.conf` is no longer rewritten when nothing changed.\n\n\
                 > Packages made with earlier versions open as before.\n\n\
+                | Platform | Notes | Size |\n\
+                |:--|:--|--:|\n\
+                | macOS | `Lyra.dmg`, for Apple silicon and Intel | 24 MiB |\n\
+                | Windows | `Lyra.exe`, for Windows 10 or later. Windows may ask for confirmation the first time a new version is opened, because few people have downloaded it yet. | 21 MiB |\n\
+                | Linux | [Build from source]({REPO_URL}) | |\n\n\
                 **Full Changelog**: {REPO_URL}/compare/{installed}...{version}"
         ),
         version,

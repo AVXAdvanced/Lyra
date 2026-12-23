@@ -226,6 +226,12 @@ pub fn start_if_requested() {
         (100, Box::new(|ui| ui.window().set_size(slint::LogicalSize::new(1040.0, 1300.0)))),
         (700, Box::new(snap("15b1-release-notes", &dir))),
         (100, Box::new(|ui| ui.window().set_size(slint::LogicalSize::new(1040.0, 680.0)))),
+        // a link in the notes, and the other question that favours Cancel
+        (100, Box::new(|ui| ui.invoke_ask_note_link("https://example.com/a/page?from=lyra".into()))),
+        (500, Box::new(snap("15b2-confirm-link", &dir))),
+        (100, Box::new(|ui| ui.set_confirm_kind(5))),
+        (300, Box::new(snap("15b3-confirm-development", &dir))),
+        (100, Box::new(|ui| ui.set_confirm_open(false))),
         (300, Box::new(|_| {})),
         // how the levels look: important (banner beside "Lyra", red card),
         // then manual (download by hand)

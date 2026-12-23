@@ -4,7 +4,7 @@ import "fonts/IBMPlexMono-Regular.ttf";
 import "fonts/IBMPlexMono-Medium.ttf";
 
 import { Theme, Page } from "theme.slint";
-import { Phase, StagedItem, HistoryEntry, HistoryItem, KeyRow, ContactRow, LockChoice, LanguageRow, Library, NoteBlock, ListRow } from "types.slint";
+import { Phase, StagedItem, HistoryEntry, HistoryItem, KeyRow, ContactRow, LockChoice, LanguageRow, Library, NoteBlock, NoteRow, NoteCell, ListRow } from "types.slint";
 import { Strings, Clearing } from "strings.slint";
 import { Workspace } from "workspace.slint";
 import { SettingsPage, UpdateOptions, LanguageOptions, VersionDetails } from "settings.slint";
@@ -15,7 +15,7 @@ import { TabBar } from "tabs.slint";
 import { Confirm, TranslationInfo, UpdateProgress } from "confirm.slint";
 import { GrayButton, UpdateBadge } from "widgets.slint";
 
-export { Phase, StagedItem, HistoryEntry, HistoryItem, KeyRow, ContactRow, LockChoice, LanguageRow, Library, NoteBlock, ListRow, Theme }
+export { Phase, StagedItem, HistoryEntry, HistoryItem, KeyRow, ContactRow, LockChoice, LanguageRow, Library, NoteBlock, NoteRow, NoteCell, ListRow, Theme }
 
 export component AppWindow inherits Window {
     title: "Lyra";
@@ -186,7 +186,8 @@ export component AppWindow inherits Window {
     // 5 turn on development options, 6 run the roundtrip tests,
     // 7 open GitHub in the browser, 8 a notice (roundtrip result, key
     // messages), 9 delete a key, 10 remove a contact,
-    // 11 an important update is waiting, 12 a release that can't be installed
+    // 11 an important update is waiting, 12 a release that can't be installed,
+    // 13 open a link from the release notes
     in-out property <int> confirm-kind;
     in-out property <bool> confirm-open;
     in property <string> notice-heading;
@@ -212,8 +213,10 @@ export component AppWindow inherits Window {
     in property <image> update-version-image;
     in property <string> update-date;
     in property <[NoteBlock]> update-notes;
-    // a link in the release notes was clicked
+    // a link in the release notes was clicked: asks first, showing `note-link`
+    callback ask-note-link(string);
     callback open-note-link(string);
+    in property <string> note-link;
     in property <string> update-error;
     in property <string> last-checked: @tr("never");
     in property <bool> dev-tools;
@@ -748,7 +751,7 @@ export component AppWindow inherits Window {
         update-version-image: root.update-version-image;
         update-date: root.update-date;
         update-notes: root.update-notes;
-        open-note-link(url) => { root.open-note-link(url); }
+        open-note-link(url) => { root.ask-note-link(url); }
         update-error: root.update-error;
         update-importance: root.update-importance;
         update-installable: root.update-installable;
@@ -1072,9 +1075,11 @@ export component AppWindow inherits Window {
         open: root.confirm-open;
         single: root.confirm-kind == 8 || root.confirm-kind == 12;
         // Going ahead is highlighted unless it's usually the wrong move:
-        // hand-editing the settings file, or deleting a key (packages locked
-        // to it may never open again).
-        cancel-default: root.confirm-kind == 1 || root.confirm-kind == 9;
+        // hand-editing the settings file, turning on tools meant for
+        // development, deleting a key (packages locked to it may never open
+        // again), or following a link nobody has verified.
+        cancel-default: root.confirm-kind == 1 || root.confirm-kind == 5 || root.confirm-kind == 9 || root.confirm-kind == 13;
+        details: root.confirm-kind == 13 ? root.note-link : "";
         heading-color: root.confirm-kind == 8 ? (root.notice-passed ? Theme.verdigris : Theme.brick)
             : root.confirm-kind == 11 || (root.confirm-kind == 12 && root.blocked-problem == 3) ? Theme.brick
             : root.confirm-kind == 12 ? Theme.amber
@@ -1090,6 +1095,7 @@ export component AppWindow inherits Window {
             : root.confirm-kind == 11 ? @tr("Important update")
             : root.confirm-kind == 12 && root.blocked-problem == 3 ? @tr("Do not install Lyra {}", root.blocked-version)
             : root.confirm-kind == 12 ? @tr("Lyra {} cannot be installed", root.blocked-version)
+            : root.confirm-kind == 13 ? @tr("Open this link?")
             : root.confirm-kind >= 9 ? root.ask-heading
             : @tr("Start a new history?");
         message: root.confirm-kind == 1 ? @tr("Lyra reads this text file at startup and overwrites the file whenever a setting changes. Close Lyra before editing the file. Invalid values are reset to their defaults.")
@@ -1103,6 +1109,7 @@ export component AppWindow inherits Window {
             : root.confirm-kind == 12 && root.blocked-problem == 3 ? @tr("This update cannot be installed because the signature does not match the Lyra signing key. The release may not come from the developer of Lyra. Do not download or install this version manually. The installed version of Lyra is not affected.")
             : root.confirm-kind == 12 && root.blocked-problem == 2 ? @tr("This update cannot be installed because the signature file is missing. The release may still be uploading. Check again later.")
             : root.confirm-kind == 12 ? @tr("This update cannot be installed because the update information is missing or incomplete. The release may still be uploading. Check again later.")
+            : root.confirm-kind == 13 ? @tr("This link will open in your web browser. Lyra does not verify links in release notes. Open the link only if you trust the address below.")
             : root.confirm-kind >= 9 ? root.ask-message
             : @tr("The existing list cannot be read. The list and its key will be deleted, and a new list will be created. Your packages are not affected.");
         action: root.confirm-kind == 1 ? @tr("Show file")
@@ -1110,7 +1117,7 @@ export component AppWindow inherits Window {
             : root.confirm-kind == 3 ? @tr("Turn off")
             : root.confirm-kind == 5 ? @tr("Turn on")
             : root.confirm-kind == 6 ? @tr("Quit and run")
-            : root.confirm-kind == 7 ? @tr("Open browser")
+            : root.confirm-kind == 7 || root.confirm-kind == 13 ? @tr("Open browser")
             : root.confirm-kind == 9 ? @tr("Delete key")
             : root.confirm-kind == 10 ? @tr("Remove")
             : root.confirm-kind == 11 ? (root.update-installable ? @tr("Update now") : @tr("Download"))
@@ -1134,6 +1141,8 @@ export component AppWindow inherits Window {
                 root.open-source();
             } else if root.confirm-kind == 11 {
                 root.download-update();
+            } else if root.confirm-kind == 13 {
+                root.open-note-link(root.note-link);
             } else if root.confirm-kind >= 9 {
                 root.ask-confirmed();
             }

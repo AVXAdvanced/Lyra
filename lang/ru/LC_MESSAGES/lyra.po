@@ -795,6 +795,9 @@ msgstr "Запустить сквозные тесты?"
 msgid "Open GitHub?"
 msgstr "Открыть GitHub?"
 
+msgid "Open this link?"
+msgstr "Открыть эту ссылку?"
+
 msgid "Start a new history?"
 msgstr "Начать новую историю?"
 
@@ -815,6 +818,9 @@ msgstr "Lyra закроется, выполнит tests/roundtrip.rs с помо
 
 msgid "Lyra's GitHub page will open in your web browser."
 msgstr "Страница Lyra на GitHub откроется в браузере."
+
+msgid "This link will open in your web browser. Lyra does not verify links in release notes. Open the link only if you trust the address below."
+msgstr "Эта ссылка откроется в браузере. Lyra не проверяет ссылки в примечаниях к выпуску. Открывайте ссылку, только если доверяете указанному ниже адресу."
 
 msgid "The existing list cannot be read. The list and its key will be deleted, and a new list will be created. Your packages are not affected."
 msgstr "Не удаётся прочитать существующий список. Список и его ключ будут удалены, и будет создан новый список. Ваши пакеты не затрагиваются."
@@ -1568,8 +1574,8 @@ msgstr "Установка"
 msgid "Restarting"
 msgstr "Перезапуск"
 
-msgid "The download is verified against the developer's signature before any files are replaced. Lyra restarts when the installation is complete."
-msgstr "Перед заменой файлов загрузка проверяется по подписи разработчика. После завершения установки Lyra перезапустится."
+msgid "Lyra will restart when the update is complete."
+msgstr "После завершения обновления Lyra перезапустится."
 
 msgid "Manual installation required"
 msgstr "Требуется установка вручную"

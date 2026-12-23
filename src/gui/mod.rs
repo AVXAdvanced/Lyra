@@ -288,10 +288,22 @@ pub fn run() -> Result<(), slint::PlatformError> {
             app.check_updates(CheckReason::Manual);
         })
     });
-    // only web pages: the notes come from GitHub and are cached on disk
+    // Only web pages, and only after showing the address: nothing vouches for
+    // the notes, which come from GitHub and are cached on disk, and a link's
+    // text can say anything.
+    ui.on_ask_note_link(|url| {
+        if let Some(url) = notes::safe_url(&url) {
+            with_app(|app| {
+                let ui = app.ui();
+                ui.set_note_link(url.into());
+                ui.set_confirm_kind(13);
+                ui.set_confirm_open(true);
+            });
+        }
+    });
     ui.on_open_note_link(|url| {
         if let Some(url) = notes::safe_url(&url) {
-            open_url(url);
+            open_url(&url);
         }
     });
     ui.on_open_releases(|| open_url(&updates::releases_url()));

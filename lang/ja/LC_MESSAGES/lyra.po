@@ -769,6 +769,9 @@ msgstr "往復テストを実行しますか？"
 msgid "Open GitHub?"
 msgstr "GitHubを開きますか？"
 
+msgid "Open this link?"
+msgstr "このリンクを開きますか？"
+
 msgid "Start a new history?"
 msgstr "新しい履歴を開始しますか？"
 
@@ -789,6 +792,9 @@ msgstr "Lyraを終了し、cargoでtests/roundtrip.rsを実行してから、結
 
 msgid "Lyra's GitHub page will open in your web browser."
 msgstr "LyraのGitHubページがWebブラウザで開きます。"
+
+msgid "This link will open in your web browser. Lyra does not verify links in release notes. Open the link only if you trust the address below."
+msgstr "このリンクはWebブラウザで開きます。Lyraはリリースノート内のリンクを検証しません。以下のアドレスを信頼できる場合にのみ開いてください。"
 
 msgid "The existing list cannot be read. The list and its key will be deleted, and a new list will be created. Your packages are not affected."
 msgstr "既存の一覧を読み込めません。一覧とその鍵が削除され、新しい一覧が作成されます。パッケージには影響しません。"
@@ -1536,8 +1542,8 @@ msgstr "インストール中"
 msgid "Restarting"
 msgstr "再起動中"
 
-msgid "The download is verified against the developer's signature before any files are replaced. Lyra restarts when the installation is complete."
-msgstr "ファイルを置き換える前に、ダウンロードが開発者の署名と照合されます。インストールが完了すると、Lyraが再起動します。"
+msgid "Lyra will restart when the update is complete."
+msgstr "アップデートが完了すると、Lyraが再起動します。"
 
 msgid "Manual installation required"
 msgstr "手動でのインストールが必要です"

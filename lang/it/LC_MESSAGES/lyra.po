@@ -782,6 +782,9 @@ msgstr "Eseguire i test di andata e ritorno?"
 msgid "Open GitHub?"
 msgstr "Aprire GitHub?"
 
+msgid "Open this link?"
+msgstr "Aprire questo link?"
+
 msgid "Start a new history?"
 msgstr "Iniziare una nuova cronologia?"
 
@@ -802,6 +805,9 @@ msgstr "Lyra si chiuderà, eseguirà tests/roundtrip.rs con cargo e si riaprirà
 
 msgid "Lyra's GitHub page will open in your web browser."
 msgstr "La pagina GitHub di Lyra si aprirà nel browser web."
+
+msgid "This link will open in your web browser. Lyra does not verify links in release notes. Open the link only if you trust the address below."
+msgstr "Questo link si aprirà nel browser web. Lyra non verifica i link nelle note di rilascio. Aprire il link solo se si ritiene attendibile l’indirizzo riportato di seguito."
 
 msgid "The existing list cannot be read. The list and its key will be deleted, and a new list will be created. Your packages are not affected."
 msgstr "L’elenco esistente non può essere letto. L’elenco e la sua chiave verranno eliminati e verrà creato un nuovo elenco. I tuoi pacchetti non sono interessati."
@@ -1552,8 +1558,8 @@ msgstr "Installazione"
 msgid "Restarting"
 msgstr "Riavvio"
 
-msgid "The download is verified against the developer's signature before any files are replaced. Lyra restarts when the installation is complete."
-msgstr "Il download viene verificato con la firma dello sviluppatore prima di sostituire qualsiasi file. Lyra si riavvia al termine dell’installazione."
+msgid "Lyra will restart when the update is complete."
+msgstr "Lyra si riavvierà al termine dell’aggiornamento."
 
 msgid "Manual installation required"
 msgstr "Installazione manuale richiesta"
