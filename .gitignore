@@ -1,4 +1,7 @@
 /target
 
+# Python's cache, from running lang/extract.py
+__pycache__/
+
 # private notes, not part of the project
 /llm/
