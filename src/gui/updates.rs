@@ -192,9 +192,9 @@ pub fn agent() -> ureq::Agent {
 
 fn network_error(e: ureq::Error) -> String {
     match e {
-        ureq::Error::StatusCode(403 | 429) => tr!("GitHub is getting too many requests from your network. Try again later."),
+        ureq::Error::StatusCode(403 | 429) => tr!("GitHub is receiving too many requests from your network. Try again later."),
         ureq::Error::StatusCode(code) => tr!("GitHub returned an error ({}).", code),
-        _ => tr!("Couldn't reach GitHub. Check your internet connection."),
+        _ => tr!("GitHub could not be reached. Check your internet connection."),
     }
 }
 
@@ -202,7 +202,7 @@ fn network_error(e: ureq::Error) -> String {
 /// `missing` is what it means if the release doesn't have it.
 fn fetch_small(agent: &ureq::Agent, url: &str, limit: u64, missing: Problem) -> Result<Vec<u8>, ManifestError> {
     let mut response = agent.get(url).call().map_err(|e| match e {
-        ureq::Error::StatusCode(404) => ManifestError::Blocked(missing, format!("{url} doesn't exist")),
+        ureq::Error::StatusCode(404) => ManifestError::Blocked(missing, format!("{url} does not exist")),
         e => ManifestError::Network(network_error(e)),
     })?;
     response
@@ -210,7 +210,7 @@ fn fetch_small(agent: &ureq::Agent, url: &str, limit: u64, missing: Problem) -> 
         .with_config()
         .limit(limit)
         .read_to_vec()
-        .map_err(|_| ManifestError::Network(tr!("Couldn't reach GitHub. Check your internet connection.")))
+        .map_err(|_| ManifestError::Network(tr!("GitHub could not be reached. Check your internet connection.")))
 }
 
 /// Downloads a release's manifest and signature and checks them with the
@@ -283,8 +283,8 @@ fn check_api(agent: &ureq::Agent, current: &str, prereleases: bool) -> Result<Fo
         Err(e) => return Err(network_error(e)),
     };
     let json: serde_json::Value =
-        response.body_mut().read_json().map_err(|_| tr!("Lyra couldn't read GitHub's answer. Try again later."))?;
-    let list = json.as_array().ok_or_else(|| tr!("Lyra couldn't read GitHub's answer. Try again later."))?;
+        response.body_mut().read_json().map_err(|_| tr!("The response from GitHub could not be read. Try again later."))?;
+    let list = json.as_array().ok_or_else(|| tr!("The response from GitHub could not be read. Try again later."))?;
     pick(candidates(list, current, prereleases), |tag, version| fetch_manifest(agent, tag, version))
 }
 
@@ -369,7 +369,7 @@ fn pick(
                 }
                 Err(ManifestError::Network(e)) => return Err(e),
                 Err(ManifestError::Blocked(problem, why)) => {
-                    eprintln!("lyra: can't offer release {}: {why}", release.tag);
+                    eprintln!("lyra: cannot offer release {}: {why}", release.tag);
                     problem
                 }
             }

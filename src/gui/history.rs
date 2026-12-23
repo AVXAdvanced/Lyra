@@ -106,7 +106,7 @@ impl Store {
     /// time, both the key and an empty history are created.
     pub fn open() -> Result<Self, OpenError> {
         let path = Self::default_path().ok_or_else(|| OpenError::NoKeychain {
-            reason: tr!("This system doesn't give Lyra a folder to keep its history in."),
+            reason: tr!("No folder for storing the history is available on this system."),
             detail: String::new(),
         })?;
         let entry = keychain_entry(KEYCHAIN_ACCOUNT)?;
@@ -298,12 +298,12 @@ fn keychain_error(e: keyring::Error) -> OpenError {
     let e = keychain_cause(&e);
     let reason = match e {
         keyring::Error::NoStorageAccess(_) => {
-            tr!("Lyra wasn't given access to {}, where the key that locks your history is kept.", key_store())
+            tr!("Lyra was not granted access to {}, which stores the key for your history.", key_store())
         }
         keyring::Error::PlatformFailure(_) => {
-            tr!("Lyra couldn't open {}, where the key that locks your history is kept.", key_store())
+            tr!("Lyra could not open {}, which stores the key for your history.", key_store())
         }
-        _ => tr!("Lyra couldn't use {}, where the key that locks your history is kept.", key_store()),
+        _ => tr!("Lyra could not use {}, which stores the key for your history.", key_store()),
     };
     OpenError::NoKeychain { reason, detail: e.to_string() }
 }
@@ -314,7 +314,7 @@ fn delete_key() -> Result<(), String> {
         let entry = keyring::Entry::new(KEYCHAIN_SERVICE, account).map_err(|e| keychain_cause(&e).to_string())?;
         match entry.delete_credential() {
             Ok(()) | Err(keyring::Error::NoEntry) => {}
-            Err(e) => return Err(tr!("The history key couldn't be removed from the keychain ({}).", e)),
+            Err(e) => return Err(tr!("The history key could not be removed from the keychain ({}).", e)),
         }
     }
     Ok(())
@@ -324,7 +324,7 @@ fn remove_file(path: &Path) -> Result<(), String> {
     match fs::remove_file(path) {
         Ok(()) => Ok(()),
         Err(e) if e.kind() == io::ErrorKind::NotFound => Ok(()),
-        Err(e) => Err(tr!("The history file couldn't be deleted ({}).", e)),
+        Err(e) => Err(tr!("The history file could not be deleted ({}).", e)),
     }
 }
 

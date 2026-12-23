@@ -67,7 +67,7 @@ pub fn connect(ui: &AppWindow) {
             app.open_dialog(
                 Dialog::EnterRecovery,
                 &tr!("Enter a recovery key"),
-                &tr!("Type the recovery key exactly as you wrote it down. Spaces and capitals don't matter."),
+                &tr!("Enter the recovery key exactly as written down. Spaces and capitalisation are ignored."),
                 &tr!("Add key"),
             )
         })
@@ -78,7 +78,7 @@ pub fn connect(ui: &AppWindow) {
             app.open_dialog(
                 Dialog::AddContact,
                 &tr!("Add a contact"),
-                &tr!("Paste their public key, or open the .lyrapub file they sent you."),
+                &tr!("Paste the contact's public key, or open the .lyrapub file you received."),
                 &tr!("Add contact"),
             )
         })
@@ -164,8 +164,8 @@ impl super::App {
         if let Err(e) = saved {
             self.notice(
                 false,
-                &tr!("Couldn't save your key list"),
-                &tr!("The change will be lost when Lyra closes ({}).", e),
+                &tr!("The key list could not be saved"),
+                &tr!("This change will be lost when Lyra closes ({}).", e),
             );
         }
         Some(out)
@@ -285,7 +285,7 @@ impl super::App {
         self.open_dialog(
             Dialog::NewKey,
             &tr!("Create a key"),
-            &tr!("Choose a name you'll recognise, such as the computer it's for. The name is visible to you and to anyone you send the public key to."),
+            &tr!("Choose a recognisable name, such as the name of the computer the key is for. The name is visible to you and to anyone who receives the public key."),
             &tr!("Create"),
         );
         self.ui().set_kd_name(if n == 0 { tr!("My key") } else { tr!("Key {}", n + 1) }.into());
@@ -296,7 +296,7 @@ impl super::App {
         let ui = self.ui();
         let name = clean_name(&ui.get_kd_name());
         if name.is_empty() {
-            self.dialog_error(&tr!("Give the key a name."));
+            self.dialog_error(&tr!("Enter a key name."));
             return true;
         }
         let Some(secrets) = self.secrets() else { return false };
@@ -318,7 +318,7 @@ impl super::App {
                         app.key_export(Some(id));
                         let ui = app.ui();
                         ui.set_kd_heading(tr!("Back up \u{201c}{}\u{201d}", name).into());
-                        ui.set_kd_note(tr!("Your key has been created. Back it up now so you can still open your packages if this computer is lost. You can also do this later from Your keys.").into());
+                        ui.set_kd_note(tr!("Your key has been created. Back up the key now to keep access to your packages if this computer is lost. The key can also be backed up later from Your keys.").into());
                     }
                     Err(e) => app.dialog_error(&e),
                 })
@@ -332,7 +332,7 @@ impl super::App {
     fn submit_rename(&self, id: &str, is_key: bool) -> bool {
         let name = clean_name(&self.ui().get_kd_name());
         if name.is_empty() {
-            self.dialog_error(&tr!("Give it a name."));
+            self.dialog_error(&tr!("Enter a name."));
             return true;
         }
         self.edit_keys(|r| {
@@ -376,7 +376,7 @@ impl super::App {
         self.open_dialog(
             Dialog::Export { ids, passphrase },
             &heading,
-            &tr!("The key is saved as a .lyrakey file protected by a passphrase. Import it on another computer or keep it as a backup."),
+            &tr!("The key is saved as a .lyrakey file protected by a passphrase. Import the file on another computer, or keep the file as a backup."),
             &tr!("Save key file…"),
         );
         let ui = self.ui();
@@ -400,7 +400,7 @@ impl super::App {
                 return true;
             }
             if pass != ui.get_kd_confirm() {
-                self.dialog_error(&tr!("The passwords don't match."));
+                self.dialog_error(&tr!("The passwords do not match."));
                 return true;
             }
             SecretString::from(pass.to_string())
@@ -427,10 +427,10 @@ impl super::App {
             let result = (|| -> Result<(), String> {
                 let key = secrets
                     .get(&id)?
-                    .ok_or_else(|| tr!("This key is missing from the keychain, so it can't be exported."))?;
+                    .ok_or_else(|| tr!("This key cannot be exported because it is missing from the keychain."))?;
                 let bytes = export_key(&KeyBundle { name, created, key }, passphrase, None)
                     .map_err(|e| super::error_text(&e))?;
-                write_atomically(&path, &bytes).map_err(|e| tr!("The file couldn't be saved ({}).", e))
+                write_atomically(&path, &bytes).map_err(|e| tr!("The file could not be saved ({}).", e))
             })();
             let _ = slint::invoke_from_event_loop(move || {
                 with_app(|app| match result {
@@ -444,9 +444,9 @@ impl super::App {
                         app.close_dialog();
                         let (file, folder) = (file_name(&path), display_path(&super::parent_of(&path)));
                         let message = if own {
-                            tr!("{0} in {1} is locked with your password. To use it on another computer, open Keys, Transfer, Import a key file. Keep the file and the password apart.", file, folder)
+                            tr!("{0} in {1} is locked with your password. To use the key on another computer, open Keys, Transfer, Import a key file. Store the file and the password separately.", file, folder)
                         } else {
-                            tr!("{0} in {1} is locked with the passphrase you were shown. To use it on another computer, open Keys, Transfer, Import a key file. Keep the file and the passphrase apart.", file, folder)
+                            tr!("{0} in {1} is locked with the generated passphrase. To use the key on another computer, open Keys, Transfer, Import a key file. Store the file and the passphrase separately.", file, folder)
                         };
                         app.notice(true, &tr!("Key file saved"), &message);
                     }
@@ -472,8 +472,8 @@ impl super::App {
         };
         let bytes = match fs::metadata(&path) {
             Ok(m) if m.len() > MAX_KEY_FILE => Err(tr!("The file is too large to be a key file.")),
-            Ok(_) => fs::read(&path).map_err(|e| tr!("The file couldn't be read ({}).", e)),
-            Err(e) => Err(tr!("The file couldn't be read ({}).", e)),
+            Ok(_) => fs::read(&path).map_err(|e| tr!("The file could not be read ({}).", e)),
+            Err(e) => Err(tr!("The file could not be read ({}).", e)),
         };
         let bytes = match bytes {
             Ok(b) if b.starts_with(b"LYRK") => b,
@@ -481,12 +481,12 @@ impl super::App {
                 return self.notice(
                     false,
                     &tr!("Not a key file"),
-                    &tr!("{} isn't a key file exported from Lyra.", file_name(&path)),
+                    &tr!("{} is not a key file exported from Lyra.", file_name(&path)),
                 );
             }
-            Err(e) => return self.notice(false, &tr!("Couldn't open the key file"), &e),
+            Err(e) => return self.notice(false, &tr!("The key file could not be opened"), &e),
         };
-        let note = tr!("Type the passphrase or password {} was saved with.", file_name(&path));
+        let note = tr!("Enter the passphrase or password that was used to save {}.", file_name(&path));
         self.open_dialog(Dialog::Import { bytes, file: path }, &tr!("Import a key"), &note, &tr!("Import"));
     }
 
@@ -503,7 +503,7 @@ impl super::App {
         ui.set_kd_busy(true);
         thread::spawn(move || {
             let result = import_key(&bytes, pass).map_err(|e| match e {
-                LyraError::WrongPassphrase => tr!("That passphrase doesn't open this key file."),
+                LyraError::WrongPassphrase => tr!("This passphrase does not open the key file."),
                 LyraError::Corrupted => tr!("The key file is damaged."),
                 other => super::error_text(&other),
             });
@@ -528,13 +528,13 @@ impl super::App {
         let ui = self.ui();
         let name = clean_name(&ui.get_kd_name());
         if name.is_empty() {
-            self.dialog_error(&tr!("Give the key a name."));
+            self.dialog_error(&tr!("Enter a key name."));
             return true;
         }
         let key = match SecretKey::from_recovery(&ui.get_kd_secret()) {
             Ok(k) => k,
             Err(_) => {
-                self.dialog_error(&tr!("That isn't a valid recovery key. Check it for typos. It starts with AGE-SECRET-KEY-PQ-1."));
+                self.dialog_error(&tr!("This recovery key is not valid. Check for typing errors. Recovery keys start with AGE-SECRET-KEY-PQ-1."));
                 return true;
             }
         };
@@ -602,7 +602,7 @@ impl super::App {
                     ui.set_kd_name(clean_name(&name.unwrap_or(fallback)).into());
                 }
             }
-            _ => self.dialog_error(&tr!("{} doesn't contain a Lyra public key.", file_name(&path))),
+            _ => self.dialog_error(&tr!("{} does not contain a Lyra public key.", file_name(&path))),
         }
     }
 
@@ -611,7 +611,7 @@ impl super::App {
         let (suggested, key) = match parse_public_key(&ui.get_kd_secret()) {
             Ok(parsed) => parsed,
             Err(_) => {
-                self.dialog_error(&tr!("That isn't a Lyra public key. It should start with age1pq1."));
+                self.dialog_error(&tr!("This is not a Lyra public key. Lyra public keys start with age1pq1."));
                 return true;
             }
         };
@@ -620,7 +620,7 @@ impl super::App {
             name = suggested.map(|n| clean_name(&n)).unwrap_or_default();
         }
         if name.is_empty() {
-            self.dialog_error(&tr!("Give the contact a name."));
+            self.dialog_error(&tr!("Enter a contact name."));
             return true;
         }
         if let Some(existing) = self.state.borrow().keys.as_ref().ok().and_then(|r| r.existing(&key)) {
@@ -653,9 +653,9 @@ impl super::App {
             }
             6 => {
                 let message = if info.backed_up {
-                    tr!("\u{201c}{}\u{201d} is removed from this computer. Packages locked only to it can't be opened here until you import it again from your backup.", info.name)
+                    tr!("\u{201c}{}\u{201d} will be removed from this computer. Packages locked only with this key cannot be opened here until the key is imported again from your backup.", info.name)
                 } else {
-                    tr!("\u{201c}{}\u{201d} has never been backed up. Once it's deleted, packages locked only to it can never be opened again, by anyone.", info.name)
+                    tr!("\u{201c}{}\u{201d} has never been backed up. Once the key is deleted, packages locked only with this key can never be opened again.", info.name)
                 };
                 self.ask(Ask::DeleteKey(info.id), 9, &tr!("Delete this key?"), &message);
             }
@@ -676,7 +676,7 @@ impl super::App {
                 Ask::RemoveContact(contact.id),
                 10,
                 &tr!("Remove this contact?"),
-                &tr!("You won't be able to lock new packages for \u{201c}{}\u{201d}. Packages you already sent them still open for them.", contact.name),
+                &tr!("You will no longer be able to lock new packages for \u{201c}{}\u{201d}. Packages you have already sent can still be opened by this contact.", contact.name),
             ),
             _ => {}
         }
@@ -731,13 +731,13 @@ impl super::App {
                         app.open_dialog(
                             Dialog::ShowRecovery(id),
                             &tr!("Recovery key for \u{201c}{}\u{201d}", name),
-                            &tr!("Use this to restore the key on any computer. In Keys, open Transfer and choose Enter a recovery key."),
-                            &tr!("I've written it down"),
+                            &tr!("Use this recovery key to restore the key on any computer. In Keys, open Transfer and select Enter a recovery key."),
+                            &tr!("I have written it down"),
                         );
                         app.ui().set_kd_shown(group_recovery(key.to_recovery().expose_secret()).into());
                     }
                     Ok(None) => app.notice(false, &tr!("Key missing"), &tr!("This key is no longer in the keychain.")),
-                    Err(e) => app.notice(false, &tr!("Couldn't read the key"), &e),
+                    Err(e) => app.notice(false, &tr!("The key could not be read"), &e),
                 })
             });
         });
@@ -750,7 +750,7 @@ impl super::App {
         }
         let copied = cb.as_mut().is_some_and(|c| c.set_text(public.to_string()).is_ok());
         drop(cb);
-        self.flash(&if copied { tr!("Public key copied") } else { tr!("Couldn't use the clipboard") });
+        self.flash(&if copied { tr!("Public key copied") } else { tr!("The clipboard could not be used") });
     }
 
     fn save_public(&self, name: &str, public: &str) {
@@ -767,7 +767,7 @@ impl super::App {
         let path = with_extension(path, PUBLIC_KEY_EXTENSION);
         match write_atomically(&path, public_key_file(name, &key).as_bytes()) {
             Ok(()) => self.flash(&tr!("Saved {}", file_name(&path))),
-            Err(e) => self.notice(false, &tr!("Couldn't save the public key"), &e.to_string()),
+            Err(e) => self.notice(false, &tr!("The public key could not be saved"), &e.to_string()),
         }
     }
 
@@ -778,8 +778,8 @@ impl super::App {
 
 fn already_here(existing: Existing) -> String {
     match existing {
-        Existing::Key(name) => tr!("This key is already here as your key \u{201c}{}\u{201d}.", name),
-        Existing::Contact(name) => tr!("This key is already here as your contact \u{201c}{}\u{201d}.", name),
+        Existing::Key(name) => tr!("This key already exists as your key \u{201c}{}\u{201d}.", name),
+        Existing::Contact(name) => tr!("This key already exists as your contact \u{201c}{}\u{201d}.", name),
     }
 }
 

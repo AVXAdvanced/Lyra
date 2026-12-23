@@ -11,7 +11,7 @@ msgstr ""
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
 #: src/gui/dev.rs:101
-msgid "Couldn't start cargo: {}"
+msgid "cargo could not be started: {}"
 msgstr ""
 
 #: src/gui/dev.rs:116
@@ -26,7 +26,7 @@ msgid ""
 msgstr ""
 
 #: src/gui/history.rs:109
-msgid "This system doesn't give Lyra a folder to keep its history in."
+msgid "No folder for storing the history is available on this system."
 msgstr ""
 
 #: src/gui/history.rs:281
@@ -42,32 +42,32 @@ msgid "the system keyring"
 msgstr ""
 
 #: src/gui/history.rs:301 src/gui/tour.rs:108
-msgid "Lyra wasn't given access to {}, where the key that locks your history is kept."
+msgid "Lyra was not granted access to {}, which stores the key for your history."
 msgstr ""
 
 #: src/gui/history.rs:304
-msgid "Lyra couldn't open {}, where the key that locks your history is kept."
+msgid "Lyra could not open {}, which stores the key for your history."
 msgstr ""
 
 #: src/gui/history.rs:306
-msgid "Lyra couldn't use {}, where the key that locks your history is kept."
+msgid "Lyra could not use {}, which stores the key for your history."
 msgstr ""
 
 #: src/gui/history.rs:317
-msgid "The history key couldn't be removed from the keychain ({})."
+msgid "The history key could not be removed from the keychain ({})."
 msgstr ""
 
 #: src/gui/history.rs:327
-msgid "The history file couldn't be deleted ({})."
+msgid "The history file could not be deleted ({})."
 msgstr ""
 
 #: src/gui/home.rs:1086 src/gui/home.rs:1225 src/gui/mod.rs:1119
-msgid "Wrong password."
+msgid "Incorrect password."
 msgstr ""
 
 #: src/gui/home.rs:1088
-msgid "{n} package still needs its password."
-msgid_plural "{n} packages still need their password."
+msgid "{n} package still requires a password."
+msgid_plural "{n} packages still require a password."
 msgstr[0] ""
 msgstr[1] ""
 
@@ -90,7 +90,7 @@ msgid "Reading your keys"
 msgstr ""
 
 #: src/gui/home.rs:1191
-msgid "Couldn't encrypt"
+msgid "Encryption failed"
 msgstr ""
 
 #: src/gui/home.rs:1192
@@ -104,7 +104,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: src/gui/home.rs:1203
-msgid "Couldn't decrypt"
+msgid "Decryption failed"
 msgstr ""
 
 #: src/gui/home.rs:1205
@@ -125,30 +125,30 @@ msgstr ""
 
 #: src/gui/home.rs:1233
 msgid ""
-"{n} couldn't be opened:\n"
+"{n} could not be opened:\n"
 "{}"
 msgid_plural ""
-"{n} couldn't be opened:\n"
+"{n} could not be opened:\n"
 "{}"
 msgstr[0] ""
 msgstr[1] ""
 
 #: src/gui/home.rs:1235
 msgid ""
-"{n} couldn't be made:\n"
+"{n} could not be created:\n"
 "{}"
 msgid_plural ""
-"{n} couldn't be made:\n"
+"{n} could not be created:\n"
 "{}"
 msgstr[0] ""
 msgstr[1] ""
 
 #: src/gui/home.rs:1313
-msgid "{} was downloaded, but these files couldn't be marked as coming from the internet. Your system may open them without its usual warning. Only keep them if you trust whoever made the package."
+msgid "{} was downloaded, but the following files could not be marked as coming from the internet. Your system may open these files without the usual warning. Keep these files only if you trust the creator of the package."
 msgstr ""
 
 #: src/gui/home.rs:1342
-msgid "None of the keys on this computer can open it. If it was locked to a key from another computer, import that key from the Transfer page in Keys."
+msgid "No key on this computer can open this package. If the package was locked with a key from another computer, import that key on the Transfer page in Keys."
 msgstr ""
 
 #: src/gui/home.rs:1491 src/gui/home.rs:1496 src/gui/mod.rs:1229
@@ -173,11 +173,11 @@ msgid "package"
 msgstr ""
 
 #: src/gui/home.rs:1533
-msgid "Give the package a name."
+msgid "Enter a package name."
 msgstr ""
 
 #: src/gui/home.rs:1536
-msgid "Names can't contain slashes or start with a dot."
+msgid "Names cannot contain slashes or start with a period."
 msgstr ""
 
 #: src/gui/home.rs:240
@@ -185,7 +185,7 @@ msgid "Choose files to stage"
 msgstr ""
 
 #: src/gui/home.rs:61
-msgid "Needs a password"
+msgid "Password required"
 msgstr ""
 
 #: src/gui/home.rs:617 src/gui/home.rs:644
@@ -203,7 +203,7 @@ msgid "Unlocked"
 msgstr ""
 
 #: src/gui/home.rs:63
-msgid "Your key opens it"
+msgid "Opens with your key"
 msgstr ""
 
 #: src/gui/home.rs:65
@@ -215,7 +215,7 @@ msgid "No matching key"
 msgstr ""
 
 #: src/gui/home.rs:68
-msgid "Can't be opened"
+msgid "Cannot be opened"
 msgstr ""
 
 #: src/gui/home.rs:683
@@ -237,19 +237,19 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: src/gui/home.rs:703 src/gui/home.rs:710
-msgid "The contents go into a new folder, so nothing is overwritten."
+msgid "The contents are extracted into a new folder. Existing files are not overwritten."
 msgstr ""
 
 #: src/gui/home.rs:704
-msgid "This package can't be opened: {}"
+msgid "This package cannot be opened: {}"
 msgstr ""
 
 #: src/gui/home.rs:706
-msgid "This package is locked with a key. Lyra will use the matching key on this computer, so no password is needed."
+msgid "This package is locked with a key. Lyra uses the matching key on this computer, and no password is required."
 msgstr ""
 
 #: src/gui/home.rs:708
-msgid "A password you enter is tried on every locked package. Each one goes into a new folder."
+msgid "The password is tried on every locked package. Each package is extracted into a new folder."
 msgstr ""
 
 #: src/gui/home.rs:717
@@ -257,23 +257,23 @@ msgid "Decrypt {0} of {1}"
 msgstr ""
 
 #: src/gui/home.rs:828
-msgid "Only that person can open it. You won't be able to open it yourself."
+msgid "Only this person can open the package. You will not be able to open the package yourself."
 msgstr ""
 
 #: src/gui/home.rs:829
-msgid "Only those {n} people can open it. You won't be able to open it yourself."
-msgid_plural "Only those {n} people can open it. You won't be able to open it yourself."
+msgid "Only these {n} people can open the package. You will not be able to open the package yourself."
+msgid_plural "Only these {n} people can open the package. You will not be able to open the package yourself."
 msgstr[0] ""
 msgstr[1] ""
 
 #: src/gui/home.rs:834
-msgid "You and {n} other person can open it."
-msgid_plural "You and {n} other people can open it."
+msgid "You and {n} other person can open the package."
+msgid_plural "You and {n} other people can open the package."
 msgstr[0] ""
 msgstr[1] ""
 
 #: src/gui/home.rs:891 src/gui/home.rs:1118
-msgid "Your keys can't be used right now. {}"
+msgid "Your keys are currently unavailable. {}"
 msgstr ""
 
 #: src/gui/home.rs:954
@@ -281,11 +281,11 @@ msgid "{} already exists in that folder."
 msgstr ""
 
 #: src/gui/home.rs:961
-msgid "Create a key in Keys first, or lock it with a password."
+msgid "Create a key in Keys first, or lock the package with a password."
 msgstr ""
 
 #: src/gui/home.rs:966
-msgid "Choose at least one key."
+msgid "Select at least one key."
 msgstr ""
 
 #: src/gui/home.rs:972 src/gui/home.rs:1130
@@ -293,13 +293,13 @@ msgid "Enter a password."
 msgstr ""
 
 #: src/gui/home.rs:978
-msgid "Use at least {n} character. You can change the minimum in Settings under General."
-msgid_plural "Use at least {n} characters. You can change the minimum in Settings under General."
+msgid "Use at least {n} character. The minimum length can be changed in Settings under General."
+msgid_plural "Use at least {n} characters. The minimum length can be changed in Settings under General."
 msgstr[0] ""
 msgstr[1] ""
 
 #: src/gui/home.rs:986 src/gui/key_screens.rs:403
-msgid "The passwords don't match."
+msgid "The passwords do not match."
 msgstr ""
 
 #: src/gui/home.rs:993
@@ -307,8 +307,8 @@ msgid "Encrypting {}"
 msgstr ""
 
 #: src/gui/home.rs:994
-msgid "Making {n} package"
-msgid_plural "Making {n} packages"
+msgid "Creating {n} package"
+msgid_plural "Creating {n} packages"
 msgstr[0] ""
 msgstr[1] ""
 
@@ -317,43 +317,43 @@ msgid "Locking with your keys"
 msgstr ""
 
 #: src/gui/install.rs:103
-msgid "Lyra can't find where it's installed."
+msgid "The installation location of Lyra could not be determined."
 msgstr ""
 
 #: src/gui/install.rs:112 src/gui/install.rs:125
-msgid "This update has to be downloaded and installed by hand."
+msgid "This update must be downloaded and installed manually."
 msgstr ""
 
 #: src/gui/install.rs:115
-msgid "This update isn't signed by Lyra's developer, so it wasn't installed ({})."
+msgid "The update was not installed because the signature could not be verified ({})."
 msgstr ""
 
 #: src/gui/install.rs:119
-msgid "This update isn't newer than the installed version."
+msgid "This update is not newer than the installed version."
 msgstr ""
 
 #: src/gui/install.rs:122
-msgid "This update is a pre-release. Turn on Include pre-releases in Update options to install it."
+msgid "This update is a pre-release. To install pre-releases, turn on Include pre-releases in Update options."
 msgstr ""
 
 #: src/gui/install.rs:129
-msgid "This update has no download for this computer."
+msgid "This update does not include a download for this computer."
 msgstr ""
 
 #: src/gui/install.rs:132
-msgid "The update is unexpectedly large, so it wasn't downloaded."
+msgid "The update was not downloaded because the file is larger than expected."
 msgstr ""
 
 #: src/gui/install.rs:135
-msgid "This update's download can't be used."
+msgid "The download for this update is not valid."
 msgstr ""
 
 #: src/gui/install.rs:179
-msgid "The update couldn't be installed, and Lyra couldn't be put back. It is in {}."
+msgid "The update could not be installed, and the previous version of Lyra could not be restored. The previous version is located in {}."
 msgstr ""
 
 #: src/gui/install.rs:239
-msgid "Couldn't install the update."
+msgid "The update could not be installed."
 msgstr ""
 
 #: src/gui/install.rs:267
@@ -361,15 +361,15 @@ msgid "The download was interrupted. Check your internet connection and try agai
 msgstr ""
 
 #: src/gui/install.rs:287 src/gui/install.rs:299 src/gui/tour.rs:301
-msgid "The download doesn't match the signed release, so it wasn't installed."
+msgid "The update was not installed because the download does not match the signed release."
 msgstr ""
 
 #: src/gui/install.rs:307 src/gui/install.rs:340
-msgid "The update's archive isn't a Lyra app, so it wasn't installed."
+msgid "The update was not installed because the archive does not contain Lyra."
 msgstr ""
 
 #: src/gui/install.rs:75
-msgid "Couldn't install the update: {}"
+msgid "The update could not be installed: {}"
 msgstr ""
 
 #: src/gui/key_screens.rs:118
@@ -381,15 +381,15 @@ msgid "Added {}"
 msgstr ""
 
 #: src/gui/key_screens.rs:167
-msgid "Couldn't save your key list"
+msgid "The key list could not be saved"
 msgstr ""
 
 #: src/gui/key_screens.rs:168
-msgid "The change will be lost when Lyra closes ({})."
+msgid "This change will be lost when Lyra closes ({})."
 msgstr ""
 
 #: src/gui/key_screens.rs:288
-msgid "Choose a name you'll recognise, such as the computer it's for. The name is visible to you and to anyone you send the public key to."
+msgid "Choose a recognisable name, such as the name of the computer the key is for. The name is visible to you and to anyone who receives the public key."
 msgstr ""
 
 #: src/gui/key_screens.rs:289
@@ -405,7 +405,7 @@ msgid "Key {}"
 msgstr ""
 
 #: src/gui/key_screens.rs:299 src/gui/key_screens.rs:531
-msgid "Give the key a name."
+msgid "Enter a key name."
 msgstr ""
 
 #: src/gui/key_screens.rs:320
@@ -413,11 +413,11 @@ msgid "Back up “{}”"
 msgstr ""
 
 #: src/gui/key_screens.rs:321
-msgid "Your key has been created. Back it up now so you can still open your packages if this computer is lost. You can also do this later from Your keys."
+msgid "Your key has been created. Back up the key now to keep access to your packages if this computer is lost. The key can also be backed up later from Your keys."
 msgstr ""
 
 #: src/gui/key_screens.rs:335
-msgid "Give it a name."
+msgid "Enter a name."
 msgstr ""
 
 #: src/gui/key_screens.rs:373
@@ -429,7 +429,7 @@ msgid "Export a key"
 msgstr ""
 
 #: src/gui/key_screens.rs:379
-msgid "The key is saved as a .lyrakey file protected by a passphrase. Import it on another computer or keep it as a backup."
+msgid "The key is saved as a .lyrakey file protected by a passphrase. Import the file on another computer, or keep the file as a backup."
 msgstr ""
 
 #: src/gui/key_screens.rs:380
@@ -451,19 +451,19 @@ msgid "Lyra key"
 msgstr ""
 
 #: src/gui/key_screens.rs:430
-msgid "This key is missing from the keychain, so it can't be exported."
+msgid "This key cannot be exported because it is missing from the keychain."
 msgstr ""
 
 #: src/gui/key_screens.rs:433
-msgid "The file couldn't be saved ({})."
+msgid "The file could not be saved ({})."
 msgstr ""
 
 #: src/gui/key_screens.rs:447
-msgid "{0} in {1} is locked with your password. To use it on another computer, open Keys, Transfer, Import a key file. Keep the file and the password apart."
+msgid "{0} in {1} is locked with your password. To use the key on another computer, open Keys, Transfer, Import a key file. Store the file and the password separately."
 msgstr ""
 
 #: src/gui/key_screens.rs:449
-msgid "{0} in {1} is locked with the passphrase you were shown. To use it on another computer, open Keys, Transfer, Import a key file. Keep the file and the passphrase apart."
+msgid "{0} in {1} is locked with the generated passphrase. To use the key on another computer, open Keys, Transfer, Import a key file. Store the file and the passphrase separately."
 msgstr ""
 
 #: src/gui/key_screens.rs:451
@@ -475,7 +475,7 @@ msgid "The file is too large to be a key file."
 msgstr ""
 
 #: src/gui/key_screens.rs:475 src/gui/key_screens.rs:476
-msgid "The file couldn't be read ({})."
+msgid "The file could not be read ({})."
 msgstr ""
 
 #: src/gui/key_screens.rs:483
@@ -483,15 +483,15 @@ msgid "Not a key file"
 msgstr ""
 
 #: src/gui/key_screens.rs:484
-msgid "{} isn't a key file exported from Lyra."
+msgid "{} is not a key file exported from Lyra."
 msgstr ""
 
 #: src/gui/key_screens.rs:487
-msgid "Couldn't open the key file"
+msgid "The key file could not be opened"
 msgstr ""
 
 #: src/gui/key_screens.rs:489
-msgid "Type the passphrase or password {} was saved with."
+msgid "Enter the passphrase or password that was used to save {}."
 msgstr ""
 
 #: src/gui/key_screens.rs:490
@@ -503,7 +503,7 @@ msgid "Enter the passphrase."
 msgstr ""
 
 #: src/gui/key_screens.rs:506
-msgid "That passphrase doesn't open this key file."
+msgid "This passphrase does not open the key file."
 msgstr ""
 
 #: src/gui/key_screens.rs:507
@@ -511,7 +511,7 @@ msgid "The key file is damaged."
 msgstr ""
 
 #: src/gui/key_screens.rs:537
-msgid "That isn't a valid recovery key. Check it for typos. It starts with AGE-SECRET-KEY-PQ-1."
+msgid "This recovery key is not valid. Check for typing errors. Recovery keys start with AGE-SECRET-KEY-PQ-1."
 msgstr ""
 
 #: src/gui/key_screens.rs:565 src/gui/key_screens.rs:633
@@ -527,15 +527,15 @@ msgid "Lyra public key"
 msgstr ""
 
 #: src/gui/key_screens.rs:605
-msgid "{} doesn't contain a Lyra public key."
+msgid "{} does not contain a Lyra public key."
 msgstr ""
 
 #: src/gui/key_screens.rs:614
-msgid "That isn't a Lyra public key. It should start with age1pq1."
+msgid "This is not a Lyra public key. Lyra public keys start with age1pq1."
 msgstr ""
 
 #: src/gui/key_screens.rs:623
-msgid "Give the contact a name."
+msgid "Enter a contact name."
 msgstr ""
 
 #: src/gui/key_screens.rs:647
@@ -547,11 +547,11 @@ msgid "“{}” is now your default key"
 msgstr ""
 
 #: src/gui/key_screens.rs:656
-msgid "“{}” is removed from this computer. Packages locked only to it can't be opened here until you import it again from your backup."
+msgid "“{}” will be removed from this computer. Packages locked only with this key cannot be opened here until the key is imported again from your backup."
 msgstr ""
 
 #: src/gui/key_screens.rs:658
-msgid "“{}” has never been backed up. Once it's deleted, packages locked only to it can never be opened again, by anyone."
+msgid "“{}” has never been backed up. Once the key is deleted, packages locked only with this key can never be opened again."
 msgstr ""
 
 #: src/gui/key_screens.rs:660
@@ -567,11 +567,11 @@ msgid "Remove this contact?"
 msgstr ""
 
 #: src/gui/key_screens.rs:679
-msgid "You won't be able to lock new packages for “{}”. Packages you already sent them still open for them."
+msgid "You will no longer be able to lock new packages for “{}”. Packages you have already sent can still be opened by this contact."
 msgstr ""
 
 #: src/gui/key_screens.rs:70
-msgid "Type the recovery key exactly as you wrote it down. Spaces and capitals don't matter."
+msgid "Enter the recovery key exactly as written down. Spaces and capitalisation are ignored."
 msgstr ""
 
 #: src/gui/key_screens.rs:704
@@ -595,11 +595,11 @@ msgid "Recovery key for “{}”"
 msgstr ""
 
 #: src/gui/key_screens.rs:734
-msgid "Use this to restore the key on any computer. In Keys, open Transfer and choose Enter a recovery key."
+msgid "Use this recovery key to restore the key on any computer. In Keys, open Transfer and select Enter a recovery key."
 msgstr ""
 
 #: src/gui/key_screens.rs:735
-msgid "I've written it down"
+msgid "I have written it down"
 msgstr ""
 
 #: src/gui/key_screens.rs:739
@@ -611,7 +611,7 @@ msgid "This key is no longer in the keychain."
 msgstr ""
 
 #: src/gui/key_screens.rs:740
-msgid "Couldn't read the key"
+msgid "The key could not be read"
 msgstr ""
 
 #: src/gui/key_screens.rs:753
@@ -619,7 +619,7 @@ msgid "Public key copied"
 msgstr ""
 
 #: src/gui/key_screens.rs:753
-msgid "Couldn't use the clipboard"
+msgid "The clipboard could not be used"
 msgstr ""
 
 #: src/gui/key_screens.rs:759
@@ -631,15 +631,15 @@ msgid "Saved {}"
 msgstr ""
 
 #: src/gui/key_screens.rs:770
-msgid "Couldn't save the public key"
+msgid "The public key could not be saved"
 msgstr ""
 
 #: src/gui/key_screens.rs:781
-msgid "This key is already here as your key “{}”."
+msgid "This key already exists as your key “{}”."
 msgstr ""
 
 #: src/gui/key_screens.rs:782
-msgid "This key is already here as your contact “{}”."
+msgid "This key already exists as your contact “{}”."
 msgstr ""
 
 #: src/gui/key_screens.rs:787
@@ -651,19 +651,19 @@ msgid "key"
 msgstr ""
 
 #: src/gui/key_screens.rs:81
-msgid "Paste their public key, or open the .lyrapub file they sent you."
+msgid "Paste the contact's public key, or open the .lyrapub file you received."
 msgstr ""
 
 #: src/gui/keys.rs:104
-msgid "A key in {} is damaged and can't be used."
+msgid "A key in {} is damaged and cannot be used."
 msgstr ""
 
 #: src/gui/keys.rs:140
-msgid "Lyra wasn't given access to {0}, where your keys are kept ({1})."
+msgid "Lyra was not granted access to {0}, which stores your keys ({1})."
 msgstr ""
 
 #: src/gui/keys.rs:142
-msgid "Lyra couldn't use {0}, where your keys are kept ({1})."
+msgid "Lyra could not use {0}, which stores your keys ({1})."
 msgstr ""
 
 #: src/gui/keys.rs:172
@@ -671,15 +671,15 @@ msgid "{0} is damaged ({1})."
 msgstr ""
 
 #: src/gui/keys.rs:174
-msgid "{} was written by a newer version of Lyra."
+msgid "{} was created by a newer version of Lyra."
 msgstr ""
 
 #: src/gui/keys.rs:179
-msgid "{0} couldn't be read ({1})."
+msgid "{0} could not be read ({1})."
 msgstr ""
 
 #: src/gui/mod.rs:1042
-msgid "This system doesn't give Lyra a folder to keep its key list in."
+msgid "No folder for storing the key list is available on this system."
 msgstr ""
 
 #: src/gui/mod.rs:1064
@@ -693,19 +693,19 @@ msgid "FILE"
 msgstr ""
 
 #: src/gui/mod.rs:1107
-msgid "There's nothing to encrypt."
+msgid "There is nothing to encrypt."
 msgstr ""
 
 #: src/gui/mod.rs:1108
-msgid "{} can't be found."
+msgid "{} could not be found."
 msgstr ""
 
 #: src/gui/mod.rs:1110
-msgid "Two items are both named “{}”. Rename one, or put them in a folder."
+msgid "Two items are named “{}”. Rename one of them, or place them in a folder."
 msgstr ""
 
 #: src/gui/mod.rs:1112
-msgid "{} changed while it was being encrypted. Try again."
+msgid "{} was modified during encryption. Try again."
 msgstr ""
 
 #: src/gui/mod.rs:1113
@@ -713,15 +713,15 @@ msgid "{} already exists."
 msgstr ""
 
 #: src/gui/mod.rs:1114
-msgid "The password can't be empty."
+msgid "The password cannot be empty."
 msgstr ""
 
 #: src/gui/mod.rs:1115
-msgid "This isn't a Lyra package."
+msgid "This is not a Lyra package."
 msgstr ""
 
 #: src/gui/mod.rs:1117
-msgid "This package uses format version {}, which this version of Lyra can't open."
+msgid "This package uses format version {}, which this version of Lyra cannot open."
 msgstr ""
 
 #: src/gui/mod.rs:1120
@@ -749,19 +749,19 @@ msgid "None of your keys can open this package."
 msgstr ""
 
 #: src/gui/mod.rs:1130
-msgid "Choose at least one key to lock the package with."
+msgid "Select at least one key to lock the package with."
 msgstr ""
 
 #: src/gui/mod.rs:1131
-msgid "This isn't a valid key."
+msgid "This is not a valid key."
 msgstr ""
 
 #: src/gui/mod.rs:1132
-msgid "This isn't a Lyra key file."
+msgid "This is not a Lyra key file."
 msgstr ""
 
 #: src/gui/mod.rs:1134
-msgid "This key file uses version {}, which this version of Lyra can't open."
+msgid "This key file uses version {}, which this version of Lyra cannot open."
 msgstr ""
 
 #: src/gui/mod.rs:1136
@@ -946,11 +946,11 @@ msgid "checking now…"
 msgstr ""
 
 #: src/gui/mod.rs:627
-msgid "Lyra is busy encrypting or decrypting. Try again when it's done."
+msgid "Lyra is currently encrypting or decrypting. Try again when the operation is complete."
 msgstr ""
 
 #: src/gui/mod.rs:653
-msgid "Checking the release signature…"
+msgid "Verifying the release signature…"
 msgstr ""
 
 #: src/gui/mod.rs:656
@@ -958,23 +958,23 @@ msgid "{0} of {1}"
 msgstr ""
 
 #: src/gui/mod.rs:658
-msgid "Checking the download…"
+msgid "Verifying the download…"
 msgstr ""
 
 #: src/gui/mod.rs:659
-msgid "Replacing the old version…"
+msgid "Replacing the previous version…"
 msgstr ""
 
 #: src/gui/mod.rs:670
-msgid "Lyra will open again in a moment."
+msgid "Lyra will reopen shortly."
 msgstr ""
 
 #: src/gui/mod.rs:674
-msgid "Lyra was updated. Quit and open it again to start the new version."
+msgid "Lyra was updated. Quit and reopen Lyra to use the new version."
 msgstr ""
 
 #: src/gui/mod.rs:687
-msgid "Lyra can't replace itself in the folder it's installed in. Download the update and install it by hand."
+msgid "Lyra cannot be updated automatically in the current installation folder. Download the update and install the new version manually."
 msgstr ""
 
 #: src/gui/mod.rs:726
@@ -986,15 +986,15 @@ msgid "{}% translated"
 msgstr ""
 
 #: src/gui/mod.rs:846
-msgid "Your system's language is {}."
+msgid "Your system language is {}."
 msgstr ""
 
 #: src/gui/mod.rs:847
-msgid "Lyra isn't available in your system's language ({}), so English is used."
+msgid "Lyra is not available in your system language ({}). English is used instead."
 msgstr ""
 
 #: src/gui/mod.rs:848
-msgid "Your system's language couldn't be found, so English is used."
+msgid "Your system language could not be determined. English is used instead."
 msgstr ""
 
 #: src/gui/mod.rs:851
@@ -1002,7 +1002,7 @@ msgid "{}, matching the system"
 msgstr ""
 
 #: src/gui/updates.rs:195
-msgid "GitHub is getting too many requests from your network. Try again later."
+msgid "GitHub is receiving too many requests from your network. Try again later."
 msgstr ""
 
 #: src/gui/updates.rs:196
@@ -1010,11 +1010,11 @@ msgid "GitHub returned an error ({})."
 msgstr ""
 
 #: src/gui/updates.rs:197 src/gui/updates.rs:213
-msgid "Couldn't reach GitHub. Check your internet connection."
+msgid "GitHub could not be reached. Check your internet connection."
 msgstr ""
 
 #: src/gui/updates.rs:286 src/gui/updates.rs:287
-msgid "Lyra couldn't read GitHub's answer. Try again later."
+msgid "The response from GitHub could not be read. Try again later."
 msgstr ""
 
 #: ui/app.slint:1021
@@ -1054,11 +1054,11 @@ msgid "Important update"
 msgstr ""
 
 #: ui/app.slint:1030
-msgid "Don't install Lyra {}"
+msgid "Do not install Lyra {}"
 msgstr ""
 
 #: ui/app.slint:1031
-msgid "Lyra {} isn't ready yet"
+msgid "Lyra {} cannot be installed"
 msgstr ""
 
 #: ui/app.slint:1033
@@ -1066,11 +1066,11 @@ msgid "Start a new history?"
 msgstr ""
 
 #: ui/app.slint:1034
-msgid "Lyra reads this plain text file at startup and overwrites it whenever a setting changes. Close Lyra before editing it. Invalid values are reset to their defaults."
+msgid "Lyra reads this text file at startup and overwrites the file whenever a setting changes. Close Lyra before editing the file. Invalid values are reset to their defaults."
 msgstr ""
 
 #: ui/app.slint:1035
-msgid "All entries will be removed from the list. The packages themselves are not moved or deleted, and you can still decrypt them."
+msgid "All entries will be removed from the list. The packages are not moved or deleted and can still be decrypted."
 msgstr ""
 
 #: ui/app.slint:1036
@@ -1078,11 +1078,11 @@ msgid "The list and its key will be deleted, and new packages will no longer be 
 msgstr ""
 
 #: ui/app.slint:1037
-msgid "These tools are for testing Lyra during development. Some of them quit or restart the app. They aren't needed for normal use."
+msgid "These tools are intended for testing Lyra during development and are not required for normal use. Some of them quit or restart Lyra."
 msgstr ""
 
 #: ui/app.slint:1038
-msgid "Lyra will quit, run tests/roundtrip.rs with cargo, and reopen with the results. Staged files and unsaved changes will be lost. The tests may take a while if Lyra needs to be rebuilt."
+msgid "Lyra will quit, run tests/roundtrip.rs with cargo, and reopen with the results. Staged files and unsaved changes will be lost. The tests take longer if Lyra has to be rebuilt."
 msgstr ""
 
 #: ui/app.slint:1039
@@ -1090,23 +1090,23 @@ msgid "Lyra's GitHub page will open in your web browser."
 msgstr ""
 
 #: ui/app.slint:1041
-msgid "Please update to Lyra {} as soon as you can. You'll see this message every time Lyra starts until you do."
+msgid "Update to Lyra {} as soon as possible. This message appears each time Lyra starts until the update is installed."
 msgstr ""
 
 #: ui/app.slint:1042
-msgid "This version isn't signed with Lyra's key, so it may not come from Lyra's developer. Don't update to it, and don't download it from GitHub yourself either. The Lyra you have now isn't affected."
+msgid "This update cannot be installed because the signature does not match the Lyra signing key. The release may not come from the developer of Lyra. Do not download or install this version manually. The installed version of Lyra is not affected."
 msgstr ""
 
 #: ui/app.slint:1043
-msgid "Its signature file is missing, so Lyra can't check it yet. It may still be uploading, or the file was forgotten. Check again later."
+msgid "This update cannot be installed because the signature file is missing. The release may still be uploading. Check again later."
 msgstr ""
 
 #: ui/app.slint:1044
-msgid "Its update information is missing or incomplete, so Lyra can't offer it yet. It may still be uploading, or the file was forgotten. Check again later."
+msgid "This update cannot be installed because the update information is missing or incomplete. The release may still be uploading. Check again later."
 msgstr ""
 
 #: ui/app.slint:1046
-msgid "The old list can't be read. It will be deleted along with its key, and a new list will be started. Your packages are not affected."
+msgid "The existing list cannot be read. The list and its key will be deleted, and a new list will be created. Your packages are not affected."
 msgstr ""
 
 #: ui/app.slint:1047
@@ -1154,7 +1154,7 @@ msgid "Start over"
 msgstr ""
 
 #: ui/app.slint:1115
-msgid "Some files couldn't be marked"
+msgid "Some files could not be marked"
 msgstr ""
 
 #: ui/app.slint:1119
@@ -1238,11 +1238,11 @@ msgid "Drop files to encrypt"
 msgstr ""
 
 #: ui/app.slint:514
-msgid "Nothing is written until you confirm"
+msgid "No files are written until you confirm"
 msgstr ""
 
 #: ui/app.slint:514
-msgid "Or click to browse. Drop a .lyra file to decrypt it."
+msgid "Click to browse, or drop a .lyra file to decrypt."
 msgstr ""
 
 #: ui/app.slint:55 src/gui/home.rs:996 src/gui/home.rs:1140
@@ -1306,7 +1306,7 @@ msgid "OK"
 msgstr ""
 
 #: ui/confirm.slint:201 ui/settings.slint:1112
-msgid "Checked translation"
+msgid "Reviewed translation"
 msgstr ""
 
 #: ui/confirm.slint:202 ui/settings.slint:1113
@@ -1314,11 +1314,11 @@ msgid "AI-generated translation"
 msgstr ""
 
 #: ui/confirm.slint:210
-msgid "This translation into {} has been reviewed by a fluent speaker. If you still find a mistake, please report it on GitHub."
+msgid "This translation into {} has been reviewed by a fluent speaker. Please report any remaining errors on GitHub."
 msgstr ""
 
 #: ui/confirm.slint:211
-msgid "This translation into {} was generated with AI and hasn't been reviewed by a fluent speaker yet, so some wording may be unnatural or wrong. Switch to English whenever you want to see the original text."
+msgid "This translation into {} was generated with AI and has not yet been reviewed by a fluent speaker. Some wording may be unnatural or incorrect. Switch to English to see the original text."
 msgstr ""
 
 #: ui/confirm.slint:219 ui/confirm.slint:377 ui/widgets.slint:606
@@ -1362,7 +1362,7 @@ msgid "Restarting"
 msgstr ""
 
 #: ui/confirm.slint:366
-msgid "The download is checked against the developer's signature before anything is replaced. Lyra restarts when it's done."
+msgid "The download is verified against the developer's signature before any files are replaced. Lyra restarts when the installation is complete."
 msgstr ""
 
 #: ui/history.slint:164 src/gui/home.rs:1336
@@ -1372,7 +1372,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: ui/history.slint:172
-msgid "File names weren't saved for this package."
+msgid "File names were not saved for this package."
 msgstr ""
 
 #: ui/history.slint:187 ui/workspace.slint:748 src/gui/home.rs:715
@@ -1394,7 +1394,7 @@ msgid "No matches"
 msgstr ""
 
 #: ui/history.slint:381
-msgid "Nothing in your history matches “{}”."
+msgid "No history entries match “{}”."
 msgstr ""
 
 #: ui/history.slint:386
@@ -1414,7 +1414,7 @@ msgid "History is unavailable"
 msgstr ""
 
 #: ui/history.slint:405
-msgid "History couldn't be read"
+msgid "History could not be read"
 msgstr ""
 
 #: ui/history.slint:406
@@ -1422,11 +1422,11 @@ msgid "No packages yet"
 msgstr ""
 
 #: ui/history.slint:408
-msgid "Turn it on in Settings to keep a list of the packages you create."
+msgid "Turn on history in Settings to keep a list of the packages you create."
 msgstr ""
 
 #: ui/history.slint:409
-msgid "{} New packages won't be recorded until this is resolved. Encryption and decryption still work normally."
+msgid "{} New packages will not be recorded until this issue is resolved. Encryption and decryption are not affected."
 msgstr ""
 
 #: ui/history.slint:410
@@ -1434,7 +1434,7 @@ msgid "The history key is missing or the file is damaged. Starting over deletes 
 msgstr ""
 
 #: ui/history.slint:411
-msgid "Packages you encrypt will appear here. The list is encrypted and can only be read on this computer."
+msgid "Encrypted packages appear here. The list is encrypted and can only be read on this computer."
 msgstr ""
 
 #: ui/history.slint:421
@@ -1454,7 +1454,7 @@ msgid "Generated passphrase"
 msgstr ""
 
 #: ui/keys.slint:239
-msgid "My own password"
+msgid "Custom password"
 msgstr ""
 
 #: ui/keys.slint:251
@@ -1462,7 +1462,7 @@ msgid "Passphrase"
 msgstr ""
 
 #: ui/keys.slint:257
-msgid "Write it down or store it in a password manager, separately from the key file. You'll need it to import the key on the other computer."
+msgid "Write down the passphrase or store it in a password manager, separately from the key file. The passphrase is required to import the key on another computer."
 msgstr ""
 
 #: ui/keys.slint:265 ui/workspace.slint:844 ui/workspace.slint:858 ui/workspace.slint:865
@@ -1486,7 +1486,7 @@ msgid "Recovery key"
 msgstr ""
 
 #: ui/keys.slint:319
-msgid "Anyone with this recovery key can open every package locked to this key. Write it on paper and store it securely. Don't photograph it or paste it into a message."
+msgid "Anyone with this recovery key can open every package locked with this key. Write the recovery key on paper and store it securely. Do not photograph the recovery key or include it in a message."
 msgstr ""
 
 #: ui/keys.slint:338
@@ -1506,11 +1506,11 @@ msgid "Open file…"
 msgstr ""
 
 #: ui/keys.slint:367
-msgid "Verify the fingerprint with them in person or on a call before using this key."
+msgid "Verify the fingerprint with the contact in person or by phone before using this key."
 msgstr ""
 
 #: ui/keys.slint:381
-msgid "Working…"
+msgid "Processing…"
 msgstr ""
 
 #: ui/keys.slint:471
@@ -1531,11 +1531,11 @@ msgid "Not backed up"
 msgstr ""
 
 #: ui/keys.slint:547
-msgid "Share your public key so others can lock packages that only you can open. The secret key stays in this computer's keychain."
+msgid "Share your public key so that others can lock packages that only you can open. The secret key remains in the keychain of this computer."
 msgstr ""
 
 #: ui/keys.slint:548
-msgid "This key exists only on this computer. If the computer is lost, packages locked only to this key can't be opened. Export a key file or write down the recovery key."
+msgid "This key exists only on this computer. If the computer is lost, packages locked only with this key cannot be opened. Export a key file or write down the recovery key."
 msgstr ""
 
 #: ui/keys.slint:559 ui/keys.slint:686
@@ -1572,7 +1572,7 @@ msgid "PUB"
 msgstr ""
 
 #: ui/keys.slint:675
-msgid "{} can open packages you lock to them. Include one of your own keys to open them yourself."
+msgid "{} can open packages that you lock for this contact. Include one of your own keys to be able to open these packages yourself."
 msgstr ""
 
 #: ui/keys.slint:768 ui/keys.slint:918
@@ -1588,15 +1588,15 @@ msgid "Add contact"
 msgstr ""
 
 #: ui/keys.slint:830
-msgid "Secret keys are stored in this computer's keychain. Only public keys are shown here."
+msgid "Secret keys are stored in the keychain of this computer. Only public keys are shown here."
 msgstr ""
 
 #: ui/keys.slint:831
-msgid "Contacts are other people's public keys. You can lock packages for them, but contact keys can't open anything."
+msgid "Contacts are the public keys of other people. Packages can be locked for contacts, but contact keys cannot open packages."
 msgstr ""
 
 #: ui/keys.slint:847
-msgid "Your keys couldn't be read"
+msgid "Your keys could not be read"
 msgstr ""
 
 #: ui/keys.slint:848
@@ -1608,15 +1608,15 @@ msgid "No contacts yet"
 msgstr ""
 
 #: ui/keys.slint:850
-msgid "Lyra won't modify the key list until it can be read. Your secret keys are still in the keychain."
+msgid "Lyra will not modify the key list until the list can be read. Your secret keys are still in the keychain."
 msgstr ""
 
 #: ui/keys.slint:851
-msgid "Use a key instead of a password to lock packages. There's nothing to type when opening them, and you can share packages without sharing a password. The secret key stays in this computer's keychain."
+msgid "Packages can be locked with a key instead of a password. No password has to be entered to open them or shared with recipients. The secret key remains in the keychain of this computer."
 msgstr ""
 
 #: ui/keys.slint:852
-msgid "Add someone's public key to lock packages for them. Ask them for their .lyrapub file or their public key copied from Lyra."
+msgid "Add a contact's public key to lock packages for that contact. Contacts can provide a .lyrapub file or a public key copied from Lyra."
 msgstr ""
 
 #: ui/keys.slint:862 src/gui/key_screens.rs:287
@@ -1636,11 +1636,11 @@ msgid "Export a key file"
 msgstr ""
 
 #: ui/keys.slint:904 ui/workspace.slint:942
-msgid "You don't have a key yet."
+msgid "You do not have a key yet."
 msgstr ""
 
 #: ui/keys.slint:904
-msgid "Saves a key as a .lyrakey file, locked with a passphrase."
+msgid "Saves a key as a .lyrakey file protected by a passphrase."
 msgstr ""
 
 #: ui/keys.slint:907
@@ -1660,7 +1660,7 @@ msgid "Enter a recovery key"
 msgstr ""
 
 #: ui/keys.slint:925
-msgid "Type in a recovery key you wrote down."
+msgid "Restores a key from a recovery key that was written down."
 msgstr ""
 
 #: ui/keys.slint:928
@@ -1696,7 +1696,7 @@ msgid "Add a contact"
 msgstr ""
 
 #: ui/keys.slint:959
-msgid "Paste someone's public key or open their .lyrapub file."
+msgid "Paste a contact's public key or open a .lyrapub file."
 msgstr ""
 
 #: ui/keys.slint:962 ui/workspace.slint:664
@@ -1704,15 +1704,15 @@ msgid "Add…"
 msgstr ""
 
 #: ui/keys.slint:986
-msgid "Moving a key safely"
+msgid "Transferring a key securely"
 msgstr ""
 
 #: ui/keys.slint:992
-msgid "A key file can't be opened without its passphrase, so transfer them separately. For example, copy the file using a USB drive or cloud storage, and type the passphrase on the other computer yourself. Never send both in the same message."
+msgid "A key file cannot be opened without its passphrase. Transfer the file and the passphrase separately. For example, copy the file using a USB drive or cloud storage, and enter the passphrase on the other computer yourself. Never send both in the same message."
 msgstr ""
 
 #: ui/keys.slint:999
-msgid "Public keys aren't secret, but verify the fingerprint with the other person, in person or on a call, to confirm the key belongs to them."
+msgid "Public keys are not secret. To confirm that a key belongs to the other person, verify the fingerprint in person or by phone."
 msgstr ""
 
 #: ui/options.slint:109
@@ -1736,7 +1736,7 @@ msgid "Match the system"
 msgstr ""
 
 #: ui/settings.slint:1174
-msgid "Translations marked with a seal have been reviewed by a fluent speaker; the others were generated with AI. Missing translations are shown in English."
+msgid "Translations marked with a seal have been reviewed by a fluent speaker. All others were generated with AI. Missing translations are shown in English."
 msgstr ""
 
 #: ui/settings.slint:277 ui/workspace.slint:834
@@ -1744,11 +1744,11 @@ msgid "Change…"
 msgstr ""
 
 #: ui/settings.slint:283
-msgid "Clear the list when done"
+msgid "Clear the list when finished"
 msgstr ""
 
 #: ui/settings.slint:284
-msgid "Remove staged items after encrypting or decrypting."
+msgid "Removes staged items after encryption or decryption."
 msgstr ""
 
 #: ui/settings.slint:293
@@ -1756,7 +1756,7 @@ msgid "Minimum password length"
 msgstr ""
 
 #: ui/settings.slint:294
-msgid "Applies to new packages only. Longer passwords are harder to guess."
+msgid "Applies to new packages only. Longer passwords are more difficult to guess."
 msgstr ""
 
 #: ui/settings.slint:301
@@ -1770,7 +1770,7 @@ msgid "Keep a history"
 msgstr ""
 
 #: ui/settings.slint:320
-msgid "Record the packages you create. The list is stored encrypted on this computer."
+msgid "Records the packages you create. The list is stored encrypted on this computer."
 msgstr ""
 
 #: ui/settings.slint:337
@@ -1778,11 +1778,11 @@ msgid "Remember file names"
 msgstr ""
 
 #: ui/settings.slint:338
-msgid "Store the names of items in each package. Turning this off deletes saved names."
+msgid "Stores the names of the items in each package. Turning this off deletes saved names."
 msgstr ""
 
 #: ui/settings.slint:338
-msgid "History stores item counts and sizes only."
+msgid "History stores only item counts and sizes."
 msgstr ""
 
 #: ui/settings.slint:348
@@ -1818,11 +1818,11 @@ msgid "Run roundtrip tests"
 msgstr ""
 
 #: ui/settings.slint:387
-msgid "Quits Lyra, runs tests/roundtrip.rs with cargo, then reopens."
+msgid "Quits Lyra, runs tests/roundtrip.rs with cargo, and reopens Lyra."
 msgstr ""
 
 #: ui/settings.slint:388
-msgid "Requires the source code Lyra was built from."
+msgid "Requires the source code from which Lyra was built."
 msgstr ""
 
 #: ui/settings.slint:392
@@ -1834,7 +1834,7 @@ msgid "Show a mock update"
 msgstr ""
 
 #: ui/settings.slint:400
-msgid "Debug builds only. Shows a fake update so you can see how it looks."
+msgid "Debug builds only. Displays a simulated update."
 msgstr ""
 
 #: ui/settings.slint:409
@@ -1842,7 +1842,7 @@ msgid "Mock update importance"
 msgstr ""
 
 #: ui/settings.slint:410
-msgid "Debug builds only. Which kind of update to fake."
+msgid "Debug builds only. Selects the type of update to simulate."
 msgstr ""
 
 #: ui/settings.slint:414
@@ -1866,7 +1866,7 @@ msgid "Mock blocked update"
 msgstr ""
 
 #: ui/settings.slint:425
-msgid "Debug builds only. Fakes a newer one that can't be installed."
+msgid "Debug builds only. Simulates a newer version that cannot be installed."
 msgstr ""
 
 #: ui/settings.slint:429
@@ -1890,7 +1890,7 @@ msgid "Theme"
 msgstr ""
 
 #: ui/settings.slint:443
-msgid "System follows your OS setting."
+msgid "System follows the setting of your operating system."
 msgstr ""
 
 #: ui/settings.slint:447
@@ -1934,7 +1934,7 @@ msgid "Requires Animated motion."
 msgstr ""
 
 #: ui/settings.slint:506
-msgid "Move the pointer across the strings to pluck them."
+msgid "Move the pointer across the strings to play them."
 msgstr ""
 
 #: ui/settings.slint:519
@@ -1942,7 +1942,7 @@ msgid "Save new packages"
 msgstr ""
 
 #: ui/settings.slint:520
-msgid "You can choose a different folder when encrypting."
+msgid "A different folder can be chosen when encrypting."
 msgstr ""
 
 #: ui/settings.slint:524
@@ -1966,11 +1966,11 @@ msgid "Next to the package"
 msgstr ""
 
 #: ui/settings.slint:549
-msgid "Open the folder when done"
+msgid "Open the folder when finished"
 msgstr ""
 
 #: ui/settings.slint:550
-msgid "Show the new package or extracted files."
+msgid "Shows the new package or the extracted files."
 msgstr ""
 
 #: ui/settings.slint:564
@@ -2006,27 +2006,27 @@ msgid "Lyra {}"
 msgstr ""
 
 #: ui/settings.slint:647
-msgid "Don't install this version. It isn't signed with Lyra's key."
+msgid "This update cannot be installed because the signature does not match. Do not install this version manually."
 msgstr ""
 
 #: ui/settings.slint:648
-msgid "Not ready yet: its signature is missing. It may still be uploading."
+msgid "This update cannot be installed because the signature file is missing."
 msgstr ""
 
 #: ui/settings.slint:649
-msgid "Not ready yet: its update information is missing. It may still be uploading."
+msgid "This update cannot be installed because the update information is missing."
 msgstr ""
 
 #: ui/settings.slint:686
-msgid "No update to install"
+msgid "No installable updates"
 msgstr ""
 
 #: ui/settings.slint:687
-msgid "You're up to date"
+msgid "Lyra is up to date"
 msgstr ""
 
 #: ui/settings.slint:688
-msgid "Couldn't check for updates"
+msgid "Updates could not be checked"
 msgstr ""
 
 #: ui/settings.slint:689
@@ -2034,31 +2034,31 @@ msgid "Not checked yet"
 msgstr ""
 
 #: ui/settings.slint:697
-msgid "You have the newest version that can be installed."
+msgid "The latest installable version is already installed."
 msgstr ""
 
 #: ui/settings.slint:698
-msgid "Lyra {} is the newest version."
+msgid "Lyra {} is the latest version."
 msgstr ""
 
 #: ui/settings.slint:700
-msgid "Looking for a new version on GitHub."
+msgid "Checking GitHub for new versions."
 msgstr ""
 
 #: ui/settings.slint:701
-msgid "If there's an update, you'll see it here."
+msgid "Available updates are shown here."
 msgstr ""
 
 #: ui/settings.slint:755
-msgid "You'll need to install this one yourself"
+msgid "Manual installation required"
 msgstr ""
 
 #: ui/settings.slint:764
-msgid "Please install this one as soon as you can."
+msgid "Install this update as soon as possible."
 msgstr ""
 
 #: ui/settings.slint:765
-msgid "Lyra can't do it for you this time. Download it from GitHub and install it the way you did the first time."
+msgid "This update must be downloaded from GitHub and installed manually."
 msgstr ""
 
 #: ui/settings.slint:785
@@ -2066,7 +2066,7 @@ msgid "Pre-release"
 msgstr ""
 
 #: ui/settings.slint:805
-msgid "A new version is available. You have version {} installed."
+msgid "A new version is available. The installed version is {}."
 msgstr ""
 
 #: ui/settings.slint:825
@@ -2078,7 +2078,7 @@ msgid "Download Lyra {}"
 msgstr ""
 
 #: ui/settings.slint:855
-msgid "Lyra is in early development. Keep separate backups of important files, because a lost or damaged package can't be recovered."
+msgid "Lyra is in early development. Keep separate backups of important files. Lost or damaged packages cannot be recovered."
 msgstr ""
 
 #: ui/settings.slint:867
@@ -2118,11 +2118,11 @@ msgid "Check automatically"
 msgstr ""
 
 #: ui/settings.slint:947
-msgid "Lyra checks when it starts, about once an hour after that, and when you open Updates."
+msgid "Lyra checks for updates at startup, about once an hour, and when the Updates page is opened."
 msgstr ""
 
 #: ui/settings.slint:948
-msgid "Lyra only checks when you click Check now."
+msgid "Lyra checks for updates only when Check now is clicked."
 msgstr ""
 
 #: ui/settings.slint:957
@@ -2130,7 +2130,7 @@ msgid "Include pre-releases"
 msgstr ""
 
 #: ui/settings.slint:958
-msgid "Get test versions before everyone else. They might have more bugs."
+msgid "Provides access to test versions before general release. Test versions may contain more errors."
 msgstr ""
 
 #: ui/settings.slint:967
@@ -2138,15 +2138,15 @@ msgid "Last checked"
 msgstr ""
 
 #: ui/settings.slint:968
-msgid "Lyra only asks GitHub for new versions. Your files and settings are never sent."
+msgid "Lyra only requests version information from GitHub. Your files and settings are never sent."
 msgstr ""
 
 #: ui/settings.slint:976
-msgid "What's new in {}"
+msgid "New in {}"
 msgstr ""
 
 #: ui/settings.slint:977
-msgid "See what changed in the version you have."
+msgid "View the changes in the installed version."
 msgstr ""
 
 #: ui/settings.slint:988
@@ -2154,7 +2154,7 @@ msgid "All releases"
 msgstr ""
 
 #: ui/settings.slint:989
-msgid "Every version of Lyra on GitHub, and what changed in each."
+msgid "View all versions of Lyra and their changes on GitHub."
 msgstr ""
 
 #: ui/theme.slint:28
@@ -2198,15 +2198,15 @@ msgid "Update available"
 msgstr ""
 
 #: ui/workspace.slint:1009 ui/workspace.slint:1012
-msgid "Drop files anywhere to add them."
+msgid "Drop files anywhere in the window to add them."
 msgstr ""
 
 #: ui/workspace.slint:1010
-msgid "Drag files from one group to another to move them."
+msgid "Drag files between groups to move them."
 msgstr ""
 
 #: ui/workspace.slint:1011
-msgid "Drag a file below the others to put it in a package of its own."
+msgid "Drag a file below the others to create a separate package."
 msgstr ""
 
 #: ui/workspace.slint:205 ui/workspace.slint:794 ui/workspace.slint:798
@@ -2222,7 +2222,7 @@ msgid "Packages"
 msgstr ""
 
 #: ui/workspace.slint:638
-msgid "Drop here for a separate package"
+msgid "Drop here to create a separate package"
 msgstr ""
 
 #: ui/workspace.slint:672
@@ -2250,7 +2250,7 @@ msgid "Encrypt"
 msgstr ""
 
 #: ui/workspace.slint:808
-msgid "Each group becomes its own package, named in the list. They're all locked the same way."
+msgid "Each group becomes a separate package with the name shown in the list. All packages are locked with the same method."
 msgstr ""
 
 #: ui/workspace.slint:815
@@ -2266,7 +2266,7 @@ msgid "Lock with"
 msgstr ""
 
 #: ui/workspace.slint:915
-msgid "Who can open it"
+msgid "People who can open the package"
 msgstr ""
 
 #: ui/workspace.slint:924
@@ -2274,9 +2274,9 @@ msgid "You"
 msgstr ""
 
 #: ui/workspace.slint:949
-msgid "Set one up in Keys"
+msgid "Create a key in Keys"
 msgstr ""
 
 #: ui/workspace.slint:970
-msgid "If you lose the password or key, the files can't be recovered."
+msgid "If the password or key is lost, the files cannot be recovered."
 msgstr ""

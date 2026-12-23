@@ -635,7 +635,7 @@ export component Workspace inherits Rectangle {
                     background: Theme.accent.mix(Theme.ink, 0.14);
 
                     Text {
-                        text: @tr("Drop here for a separate package");
+                        text: @tr("Drop here to create a separate package");
                         font-size: 14px;
                         color: Theme.accent;
                         horizontal-alignment: center;
@@ -805,7 +805,7 @@ export component Workspace inherits Rectangle {
                     }
 
                     if root.several: Text {
-                        text: @tr("Each group becomes its own package, named in the list. They're all locked the same way.");
+                        text: @tr("Each group becomes a separate package with the name shown in the list. All packages are locked with the same method.");
                         font-size: 13px;
                         color: Theme.bone-dim;
                         wrap: word-wrap;
@@ -912,7 +912,7 @@ export component Workspace inherits Rectangle {
                         spacing: 4px;
 
                         Text {
-                            text: @tr("Who can open it");
+                            text: @tr("People who can open the package");
                             font-size: 13px;
                             color: Theme.bone-dim;
                         }
@@ -939,14 +939,14 @@ export component Workspace inherits Rectangle {
                             spacing: 8px;
 
                             Text {
-                                text: @tr("You don't have a key yet.");
+                                text: @tr("You do not have a key yet.");
                                 font-size: 13px;
                                 color: Theme.bone;
                                 wrap: word-wrap;
                             }
 
                             GrayButton {
-                                text: @tr("Set one up in Keys");
+                                text: @tr("Create a key in Keys");
                                 clicked => { root.go-keys(); }
                             }
                         }
@@ -967,7 +967,7 @@ export component Workspace inherits Rectangle {
                     }
 
                     if !root.decrypting: Text {
-                        text: @tr("If you lose the password or key, the files can't be recovered.");
+                        text: @tr("If the password or key is lost, the files cannot be recovered.");
                         font-size: 13px;
                         color: Theme.bone-dim;
                         wrap: word-wrap;
@@ -1006,10 +1006,10 @@ export component Workspace inherits Rectangle {
             width: (reveal.visible ? root.list-w : root.width) - root.pad - 20px;
             height: root.status-h - 1px;
             text: root.working ? root.work-text : root.result != "" ? root.result
-                : root.decrypting ? @tr("Drop files anywhere to add them.")
-                : root.several ? @tr("Drag files from one group to another to move them.")
-                : root.can-split ? @tr("Drag a file below the others to put it in a package of its own.")
-                : @tr("Drop files anywhere to add them.");
+                : root.decrypting ? @tr("Drop files anywhere in the window to add them.")
+                : root.several ? @tr("Drag files between groups to move them.")
+                : root.can-split ? @tr("Drag a file below the others to create a separate package.")
+                : @tr("Drop files anywhere in the window to add them.");
             font-size: 14px;
             color: !root.working && root.failed ? Theme.brick
                 : !root.working && root.result != "" ? Theme.verdigris : Theme.bone-dim;

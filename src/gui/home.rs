@@ -58,14 +58,14 @@ impl PackageStatus {
     /// The text beside the package in the list, and its state there.
     fn label(&self, alone: bool) -> (String, i32) {
         match self {
-            Self::Locked => (tr!("Needs a password"), 0),
+            Self::Locked => (tr!("Password required"), 0),
             Self::Unlocked(_) => (tr!("Unlocked"), 1),
-            Self::MyKey => (tr!("Your key opens it"), 1),
+            Self::MyKey => (tr!("Opens with your key"), 1),
             // a single package is only checked when decrypting
             Self::KeyUnchecked if alone => (tr!("Locked with a key"), 0),
             Self::KeyUnchecked => (tr!("Checking…"), 3),
             Self::NoKey(_) => (tr!("No matching key"), 2),
-            Self::Bad(_) => (tr!("Can't be opened"), 2),
+            Self::Bad(_) => (tr!("Cannot be opened"), 2),
         }
     }
 }
@@ -700,14 +700,14 @@ impl App {
         let locked = statuses.iter().filter(|s| matches!(s, PackageStatus::Locked)).count();
         ui.set_needs_password(locked > 0);
         let note = match statuses.as_slice() {
-            [PackageStatus::Locked] => tr!("The contents go into a new folder, so nothing is overwritten."),
-            [PackageStatus::Bad(why)] => tr!("This package can't be opened: {}", why),
+            [PackageStatus::Locked] => tr!("The contents are extracted into a new folder. Existing files are not overwritten."),
+            [PackageStatus::Bad(why)] => tr!("This package cannot be opened: {}", why),
             [PackageStatus::NoKey(why)] => why.clone(),
-            [_] => tr!("This package is locked with a key. Lyra will use the matching key on this computer, so no password is needed."),
+            [_] => tr!("This package is locked with a key. Lyra uses the matching key on this computer, and no password is required."),
             _ if locked > 0 => {
-                tr!("A password you enter is tried on every locked package. Each one goes into a new folder.")
+                tr!("The password is tried on every locked package. Each package is extracted into a new folder.")
             }
-            _ => tr!("The contents go into a new folder, so nothing is overwritten."),
+            _ => tr!("The contents are extracted into a new folder. Existing files are not overwritten."),
         };
         ui.set_pkg_status(note.into());
         let ready = statuses.iter().filter(|s| s.ready()).count();
@@ -825,13 +825,13 @@ impl App {
         let others = targets.iter().filter(|t| t.checked && !t.mine).count();
         let note = match (mine, others) {
             (_, 0) => String::new(),
-            (0, 1) => tr!("Only that person can open it. You won't be able to open it yourself."),
+            (0, 1) => tr!("Only this person can open the package. You will not be able to open the package yourself."),
             (0, n) => trn!(
-                "Only those {n} people can open it. You won't be able to open it yourself.",
-                "Only those {n} people can open it. You won't be able to open it yourself.",
+                "Only these {n} people can open the package. You will not be able to open the package yourself.",
+                "Only these {n} people can open the package. You will not be able to open the package yourself.",
                 n
             ),
-            (_, n) => trn!("You and {n} other person can open it.", "You and {n} other people can open it.", n),
+            (_, n) => trn!("You and {n} other person can open the package.", "You and {n} other people can open the package.", n),
         };
         drop(st);
         sync_model(&self.lock_model, rows);
@@ -888,7 +888,7 @@ impl App {
                 })
                 .collect(),
             Err(e) => {
-                let why = tr!("Your keys can't be used right now. {}", e);
+                let why = tr!("Your keys are currently unavailable. {}", e);
                 asked.into_iter().map(|id| (id, PackageStatus::NoKey(why.clone()))).collect()
             }
         };
@@ -958,12 +958,12 @@ impl App {
 
         let lock = if with_keys {
             if home.lock_targets.is_empty() {
-                return Err((Field::Keys, tr!("Create a key in Keys first, or lock it with a password.")));
+                return Err((Field::Keys, tr!("Create a key in Keys first, or lock the package with a password.")));
             }
             let keys: Vec<PublicKey> =
                 home.lock_targets.iter().filter(|t| t.checked).map(|t| t.public.clone()).collect();
             if keys.is_empty() {
-                return Err((Field::Keys, tr!("Choose at least one key.")));
+                return Err((Field::Keys, tr!("Select at least one key.")));
             }
             Lock::Keys(keys)
         } else {
@@ -976,14 +976,14 @@ impl App {
                 return Err((
                     Field::Password,
                     trn!(
-                        "Use at least {n} character. You can change the minimum in Settings under General.",
-                        "Use at least {n} characters. You can change the minimum in Settings under General.",
+                        "Use at least {n} character. The minimum length can be changed in Settings under General.",
+                        "Use at least {n} characters. The minimum length can be changed in Settings under General.",
                         min
                     ),
                 ));
             }
             if password != ui.get_confirm() {
-                return Err((Field::Confirm, tr!("The passwords don't match.")));
+                return Err((Field::Confirm, tr!("The passwords do not match.")));
             }
             Lock::Password(SecretString::from(password.to_string()))
         };
@@ -991,7 +991,7 @@ impl App {
 
         let caption = match packs.as_slice() {
             [one] => tr!("Encrypting {}", describe_counts(&one.inputs)),
-            many => trn!("Making {n} package", "Making {n} packages", many.len()),
+            many => trn!("Creating {n} package", "Creating {n} packages", many.len()),
         };
         let prep = if with_keys { tr!("Locking with your keys") } else { tr!("Deriving key from password") };
         self.start(Job::Encrypt { packs, lock }, caption, prep);
@@ -1083,11 +1083,11 @@ impl App {
             self.refuse((
                 Field::Password,
                 if opened == 0 {
-                    tr!("Wrong password.")
+                    tr!("Incorrect password.")
                 } else {
                     trn!(
-                        "{n} package still needs its password.",
-                        "{n} packages still need their password.",
+                        "{n} package still requires a password.",
+                        "{n} packages still require a password.",
                         locked
                     )
                 },
@@ -1115,7 +1115,7 @@ impl App {
                 }
                 (Some(PackageStatus::KeyUnchecked | PackageStatus::MyKey), _) => match &guard.keys {
                     Ok(ring) => Unlocker::MyKeys(ring.secrets.clone(), ring.key_ids()),
-                    Err(e) => return Err((Field::Keys, tr!("Your keys can't be used right now. {}", e))),
+                    Err(e) => return Err((Field::Keys, tr!("Your keys are currently unavailable. {}", e))),
                 },
                 _ => continue,
             };
@@ -1188,7 +1188,7 @@ impl App {
             Outcome::Sealed { done, failed } => {
                 let folder = done.first().map(|d| display_path(&parent_of(&d.output))).unwrap_or_default();
                 let text = match done.as_slice() {
-                    [] => tr!("Couldn't encrypt"),
+                    [] => tr!("Encryption failed"),
                     [one] => tr!("Saved {0} in {1}", file_name(&one.output), folder),
                     many => trn!("Saved {n} package in {}", "Saved {n} packages in {}", many.len(), folder),
                 };
@@ -1200,7 +1200,7 @@ impl App {
             }
             Outcome::Opened { done, failed } => {
                 let text = match done.as_slice() {
-                    [] => tr!("Couldn't decrypt"),
+                    [] => tr!("Decryption failed"),
                     [(_, dest, files)] => {
                         trn!("Extracted {n} file to {}", "Extracted {n} files to {}", *files, display_path(dest))
                     }
@@ -1222,7 +1222,7 @@ impl App {
 
         problem = problem.or(match failed.as_slice() {
             [] => None,
-            [(_, LyraError::WrongPassphrase)] if done.is_empty() => Some((Field::Password, tr!("Wrong password."))),
+            [(_, LyraError::WrongPassphrase)] if done.is_empty() => Some((Field::Password, tr!("Incorrect password."))),
             [(_, LyraError::NoMatchingKey)] if done.is_empty() => Some((Field::Keys, no_key_text())),
             [(_, e)] if done.is_empty() => Some((Field::General, error_text(e))),
             many => {
@@ -1230,9 +1230,9 @@ impl App {
                     many.iter().map(|(p, e)| format!("{}: {}", file_name(p), error_text(e))).collect();
                 let lines = lines.join("\n");
                 let text = if decrypted {
-                    trn!("{n} couldn't be opened:\n{}", "{n} couldn't be opened:\n{}", many.len(), lines)
+                    trn!("{n} could not be opened:\n{}", "{n} could not be opened:\n{}", many.len(), lines)
                 } else {
-                    trn!("{n} couldn't be made:\n{}", "{n} couldn't be made:\n{}", many.len(), lines)
+                    trn!("{n} could not be created:\n{}", "{n} could not be created:\n{}", many.len(), lines)
                 };
                 Some((Field::General, text))
             }
@@ -1310,7 +1310,7 @@ impl App {
 /// Asks whether to keep extracted files that couldn't be marked as downloaded.
 /// Runs on the worker thread and waits for the answer.
 pub(super) fn ask_unmarked(package: &Path, files: &[PathBuf]) -> bool {
-    let message = tr!("{} was downloaded, but these files couldn't be marked as coming from the internet. Your system may open them without its usual warning. Only keep them if you trust whoever made the package.", file_name(package));
+    let message = tr!("{} was downloaded, but the following files could not be marked as coming from the internet. Your system may open these files without the usual warning. Keep these files only if you trust the creator of the package.", file_name(package));
     let list = unmarked_list(files);
     let (answer, answered) = mpsc::channel();
     let _ = slint::invoke_from_event_loop(move || {
@@ -1339,7 +1339,7 @@ fn unmarked_list(files: &[PathBuf]) -> String {
 }
 
 fn no_key_text() -> String {
-    tr!("None of the keys on this computer can open it. If it was locked to a key from another computer, import that key from the Transfer page in Keys.")
+    tr!("No key on this computer can open this package. If the package was locked with a key from another computer, import that key on the Transfer page in Keys.")
 }
 
 // ---- jobs ----
@@ -1530,10 +1530,10 @@ fn short_path(path: &Path) -> String {
 /// Why a package name can't be used, if it can't.
 fn check_name(name: &str) -> Result<(), String> {
     if name.is_empty() {
-        return Err(tr!("Give the package a name."));
+        return Err(tr!("Enter a package name."));
     }
     if name.contains(['/', '\\']) || name.starts_with('.') {
-        return Err(tr!("Names can't contain slashes or start with a dot."));
+        return Err(tr!("Names cannot contain slashes or start with a period."));
     }
     Ok(())
 }

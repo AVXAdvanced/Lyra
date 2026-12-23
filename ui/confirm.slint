@@ -198,7 +198,7 @@ export component TranslationInfo inherits Rectangle {
                 spacing: 12px;
 
                 Text {
-                    text: root.lang.checked ? @tr("Checked translation")
+                    text: root.lang.checked ? @tr("Reviewed translation")
                         : @tr("AI-generated translation");
                     font-family: Theme.serif;
                     font-size: 30px;
@@ -207,8 +207,8 @@ export component TranslationInfo inherits Rectangle {
                 }
 
                 Text {
-                    text: root.lang.checked ? @tr("This translation into {} has been reviewed by a fluent speaker. If you still find a mistake, please report it on GitHub.", root.lang.name)
-                        : @tr("This translation into {} was generated with AI and hasn't been reviewed by a fluent speaker yet, so some wording may be unnatural or wrong. Switch to English whenever you want to see the original text.", root.lang.name);
+                    text: root.lang.checked ? @tr("This translation into {} has been reviewed by a fluent speaker. Please report any remaining errors on GitHub.", root.lang.name)
+                        : @tr("This translation into {} was generated with AI and has not yet been reviewed by a fluent speaker. Some wording may be unnatural or incorrect. Switch to English to see the original text.", root.lang.name);
                     font-size: 13px;
                     color: Theme.bone-dim;
                     wrap: word-wrap;
@@ -363,7 +363,7 @@ export component UpdateProgress inherits Rectangle {
                     }
 
                     Text {
-                        text: @tr("The download is checked against the developer's signature before anything is replaced. Lyra restarts when it's done.");
+                        text: @tr("The download is verified against the developer's signature before any files are replaced. Lyra restarts when the installation is complete.");
                         font-size: 12px;
                         color: Theme.bone-dim;
                         wrap: word-wrap;

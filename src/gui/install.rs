@@ -72,7 +72,7 @@ pub enum Error {
 
 impl From<io::Error> for Error {
     fn from(e: io::Error) -> Self {
-        Self::Failed(tr!("Couldn't install the update: {}", e))
+        Self::Failed(tr!("The update could not be installed: {}", e))
     }
 }
 
@@ -100,7 +100,7 @@ fn bundle_path() -> Option<PathBuf> {
 /// when it's on, whatever the saved release says.
 pub fn install(release: &Release, prereleases: bool, cancel: &AtomicBool, progress: &dyn Fn(Step)) -> Result<PathBuf, Error> {
     progress(Step::Preparing);
-    let bundle = bundle_path().ok_or_else(|| Error::Failed(tr!("Lyra can't find where it's installed.")))?;
+    let bundle = bundle_path().ok_or_else(|| Error::Failed(tr!("The installation location of Lyra could not be determined.")))?;
     let parent = bundle.parent().ok_or(Error::NotWritable)?.to_path_buf();
 
     // 1. the signed manifest, fetched again
@@ -109,30 +109,30 @@ pub fn install(release: &Release, prereleases: bool, cancel: &AtomicBool, progre
         Ok(m) => m,
         Err(ManifestError::Network(e)) => return Err(Error::Failed(e)),
         Err(ManifestError::Newer { .. }) => {
-            return Err(Error::Failed(tr!("This update has to be downloaded and installed by hand.")));
+            return Err(Error::Failed(tr!("This update must be downloaded and installed manually.")));
         }
         Err(ManifestError::Blocked(_, why)) => {
-            return Err(Error::Failed(tr!("This update isn't signed by Lyra's developer, so it wasn't installed ({}).", why)));
+            return Err(Error::Failed(tr!("The update was not installed because the signature could not be verified ({}).", why)));
         }
     };
     if !updates::is_newer(&manifest.version, env!("CARGO_PKG_VERSION")) {
-        return Err(Error::Failed(tr!("This update isn't newer than the installed version.")));
+        return Err(Error::Failed(tr!("This update is not newer than the installed version.")));
     }
     if updates::is_prerelease(&manifest.version) && !prereleases {
-        return Err(Error::Failed(tr!("This update is a pre-release. Turn on Include pre-releases in Update options to install it.")));
+        return Err(Error::Failed(tr!("This update is a pre-release. To install pre-releases, turn on Include pre-releases in Update options.")));
     }
     if !manifest.importance.installable() {
-        return Err(Error::Failed(tr!("This update has to be downloaded and installed by hand.")));
+        return Err(Error::Failed(tr!("This update must be downloaded and installed manually.")));
     }
     let asset = manifest
         .asset_for_this_platform()
-        .ok_or_else(|| Error::Failed(tr!("This update has no download for this computer.")))?
+        .ok_or_else(|| Error::Failed(tr!("This update does not include a download for this computer.")))?
         .clone();
     if asset.size > MAX_DOWNLOAD {
-        return Err(Error::Failed(tr!("The update is unexpectedly large, so it wasn't downloaded.")));
+        return Err(Error::Failed(tr!("The update was not downloaded because the file is larger than expected.")));
     }
     let url = updates::asset_url(&release.tag, &asset.name)
-        .ok_or_else(|| Error::Failed(tr!("This update's download can't be used.")))?;
+        .ok_or_else(|| Error::Failed(tr!("The download for this update is not valid.")))?;
 
     // 2. download next to the app
     let mut staging = Staging::create(&parent)?;
@@ -177,7 +177,7 @@ fn replace(
             // the only copy of the app is in the staging folder: keep it
             staging.keep = true;
             return Err(Error::Failed(tr!(
-                "The update couldn't be installed, and Lyra couldn't be put back. It is in {}.",
+                "The update could not be installed, and the previous version of Lyra could not be restored. The previous version is located in {}.",
                 old.display()
             )));
         }
@@ -236,7 +236,7 @@ struct Staging {
 impl Staging {
     fn create(parent: &Path) -> Result<Self, Error> {
         let mut random = [0u8; 8];
-        getrandom::fill(&mut random).map_err(|_| Error::Failed(tr!("Couldn't install the update.")))?;
+        getrandom::fill(&mut random).map_err(|_| Error::Failed(tr!("The update could not be installed.")))?;
         let path = parent.join(format!("{STAGING_PREFIX}{}", release::to_hex(&random)));
         match fs::create_dir(&path) {
             Ok(()) => Ok(Self { path, keep: false }),
@@ -284,7 +284,7 @@ fn download(
         }
         done += n as u64;
         if done > asset.size {
-            return Err(Error::Failed(tr!("The download doesn't match the signed release, so it wasn't installed.")));
+            return Err(Error::Failed(tr!("The update was not installed because the download does not match the signed release.")));
         }
         hasher.update(&buf[..n]);
         file.write_all(&buf[..n])?;
@@ -296,7 +296,7 @@ fn download(
     progress(Step::Downloading { done, total: asset.size });
     file.sync_all()?;
     if done != asset.size || release::to_hex(&hasher.finalize()) != asset.sha256.to_ascii_lowercase() {
-        return Err(Error::Failed(tr!("The download doesn't match the signed release, so it wasn't installed.")));
+        return Err(Error::Failed(tr!("The update was not installed because the download does not match the signed release.")));
     }
     Ok(())
 }
@@ -304,7 +304,7 @@ fn download(
 /// Unpacks a `.tar.gz` holding `Lyra.app/` into `dest`. Anything else in it
 /// stops the update.
 fn unpack(archive: &Path, dest: &Path, cancel: &AtomicBool) -> Result<(), Error> {
-    let bad = || Error::Failed(tr!("The update's archive isn't a Lyra app, so it wasn't installed."));
+    let bad = || Error::Failed(tr!("The update was not installed because the archive does not contain Lyra."));
     fs::create_dir(dest)?;
     let mut tar = tar::Archive::new(flate2::read::GzDecoder::new(File::open(archive)?));
     tar.set_preserve_permissions(false);
@@ -337,7 +337,7 @@ fn unpack(archive: &Path, dest: &Path, cancel: &AtomicBool) -> Result<(), Error>
 }
 
 fn check_bundle(bundle: &Path, version: &str) -> Result<(), Error> {
-    let bad = || Error::Failed(tr!("The update's archive isn't a Lyra app, so it wasn't installed."));
+    let bad = || Error::Failed(tr!("The update was not installed because the archive does not contain Lyra."));
     let plist = fs::read_to_string(bundle.join("Contents/Info.plist")).map_err(|_| bad())?;
     let says = |key: &str, value: &str| plist.contains(&format!("<key>{key}</key><string>{value}</string>"));
     if !says("CFBundleIdentifier", BUNDLE_ID) || !says("CFBundleShortVersionString", version) {

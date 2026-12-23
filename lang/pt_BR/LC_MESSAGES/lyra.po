@@ -16,11 +16,11 @@ msgstr "Nenhum resultado de teste foi informado."
 msgid "{0}\n\nFull output: {1}"
 msgstr "{0}\n\nSaída completa: {1}"
 
-msgid "Couldn't start cargo: {}"
+msgid "cargo could not be started: {}"
 msgstr "Não foi possível iniciar o cargo: {}"
 
-msgid "This system doesn't give Lyra a folder to keep its history in."
-msgstr "Este sistema não oferece ao Lyra uma pasta para guardar o histórico."
+msgid "No folder for storing the history is available on this system."
+msgstr "Não há uma pasta disponível neste sistema para armazenar o histórico."
 
 msgid "the macOS Keychain"
 msgstr "Chaves do macOS"
@@ -31,19 +31,19 @@ msgstr "Gerenciador de Credenciais do Windows"
 msgid "the system keyring"
 msgstr "Chaveiro do sistema"
 
-msgid "Lyra wasn't given access to {}, where the key that locks your history is kept."
-msgstr "O Lyra não recebeu acesso a {}, onde fica a chave que protege seu histórico."
+msgid "Lyra was not granted access to {}, which stores the key for your history."
+msgstr "O Lyra não recebeu acesso a {}, onde está armazenada a chave do seu histórico."
 
-msgid "Lyra couldn't open {}, where the key that locks your history is kept."
-msgstr "O Lyra não conseguiu abrir {}, onde fica a chave que protege seu histórico."
+msgid "Lyra could not open {}, which stores the key for your history."
+msgstr "O Lyra não conseguiu abrir {}, onde está armazenada a chave do seu histórico."
 
-msgid "Lyra couldn't use {}, where the key that locks your history is kept."
-msgstr "O Lyra não conseguiu usar {}, onde fica a chave que protege seu histórico."
+msgid "Lyra could not use {}, which stores the key for your history."
+msgstr "O Lyra não conseguiu usar {}, onde está armazenada a chave do seu histórico."
 
-msgid "The history key couldn't be removed from the keychain ({})."
+msgid "The history key could not be removed from the keychain ({})."
 msgstr "Não foi possível remover a chave do histórico do chaveiro ({})."
 
-msgid "The history file couldn't be deleted ({})."
+msgid "The history file could not be deleted ({})."
 msgstr "Não foi possível apagar o arquivo do histórico ({})."
 
 msgid "Created {}"
@@ -52,14 +52,14 @@ msgstr "{} criado"
 msgid "Added {}"
 msgstr "{} adicionado"
 
-msgid "Couldn't save your key list"
-msgstr "Não foi possível salvar sua lista de chaves"
+msgid "The key list could not be saved"
+msgstr "Não foi possível salvar a lista de chaves"
 
-msgid "The change will be lost when Lyra closes ({})."
-msgstr "A alteração será perdida quando o Lyra for fechado ({})."
+msgid "This change will be lost when Lyra closes ({})."
+msgstr "Esta alteração será perdida quando o Lyra for fechado ({})."
 
-msgid "Choose a name you'll recognise, such as the computer it's for. The name is visible to you and to anyone you send the public key to."
-msgstr "Escolha um nome que você reconheça, como o do computador a que ela se destina. O nome fica visível para você e para quem receber a chave pública."
+msgid "Choose a recognisable name, such as the name of the computer the key is for. The name is visible to you and to anyone who receives the public key."
+msgstr "Escolha um nome reconhecível, como o do computador ao qual a chave se destina. O nome é visível para você e para qualquer pessoa que receba a chave pública."
 
 msgid "Create"
 msgstr "Criar"
@@ -70,17 +70,17 @@ msgstr "Minha chave"
 msgid "Key {}"
 msgstr "Chave {}"
 
-msgid "Give the key a name."
-msgstr "Dê um nome à chave."
+msgid "Enter a key name."
+msgstr "Insira um nome para a chave."
 
 msgid "Back up “{}”"
 msgstr "Fazer backup de “{}”"
 
-msgid "Your key has been created. Back it up now so you can still open your packages if this computer is lost. You can also do this later from Your keys."
-msgstr "Sua chave foi criada. Faça o backup agora para poder abrir seus pacotes mesmo se este computador for perdido. Você também pode fazer isso depois em Suas chaves."
+msgid "Your key has been created. Back up the key now to keep access to your packages if this computer is lost. The key can also be backed up later from Your keys."
+msgstr "Sua chave foi criada. Faça agora o backup da chave para manter o acesso aos seus pacotes em caso de perda deste computador. O backup também pode ser feito mais tarde em Suas chaves."
 
-msgid "Give it a name."
-msgstr "Dê um nome a ela."
+msgid "Enter a name."
+msgstr "Insira um nome."
 
 msgid "Export “{}”"
 msgstr "Exportar “{}”"
@@ -88,8 +88,8 @@ msgstr "Exportar “{}”"
 msgid "Export a key"
 msgstr "Exportar uma chave"
 
-msgid "The key is saved as a .lyrakey file protected by a passphrase. Import it on another computer or keep it as a backup."
-msgstr "A chave é salva como um arquivo .lyrakey protegido por uma frase secreta. Importe-o em outro computador ou guarde-o como backup."
+msgid "The key is saved as a .lyrakey file protected by a passphrase. Import the file on another computer, or keep the file as a backup."
+msgstr "A chave é salva como um arquivo .lyrakey protegido por uma frase secreta. Importe o arquivo em outro computador ou guarde o arquivo como backup."
 
 msgid "Save key file…"
 msgstr "Salvar arquivo de chave…"
@@ -99,7 +99,7 @@ msgid_plural "Use at least {n} characters. Key files are often copied to other d
 msgstr[0] "Use pelo menos {n} caractere. Arquivos de chave costumam ser copiados para outros dispositivos, por isso uma senha forte é importante."
 msgstr[1] "Use pelo menos {n} caracteres. Arquivos de chave costumam ser copiados para outros dispositivos, por isso uma senha forte é importante."
 
-msgid "The passwords don't match."
+msgid "The passwords do not match."
 msgstr "As senhas não coincidem."
 
 msgid "Save key file"
@@ -108,17 +108,17 @@ msgstr "Salvar arquivo de chave"
 msgid "Lyra key"
 msgstr "Chave do Lyra"
 
-msgid "This key is missing from the keychain, so it can't be exported."
-msgstr "Esta chave não está no chaveiro, por isso não pode ser exportada."
+msgid "This key cannot be exported because it is missing from the keychain."
+msgstr "Esta chave não pode ser exportada porque não está no chaveiro."
 
-msgid "The file couldn't be saved ({})."
+msgid "The file could not be saved ({})."
 msgstr "Não foi possível salvar o arquivo ({})."
 
-msgid "{0} in {1} is locked with your password. To use it on another computer, open Keys, Transfer, Import a key file. Keep the file and the password apart."
+msgid "{0} in {1} is locked with your password. To use the key on another computer, open Keys, Transfer, Import a key file. Store the file and the password separately."
 msgstr "{0} em {1} está protegido pela sua senha. Para usar a chave em outro computador, abra Chaves, Transferir, Importar um arquivo de chave. Guarde o arquivo e a senha separadamente."
 
-msgid "{0} in {1} is locked with the passphrase you were shown. To use it on another computer, open Keys, Transfer, Import a key file. Keep the file and the passphrase apart."
-msgstr "{0} em {1} está protegido pela frase secreta que foi mostrada. Para usar a chave em outro computador, abra Chaves, Transferir, Importar um arquivo de chave. Guarde o arquivo e a frase secreta separadamente."
+msgid "{0} in {1} is locked with the generated passphrase. To use the key on another computer, open Keys, Transfer, Import a key file. Store the file and the passphrase separately."
+msgstr "{0} em {1} está protegido pela frase secreta gerada. Para usar a chave em outro computador, abra Chaves, Transferir, Importar um arquivo de chave. Guarde o arquivo e a frase secreta separadamente."
 
 msgid "Key file saved"
 msgstr "Arquivo de chave salvo"
@@ -126,35 +126,35 @@ msgstr "Arquivo de chave salvo"
 msgid "The file is too large to be a key file."
 msgstr "O arquivo é grande demais para ser um arquivo de chave."
 
-msgid "The file couldn't be read ({})."
+msgid "The file could not be read ({})."
 msgstr "Não foi possível ler o arquivo ({})."
 
 msgid "Not a key file"
-msgstr "Não é um arquivo de chave"
+msgstr "Arquivo de chave inválido"
 
-msgid "{} isn't a key file exported from Lyra."
+msgid "{} is not a key file exported from Lyra."
 msgstr "{} não é um arquivo de chave exportado do Lyra."
 
-msgid "Couldn't open the key file"
+msgid "The key file could not be opened"
 msgstr "Não foi possível abrir o arquivo de chave"
 
-msgid "Type the passphrase or password {} was saved with."
-msgstr "Digite a frase secreta ou a senha com que {} foi salvo."
+msgid "Enter the passphrase or password that was used to save {}."
+msgstr "Insira a frase secreta ou a senha usada para salvar {}."
 
 msgid "Import"
 msgstr "Importar"
 
 msgid "Enter the passphrase."
-msgstr "Digite a frase secreta."
+msgstr "Insira a frase secreta."
 
-msgid "That passphrase doesn't open this key file."
-msgstr "Essa frase secreta não abre este arquivo de chave."
+msgid "This passphrase does not open the key file."
+msgstr "Esta frase secreta não abre o arquivo de chave."
 
 msgid "The key file is damaged."
 msgstr "O arquivo de chave está danificado."
 
-msgid "That isn't a valid recovery key. Check it for typos. It starts with AGE-SECRET-KEY-PQ-1."
-msgstr "Esta não é uma chave de recuperação válida. Verifique se há erros de digitação. Ela começa com AGE-SECRET-KEY-PQ-1."
+msgid "This recovery key is not valid. Check for typing errors. Recovery keys start with AGE-SECRET-KEY-PQ-1."
+msgstr "Esta chave de recuperação não é válida. Verifique se há erros de digitação. As chaves de recuperação começam com AGE-SECRET-KEY-PQ-1."
 
 msgid "Added “{}”"
 msgstr "“{}” adicionada"
@@ -165,14 +165,14 @@ msgstr "Abrir uma chave pública"
 msgid "Lyra public key"
 msgstr "Chave pública do Lyra"
 
-msgid "{} doesn't contain a Lyra public key."
+msgid "{} does not contain a Lyra public key."
 msgstr "{} não contém uma chave pública do Lyra."
 
-msgid "That isn't a Lyra public key. It should start with age1pq1."
-msgstr "Esta não é uma chave pública do Lyra. Ela deve começar com age1pq1."
+msgid "This is not a Lyra public key. Lyra public keys start with age1pq1."
+msgstr "Esta não é uma chave pública do Lyra. As chaves públicas do Lyra começam com age1pq1."
 
-msgid "Give the contact a name."
-msgstr "Dê um nome ao contato."
+msgid "Enter a contact name."
+msgstr "Insira um nome para o contato."
 
 msgid "Rename key"
 msgstr "Renomear chave"
@@ -180,11 +180,11 @@ msgstr "Renomear chave"
 msgid "“{}” is now your default key"
 msgstr "“{}” agora é sua chave padrão"
 
-msgid "“{}” is removed from this computer. Packages locked only to it can't be opened here until you import it again from your backup."
-msgstr "“{}” foi removida deste computador. Pacotes trancados só com ela não poderão ser abertos aqui até você importá-la de novo do seu backup."
+msgid "“{}” will be removed from this computer. Packages locked only with this key cannot be opened here until the key is imported again from your backup."
+msgstr "“{}” será removida deste computador. Os pacotes trancados somente com esta chave não poderão ser abertos aqui até que a chave seja importada novamente do seu backup."
 
-msgid "“{}” has never been backed up. Once it's deleted, packages locked only to it can never be opened again, by anyone."
-msgstr "Nunca foi feito backup de “{}”. Depois de apagada, os pacotes trancados só com ela nunca mais poderão ser abertos, por ninguém."
+msgid "“{}” has never been backed up. Once the key is deleted, packages locked only with this key can never be opened again."
+msgstr "Nunca foi feito backup de “{}”. Depois que a chave for apagada, os pacotes trancados somente com esta chave nunca mais poderão ser abertos."
 
 msgid "Delete this key?"
 msgstr "Apagar esta chave?"
@@ -195,11 +195,11 @@ msgstr "Renomear contato"
 msgid "Remove this contact?"
 msgstr "Remover este contato?"
 
-msgid "You won't be able to lock new packages for “{}”. Packages you already sent them still open for them."
-msgstr "Você não poderá trancar novos pacotes para “{}”. Os pacotes que você já enviou continuam abrindo para essa pessoa."
+msgid "You will no longer be able to lock new packages for “{}”. Packages you have already sent can still be opened by this contact."
+msgstr "Você não poderá mais trancar novos pacotes para “{}”. Os pacotes já enviados ainda poderão ser abertos por este contato."
 
-msgid "Type the recovery key exactly as you wrote it down. Spaces and capitals don't matter."
-msgstr "Digite a chave de recuperação exatamente como a anotou. Espaços e maiúsculas não importam."
+msgid "Enter the recovery key exactly as written down. Spaces and capitalisation are ignored."
+msgstr "Insira a chave de recuperação exatamente como foi anotada. Espaços e maiúsculas são ignorados."
 
 msgid "Deleted “{}”"
 msgstr "“{}” apagada"
@@ -216,11 +216,11 @@ msgstr "Contato removido"
 msgid "Recovery key for “{}”"
 msgstr "Chave de recuperação de “{}”"
 
-msgid "Use this to restore the key on any computer. In Keys, open Transfer and choose Enter a recovery key."
-msgstr "Use-a para restaurar a chave em qualquer computador. Em Chaves, abra Transferir e escolha Inserir uma chave de recuperação."
+msgid "Use this recovery key to restore the key on any computer. In Keys, open Transfer and select Enter a recovery key."
+msgstr "Use esta chave de recuperação para restaurar a chave em qualquer computador. Em Chaves, abra Transferir e selecione Inserir uma chave de recuperação."
 
-msgid "I've written it down"
-msgstr "Já anotei"
+msgid "I have written it down"
+msgstr "A chave foi anotada"
 
 msgid "Key missing"
 msgstr "Chave ausente"
@@ -228,13 +228,13 @@ msgstr "Chave ausente"
 msgid "This key is no longer in the keychain."
 msgstr "Esta chave não está mais no chaveiro."
 
-msgid "Couldn't read the key"
+msgid "The key could not be read"
 msgstr "Não foi possível ler a chave"
 
 msgid "Public key copied"
 msgstr "Chave pública copiada"
 
-msgid "Couldn't use the clipboard"
+msgid "The clipboard could not be used"
 msgstr "Não foi possível usar a área de transferência"
 
 msgid "Save public key"
@@ -243,14 +243,14 @@ msgstr "Salvar chave pública"
 msgid "Saved {}"
 msgstr "{} salvo"
 
-msgid "Couldn't save the public key"
+msgid "The public key could not be saved"
 msgstr "Não foi possível salvar a chave pública"
 
-msgid "This key is already here as your key “{}”."
-msgstr "Esta chave já está aqui como sua chave “{}”."
+msgid "This key already exists as your key “{}”."
+msgstr "Esta chave já existe como sua chave “{}”."
 
-msgid "This key is already here as your contact “{}”."
-msgstr "Esta chave já está aqui como seu contato “{}”."
+msgid "This key already exists as your contact “{}”."
+msgstr "Esta chave já existe como seu contato “{}”."
 
 msgid "invalid key"
 msgstr "chave inválida"
@@ -258,32 +258,32 @@ msgstr "chave inválida"
 msgid "key"
 msgstr "chave"
 
-msgid "Paste their public key, or open the .lyrapub file they sent you."
-msgstr "Cole a chave pública da pessoa ou abra o arquivo .lyrapub que ela enviou."
+msgid "Paste the contact's public key, or open the .lyrapub file you received."
+msgstr "Cole a chave pública do contato ou abra o arquivo .lyrapub recebido."
 
-msgid "A key in {} is damaged and can't be used."
-msgstr "Uma chave guardada em {} está danificada e não pode ser usada."
+msgid "A key in {} is damaged and cannot be used."
+msgstr "Uma chave armazenada em {} está danificada e não pode ser usada."
 
-msgid "Lyra wasn't given access to {0}, where your keys are kept ({1})."
-msgstr "O Lyra não recebeu acesso a {0}, onde ficam suas chaves ({1})."
+msgid "Lyra was not granted access to {0}, which stores your keys ({1})."
+msgstr "O Lyra não recebeu acesso a {0}, onde estão armazenadas suas chaves ({1})."
 
-msgid "Lyra couldn't use {0}, where your keys are kept ({1})."
-msgstr "O Lyra não conseguiu usar {0}, onde ficam suas chaves ({1})."
+msgid "Lyra could not use {0}, which stores your keys ({1})."
+msgstr "O Lyra não conseguiu usar {0}, onde estão armazenadas suas chaves ({1})."
 
 msgid "{0} is damaged ({1})."
 msgstr "{0} está danificado ({1})."
 
-msgid "{} was written by a newer version of Lyra."
-msgstr "{} foi gravado por uma versão mais recente do Lyra."
+msgid "{} was created by a newer version of Lyra."
+msgstr "{} foi criado por uma versão mais recente do Lyra."
 
-msgid "{0} couldn't be read ({1})."
+msgid "{0} could not be read ({1})."
 msgstr "Não foi possível ler {0} ({1})."
 
 msgid "Keys unavailable"
 msgstr "Chaves indisponíveis"
 
-msgid "This system doesn't give Lyra a folder to keep its key list in."
-msgstr "Este sistema não oferece ao Lyra uma pasta para guardar a lista de chaves."
+msgid "No folder for storing the key list is available on this system."
+msgstr "Não há uma pasta disponível neste sistema para armazenar a lista de chaves."
 
 msgctxt "icon"
 msgid "DIR"
@@ -310,31 +310,31 @@ msgstr "{0} e {1}"
 msgid "package"
 msgstr "pacote"
 
-msgid "There's nothing to encrypt."
+msgid "There is nothing to encrypt."
 msgstr "Não há nada para criptografar."
 
-msgid "{} can't be found."
-msgstr "{} não foi encontrado."
+msgid "{} could not be found."
+msgstr "Não foi possível encontrar {}."
 
-msgid "Two items are both named “{}”. Rename one, or put them in a folder."
+msgid "Two items are named “{}”. Rename one of them, or place them in a folder."
 msgstr "Dois itens se chamam “{}”. Renomeie um deles ou coloque-os em uma pasta."
 
-msgid "{} changed while it was being encrypted. Try again."
+msgid "{} was modified during encryption. Try again."
 msgstr "{} foi alterado durante a criptografia. Tente novamente."
 
 msgid "{} already exists."
 msgstr "{} já existe."
 
-msgid "The password can't be empty."
+msgid "The password cannot be empty."
 msgstr "A senha não pode ficar vazia."
 
-msgid "This isn't a Lyra package."
+msgid "This is not a Lyra package."
 msgstr "Este não é um pacote do Lyra."
 
-msgid "This package uses format version {}, which this version of Lyra can't open."
-msgstr "Este pacote usa a versão de formato {}, que esta versão do Lyra não consegue abrir."
+msgid "This package uses format version {}, which this version of Lyra cannot open."
+msgstr "Este pacote usa a versão de formato {}, que esta versão do Lyra não pode abrir."
 
-msgid "Wrong password."
+msgid "Incorrect password."
 msgstr "Senha incorreta."
 
 msgid "The package is damaged or has been tampered with."
@@ -350,19 +350,19 @@ msgid "This package is locked with a password, not a key."
 msgstr "Este pacote está trancado com uma senha, não com uma chave."
 
 msgid "None of your keys can open this package."
-msgstr "Nenhuma das suas chaves consegue abrir este pacote."
+msgstr "Nenhuma das suas chaves pode abrir este pacote."
 
-msgid "Choose at least one key to lock the package with."
-msgstr "Escolha pelo menos uma chave para trancar o pacote."
+msgid "Select at least one key to lock the package with."
+msgstr "Selecione pelo menos uma chave para trancar o pacote."
 
-msgid "This isn't a valid key."
+msgid "This is not a valid key."
 msgstr "Esta não é uma chave válida."
 
-msgid "This isn't a Lyra key file."
+msgid "This is not a Lyra key file."
 msgstr "Este não é um arquivo de chave do Lyra."
 
-msgid "This key file uses version {}, which this version of Lyra can't open."
-msgstr "Este arquivo de chave usa a versão {}, que esta versão do Lyra não consegue abrir."
+msgid "This key file uses version {}, which this version of Lyra cannot open."
+msgstr "Este arquivo de chave usa a versão {}, que esta versão do Lyra não pode abrir."
 
 msgid "Encryption error: {}"
 msgstr "Erro de criptografia: {}"
@@ -515,8 +515,8 @@ msgstr "Mostrar no Explorador"
 msgid "Decrypt {}"
 msgstr "Descriptografar {}"
 
-msgid "The contents go into a new folder, so nothing is overwritten."
-msgstr "O conteúdo vai para uma pasta nova, então nada é sobrescrito."
+msgid "The contents are extracted into a new folder. Existing files are not overwritten."
+msgstr "O conteúdo é extraído em uma nova pasta. Os arquivos existentes não são substituídos."
 
 msgid "Enter the password used to encrypt this package. The contents go into a new folder, so nothing is overwritten."
 msgstr "Digite a senha usada para criptografar este pacote. O conteúdo vai para uma pasta nova, então nada é sobrescrito."
@@ -533,43 +533,43 @@ msgstr "Todos os itens são reunidos em um único arquivo .lyra. Se você perder
 msgid "Encrypt"
 msgstr "Criptografar"
 
-msgid "Only that person can open it. You won't be able to open it yourself."
-msgstr "Só essa pessoa pode abri-lo. Você mesmo não poderá abri-lo."
+msgid "Only this person can open the package. You will not be able to open the package yourself."
+msgstr "Somente esta pessoa pode abrir o pacote. Você não poderá abrir o pacote."
 
-msgid "Only those {n} people can open it. You won't be able to open it yourself."
-msgid_plural "Only those {n} people can open it. You won't be able to open it yourself."
-msgstr[0] "Só essa {n} pessoa pode abri-lo. Você mesmo não poderá abri-lo."
-msgstr[1] "Só essas {n} pessoas podem abri-lo. Você mesmo não poderá abri-lo."
+msgid "Only this {n} person can open the package. You will not be able to open the package yourself."
+msgid_plural "Only these {n} people can open the package. You will not be able to open the package yourself."
+msgstr[0] "Somente esta {n} pessoa pode abrir o pacote. Você não poderá abrir o pacote."
+msgstr[1] "Somente estas {n} pessoas podem abrir o pacote. Você não poderá abrir o pacote."
 
-msgid "You and {n} other person can open it."
-msgid_plural "You and {n} other people can open it."
-msgstr[0] "Você e mais {n} pessoa podem abri-lo."
-msgstr[1] "Você e mais {n} pessoas podem abri-lo."
+msgid "You and {n} other person can open the package."
+msgid_plural "You and {n} other people can open the package."
+msgstr[0] "Você e mais {n} pessoa podem abrir o pacote."
+msgstr[1] "Você e mais {n} pessoas podem abrir o pacote."
 
 msgid "Enter a password."
-msgstr "Digite uma senha."
+msgstr "Insira uma senha."
 
 msgid "Decrypting {}"
 msgstr "Descriptografando {}"
 
-msgid "Your keys can't be used right now. {}"
-msgstr "Suas chaves não podem ser usadas agora. {}"
+msgid "Your keys are currently unavailable. {}"
+msgstr "Suas chaves não estão disponíveis no momento. {}"
 
-msgid "Create a key in Keys first, or lock it with a password."
-msgstr "Crie primeiro uma chave em Chaves, ou tranque-o com uma senha."
+msgid "Create a key in Keys first, or lock the package with a password."
+msgstr "Crie primeiro uma chave em Chaves ou tranque o pacote com uma senha."
 
-msgid "Choose at least one key."
-msgstr "Escolha pelo menos uma chave."
+msgid "Select at least one key."
+msgstr "Selecione pelo menos uma chave."
 
-msgid "Use at least {n} character. You can change the minimum in Settings under General."
-msgid_plural "Use at least {n} characters. You can change the minimum in Settings under General."
-msgstr[0] "Use pelo menos {n} caractere. Você pode mudar o mínimo em Ajustes, em Geral."
-msgstr[1] "Use pelo menos {n} caracteres. Você pode mudar o mínimo em Ajustes, em Geral."
+msgid "Use at least {n} character. The minimum length can be changed in Settings under General."
+msgid_plural "Use at least {n} characters. The minimum length can be changed in Settings under General."
+msgstr[0] "Use pelo menos {n} caractere. O tamanho mínimo pode ser alterado em Ajustes, em Geral."
+msgstr[1] "Use pelo menos {n} caracteres. O tamanho mínimo pode ser alterado em Ajustes, em Geral."
 
-msgid "Give the package a name."
-msgstr "Dê um nome ao pacote."
+msgid "Enter a package name."
+msgstr "Insira um nome para o pacote."
 
-msgid "Names can't contain slashes or start with a dot."
+msgid "Names cannot contain slashes or start with a period."
 msgstr "Os nomes não podem conter barras nem começar com ponto."
 
 msgid "{} already exists in that folder."
@@ -618,8 +618,8 @@ msgstr "Não foi possível concluir"
 msgid "The package is unchanged. Try again with the right password."
 msgstr "O pacote não foi alterado. Tente de novo com a senha correta."
 
-msgid "None of the keys on this computer can open it. If it was locked to a key from another computer, import that key from the Transfer page in Keys."
-msgstr "Nenhuma das chaves deste computador consegue abri-lo. Se ele foi trancado com uma chave de outro computador, importe essa chave na página Transferir de Chaves."
+msgid "No key on this computer can open this package. If the package was locked with a key from another computer, import that key on the Transfer page in Keys."
+msgstr "Nenhuma chave deste computador pode abrir este pacote. Se o pacote foi trancado com uma chave de outro computador, importe essa chave na página Transferir de Chaves."
 
 msgid "checking now…"
 msgstr "verificando agora…"
@@ -627,28 +627,28 @@ msgstr "verificando agora…"
 msgid "{}% translated"
 msgstr "{}% traduzido"
 
-msgid "Your system's language is {}."
+msgid "Your system language is {}."
 msgstr "O idioma do seu sistema é {}."
 
-msgid "Lyra isn't available in your system's language ({}), so English is used."
-msgstr "O Lyra não está disponível no idioma do seu sistema ({}), por isso o inglês é usado."
+msgid "Lyra is not available in your system language ({}). English is used instead."
+msgstr "O Lyra não está disponível no idioma do seu sistema ({}). O inglês é usado em seu lugar."
 
-msgid "Your system's language couldn't be found, so English is used."
-msgstr "Não foi possível identificar o idioma do seu sistema, por isso o inglês é usado."
+msgid "Your system language could not be determined. English is used instead."
+msgstr "Não foi possível determinar o idioma do seu sistema. O inglês é usado em seu lugar."
 
 msgid "{}, matching the system"
 msgstr "{}, igual ao sistema"
 
-msgid "Lyra couldn't read GitHub's answer. Try again later."
-msgstr "O Lyra não conseguiu ler a resposta do GitHub. Tente de novo mais tarde."
+msgid "The response from GitHub could not be read. Try again later."
+msgstr "Não foi possível ler a resposta do GitHub. Tente novamente mais tarde."
 
-msgid "GitHub is getting too many requests from your network. Try again later."
-msgstr "O GitHub está recebendo solicitações demais da sua rede. Tente de novo mais tarde."
+msgid "GitHub is receiving too many requests from your network. Try again later."
+msgstr "O GitHub está recebendo solicitações demais da sua rede. Tente novamente mais tarde."
 
 msgid "GitHub returned an error ({})."
 msgstr "O GitHub retornou um erro ({})."
 
-msgid "Couldn't reach GitHub. Check your internet connection."
+msgid "GitHub could not be reached. Check your internet connection."
 msgstr "Não foi possível acessar o GitHub. Verifique sua conexão com a internet."
 
 msgid "Show in folder"
@@ -708,11 +708,11 @@ msgstr "Solte para adicionar"
 msgid "Drop files to encrypt"
 msgstr "Solte arquivos para criptografar"
 
-msgid "Nothing is written until you confirm"
-msgstr "Nada é gravado até você confirmar"
+msgid "No files are written until you confirm"
+msgstr "Nenhum arquivo é gravado antes da sua confirmação"
 
-msgid "Or click to browse. Drop a .lyra file to decrypt it."
-msgstr "Ou clique para procurar. Solte um arquivo .lyra para descriptografá-lo."
+msgid "Click to browse, or drop a .lyra file to decrypt."
+msgstr "Clique para procurar ou solte um arquivo .lyra para descriptografá-lo."
 
 msgid "{}%"
 msgstr "{}%"
@@ -768,7 +768,7 @@ msgid "Open the settings file?"
 msgstr "Abrir o arquivo de ajustes?"
 
 msgid "Clear your history?"
-msgstr "Limpar seu histórico?"
+msgstr "Limpar o histórico?"
 
 msgid "Turn off history?"
 msgstr "Desativar o histórico?"
@@ -783,28 +783,28 @@ msgid "Open GitHub?"
 msgstr "Abrir o GitHub?"
 
 msgid "Start a new history?"
-msgstr "Começar um histórico novo?"
+msgstr "Iniciar um novo histórico?"
 
-msgid "Lyra reads this plain text file at startup and overwrites it whenever a setting changes. Close Lyra before editing it. Invalid values are reset to their defaults."
-msgstr "O Lyra lê este arquivo de texto ao iniciar e o sobrescreve sempre que um ajuste muda. Feche o Lyra antes de editá-lo. Valores inválidos voltam ao padrão."
+msgid "Lyra reads this text file at startup and overwrites the file whenever a setting changes. Close Lyra before editing the file. Invalid values are reset to their defaults."
+msgstr "O Lyra lê este arquivo de texto ao iniciar e sobrescreve o arquivo sempre que um ajuste é alterado. Feche o Lyra antes de editar o arquivo. Valores inválidos são redefinidos para o padrão."
 
-msgid "All entries will be removed from the list. The packages themselves are not moved or deleted, and you can still decrypt them."
-msgstr "Todas as entradas serão removidas da lista. Os pacotes não são movidos nem apagados, e você ainda pode descriptografá-los."
+msgid "All entries will be removed from the list. The packages are not moved or deleted and can still be decrypted."
+msgstr "Todas as entradas serão removidas da lista. Os pacotes não são movidos nem apagados e ainda podem ser descriptografados."
 
 msgid "The list and its key will be deleted, and new packages will no longer be recorded. Your packages are not affected."
 msgstr "A lista e a chave dela serão apagadas, e novos pacotes deixarão de ser registrados. Seus pacotes não são afetados."
 
-msgid "These tools are for testing Lyra during development. Some of them quit or restart the app. They aren't needed for normal use."
-msgstr "Estas ferramentas servem para testar o Lyra durante o desenvolvimento. Algumas fecham ou reiniciam o app. Não são necessárias no uso normal."
+msgid "These tools are intended for testing Lyra during development and are not required for normal use. Some of them quit or restart Lyra."
+msgstr "Estas ferramentas destinam-se a testar o Lyra durante o desenvolvimento e não são necessárias para o uso normal. Algumas fecham ou reiniciam o Lyra."
 
-msgid "Lyra will quit, run tests/roundtrip.rs with cargo, and reopen with the results. Staged files and unsaved changes will be lost. The tests may take a while if Lyra needs to be rebuilt."
-msgstr "O Lyra será fechado, executará tests/roundtrip.rs com o cargo e abrirá de novo com os resultados. Arquivos preparados e alterações não salvas serão perdidos. Os testes podem demorar se o Lyra precisar ser recompilado."
+msgid "Lyra will quit, run tests/roundtrip.rs with cargo, and reopen with the results. Staged files and unsaved changes will be lost. The tests take longer if Lyra has to be rebuilt."
+msgstr "O Lyra será fechado, executará tests/roundtrip.rs com o cargo e será reaberto com os resultados. Arquivos preparados e alterações não salvas serão perdidos. Os testes demoram mais se o Lyra precisar ser recompilado."
 
 msgid "Lyra's GitHub page will open in your web browser."
 msgstr "A página do Lyra no GitHub será aberta no seu navegador."
 
-msgid "The old list can't be read. It will be deleted along with its key, and a new list will be started. Your packages are not affected."
-msgstr "A lista antiga não pode ser lida. Ela será apagada junto com a chave dela, e uma lista nova será iniciada. Seus pacotes não são afetados."
+msgid "The existing list cannot be read. The list and its key will be deleted, and a new list will be created. Your packages are not affected."
+msgstr "A lista existente não pode ser lida. A lista e sua chave serão apagadas, e uma nova lista será criada. Seus pacotes não são afetados."
 
 msgid "Show file"
 msgstr "Mostrar arquivo"
@@ -833,17 +833,17 @@ msgstr "Remover"
 msgid "Start over"
 msgstr "Começar de novo"
 
-msgid "Checked translation"
+msgid "Reviewed translation"
 msgstr "Tradução revisada"
 
 msgid "AI-generated translation"
 msgstr "Tradução gerada por IA"
 
-msgid "This translation into {} has been reviewed by a fluent speaker. If you still find a mistake, please report it on GitHub."
-msgstr "Esta tradução ({}) foi revisada por uma pessoa fluente no idioma. Se mesmo assim encontrar um erro, informe-o no GitHub."
+msgid "This translation into {} has been reviewed by a fluent speaker. Please report any remaining errors on GitHub."
+msgstr "Esta tradução ({}) foi revisada por uma pessoa fluente no idioma. Informe qualquer erro restante no GitHub."
 
-msgid "This translation into {} was generated with AI and hasn't been reviewed by a fluent speaker yet, so some wording may be unnatural or wrong. Switch to English whenever you want to see the original text."
-msgstr "Esta tradução ({}) foi gerada por IA e ainda não foi revisada por uma pessoa fluente no idioma, então alguns trechos podem soar pouco naturais ou estar errados. Mude para o inglês sempre que quiser ver o texto original."
+msgid "This translation into {} was generated with AI and has not yet been reviewed by a fluent speaker. Some wording may be unnatural or incorrect. Switch to English to see the original text."
+msgstr "Esta tradução ({}) foi gerada por IA e ainda não foi revisada por uma pessoa fluente no idioma. Alguns trechos podem ser pouco naturais ou incorretos. Mude para o inglês para ver o texto original."
 
 msgid "Learn more"
 msgstr "Saiba mais"
@@ -856,7 +856,7 @@ msgid_plural "and {n} more"
 msgstr[0] "e mais {n}"
 msgstr[1] "e mais {n}"
 
-msgid "File names weren't saved for this package."
+msgid "File names were not saved for this package."
 msgstr "Os nomes dos arquivos não foram salvos para este pacote."
 
 msgid "Decrypt"
@@ -873,8 +873,8 @@ msgstr[1] "Pesquisar {n} pacotes"
 msgid "No matches"
 msgstr "Nenhum resultado"
 
-msgid "Nothing in your history matches “{}”."
-msgstr "Nada no seu histórico corresponde a “{}”."
+msgid "No history entries match “{}”."
+msgstr "Nenhuma entrada do histórico corresponde a “{}”."
 
 msgid "This list is encrypted and can only be read on this computer."
 msgstr "Esta lista é criptografada e só pode ser lida neste computador."
@@ -888,23 +888,23 @@ msgstr "O histórico está desativado"
 msgid "History is unavailable"
 msgstr "O histórico não está disponível"
 
-msgid "History couldn't be read"
+msgid "History could not be read"
 msgstr "Não foi possível ler o histórico"
 
 msgid "No packages yet"
-msgstr "Nenhum pacote ainda"
+msgstr "Nenhum pacote"
 
-msgid "Turn it on in Settings to keep a list of the packages you create."
-msgstr "Ative-o em Ajustes para manter uma lista dos pacotes que você cria."
+msgid "Turn on history in Settings to keep a list of the packages you create."
+msgstr "Ative o histórico em Ajustes para manter uma lista dos pacotes criados."
 
-msgid "{} New packages won't be recorded until this is resolved. Encryption and decryption still work normally."
-msgstr "{} Novos pacotes não serão registrados até que isso seja resolvido. A criptografia e a descriptografia continuam funcionando normalmente."
+msgid "{} New packages will not be recorded until this issue is resolved. Encryption and decryption are not affected."
+msgstr "{} Novos pacotes não serão registrados até que este problema seja resolvido. A criptografia e a descriptografia não são afetadas."
 
 msgid "The history key is missing or the file is damaged. Starting over deletes the old list. Your packages are not affected."
 msgstr "A chave do histórico está ausente ou o arquivo está danificado. Começar de novo apaga a lista antiga. Seus pacotes não são afetados."
 
-msgid "Packages you encrypt will appear here. The list is encrypted and can only be read on this computer."
-msgstr "Os pacotes que você criptografar aparecerão aqui. A lista é criptografada e só pode ser lida neste computador."
+msgid "Encrypted packages appear here. The list is encrypted and can only be read on this computer."
+msgstr "Os pacotes criptografados são exibidos aqui. A lista é criptografada e só pode ser lida neste computador."
 
 msgid "Retry"
 msgstr "Tentar novamente"
@@ -912,14 +912,14 @@ msgstr "Tentar novamente"
 msgid "Open settings"
 msgstr "Abrir ajustes"
 
-msgid "Moving a key safely"
+msgid "Transferring a key securely"
 msgstr "Como transferir uma chave com segurança"
 
-msgid "A key file can't be opened without its passphrase, so transfer them separately. For example, copy the file using a USB drive or cloud storage, and type the passphrase on the other computer yourself. Never send both in the same message."
-msgstr "Um arquivo de chave não pode ser aberto sem sua frase secreta, então transfira os dois separadamente. Por exemplo, copie o arquivo com um pen drive ou armazenamento em nuvem e digite você mesmo a frase secreta no outro computador. Nunca envie os dois na mesma mensagem."
+msgid "A key file cannot be opened without its passphrase. Transfer the file and the passphrase separately. For example, copy the file using a USB drive or cloud storage, and enter the passphrase on the other computer yourself. Never send both in the same message."
+msgstr "Um arquivo de chave não pode ser aberto sem a respectiva frase secreta. Transfira o arquivo e a frase secreta separadamente. Por exemplo, copie o arquivo com um pen drive ou armazenamento em nuvem e insira você mesmo a frase secreta no outro computador. Nunca envie ambos na mesma mensagem."
 
-msgid "Public keys aren't secret, but verify the fingerprint with the other person, in person or on a call, to confirm the key belongs to them."
-msgstr "Chaves públicas não são secretas, mas confira a impressão digital com a outra pessoa, pessoalmente ou por ligação, para confirmar que a chave é dela."
+msgid "Public keys are not secret. To confirm that a key belongs to the other person, verify the fingerprint in person or by phone."
+msgstr "As chaves públicas não são secretas. Para confirmar que uma chave pertence à outra pessoa, verifique a impressão digital pessoalmente ou por telefone."
 
 msgid "Key"
 msgstr "Chave"
@@ -927,14 +927,14 @@ msgstr "Chave"
 msgid "Generated passphrase"
 msgstr "Frase secreta gerada"
 
-msgid "My own password"
-msgstr "Minha própria senha"
+msgid "Custom password"
+msgstr "Senha personalizada"
 
 msgid "Passphrase"
 msgstr "Frase secreta"
 
-msgid "Write it down or store it in a password manager, separately from the key file. You'll need it to import the key on the other computer."
-msgstr "Anote-a ou guarde-a em um gerenciador de senhas, separada do arquivo de chave. Você vai precisar dela para importar a chave no outro computador."
+msgid "Write down the passphrase or store it in a password manager, separately from the key file. The passphrase is required to import the key on another computer."
+msgstr "Anote a frase secreta ou guarde-a em um gerenciador de senhas, separadamente do arquivo de chave. A frase secreta é necessária para importar a chave em outro computador."
 
 msgid "Password"
 msgstr "Senha"
@@ -951,8 +951,8 @@ msgstr "Frase secreta ou senha"
 msgid "Recovery key"
 msgstr "Chave de recuperação"
 
-msgid "Anyone with this recovery key can open every package locked to this key. Write it on paper and store it securely. Don't photograph it or paste it into a message."
-msgstr "Qualquer pessoa com esta chave de recuperação pode abrir todos os pacotes trancados com esta chave. Escreva-a em papel e guarde-a em local seguro. Não a fotografe nem a cole em uma mensagem."
+msgid "Anyone with this recovery key can open every package locked with this key. Write the recovery key on paper and store it securely. Do not photograph the recovery key or include it in a message."
+msgstr "Qualquer pessoa com esta chave de recuperação pode abrir todos os pacotes trancados com esta chave. Escreva a chave de recuperação em papel e guarde-a em local seguro. Não fotografe a chave de recuperação nem a inclua em uma mensagem."
 
 msgid "Public key"
 msgstr "Chave pública"
@@ -966,10 +966,10 @@ msgstr "Cole uma chave que comece com age1pq1 ou abra um arquivo .lyrapub."
 msgid "Open file…"
 msgstr "Abrir arquivo…"
 
-msgid "Verify the fingerprint with them in person or on a call before using this key."
-msgstr "Confira a impressão digital com a pessoa, pessoalmente ou por ligação, antes de usar esta chave."
+msgid "Verify the fingerprint with the contact in person or by phone before using this key."
+msgstr "Verifique a impressão digital com o contato, pessoalmente ou por telefone, antes de usar esta chave."
 
-msgid "Working…"
+msgid "Processing…"
 msgstr "Processando…"
 
 msgctxt "icon"
@@ -985,11 +985,11 @@ msgstr "Com backup"
 msgid "Not backed up"
 msgstr "Sem backup"
 
-msgid "Share your public key so others can lock packages that only you can open. The secret key stays in this computer's keychain."
-msgstr "Compartilhe sua chave pública para que outras pessoas possam trancar pacotes que só você consegue abrir. A chave secreta fica no chaveiro deste computador."
+msgid "Share your public key so that others can lock packages that only you can open. The secret key remains in the keychain of this computer."
+msgstr "Compartilhe sua chave pública para que outras pessoas possam trancar pacotes que somente você pode abrir. A chave secreta permanece no chaveiro deste computador."
 
-msgid "This key exists only on this computer. If the computer is lost, packages locked only to this key can't be opened. Export a key file or write down the recovery key."
-msgstr "Esta chave só existe neste computador. Se o computador for perdido, os pacotes trancados só com esta chave não poderão ser abertos. Exporte um arquivo de chave ou anote a chave de recuperação."
+msgid "This key exists only on this computer. If the computer is lost, packages locked only with this key cannot be opened. Export a key file or write down the recovery key."
+msgstr "Esta chave existe somente neste computador. Em caso de perda do computador, os pacotes trancados somente com esta chave não poderão ser abertos. Exporte um arquivo de chave ou anote a chave de recuperação."
 
 msgid "Copy public key"
 msgstr "Copiar chave pública"
@@ -1016,8 +1016,8 @@ msgctxt "icon"
 msgid "PUB"
 msgstr "PUB"
 
-msgid "{} can open packages you lock to them. Include one of your own keys to open them yourself."
-msgstr "{} pode abrir os pacotes que você trancar para essa pessoa. Inclua uma das suas chaves para poder abri-los também."
+msgid "{} can open packages that you lock for this contact. Include one of your own keys to be able to open these packages yourself."
+msgstr "{} pode abrir os pacotes que você trancar para este contato. Inclua uma das suas próprias chaves para também poder abrir esses pacotes."
 
 msgid "Import…"
 msgstr "Importar…"
@@ -1028,29 +1028,29 @@ msgstr "Nova chave"
 msgid "Add contact"
 msgstr "Adicionar contato"
 
-msgid "Secret keys are stored in this computer's keychain. Only public keys are shown here."
-msgstr "As chaves secretas ficam no chaveiro deste computador. Aqui só aparecem as chaves públicas."
+msgid "Secret keys are stored in the keychain of this computer. Only public keys are shown here."
+msgstr "As chaves secretas são armazenadas no chaveiro deste computador. Somente as chaves públicas são exibidas aqui."
 
-msgid "Contacts are other people's public keys. You can lock packages for them, but contact keys can't open anything."
-msgstr "Contatos são chaves públicas de outras pessoas. Você pode trancar pacotes para elas, mas as chaves de contato não abrem nada."
+msgid "Contacts are the public keys of other people. Packages can be locked for contacts, but contact keys cannot open packages."
+msgstr "Os contatos são as chaves públicas de outras pessoas. É possível trancar pacotes para os contatos, mas as chaves de contato não podem abrir pacotes."
 
-msgid "Your keys couldn't be read"
+msgid "Your keys could not be read"
 msgstr "Não foi possível ler suas chaves"
 
 msgid "No keys yet"
-msgstr "Nenhuma chave ainda"
+msgstr "Nenhuma chave"
 
 msgid "No contacts yet"
-msgstr "Nenhum contato ainda"
+msgstr "Nenhum contato"
 
-msgid "Lyra won't modify the key list until it can be read. Your secret keys are still in the keychain."
-msgstr "O Lyra não vai modificar a lista de chaves até conseguir lê-la. Suas chaves secretas continuam no chaveiro."
+msgid "Lyra will not modify the key list until the list can be read. Your secret keys are still in the keychain."
+msgstr "O Lyra não modificará a lista de chaves até que ela possa ser lida. Suas chaves secretas continuam no chaveiro."
 
-msgid "Use a key instead of a password to lock packages. There's nothing to type when opening them, and you can share packages without sharing a password. The secret key stays in this computer's keychain."
-msgstr "Use uma chave em vez de uma senha para trancar pacotes. Não é preciso digitar nada para abri-los, e você pode compartilhar pacotes sem compartilhar uma senha. A chave secreta fica no chaveiro deste computador."
+msgid "Packages can be locked with a key instead of a password. No password has to be entered to open them or shared with recipients. The secret key remains in the keychain of this computer."
+msgstr "Os pacotes podem ser trancados com uma chave em vez de uma senha. Não é necessário inserir uma senha para abri-los nem compartilhá-la com os destinatários. A chave secreta permanece no chaveiro deste computador."
 
-msgid "Add someone's public key to lock packages for them. Ask them for their .lyrapub file or their public key copied from Lyra."
-msgstr "Adicione a chave pública de alguém para trancar pacotes para essa pessoa. Peça o arquivo .lyrapub dela ou a chave pública copiada do Lyra."
+msgid "Add a contact's public key to lock packages for that contact. Contacts can provide a .lyrapub file or a public key copied from Lyra."
+msgstr "Adicione a chave pública de um contato para trancar pacotes para esse contato. Os contatos podem fornecer um arquivo .lyrapub ou uma chave pública copiada do Lyra."
 
 msgid "Create a key"
 msgstr "Criar uma chave"
@@ -1064,11 +1064,11 @@ msgstr "TRANSFERIR UMA CHAVE PARA OUTRO COMPUTADOR"
 msgid "Export a key file"
 msgstr "Exportar um arquivo de chave"
 
-msgid "You don't have a key yet."
+msgid "You do not have a key yet."
 msgstr "Você ainda não tem uma chave."
 
-msgid "Saves a key as a .lyrakey file, locked with a passphrase."
-msgstr "Salva uma chave como arquivo .lyrakey, protegido por uma frase secreta."
+msgid "Saves a key as a .lyrakey file protected by a passphrase."
+msgstr "Salva uma chave como arquivo .lyrakey protegido por uma frase secreta."
 
 msgid "Export…"
 msgstr "Exportar…"
@@ -1082,8 +1082,8 @@ msgstr "Abre um arquivo .lyrakey exportado do Lyra em outro computador."
 msgid "Enter a recovery key"
 msgstr "Inserir uma chave de recuperação"
 
-msgid "Type in a recovery key you wrote down."
-msgstr "Digite uma chave de recuperação que você anotou."
+msgid "Restores a key from a recovery key that was written down."
+msgstr "Restaura uma chave a partir de uma chave de recuperação anotada."
 
 msgid "Enter…"
 msgstr "Inserir…"
@@ -1109,14 +1109,14 @@ msgstr "Salvar…"
 msgid "Add a contact"
 msgstr "Adicionar um contato"
 
-msgid "Paste someone's public key or open their .lyrapub file."
-msgstr "Cole a chave pública de alguém ou abra o arquivo .lyrapub da pessoa."
+msgid "Paste a contact's public key or open a .lyrapub file."
+msgstr "Cole a chave pública de um contato ou abra um arquivo .lyrapub."
 
 msgid "Add…"
 msgstr "Adicionar…"
 
 msgid "Clear all"
-msgstr "Remover tudo"
+msgstr "Limpar"
 
 msgid "Staged"
 msgstr "Preparados"
@@ -1124,17 +1124,17 @@ msgstr "Preparados"
 msgid "Change…"
 msgstr "Alterar…"
 
-msgid "Clear the list when done"
+msgid "Clear the list when finished"
 msgstr "Limpar a lista ao terminar"
 
-msgid "Remove staged items after encrypting or decrypting."
+msgid "Removes staged items after encryption or decryption."
 msgstr "Remove os itens preparados depois de criptografar ou descriptografar."
 
 msgid "Minimum password length"
 msgstr "Tamanho mínimo da senha"
 
-msgid "Applies to new packages only. Longer passwords are harder to guess."
-msgstr "Vale só para pacotes novos. Senhas mais longas são mais difíceis de adivinhar."
+msgid "Applies to new packages only. Longer passwords are more difficult to guess."
+msgstr "Aplica-se somente a novos pacotes. Senhas mais longas são mais difíceis de adivinhar."
 
 msgid "{n} character"
 msgid_plural "{n} characters"
@@ -1144,17 +1144,17 @@ msgstr[1] "{n} caracteres"
 msgid "Keep a history"
 msgstr "Manter um histórico"
 
-msgid "Record the packages you create. The list is stored encrypted on this computer."
-msgstr "Registra os pacotes que você cria. A lista fica guardada criptografada neste computador."
+msgid "Records the packages you create. The list is stored encrypted on this computer."
+msgstr "Registra os pacotes criados. A lista é armazenada criptografada neste computador."
 
 msgid "Remember file names"
 msgstr "Lembrar nomes de arquivos"
 
-msgid "Store the names of items in each package. Turning this off deletes saved names."
-msgstr "Guarda os nomes dos itens de cada pacote. Desativar apaga os nomes guardados."
+msgid "Stores the names of the items in each package. Turning this off deletes saved names."
+msgstr "Armazena os nomes dos itens de cada pacote. Ao desativar esta opção, os nomes salvos são apagados."
 
-msgid "History stores item counts and sizes only."
-msgstr "O histórico guarda só a quantidade e o tamanho dos itens."
+msgid "History stores only item counts and sizes."
+msgstr "O histórico armazena somente a quantidade e o tamanho dos itens."
 
 msgid "Keep entries for"
 msgstr "Manter entradas por"
@@ -1180,10 +1180,10 @@ msgstr "Adiciona uma página Desenvolvimento com ferramentas para testar o Lyra.
 msgid "Run roundtrip tests"
 msgstr "Executar testes de ida e volta"
 
-msgid "Quits Lyra, runs tests/roundtrip.rs with cargo, then reopens."
-msgstr "Fecha o Lyra, executa tests/roundtrip.rs com o cargo e abre de novo."
+msgid "Quits Lyra, runs tests/roundtrip.rs with cargo, and reopens Lyra."
+msgstr "Fecha o Lyra, executa tests/roundtrip.rs com o cargo e reabre o Lyra."
 
-msgid "Requires the source code Lyra was built from."
+msgid "Requires the source code from which Lyra was built."
 msgstr "Requer o código-fonte a partir do qual o Lyra foi compilado."
 
 msgid "Run"
@@ -1192,7 +1192,7 @@ msgstr "Executar"
 msgid "Theme"
 msgstr "Tema"
 
-msgid "System follows your OS setting."
+msgid "System follows the setting of your operating system."
 msgstr "Sistema segue o ajuste do seu sistema operacional."
 
 msgid "System"
@@ -1225,14 +1225,14 @@ msgstr "Cordas tocáveis"
 msgid "Requires Animated motion."
 msgstr "Requer o movimento Animado."
 
-msgid "Move the pointer across the strings to pluck them."
-msgstr "Passe o ponteiro pelas cordas para dedilhá-las."
+msgid "Move the pointer across the strings to play them."
+msgstr "Passe o ponteiro pelas cordas para tocá-las."
 
 msgid "Save new packages"
-msgstr "Salvar pacotes novos"
+msgstr "Salvar novos pacotes"
 
-msgid "You can choose a different folder when encrypting."
-msgstr "Você pode escolher outra pasta ao criptografar."
+msgid "A different folder can be chosen when encrypting."
+msgstr "É possível escolher outra pasta ao criptografar."
 
 msgid "Next to the files"
 msgstr "Ao lado dos arquivos"
@@ -1244,16 +1244,16 @@ msgid "Extract packages"
 msgstr "Extrair pacotes"
 
 msgid "Contents are always extracted into a new folder."
-msgstr "O conteúdo é sempre extraído em uma pasta nova."
+msgstr "O conteúdo é sempre extraído em uma nova pasta."
 
 msgid "Next to the package"
 msgstr "Ao lado do pacote"
 
-msgid "Open the folder when done"
+msgid "Open the folder when finished"
 msgstr "Abrir a pasta ao terminar"
 
-msgid "Show the new package or extracted files."
-msgstr "Mostra o pacote novo ou os arquivos extraídos."
+msgid "Shows the new package or the extracted files."
+msgstr "Mostra o novo pacote ou os arquivos extraídos."
 
 msgid "Installed version"
 msgstr "Versão instalada"
@@ -1276,35 +1276,35 @@ msgstr "Procurando…"
 msgid "Check now"
 msgstr "Procurar agora"
 
-msgid "You're up to date"
-msgstr "Você está atualizado"
+msgid "Lyra is up to date"
+msgstr "O Lyra está atualizado"
 
-msgid "Couldn't check for updates"
+msgid "Updates could not be checked"
 msgstr "Não foi possível procurar atualizações"
 
 msgid "Not checked yet"
 msgstr "Ainda não verificado"
 
-msgid "Lyra {} is the newest version."
-msgstr "Lyra {} é a versão mais recente."
+msgid "Lyra {} is the latest version."
+msgstr "O Lyra {} é a versão mais recente."
 
-msgid "Looking for a new version on GitHub."
-msgstr "Procurando uma versão nova no GitHub."
+msgid "Checking GitHub for new versions."
+msgstr "Procurando novas versões no GitHub."
 
-msgid "If there's an update, you'll see it here."
-msgstr "Se houver uma atualização, você vai ver aqui."
+msgid "Available updates are shown here."
+msgstr "As atualizações disponíveis são exibidas aqui."
 
 msgid "Lyra {}"
 msgstr "Lyra {}"
 
-msgid "A new version is available. You have version {} installed."
-msgstr "Há uma nova versão disponível. Você tem a versão {} instalada."
+msgid "A new version is available. The installed version is {}."
+msgstr "Há uma nova versão disponível. A versão instalada é {}."
 
 msgid "Download Lyra {}"
 msgstr "Baixar o Lyra {}"
 
-msgid "Lyra is in early development. Keep separate backups of important files, because a lost or damaged package can't be recovered."
-msgstr "O Lyra está em fase inicial de desenvolvimento. Mantenha backups separados dos arquivos importantes, porque um pacote perdido ou danificado não pode ser recuperado."
+msgid "Lyra is in early development. Keep separate backups of important files. Lost or damaged packages cannot be recovered."
+msgstr "O Lyra está em fase inicial de desenvolvimento. Mantenha backups separados dos arquivos importantes. Pacotes perdidos ou danificados não podem ser recuperados."
 
 msgid "Learn more…"
 msgstr "Saiba mais…"
@@ -1333,35 +1333,35 @@ msgstr "Código-fonte"
 msgid "Check automatically"
 msgstr "Procurar automaticamente"
 
-msgid "Lyra only checks when you click Check now."
-msgstr "O Lyra só procura quando você clica em Procurar agora."
+msgid "Lyra checks for updates only when Check now is clicked."
+msgstr "O Lyra procura atualizações somente quando você clica em Procurar agora."
 
-msgid "Lyra checks when it starts, about once an hour after that, and when you open Updates."
-msgstr "O Lyra procura ao iniciar, depois mais ou menos a cada hora e quando você abre Atualizações."
+msgid "Lyra checks for updates at startup, about once an hour, and when the Updates page is opened."
+msgstr "O Lyra procura atualizações ao iniciar, aproximadamente uma vez por hora e quando a página Atualizações é aberta."
 
 msgid "Last checked"
 msgstr "Última verificação"
 
-msgid "Lyra only asks GitHub for new versions. Your files and settings are never sent."
-msgstr "O Lyra só pergunta ao GitHub se há versões novas. Seus arquivos e ajustes nunca são enviados."
+msgid "Lyra only requests version information from GitHub. Your files and settings are never sent."
+msgstr "O Lyra solicita ao GitHub somente informações de versão. Seus arquivos e ajustes nunca são enviados."
 
-msgid "What's new in {}"
+msgid "New in {}"
 msgstr "Novidades da {}"
 
-msgid "See what changed in the version you have."
-msgstr "Veja o que mudou na versão que você tem."
+msgid "View the changes in the installed version."
+msgstr "Mostra as alterações da versão instalada."
 
 msgid "All releases"
 msgstr "Todas as versões"
 
-msgid "Every version of Lyra on GitHub, and what changed in each."
-msgstr "Todas as versões do Lyra no GitHub e o que mudou em cada uma."
+msgid "View all versions of Lyra and their changes on GitHub."
+msgstr "Mostra todas as versões do Lyra e suas alterações no GitHub."
 
 msgid "Show a mock update"
-msgstr "Mostrar uma atualização de teste"
+msgstr "Mostrar uma atualização simulada"
 
-msgid "Debug builds only. Shows a fake update so you can see how it looks."
-msgstr "Só em builds de depuração. Mostra uma atualização falsa para você ver como fica."
+msgid "Debug builds only. Displays a simulated update."
+msgstr "Somente em builds de depuração. Mostra uma atualização simulada."
 
 msgid "In use"
 msgstr "Em uso"
@@ -1375,8 +1375,8 @@ msgstr "Ainda não revisada por uma pessoa fluente no idioma. Clique para saber 
 msgid "Match the system"
 msgstr "Igual ao sistema"
 
-msgid "Translations marked with a seal have been reviewed by a fluent speaker; the others were generated with AI. Missing translations are shown in English."
-msgstr "As traduções marcadas com um selo foram revisadas por pessoas fluentes no idioma; as outras foram geradas por IA. Textos sem tradução aparecem em inglês."
+msgid "Translations marked with a seal have been reviewed by a fluent speaker. All others were generated with AI. Missing translations are shown in English."
+msgstr "As traduções marcadas com um selo foram revisadas por uma pessoa fluente no idioma. Todas as outras foram geradas por IA. Textos sem tradução são exibidos em inglês."
 
 msgid "Extract into"
 msgstr "Extrair em"
@@ -1387,17 +1387,17 @@ msgstr "Salvar em"
 msgid "Lock with"
 msgstr "Trancar com"
 
-msgid "This package is locked with a key. Lyra will use the matching key on this computer, so no password is needed."
-msgstr "Este pacote está trancado com uma chave. O Lyra vai usar a chave correspondente deste computador, então não é preciso senha."
+msgid "This package is locked with a key. Lyra uses the matching key on this computer, and no password is required."
+msgstr "Este pacote está trancado com uma chave. O Lyra usa a chave correspondente deste computador, e nenhuma senha é necessária."
 
-msgid "Who can open it"
-msgstr "Quem pode abrir"
+msgid "People who can open the package"
+msgstr "Pessoas que podem abrir o pacote"
 
 msgid "You"
 msgstr "Você"
 
-msgid "Set one up in Keys"
-msgstr "Crie uma em Chaves"
+msgid "Create a key in Keys"
+msgstr "Criar uma chave em Chaves"
 
 msgid "Show the files when done"
 msgstr "Mostrar os arquivos ao terminar"
@@ -1441,71 +1441,71 @@ msgstr "Fechar"
 msgid "Cancel"
 msgstr "Cancelar"
 
-msgid "Lyra can't find where it's installed."
-msgstr "O Lyra não encontra onde está instalado."
+msgid "The installation location of Lyra could not be determined."
+msgstr "Não foi possível determinar o local de instalação do Lyra."
 
-msgid "This update isn't signed by Lyra's developer, so it wasn't installed ({})."
-msgstr "Esta atualização não foi assinada pelo desenvolvedor do Lyra, por isso não foi instalada ({})."
+msgid "The update was not installed because the signature could not be verified ({})."
+msgstr "A atualização não foi instalada porque não foi possível verificar a assinatura ({})."
 
-msgid "This update isn't newer than the installed version."
+msgid "This update is not newer than the installed version."
 msgstr "Esta atualização não é mais recente que a versão instalada."
 
-msgid "This update has to be downloaded and installed by hand."
-msgstr "Esta atualização precisa ser baixada e instalada manualmente."
+msgid "This update must be downloaded and installed manually."
+msgstr "Esta atualização deve ser baixada e instalada manualmente."
 
-msgid "This update has no download for this computer."
-msgstr "Esta atualização não tem download para este computador."
+msgid "This update does not include a download for this computer."
+msgstr "Esta atualização não inclui um download para este computador."
 
-msgid "The update is unexpectedly large, so it wasn't downloaded."
-msgstr "A atualização é inesperadamente grande, por isso não foi baixada."
+msgid "The update was not downloaded because the file is larger than expected."
+msgstr "A atualização não foi baixada porque o arquivo é maior do que o esperado."
 
-msgid "This update's download can't be used."
-msgstr "O download desta atualização não pode ser usado."
+msgid "The download for this update is not valid."
+msgstr "O download desta atualização não é válido."
 
-msgid "The update couldn't be installed, and Lyra couldn't be put back. It is in {}."
-msgstr "Não foi possível instalar a atualização nem restaurar o Lyra. Ele está em {}."
+msgid "The update could not be installed, and the previous version of Lyra could not be restored. The previous version is located in {}."
+msgstr "Não foi possível instalar a atualização nem restaurar a versão anterior do Lyra. A versão anterior está em {}."
 
-msgid "Couldn't install the update."
+msgid "The update could not be installed."
 msgstr "Não foi possível instalar a atualização."
 
 msgid "The download was interrupted. Check your internet connection and try again."
-msgstr "O download foi interrompido. Verifique sua conexão com a internet e tente de novo."
+msgstr "O download foi interrompido. Verifique sua conexão com a internet e tente novamente."
 
-msgid "The download doesn't match the signed release, so it wasn't installed."
-msgstr "O download não corresponde à versão assinada, por isso não foi instalado."
+msgid "The update was not installed because the download does not match the signed release."
+msgstr "A atualização não foi instalada porque o download não corresponde à versão assinada."
 
-msgid "The update's archive isn't a Lyra app, so it wasn't installed."
-msgstr "O arquivo da atualização não é um app do Lyra, por isso não foi instalado."
+msgid "The update was not installed because the archive does not contain Lyra."
+msgstr "A atualização não foi instalada porque o arquivo baixado não contém o Lyra."
 
-msgid "Couldn't install the update: {}"
+msgid "The update could not be installed: {}"
 msgstr "Não foi possível instalar a atualização: {}"
 
-msgid "Lyra is busy encrypting or decrypting. Try again when it's done."
-msgstr "O Lyra está criptografando ou descriptografando. Tente de novo quando terminar."
+msgid "Lyra is currently encrypting or decrypting. Try again when the operation is complete."
+msgstr "O Lyra está criptografando ou descriptografando. Tente novamente quando a operação for concluída."
 
-msgid "Checking the release signature…"
+msgid "Verifying the release signature…"
 msgstr "Verificando a assinatura da versão…"
 
 msgid "{0} of {1}"
 msgstr "{0} de {1}"
 
-msgid "Checking the download…"
+msgid "Verifying the download…"
 msgstr "Verificando o download…"
 
-msgid "Replacing the old version…"
-msgstr "Substituindo a versão antiga…"
+msgid "Replacing the previous version…"
+msgstr "Substituindo a versão anterior…"
 
-msgid "Lyra will open again in a moment."
-msgstr "O Lyra vai abrir de novo em instantes."
+msgid "Lyra will reopen shortly."
+msgstr "O Lyra será reaberto em breve."
 
-msgid "Lyra was updated. Quit and open it again to start the new version."
-msgstr "O Lyra foi atualizado. Feche e abra de novo para iniciar a nova versão."
+msgid "Lyra was updated. Quit and reopen Lyra to use the new version."
+msgstr "O Lyra foi atualizado. Feche e abra novamente o Lyra para usar a nova versão."
 
-msgid "Lyra can't replace itself in the folder it's installed in. Download the update and install it by hand."
-msgstr "O Lyra não consegue se substituir na pasta onde está instalado. Baixe a atualização e instale manualmente."
+msgid "Lyra cannot be updated automatically in the current installation folder. Download the update and install the new version manually."
+msgstr "O Lyra não pode ser atualizado automaticamente na pasta de instalação atual. Baixe a atualização e instale a nova versão manualmente."
 
 msgid "This was a mock update. Nothing was downloaded or installed."
-msgstr "Esta foi uma atualização de exemplo. Nada foi baixado ou instalado."
+msgstr "Esta foi uma atualização simulada. Nada foi baixado ou instalado."
 
 msgid "Cancelling…"
 msgstr "Cancelando…"
@@ -1516,8 +1516,8 @@ msgstr "Mais tarde"
 msgid "Important update"
 msgstr "Atualização importante"
 
-msgid "Please update to Lyra {} as soon as you can. You'll see this message every time Lyra starts until you do."
-msgstr "Atualize para o Lyra {} assim que puder. Até lá, você vai ver esta mensagem sempre que o Lyra iniciar."
+msgid "Update to Lyra {} as soon as possible. This message appears each time Lyra starts until the update is installed."
+msgstr "Atualize para o Lyra {} assim que possível. Esta mensagem é exibida sempre que o Lyra inicia, até que a atualização seja instalada."
 
 msgid "Update now"
 msgstr "Atualizar agora"
@@ -1552,26 +1552,26 @@ msgstr "Instalando"
 msgid "Restarting"
 msgstr "Reiniciando"
 
-msgid "The download is checked against the developer's signature before anything is replaced. Lyra restarts when it's done."
-msgstr "O download é conferido com a assinatura do desenvolvedor antes de qualquer substituição. O Lyra reinicia ao terminar."
+msgid "The download is verified against the developer's signature before any files are replaced. Lyra restarts when the installation is complete."
+msgstr "O download é verificado com a assinatura do desenvolvedor antes que qualquer arquivo seja substituído. O Lyra reinicia quando a instalação é concluída."
 
-msgid "You'll need to install this one yourself"
-msgstr "Esta você vai precisar instalar por conta própria"
+msgid "Manual installation required"
+msgstr "Instalação manual necessária"
 
-msgid "Please install this one as soon as you can."
-msgstr "Instale esta atualização assim que puder."
+msgid "Install this update as soon as possible."
+msgstr "Instale esta atualização assim que possível."
 
-msgid "Lyra can't do it for you this time. Download it from GitHub and install it the way you did the first time."
-msgstr "Desta vez o Lyra não consegue fazer isso por você. Baixe do GitHub e instale como da primeira vez."
+msgid "This update must be downloaded from GitHub and installed manually."
+msgstr "Esta atualização deve ser baixada do GitHub e instalada manualmente."
 
 msgid "Update to Lyra {}"
 msgstr "Atualizar para o Lyra {}"
 
 msgid "Mock update importance"
-msgstr "Importância da atualização de exemplo"
+msgstr "Importância da atualização simulada"
 
-msgid "Debug builds only. Which kind of update to fake."
-msgstr "Somente em depuração. Tipo de atualização a simular."
+msgid "Debug builds only. Selects the type of update to simulate."
+msgstr "Somente em depuração. Seleciona o tipo de atualização a simular."
 
 msgid "Normal"
 msgstr "Normal"
@@ -1588,19 +1588,19 @@ msgstr "Pré-lançamento"
 msgid "Include pre-releases"
 msgstr "Incluir pré-lançamentos"
 
-msgid "Get test versions before everyone else. They might have more bugs."
-msgstr "Receba versões de teste antes de todo mundo. Elas podem ter mais bugs."
+msgid "Provides access to test versions before general release. Test versions may contain more errors."
+msgstr "Oferece acesso a versões de teste antes do lançamento geral. As versões de teste podem conter mais erros."
 
-msgid "This update is a pre-release. Turn on Include pre-releases in Update options to install it."
-msgstr "Esta atualização é um pré-lançamento. Ative Incluir pré-lançamentos nas opções de atualização para instalá-la."
+msgid "This update is a pre-release. To install pre-releases, turn on Include pre-releases in Update options."
+msgstr "Esta atualização é um pré-lançamento. Para instalar pré-lançamentos, ative Incluir pré-lançamentos nas opções de atualização."
 
-msgid "{} was downloaded, but these files couldn't be marked as coming from the internet. Your system may open them without its usual warning. Only keep them if you trust whoever made the package."
-msgstr "{} foi baixado, mas não foi possível marcar estes arquivos como vindos da internet. Seu sistema pode abri-los sem o aviso habitual. Mantenha-os apenas se confiar em quem criou o pacote."
+msgid "{} was downloaded, but the following files could not be marked as coming from the internet. Your system may open these files without the usual warning. Keep these files only if you trust the creator of the package."
+msgstr "{} foi baixado, mas não foi possível marcar os seguintes arquivos como provenientes da internet. O sistema pode abrir esses arquivos sem o aviso habitual. Mantenha esses arquivos somente se confiar no criador do pacote."
 
 msgid "Cancelled. The extracted files were deleted."
 msgstr "Cancelado. Os arquivos extraídos foram apagados."
 
-msgid "Some files couldn't be marked"
+msgid "Some files could not be marked"
 msgstr "Não foi possível marcar alguns arquivos"
 
 msgid "Cancel & Delete"
@@ -1609,10 +1609,10 @@ msgstr "Cancelar e apagar"
 msgid "Keep files"
 msgstr "Manter arquivos"
 
-msgid "{n} package still needs its password."
-msgid_plural "{n} packages still need their password."
-msgstr[0] "{n} pacote ainda precisa da senha."
-msgstr[1] "{n} pacotes ainda precisam da senha."
+msgid "{n} package still requires a password."
+msgid_plural "{n} packages still require a password."
+msgstr[0] "{n} pacote ainda requer uma senha."
+msgstr[1] "{n} pacotes ainda requerem uma senha."
 
 msgid "None of these packages can be opened."
 msgstr "Nenhum destes pacotes pode ser aberto."
@@ -1622,8 +1622,8 @@ msgid_plural "Decrypting {n} packages"
 msgstr[0] "Descriptografando {n} pacote"
 msgstr[1] "Descriptografando {n} pacotes"
 
-msgid "Couldn't encrypt"
-msgstr "Não foi possível criptografar"
+msgid "Encryption failed"
+msgstr "Falha ao criptografar"
 
 msgid "Saved {0} in {1}"
 msgstr "{0} salvo em {1}"
@@ -1633,8 +1633,8 @@ msgid_plural "Saved {n} packages in {}"
 msgstr[0] "{n} pacote salvo em {}"
 msgstr[1] "{n} pacotes salvos em {}"
 
-msgid "Couldn't decrypt"
-msgstr "Não foi possível descriptografar"
+msgid "Decryption failed"
+msgstr "Falha ao descriptografar"
 
 msgid "Extracted {n} file to {}"
 msgid_plural "Extracted {n} files to {}"
@@ -1646,29 +1646,29 @@ msgid_plural "Extracted {n} packages into {}"
 msgstr[0] "{n} pacote extraído para {}"
 msgstr[1] "{n} pacotes extraídos para {}"
 
-msgid "{n} couldn't be opened:\n{}"
-msgid_plural "{n} couldn't be opened:\n{}"
+msgid "{n} could not be opened:\n{}"
+msgid_plural "{n} could not be opened:\n{}"
 msgstr[0] "Não foi possível abrir {n}:\n{}"
 msgstr[1] "Não foi possível abrir {n}:\n{}"
 
-msgid "{n} couldn't be made:\n{}"
-msgid_plural "{n} couldn't be made:\n{}"
+msgid "{n} could not be created:\n{}"
+msgid_plural "{n} could not be created:\n{}"
 msgstr[0] "Não foi possível criar {n}:\n{}"
 msgstr[1] "Não foi possível criar {n}:\n{}"
 
-msgid "Needs a password"
-msgstr "Precisa de uma senha"
+msgid "Password required"
+msgstr "Senha necessária"
 
 msgid "Unlocked"
 msgstr "Desbloqueado"
 
-msgid "Your key opens it"
-msgstr "Sua chave o abre"
+msgid "Opens with your key"
+msgstr "Abre com a sua chave"
 
 msgid "Locked with a key"
 msgstr "Trancado com uma chave"
 
-msgid "Can't be opened"
+msgid "Cannot be opened"
 msgstr "Não pode ser aberto"
 
 msgid "Encrypt {n} group"
@@ -1681,28 +1681,28 @@ msgid_plural "Decrypt {n} packages"
 msgstr[0] "Descriptografar {n} pacote"
 msgstr[1] "Descriptografar {n} pacotes"
 
-msgid "This package can't be opened: {}"
+msgid "This package cannot be opened: {}"
 msgstr "Este pacote não pode ser aberto: {}"
 
-msgid "A password you enter is tried on every locked package. Each one goes into a new folder."
-msgstr "A senha digitada é testada em todos os pacotes trancados. Cada um vai para uma nova pasta."
+msgid "The password is tried on every locked package. Each package is extracted into a new folder."
+msgstr "A senha é testada em todos os pacotes trancados. Cada pacote é extraído em uma nova pasta."
 
 msgid "Decrypt {0} of {1}"
 msgstr "Descriptografar {0} de {1}"
 
-msgid "Making {n} package"
-msgid_plural "Making {n} packages"
+msgid "Creating {n} package"
+msgid_plural "Creating {n} packages"
 msgstr[0] "Criando {n} pacote"
 msgstr[1] "Criando {n} pacotes"
 
-msgid "Drop files anywhere to add them."
-msgstr "Solte arquivos em qualquer lugar para adicioná-los."
+msgid "Drop files anywhere in the window to add them."
+msgstr "Solte arquivos em qualquer lugar da janela para adicioná-los."
 
-msgid "Drag files from one group to another to move them."
-msgstr "Arraste arquivos de um grupo para outro para movê-los."
+msgid "Drag files between groups to move them."
+msgstr "Arraste arquivos entre grupos para movê-los."
 
-msgid "Drag a file below the others to put it in a package of its own."
-msgstr "Arraste um arquivo para baixo dos outros para colocá-lo em um pacote próprio."
+msgid "Drag a file below the others to create a separate package."
+msgstr "Arraste um arquivo para baixo dos outros para criar um pacote separado."
 
 msgid "Encrypt only this"
 msgstr "Criptografar só este"
@@ -1710,7 +1710,7 @@ msgstr "Criptografar só este"
 msgid "Packages"
 msgstr "Pacotes"
 
-msgid "Drop here for a separate package"
+msgid "Drop here to create a separate package"
 msgstr "Solte aqui para criar um pacote separado"
 
 msgid "Add folder…"
@@ -1725,41 +1725,41 @@ msgstr "Juntar tudo"
 msgid "Split all"
 msgstr "Separar tudo"
 
-msgid "Each group becomes its own package, named in the list. They're all locked the same way."
-msgstr "Cada grupo vira um pacote próprio, com o nome da lista. Todos são trancados da mesma forma."
+msgid "Each group becomes a separate package with the name shown in the list. All packages are locked with the same method."
+msgstr "Cada grupo se torna um pacote separado com o nome exibido na lista. Todos os pacotes são trancados com o mesmo método."
 
-msgid "If you lose the password or key, the files can't be recovered."
-msgstr "Se você perder a senha ou a chave, os arquivos não poderão ser recuperados."
+msgid "If the password or key is lost, the files cannot be recovered."
+msgstr "Em caso de perda da senha ou da chave, os arquivos não poderão ser recuperados."
 
-msgid "Don't install Lyra {}"
+msgid "Do not install Lyra {}"
 msgstr "Não instale o Lyra {}"
 
-msgid "Lyra {} isn't ready yet"
-msgstr "O Lyra {} ainda não está pronto"
+msgid "Lyra {} cannot be installed"
+msgstr "O Lyra {} não pode ser instalado"
 
-msgid "This version isn't signed with Lyra's key, so it may not come from Lyra's developer. Don't update to it, and don't download it from GitHub yourself either. The Lyra you have now isn't affected."
-msgstr "Esta versão não está assinada com a chave do Lyra, então pode não ter vindo do desenvolvedor do Lyra. Não atualize para ela e também não a baixe do GitHub por conta própria. O Lyra que você tem agora não é afetado."
+msgid "This update cannot be installed because the signature does not match the Lyra signing key. The release may not come from the developer of Lyra. Do not download or install this version manually. The installed version of Lyra is not affected."
+msgstr "Esta atualização não pode ser instalada porque a assinatura não corresponde à chave de assinatura do Lyra. A versão pode não ter sido publicada pelo desenvolvedor do Lyra. Não baixe nem instale esta versão manualmente. A versão instalada do Lyra não é afetada."
 
-msgid "Its signature file is missing, so Lyra can't check it yet. It may still be uploading, or the file was forgotten. Check again later."
-msgstr "O arquivo de assinatura está faltando, então o Lyra ainda não pode verificar esta versão. Ela pode ainda estar sendo enviada, ou o arquivo foi esquecido. Verifique de novo mais tarde."
+msgid "This update cannot be installed because the signature file is missing. The release may still be uploading. Check again later."
+msgstr "Esta atualização não pode ser instalada porque o arquivo de assinatura está ausente. A versão ainda pode estar sendo enviada. Verifique novamente mais tarde."
 
-msgid "Its update information is missing or incomplete, so Lyra can't offer it yet. It may still be uploading, or the file was forgotten. Check again later."
-msgstr "As informações de atualização estão faltando ou incompletas, então o Lyra ainda não pode oferecer esta versão. Ela pode ainda estar sendo enviada, ou o arquivo foi esquecido. Verifique de novo mais tarde."
+msgid "This update cannot be installed because the update information is missing or incomplete. The release may still be uploading. Check again later."
+msgstr "Esta atualização não pode ser instalada porque as informações de atualização estão ausentes ou incompletas. A versão ainda pode estar sendo enviada. Verifique novamente mais tarde."
 
-msgid "Don't install this version. It isn't signed with Lyra's key."
-msgstr "Não instale esta versão. Ela não está assinada com a chave do Lyra."
+msgid "This update cannot be installed because the signature does not match. Do not install this version manually."
+msgstr "Esta atualização não pode ser instalada porque a assinatura não corresponde. Não instale esta versão manualmente."
 
-msgid "Not ready yet: its signature is missing. It may still be uploading."
-msgstr "Ainda não está pronta: falta a assinatura. Ela pode ainda estar sendo enviada."
+msgid "This update cannot be installed because the signature file is missing."
+msgstr "Esta atualização não pode ser instalada porque o arquivo de assinatura está ausente."
 
-msgid "Not ready yet: its update information is missing. It may still be uploading."
-msgstr "Ainda não está pronta: faltam as informações de atualização. Elas podem ainda estar sendo enviadas."
+msgid "This update cannot be installed because the update information is missing."
+msgstr "Esta atualização não pode ser instalada porque as informações de atualização estão ausentes."
 
-msgid "No update to install"
-msgstr "Nenhuma atualização para instalar"
+msgid "No installable updates"
+msgstr "Nenhuma atualização instalável"
 
-msgid "You have the newest version that can be installed."
-msgstr "Você tem a versão mais recente que pode ser instalada."
+msgid "The latest installable version is already installed."
+msgstr "A versão instalável mais recente já está instalada."
 
 msgid "Update warning"
 msgstr "Alerta de atualização"
@@ -1768,10 +1768,10 @@ msgid "Newer format"
 msgstr "Formato novo"
 
 msgid "Mock blocked update"
-msgstr "Atualização bloqueada de teste"
+msgstr "Atualização bloqueada simulada"
 
-msgid "Debug builds only. Fakes a newer one that can't be installed."
-msgstr "Somente em depuração. Uma versão mais nova que não pode ser instalada."
+msgid "Debug builds only. Simulates a newer version that cannot be installed."
+msgstr "Somente em depuração. Simula uma versão mais recente que não pode ser instalada."
 
 msgid "Off"
 msgstr "Não"

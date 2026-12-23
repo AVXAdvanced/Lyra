@@ -54,7 +54,7 @@ pub enum LyraError {
     #[error("choose at least one key to lock the package with")]
     NoRecipients,
 
-    #[error("this isn't a valid key")]
+    #[error("this is not a valid key")]
     InvalidKey,
 
     #[error("this is not a Lyra key file")]

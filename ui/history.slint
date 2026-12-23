@@ -169,7 +169,7 @@ component HistoryRow inherits VerticalLayout {
 
         if root.entry.names-hidden: Text {
             height: 26px;
-            text: @tr("File names weren't saved for this package.");
+            text: @tr("File names were not saved for this package.");
             font-size: 12px;
             color: Theme.bone-faint;
             vertical-alignment: center;
@@ -378,7 +378,7 @@ export component HistoryPage inherits Rectangle {
             if root.entries.length == 0: Notice {
                 padding-top: 72px;
                 heading: @tr("No matches");
-                body: @tr("Nothing in your history matches \u{201c}{}\u{201d}.", root.query);
+                body: @tr("No history entries match \u{201c}{}\u{201d}.", root.query);
             }
 
             Text {
@@ -402,13 +402,13 @@ export component HistoryPage inherits Rectangle {
         heading: root.state == 0 ? @tr("Opening history\u{2026}")
             : root.state == 2 ? @tr("History is off")
             : root.state == 3 ? @tr("History is unavailable")
-            : root.state == 4 ? @tr("History couldn't be read")
+            : root.state == 4 ? @tr("History could not be read")
             : @tr("No packages yet");
         body: root.state == 0 ? ""
-            : root.state == 2 ? @tr("Turn it on in Settings to keep a list of the packages you create.")
-            : root.state == 3 ? @tr("{} New packages won't be recorded until this is resolved. Encryption and decryption still work normally.", root.error)
+            : root.state == 2 ? @tr("Turn on history in Settings to keep a list of the packages you create.")
+            : root.state == 3 ? @tr("{} New packages will not be recorded until this issue is resolved. Encryption and decryption are not affected.", root.error)
             : root.state == 4 ? @tr("The history key is missing or the file is damaged. Starting over deletes the old list. Your packages are not affected.")
-            : @tr("Packages you encrypt will appear here. The list is encrypted and can only be read on this computer.");
+            : @tr("Encrypted packages appear here. The list is encrypted and can only be read on this computer.");
         detail: root.state == 3 ? root.error-detail : "";
         tone: root.state == 4 ? Theme.brick : Theme.bone;
 

@@ -98,7 +98,7 @@ mod debug {
         let output = match output {
             Ok(o) => o,
             Err(e) => {
-                return RoundtripResult { passed: false, summary: tr!("Couldn't start cargo: {}", e) };
+                return RoundtripResult { passed: false, summary: tr!("cargo could not be started: {}", e) };
             }
         };
 

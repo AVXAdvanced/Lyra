@@ -352,7 +352,7 @@ pub fn run() -> Result<(), slint::PlatformError> {
             Ok(()) => {
                 let _ = slint::quit_event_loop();
             }
-            Err(e) => eprintln!("lyra: couldn't relaunch for the roundtrip tests: {e}"),
+            Err(e) => eprintln!("lyra: could not relaunch for the roundtrip tests: {e}"),
         }
     });
     if let Some(result) = roundtrip {
@@ -624,7 +624,7 @@ impl App {
         ui.set_install_open(true);
         // restarting would cut short a package being sealed or opened
         if ui.get_phase() == Phase::Working {
-            self.install_failed(tr!("Lyra is busy encrypting or decrypting. Try again when it's done."), false);
+            self.install_failed(tr!("Lyra is currently encrypting or decrypting. Try again when the operation is complete."), false);
             return;
         }
         let cancel = Arc::new(AtomicBool::new(false));
@@ -650,13 +650,13 @@ impl App {
             return; // keeps saying "Cancelling…"
         }
         let (index, detail) = match step {
-            install::Step::Preparing => (0, tr!("Checking the release signature…")),
+            install::Step::Preparing => (0, tr!("Verifying the release signature…")),
             install::Step::Downloading { done, total } => {
                 ui.set_install_progress(if total == 0 { 0.0 } else { done as f32 / total as f32 });
                 (1, tr!("{0} of {1}", human_bytes(done), human_bytes(total)))
             }
-            install::Step::Verifying => (2, tr!("Checking the download…")),
-            install::Step::Installing => (3, tr!("Replacing the old version…")),
+            install::Step::Verifying => (2, tr!("Verifying the download…")),
+            install::Step::Installing => (3, tr!("Replacing the previous version…")),
         };
         ui.set_install_step(index);
         ui.set_install_detail(detail.into());
@@ -667,11 +667,11 @@ impl App {
             Ok(bundle) => {
                 let ui = self.ui();
                 ui.set_install_step(4);
-                ui.set_install_detail(tr!("Lyra will open again in a moment.").into());
+                ui.set_install_detail(tr!("Lyra will reopen shortly.").into());
                 self.save_settings();
                 if let Err(e) = install::relaunch(&bundle) {
-                    eprintln!("lyra: couldn't relaunch after updating: {e}");
-                    self.install_failed(tr!("Lyra was updated. Quit and open it again to start the new version."), false);
+                    eprintln!("lyra: could not relaunch after updating: {e}");
+                    self.install_failed(tr!("Lyra was updated. Quit and reopen Lyra to use the new version."), false);
                     return;
                 }
                 // long enough to read "Restarting"
@@ -684,7 +684,7 @@ impl App {
                 self.ui().set_install_open(false);
             }
             Err(install::Error::NotWritable) => self.install_failed(
-                tr!("Lyra can't replace itself in the folder it's installed in. Download the update and install it by hand."),
+                tr!("Lyra cannot be updated automatically in the current installation folder. Download the update and install the new version manually."),
                 true,
             ),
             Err(install::Error::Failed(e)) => self.install_failed(e, true),
@@ -843,9 +843,9 @@ impl App {
             })
             .collect();
         let system_note = match (i18n::system_language(), sys_locale::get_locale()) {
-            (Some(code), _) => tr!("Your system's language is {}.", i18n::name_of(code)),
-            (None, Some(locale)) => tr!("Lyra isn't available in your system's language ({}), so English is used.", locale),
-            (None, None) => tr!("Your system's language couldn't be found, so English is used."),
+            (Some(code), _) => tr!("Your system language is {}.", i18n::name_of(code)),
+            (None, Some(locale)) => tr!("Lyra is not available in your system language ({}). English is used instead.", locale),
+            (None, None) => tr!("Your system language could not be determined. English is used instead."),
         };
         let name = i18n::name_of(current);
         ui.set_language_name(if follow { tr!("{}, matching the system", name) } else { name.to_string() }.into());
@@ -1039,7 +1039,7 @@ fn open_keyring() -> Result<Keyring, String> {
         return Keyring::open(path, Secrets::memory());
     }
     let path = Keyring::default_path()
-        .ok_or_else(|| tr!("This system doesn't give Lyra a folder to keep its key list in."))?;
+        .ok_or_else(|| tr!("No folder for storing the key list is available on this system."))?;
     Keyring::open(path, Secrets::System)
 }
 
@@ -1104,19 +1104,19 @@ fn display_path(path: &Path) -> String {
 /// A sentence for the user about what went wrong.
 fn error_text(e: &LyraError) -> String {
     match e {
-        LyraError::NoInputs => tr!("There's nothing to encrypt."),
-        LyraError::InputNotFound(p) => tr!("{} can't be found.", display_path(p)),
+        LyraError::NoInputs => tr!("There is nothing to encrypt."),
+        LyraError::InputNotFound(p) => tr!("{} could not be found.", display_path(p)),
         LyraError::DuplicateName(name) => {
-            tr!("Two items are both named \u{201c}{}\u{201d}. Rename one, or put them in a folder.", name)
+            tr!("Two items are named \u{201c}{}\u{201d}. Rename one of them, or place them in a folder.", name)
         }
-        LyraError::InputChanged(p) => tr!("{} changed while it was being encrypted. Try again.", display_path(p)),
+        LyraError::InputChanged(p) => tr!("{} was modified during encryption. Try again.", display_path(p)),
         LyraError::OutputExists(p) => tr!("{} already exists.", display_path(p)),
-        LyraError::EmptyPassphrase => tr!("The password can't be empty."),
-        LyraError::NotAPackage => tr!("This isn't a Lyra package."),
+        LyraError::EmptyPassphrase => tr!("The password cannot be empty."),
+        LyraError::NotAPackage => tr!("This is not a Lyra package."),
         LyraError::UnsupportedVersion(v) => {
-            tr!("This package uses format version {}, which this version of Lyra can't open.", v)
+            tr!("This package uses format version {}, which this version of Lyra cannot open.", v)
         }
-        LyraError::WrongPassphrase => tr!("Wrong password."),
+        LyraError::WrongPassphrase => tr!("Incorrect password."),
         LyraError::Corrupted => tr!("The package is damaged or has been tampered with."),
         LyraError::UnsafeEntry(entry) => {
             // the name comes from whoever made the package
@@ -1127,11 +1127,11 @@ fn error_text(e: &LyraError) -> String {
         LyraError::NeedsKey => tr!("This package is locked with a key, not a password."),
         LyraError::NeedsPassword => tr!("This package is locked with a password, not a key."),
         LyraError::NoMatchingKey => tr!("None of your keys can open this package."),
-        LyraError::NoRecipients => tr!("Choose at least one key to lock the package with."),
-        LyraError::InvalidKey => tr!("This isn't a valid key."),
-        LyraError::NotAKeyFile => tr!("This isn't a Lyra key file."),
+        LyraError::NoRecipients => tr!("Select at least one key to lock the package with."),
+        LyraError::InvalidKey => tr!("This is not a valid key."),
+        LyraError::NotAKeyFile => tr!("This is not a Lyra key file."),
         LyraError::UnsupportedKeyFile(v) => {
-            tr!("This key file uses version {}, which this version of Lyra can't open.", v)
+            tr!("This key file uses version {}, which this version of Lyra cannot open.", v)
         }
         LyraError::Crypto(detail) => tr!("Encryption error: {}", detail),
         LyraError::Io(err) => tr!("Input/output error: {}", err),

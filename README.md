@@ -102,15 +102,15 @@ If an operation fails, one of the error messages below will be displayed beside 
 
 | Message | What it means |
 | --- | --- |
-| Wrong password. | The password you entered isn't the one the package was locked with. The package has not been decrypted or edited. |
-| None of the keys on this computer can open it. | The package is locked with a key that isn't stored on this computer. Import the key it was locked with. |
+| Incorrect password. | The password you entered isn't the one the package was locked with. The package has not been decrypted or edited. |
+| No key on this computer can open this package. | The package is locked with a key that isn't stored on this computer. Import the key it was locked with. |
 | Keys unavailable | Lyra couldn't read your keys from the system credential store. The error message beside the form says why. |
 | The package is damaged or has been tampered with. | The file was edited, cut short or corrupted after it was made. It cannot be decrypted. |
-| This isn't a Lyra package. | The file doesn't start with Lyra's header, so it either belongs to a different program or is damaged at the very beginning. |
-| This package uses format version N, which this version of Lyra can't open. | The package was created by a newer version of Lyra. Check the "Updates" page under "Settings" or the "Releases" section on AVXAdvanced/Lyra. |
+| This is not a Lyra package. | The file doesn't start with Lyra's header, so it either belongs to a different program or is damaged at the very beginning. |
+| This package uses format version N, which this version of Lyra cannot open. | The package was created by a newer version of Lyra. Check the "Updates" page under "Settings" or the "Releases" section on AVXAdvanced/Lyra. |
 | The package contains an unsafe item and was rejected: … | The package contains a symlink, hard link or device, or a path with `..`, any of which could be used to write outside the destination folder. The package may accidentally or intentionally harm your computer and cannot be decrypted. |
-| Two items are both named "…". | Two items in a package have the same name. Rename one or put them in a folder. |
-| … changed while it was being encrypted. | A file was replaced by another file or a link after encryption started. Try again. |
+| Two items are named "…". | Two items in a package have the same name. Rename one or put them in a folder. |
+| … was modified during encryption. | A file was replaced by another file or a link after encryption started. Try again. |
 | … already exists. | Something with that name is already in the destination folder, or appeared there while Lyra was working. Remove it, or choose a different name or folder. |
 
 In all of the above cases, atomic processing will ensure that no corrupted or incomplete files are left on your computer.
@@ -199,7 +199,7 @@ Changes are saved immediately.
 | Setting | Default | |
 | --- | --- | --- |
 | Language | Match the system | See [Translations](#translations). |
-| Clear the list when done | On | Takes items off the list once they've been encrypted or decrypted. |
+| Clear the list when finished | On | Takes items off the list once they've been encrypted or decrypted. |
 | Minimum password length | 8 | For new packages, from 4 to 32. |
 | Keep a history | On | See [History](#history). |
 | Remember file names | On | Turning it off also removes names already saved. |
@@ -221,7 +221,7 @@ Changes are saved immediately.
 | --- | --- | --- |
 | Save new packages | Next to the files | Or on the Desktop. |
 | Extract packages | Next to the package | Or on the Desktop. |
-| Open the folder when done | On | Shows the result in Finder or Explorer, or opens its folder on Linux. |
+| Open the folder when finished | On | Shows the result in Finder or Explorer, or opens its folder on Linux. |
 
 **Updates** shows the installed version and checks GitHub for new releases. By default, Lyra checks when it starts, every hour while it's open, and when you open the Updates page (starting Lyra or opening the page again within 5 minutes of a check doesn't check again). If a check fails, for example because you're offline, Lyra tries again after a minute, then less and less often, up to once an hour. Turn off **Check automatically** under **Options…** to check only when you click **Check now** or change **Include pre-releases**. That option, in the same place, also offers test versions published as pre-releases on GitHub; they're marked as such on the Updates page. The check contacts only GitHub (`api.github.com` for the list of releases, and `github.com` for the small signed file that comes with each one, or for the newest release if the list can't be loaded) and sends nothing about you or your files, only the version of Lyra you're using. When a new version is found, the Updates page shows its release notes, formatted as on GitHub (headings, lists, bold, links and so on; links open only web pages), and a badge with an arrow appears at the top right of the window; a small red dot on it means you haven't looked at that release yet, and disappears once you open the Updates page.
 
@@ -232,8 +232,8 @@ On macOS, **Update to Lyra …** downloads the new version, checks it, replaces 
 
 Only releases signed by Lyra's developer are offered at all; see [Security](#security). If there's a newer version that Lyra can't offer, it's shown above the newest one it can, with the reason. Click it for more:
 
-- **Its signature is missing** or **its update information is missing** (amber): the release isn't finished. It may still be uploading, so check again later.
-- **It isn't signed with Lyra's key** (red): the release may not come from Lyra's developer. Don't install it, and don't download it by hand either. Lyra also warns you once about each such version, and the badge turns into a red warning triangle.
+- **The signature file is missing** or **the update information is missing** (amber): the release may still be uploading. Check again later.
+- **The signature does not match** (red): the release may not come from Lyra's developer. Do not download or install that version manually. Lyra also warns you once about each such version, and the badge turns into a red warning triangle.
 
 A release that is signed, but made in a way your version of Lyra is too old to understand, is offered as a **Manual** one.
 

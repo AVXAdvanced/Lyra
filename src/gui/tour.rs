@@ -106,7 +106,7 @@ pub fn start_if_requested() {
             with_app(|app| {
                 app.history_opened(Err(super::history::OpenError::NoKeychain {
                     reason: super::i18n::tr!(
-                        "Lyra wasn't given access to {}, where the key that locks your history is kept.",
+                        "Lyra was not granted access to {}, which stores the key for your history.",
                         super::history::key_store()
                     ),
                     detail: "Couldn't access platform secure storage: User interaction is not allowed. (-25308)".into(),
@@ -298,7 +298,7 @@ pub fn start_if_requested() {
         (600, Box::new(snap("15b7-installing", &dir))),
         (100, Box::new(|ui| {
             ui.set_install_step(5);
-            ui.set_install_error(tr!("The download doesn't match the signed release, so it wasn't installed.").into());
+            ui.set_install_error(tr!("The update was not installed because the download does not match the signed release.").into());
             ui.set_install_fallback(true);
         })),
         (500, Box::new(snap("15b8-install-failed", &dir))),

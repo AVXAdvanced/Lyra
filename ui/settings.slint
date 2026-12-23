@@ -280,8 +280,8 @@ export component SettingsPage inherits Rectangle {
                 }
 
                 Row {
-                    label: @tr("Clear the list when done");
-                    note: @tr("Remove staged items after encrypting or decrypting.");
+                    label: @tr("Clear the list when finished");
+                    note: @tr("Removes staged items after encryption or decryption.");
 
                     Switch {
                         checked <=> root.clear-after;
@@ -291,7 +291,7 @@ export component SettingsPage inherits Rectangle {
 
                 Row {
                     label: @tr("Minimum password length");
-                    note: @tr("Applies to new packages only. Longer passwords are harder to guess.");
+                    note: @tr("Applies to new packages only. Longer passwords are more difficult to guess.");
 
                     HorizontalLayout {
                         spacing: 14px;
@@ -317,7 +317,7 @@ export component SettingsPage inherits Rectangle {
 
                 Row {
                     label: @tr("Keep a history");
-                    note: @tr("Record the packages you create. The list is stored encrypted on this computer.");
+                    note: @tr("Records the packages you create. The list is stored encrypted on this computer.");
 
                     Switch {
                         checked <=> root.keep-history;
@@ -335,7 +335,7 @@ export component SettingsPage inherits Rectangle {
 
                 Row {
                     label: @tr("Remember file names");
-                    note: root.history-names ? @tr("Store the names of items in each package. Turning this off deletes saved names.") : @tr("History stores item counts and sizes only.");
+                    note: root.history-names ? @tr("Stores the names of the items in each package. Turning this off deletes saved names.") : @tr("History stores only item counts and sizes.");
 
                     Switch {
                         checked <=> root.history-names;
@@ -384,8 +384,8 @@ export component SettingsPage inherits Rectangle {
                 Row {
                     label: @tr("Run roundtrip tests");
                     note: root.roundtrip-available
-                        ? @tr("Quits Lyra, runs tests/roundtrip.rs with cargo, then reopens.")
-                        : @tr("Requires the source code Lyra was built from.");
+                        ? @tr("Quits Lyra, runs tests/roundtrip.rs with cargo, and reopens Lyra.")
+                        : @tr("Requires the source code from which Lyra was built.");
 
                     GrayButton {
                         width: Page.control-w;
@@ -397,7 +397,7 @@ export component SettingsPage inherits Rectangle {
 
                 if root.dev-tools: Row {
                     label: @tr("Show a mock update");
-                    note: @tr("Debug builds only. Shows a fake update so you can see how it looks.");
+                    note: @tr("Debug builds only. Displays a simulated update.");
 
                     Switch {
                         checked <=> root.mock-update;
@@ -407,7 +407,7 @@ export component SettingsPage inherits Rectangle {
 
                 if root.dev-tools: Row {
                     label: @tr("Mock update importance");
-                    note: @tr("Debug builds only. Which kind of update to fake.");
+                    note: @tr("Debug builds only. Selects the type of update to simulate.");
 
                     Segmented {
                         width: Page.control-w * 1.4;
@@ -422,7 +422,7 @@ export component SettingsPage inherits Rectangle {
 
                 if root.dev-tools: Row {
                     label: @tr("Mock blocked update");
-                    note: @tr("Debug builds only. Fakes a newer one that can't be installed.");
+                    note: @tr("Debug builds only. Simulates a newer version that cannot be installed.");
 
                     Segmented {
                         width: Page.control-w * 1.4;
@@ -440,7 +440,7 @@ export component SettingsPage inherits Rectangle {
             if root.page == 1: VerticalLayout {
                 Row {
                     label: @tr("Theme");
-                    note: @tr("System follows your OS setting.");
+                    note: @tr("System follows the setting of your operating system.");
 
                     Segmented {
                         width: Page.control-w;
@@ -503,7 +503,7 @@ export component SettingsPage inherits Rectangle {
 
                 Row {
                     label: @tr("Playable strings");
-                    note: root.reduce-motion ? @tr("Requires Animated motion.") : @tr("Move the pointer across the strings to pluck them.");
+                    note: root.reduce-motion ? @tr("Requires Animated motion.") : @tr("Move the pointer across the strings to play them.");
 
                     Switch {
                         checked <=> root.playable;
@@ -517,7 +517,7 @@ export component SettingsPage inherits Rectangle {
             if root.page == 2: VerticalLayout {
                 Row {
                     label: @tr("Save new packages");
-                    note: @tr("You can choose a different folder when encrypting.");
+                    note: @tr("A different folder can be chosen when encrypting.");
 
                     Segmented {
                         width: Page.control-w;
@@ -546,8 +546,8 @@ export component SettingsPage inherits Rectangle {
                 }
 
                 Row {
-                    label: @tr("Open the folder when done");
-                    note: @tr("Show the new package or extracted files.");
+                    label: @tr("Open the folder when finished");
+                    note: @tr("Shows the new package or the extracted files.");
 
                     Switch {
                         checked <=> root.reveal-after;
@@ -644,9 +644,9 @@ export component SettingsPage inherits Rectangle {
                                 }
 
                                 blocked-text := Text {
-                                    text: root.blocked-problem == 3 ? @tr("Don't install this version. It isn't signed with Lyra's key.")
-                                        : root.blocked-problem == 2 ? @tr("Not ready yet: its signature is missing. It may still be uploading.")
-                                        : @tr("Not ready yet: its update information is missing. It may still be uploading.");
+                                    text: root.blocked-problem == 3 ? @tr("This update cannot be installed because the signature does not match. Do not install this version manually.")
+                                        : root.blocked-problem == 2 ? @tr("This update cannot be installed because the signature file is missing.")
+                                        : @tr("This update cannot be installed because the update information is missing.");
                                     font-size: 13px;
                                     color: blocked.tone;
                                     wrap: word-wrap;
@@ -683,9 +683,9 @@ export component SettingsPage inherits Rectangle {
 
                         Text {
                             text: root.update-state == 1 ? @tr("Checking…")
-                                : root.update-state == 2 && root.blocked-version != "" ? @tr("No update to install")
-                                : root.update-state == 2 ? @tr("You're up to date")
-                                : root.update-state == 4 ? @tr("Couldn't check for updates")
+                                : root.update-state == 2 && root.blocked-version != "" ? @tr("No installable updates")
+                                : root.update-state == 2 ? @tr("Lyra is up to date")
+                                : root.update-state == 4 ? @tr("Updates could not be checked")
                                 : @tr("Not checked yet");
                             font-family: Theme.serif;
                             font-size: 30px;
@@ -694,11 +694,11 @@ export component SettingsPage inherits Rectangle {
                         }
 
                         Text {
-                            text: root.update-state == 2 && root.blocked-version != "" ? @tr("You have the newest version that can be installed.")
-                                : root.update-state == 2 ? @tr("Lyra {} is the newest version.", root.version)
+                            text: root.update-state == 2 && root.blocked-version != "" ? @tr("The latest installable version is already installed.")
+                                : root.update-state == 2 ? @tr("Lyra {} is the latest version.", root.version)
                                 : root.update-state == 4 ? root.update-error
-                                : root.update-state == 1 ? @tr("Looking for a new version on GitHub.")
-                                : @tr("If there's an update, you'll see it here.");
+                                : root.update-state == 1 ? @tr("Checking GitHub for new versions.")
+                                : @tr("Available updates are shown here.");
                             font-size: 13px;
                             color: Theme.bone-dim;
                             horizontal-alignment: center;
@@ -752,7 +752,7 @@ export component SettingsPage inherits Rectangle {
                                         horizontal-stretch: 1;
 
                                         Text {
-                                            text: root.update-importance == 1 ? @tr("Important update") : @tr("You'll need to install this one yourself");
+                                            text: root.update-importance == 1 ? @tr("Important update") : @tr("Manual installation required");
                                             font-size: 14px;
                                             font-weight: 700;
                                             color: root.update-importance == 1 ? Theme.on-accent : Theme.brick;
@@ -761,8 +761,8 @@ export component SettingsPage inherits Rectangle {
 
                                         Text {
                                             text: root.update-importance == 1
-                                                ? @tr("Please install this one as soon as you can.")
-                                                : @tr("Lyra can't do it for you this time. Download it from GitHub and install it the way you did the first time.");
+                                                ? @tr("Install this update as soon as possible.")
+                                                : @tr("This update must be downloaded from GitHub and installed manually.");
                                             font-size: 13px;
                                             color: root.update-importance == 1 ? Theme.on-accent : Theme.bone;
                                             wrap: word-wrap;
@@ -802,7 +802,7 @@ export component SettingsPage inherits Rectangle {
                         }
 
                         Text {
-                            text: @tr("A new version is available. You have version {} installed.", root.version);
+                            text: @tr("A new version is available. The installed version is {}.", root.version);
                             font-size: 13px;
                             color: Theme.accent;
                         }
@@ -852,7 +852,7 @@ export component SettingsPage inherits Rectangle {
                             Text {
                                 horizontal-stretch: 1;
                                 vertical-alignment: center;
-                                text: @tr("Lyra is in early development. Keep separate backups of important files, because a lost or damaged package can't be recovered.");
+                                text: @tr("Lyra is in early development. Keep separate backups of important files. Lost or damaged packages cannot be recovered.");
                                 font-size: 13px;
                                 font-weight: 600;
                                 color: Theme.on-accent;
@@ -944,8 +944,8 @@ export component UpdateOptions inherits VerticalLayout {
     Row {
         label: @tr("Check automatically");
         note: root.update-checks
-            ? @tr("Lyra checks when it starts, about once an hour after that, and when you open Updates.")
-            : @tr("Lyra only checks when you click Check now.");
+            ? @tr("Lyra checks for updates at startup, about once an hour, and when the Updates page is opened.")
+            : @tr("Lyra checks for updates only when Check now is clicked.");
 
         Switch {
             checked <=> root.update-checks;
@@ -955,7 +955,7 @@ export component UpdateOptions inherits VerticalLayout {
 
     Row {
         label: @tr("Include pre-releases");
-        note: @tr("Get test versions before everyone else. They might have more bugs.");
+        note: @tr("Provides access to test versions before general release. Test versions may contain more errors.");
 
         Switch {
             checked <=> root.prereleases;
@@ -965,7 +965,7 @@ export component UpdateOptions inherits VerticalLayout {
 
     Row {
         label: @tr("Last checked");
-        note: @tr("Lyra only asks GitHub for new versions. Your files and settings are never sent.");
+        note: @tr("Lyra only requests version information from GitHub. Your files and settings are never sent.");
 
         Value {
             text: root.last-checked;
@@ -973,8 +973,8 @@ export component UpdateOptions inherits VerticalLayout {
     }
 
     Row {
-        label: @tr("What's new in {}", root.version);
-        note: @tr("See what changed in the version you have.");
+        label: @tr("New in {}", root.version);
+        note: @tr("View the changes in the installed version.");
 
         GrayButton {
             width: Page.control-w;
@@ -986,7 +986,7 @@ export component UpdateOptions inherits VerticalLayout {
 
     Row {
         label: @tr("All releases");
-        note: @tr("Every version of Lyra on GitHub, and what changed in each.");
+        note: @tr("View all versions of Lyra and their changes on GitHub.");
 
         GrayButton {
             width: Page.control-w;
@@ -1109,7 +1109,7 @@ component LanguageItem inherits Rectangle {
             spacing: 2px;
 
             Text {
-                text: root.lang.checked ? @tr("Checked translation")
+                text: root.lang.checked ? @tr("Reviewed translation")
                     : @tr("AI-generated translation");
                 font-size: 13px;
                 color: Theme.bone;
@@ -1171,7 +1171,7 @@ export component LanguageOptions inherits VerticalLayout {
     Gap { }
 
     Text {
-        text: @tr("Translations marked with a seal have been reviewed by a fluent speaker; the others were generated with AI. Missing translations are shown in English.");
+        text: @tr("Translations marked with a seal have been reviewed by a fluent speaker. All others were generated with AI. Missing translations are shown in English.");
         font-size: 12px;
         color: Theme.bone-dim;
         wrap: word-wrap;

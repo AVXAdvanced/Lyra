@@ -154,8 +154,8 @@ impl std::error::Error for VerifyError {}
 impl std::fmt::Display for VerifyError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            Self::UnknownKey => f.write_str("signed with a key this version doesn't know"),
-            Self::BadSignature => f.write_str("the signature doesn't match"),
+            Self::UnknownKey => f.write_str("signed with a key that is unknown to this version"),
+            Self::BadSignature => f.write_str("the signature does not match"),
             Self::Mismatch(why) | Self::Invalid(why) => f.write_str(why),
             Self::Newer { .. } => f.write_str("made for a newer version of Lyra"),
         }
