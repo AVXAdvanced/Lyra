@@ -33,7 +33,7 @@ use history::{OpenError, Record, Store};
 use i18n::{tr, trc, trn};
 use keys::{Keyring, Secrets};
 use settings::Settings;
-use updates::{AutoCheck, Release};
+use updates::{Release, Trigger};
 
 slint::include_modules!();
 
@@ -60,8 +60,10 @@ struct State {
     update: UpdateStatus,
     /// The last successful check, as saved on disk.
     update_record: updates::Record,
-    /// When the last check failed this session, so automatic ones back off.
-    update_failed_at: Option<i64>,
+    /// The check that's running, if any.
+    update_check: Option<RunningCheck>,
+    /// Checks that failed in a row, so automatic ones back off.
+    update_failures: updates::Failures,
     /// The mock release (Development) has been looked at on the Updates page.
     mock_update_seen: bool,
     /// Set while an update is being installed; setting the flag cancels it.
@@ -86,7 +88,8 @@ impl Default for State {
             settings: Settings::default(),
             update: UpdateStatus::default(),
             update_record: updates::Record::default(),
-            update_failed_at: None,
+            update_check: None,
+            update_failures: updates::Failures::default(),
             mock_update_seen: false,
             install_cancel: None,
             important_warned: false,
@@ -137,8 +140,15 @@ impl UpdateStatus {
 enum CheckReason {
     /// The user pressed "Check for updates".
     Manual,
-    /// At startup or on opening the Updates page; skipped while fresh.
-    Auto,
+    /// Lyra looks by itself; skipped unless one is due.
+    Auto(Trigger),
+}
+
+struct RunningCheck {
+    /// Pressing "Check now" during an automatic check turns it into a manual one.
+    reason: CheckReason,
+    /// Whether it looks for pre-releases too.
+    prereleases: bool,
 }
 
 struct App {
@@ -210,7 +220,7 @@ pub fn run() -> Result<(), slint::PlatformError> {
     ui.set_dev_tools(cfg!(debug_assertions));
     ui.set_dev_options(settings.dev_options);
     ui.set_roundtrip_available(dev::roundtrip_available());
-    let check_at_startup = AutoCheck::from_index(settings.update_checks) == AutoCheck::AtStartup;
+    let check_at_startup = settings.update_checks;
     let mut update_record = updates::Record::load();
     if !settings.update_prereleases {
         update_record.forget_prerelease();
@@ -344,7 +354,7 @@ pub fn run() -> Result<(), slint::PlatformError> {
     app.show_update_status();
     app.warn_if_important();
     if check_at_startup {
-        app.check_updates(CheckReason::Auto);
+        app.check_updates(CheckReason::Auto(Trigger::Opened));
     }
 
     // Slint has no OS-level file drop yet, so listen to winit directly.
@@ -353,6 +363,11 @@ pub fn run() -> Result<(), slint::PlatformError> {
             WindowEvent::HoveredFile(_) => with_app(|app| app.set_drag_over(true)),
             WindowEvent::HoveredFileCancelled => with_app(|app| app.set_drag_over(false)),
             WindowEvent::DroppedFile(path) => with_app(|app| app.queue_drop(path.clone())),
+            // back after a while, perhaps after sleep: don't wait for the timer
+            WindowEvent::Focused(true) => {
+                with_app(|app| app.background_update_check());
+                return EventResult::Propagate;
+            }
             _ => return EventResult::Propagate,
         }
         EventResult::PreventDefault
@@ -360,8 +375,8 @@ pub fn run() -> Result<(), slint::PlatformError> {
 
     // Kept alive until the window closes.
     let recheck = slint::Timer::default();
-    recheck.start(slint::TimerMode::Repeated, updates::RECHECK_EVERY, || {
-        with_app(|app| app.periodic_update_check())
+    recheck.start(slint::TimerMode::Repeated, updates::TICK, || {
+        with_app(|app| app.background_update_check())
     });
 
     #[cfg(debug_assertions)]
@@ -378,42 +393,62 @@ impl App {
     }
 
     /// Looks for a newer release in the background. Automatic checks only
-    /// go out when the saved result is stale (see `updates::Record`); asking
-    /// always does, unless a check is already running.
+    /// go out when one is due (see `updates::is_due`); asking always does,
+    /// unless a check is already running, which then counts as asked for.
     fn check_updates(&self, reason: CheckReason) {
-        let now = Local::now().timestamp();
-        {
-            let mut st = self.state.borrow_mut();
-            if matches!(st.update, UpdateStatus::Checking) {
-                return;
-            }
-            if reason == CheckReason::Auto && (tour_active() || !st.update_record.is_stale(now, st.update_failed_at)) {
-                return;
-            }
-            st.update = UpdateStatus::Checking;
-        }
-        self.show_update_status();
         let prereleases = self.ui().get_update_prereleases();
-        thread::spawn(move || {
-            let result = updates::check(env!("CARGO_PKG_VERSION"), prereleases);
-            let _ = slint::invoke_from_event_loop(move || with_app(|app| app.update_checked(reason, result)));
-        });
+        let start = {
+            let mut st = self.state.borrow_mut();
+            if let CheckReason::Auto(trigger) = reason {
+                let now = Local::now().timestamp();
+                if tour_active()
+                    || st.update_check.is_some()
+                    || st.install_cancel.is_some()
+                    || !updates::is_due(trigger, now, st.update_record.checked_at, st.update_failures)
+                {
+                    return;
+                }
+            }
+            // An automatic check leaves what's on the Updates page alone.
+            if reason == CheckReason::Manual || matches!(st.update, UpdateStatus::NotChecked) {
+                st.update = UpdateStatus::Checking;
+            }
+            if let Some(running) = &mut st.update_check {
+                running.reason = reason;
+                false
+            } else {
+                st.update_check = Some(RunningCheck { reason, prereleases });
+                true
+            }
+        };
+        self.show_update_status();
+        if start {
+            thread::spawn(move || {
+                let result = updates::check(env!("CARGO_PKG_VERSION"), prereleases);
+                let _ = slint::invoke_from_event_loop(move || with_app(|app| app.update_checked(result)));
+            });
+        }
     }
 
-    fn update_checked(&self, reason: CheckReason, result: Result<Option<Release>, String>) {
+    fn update_checked(&self, result: Result<Option<Release>, String>) {
         let now = Local::now().timestamp();
+        let Some(RunningCheck { reason, prereleases }) = self.state.borrow_mut().update_check.take() else { return };
+        // "Include pre-releases" was switched meanwhile: that's not the answer
+        // to what's being asked now
+        if prereleases != self.ui().get_update_prereleases() {
+            return self.check_updates(CheckReason::Manual);
+        }
         {
             let mut st = self.state.borrow_mut();
             match result {
                 Ok(latest) => {
-                    let seen = st.update_record.seen.take();
-                    st.update_record = updates::Record { checked_at: now, latest, seen };
+                    st.update_record.update(now, latest);
                     st.update_record.save();
-                    st.update_failed_at = None;
+                    st.update_failures = updates::Failures::default();
                     st.update = UpdateStatus::from_record(&st.update_record);
                 }
                 Err(e) => {
-                    st.update_failed_at = Some(now);
+                    st.update_failures.add(now);
                     // A background check that fails keeps showing what the
                     // last good one found; only say so when the user asked,
                     // or when there's nothing else to show.
@@ -454,22 +489,22 @@ impl App {
         }
     }
 
-    /// Runs every `updates::RECHECK_EVERY` while Lyra is open. With checks at
-    /// startup allowed, a Lyra left open for days still hears about new
-    /// releases; `check_updates` only asks GitHub when the result is stale.
-    fn periodic_update_check(&self) {
-        if AutoCheck::from_index(self.ui().get_update_checks()) == AutoCheck::AtStartup {
-            self.check_updates(CheckReason::Auto);
+    /// Runs every `updates::TICK` while Lyra is open, and when its window gets
+    /// focus. With automatic checks on, a Lyra left open for days still
+    /// hears about new releases; GitHub is only asked when a check is due.
+    fn background_update_check(&self) {
+        if self.ui().get_update_checks() {
+            self.check_updates(CheckReason::Auto(Trigger::Background));
         }
     }
 
     /// The Updates page was opened: refresh "last checked", and look again
-    /// if the user allows it and the last result is stale.
+    /// if the user allows it and the last check wasn't just now.
     fn updates_shown(&self) {
         self.mark_update_seen();
         self.show_update_status();
-        if AutoCheck::from_index(self.ui().get_update_checks()) != AutoCheck::Off {
-            self.check_updates(CheckReason::Auto);
+        if self.ui().get_update_checks() {
+            self.check_updates(CheckReason::Auto(Trigger::Opened));
         }
     }
 

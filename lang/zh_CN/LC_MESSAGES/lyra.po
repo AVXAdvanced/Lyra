@@ -627,11 +627,11 @@ msgstr "无法确定你的系统语言，因此使用英语。"
 msgid "{}, matching the system"
 msgstr "{}（跟随系统）"
 
-msgid "GitHub returned an unexpected response."
-msgstr "GitHub 返回了意外的响应。"
+msgid "Lyra couldn't read GitHub's answer. Try again later."
+msgstr "Lyra 无法读取 GitHub 的回应。请稍后再试。"
 
-msgid "GitHub is rate-limiting requests from this network. Try again later."
-msgstr "GitHub 正在限制来自此网络的请求。请稍后再试。"
+msgid "GitHub is getting too many requests from your network. Try again later."
+msgstr "你的网络向 GitHub 发送的请求太多了。请稍后再试。"
 
 msgid "GitHub returned an error ({})."
 msgstr "GitHub 返回了错误（{}）。"
@@ -1272,11 +1272,11 @@ msgstr "尚未检查"
 msgid "Lyra {} is the newest version."
 msgstr "Lyra {} 是最新版本。"
 
-msgid "Checking GitHub for the latest release."
-msgstr "正在 GitHub 上查找最新版本。"
+msgid "Looking for a new version on GitHub."
+msgstr "正在 GitHub 上查找新版本。"
 
-msgid "Available updates appear here."
-msgstr "可用的更新会显示在这里。"
+msgid "If there's an update, you'll see it here."
+msgstr "有更新时，你会在这里看到。"
 
 msgid "Lyra {}"
 msgstr "Lyra {}"
@@ -1317,47 +1317,35 @@ msgstr "源代码"
 msgid "Check automatically"
 msgstr "自动检查"
 
-msgid "Only when you click Check now."
-msgstr "仅在你点按“立即检查”时。"
+msgid "Lyra only checks when you click Check now."
+msgstr "只有在你点按“立即检查”时，Lyra 才会检查。"
 
-msgid "When you open Updates, at most once every 6 hours."
-msgstr "打开“更新”时，最多每 6 小时一次。"
-
-msgid "When Lyra starts, while it's open, and when you open Updates, at most once every 6 hours."
-msgstr "Lyra 启动时、运行期间以及打开“更新”时，最多每 6 小时一次。"
-
-msgid "Off"
-msgstr "关闭"
-
-msgid "On opening"
-msgstr "打开时"
-
-msgid "At startup"
-msgstr "启动时"
+msgid "Lyra checks when it starts, about once an hour after that, and when you open Updates."
+msgstr "Lyra 会在启动时、之后大约每小时一次，以及你打开“更新”时检查。"
 
 msgid "Last checked"
 msgstr "上次检查"
 
-msgid "Lyra only requests the latest release information from GitHub. No other data is sent."
-msgstr "Lyra 只会向 GitHub 请求最新版本的信息，不会发送其他任何数据。"
+msgid "Lyra only asks GitHub for new versions. Your files and settings are never sent."
+msgstr "Lyra 只会向 GitHub 询问有没有新版本，绝不会发送你的文件和设置。"
 
 msgid "What's new in {}"
 msgstr "{} 的新功能"
 
-msgid "Release notes for the installed version."
-msgstr "已安装版本的发布说明。"
+msgid "See what changed in the version you have."
+msgstr "看看你现在用的版本有哪些变化。"
 
 msgid "All releases"
 msgstr "所有版本"
 
-msgid "All Lyra versions on GitHub, with release notes."
-msgstr "GitHub 上的所有 Lyra 版本及其发布说明。"
+msgid "Every version of Lyra on GitHub, and what changed in each."
+msgstr "GitHub 上 Lyra 的所有版本，以及每个版本的变化。"
 
 msgid "Show a mock update"
 msgstr "显示模拟更新"
 
-msgid "Debug builds only. Shows a sample update card for testing."
-msgstr "仅限调试版本。显示一张示例更新卡片用于测试。"
+msgid "Debug builds only. Shows a fake update so you can see how it looks."
+msgstr "仅限调试版本。显示一个假的更新，方便查看效果。"
 
 msgid "In use"
 msgstr "使用中"
@@ -1428,11 +1416,8 @@ msgstr "隐藏"
 msgid "Show"
 msgstr "显示"
 
-msgid "An update is available"
+msgid "Update available"
 msgstr "有可用的更新"
-
-msgid "Lyra {}. Click to view the release notes."
-msgstr "Lyra {}。点按查看发布说明。"
 
 msgid "Close"
 msgstr "关闭"
@@ -1515,8 +1500,8 @@ msgstr "稍后"
 msgid "Important update"
 msgstr "重要更新"
 
-msgid "Lyra {} is strongly recommended for all users. This message will appear every time Lyra starts until the update is installed."
-msgstr "强烈建议所有用户安装 Lyra {}。在安装更新之前，Lyra 每次启动时都会显示此消息。"
+msgid "Please update to Lyra {} as soon as you can. You'll see this message every time Lyra starts until you do."
+msgstr "请尽快更新到 Lyra {}。在那之前，Lyra 每次启动时你都会看到这条消息。"
 
 msgid "Update now"
 msgstr "立即更新"
@@ -1554,14 +1539,14 @@ msgstr "重启中"
 msgid "The download is checked against the developer's signature before anything is replaced. Lyra restarts when it's done."
 msgstr "在替换任何内容之前，下载会与开发者的签名进行核对。完成后 Lyra 会重新启动。"
 
-msgid "Manual update required"
-msgstr "需要手动更新"
+msgid "You'll need to install this one yourself"
+msgstr "这个更新需要你自己安装"
 
-msgid "This update is strongly recommended for all users."
-msgstr "强烈建议所有用户安装此更新。"
+msgid "Please install this one as soon as you can."
+msgstr "请尽快安装这个更新。"
 
-msgid "This update can't be installed from inside Lyra. Download it from GitHub and install it yourself, the same way you first installed Lyra."
-msgstr "此更新无法在 Lyra 内安装。请从 GitHub 下载，并按照首次安装 Lyra 的方式自行安装。"
+msgid "Lyra can't do it for you this time. Download it from GitHub and install it the way you did the first time."
+msgstr "这次 Lyra 没法替你安装。请从 GitHub 下载，然后像第一次那样安装。"
 
 msgid "Update to Lyra {}"
 msgstr "更新到 Lyra {}"
@@ -1569,8 +1554,8 @@ msgstr "更新到 Lyra {}"
 msgid "Mock update importance"
 msgstr "示例更新的重要程度"
 
-msgid "Debug builds only. How the mock update is offered. Updating to it only plays the progress window."
-msgstr "仅限调试版本。示例更新的提供方式。更新时只会显示进度窗口。"
+msgid "Debug builds only. Pick which kind of update to fake. Nothing really gets installed."
+msgstr "仅限调试版本。选择要模拟哪种更新，不会真的安装任何东西。"
 
 msgid "Normal"
 msgstr "普通"
@@ -1587,8 +1572,8 @@ msgstr "预发布版本"
 msgid "Include pre-releases"
 msgstr "包含预发布版本"
 
-msgid "Also offer test versions published ahead of a release. They may be less stable."
-msgstr "同时提供正式发布前的测试版本。它们可能不太稳定。"
+msgid "Get test versions before everyone else. They might have more bugs."
+msgstr "抢先体验测试版本。它们的问题可能会多一些。"
 
 msgid "This update is a pre-release. Turn on Include pre-releases in Update options to install it."
 msgstr "此更新是预发布版本。请在更新选项中开启“包含预发布版本”以安装。"

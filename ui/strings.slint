@@ -61,7 +61,7 @@ component LyreString inherits Rectangle {
     in property <bool> pointer-in;
     in property <length> pointer-x;
     in property <length> pointer-y;
-    in property <float> reach;   // px either side that counts as "near"
+    in property <float> reach;   // px either side at which it notices the pointer
 
     // A strum: each string is plucked slightly after the one above it.
     property <float> s: root.since - root.pos * 0.36;
@@ -104,13 +104,30 @@ component LyreString inherits Rectangle {
         }
     }
 
-    property <float> c1: (a1 + sag) * 1.33 + a2 * 1.6 + ha * 2.66 * (1 - root.hit-pos);
-    property <float> c2: (a1 + sag) * 1.33 - a2 * 1.6 + ha * 2.66 * root.hit-pos;
+    property <float> c1: (a1 + sag) * 1.33 + a2 * 1.6 + ha * 2.66 * (1 - root.hit-pos) + root.lean * 2.66 * (1 - root.at);
+    property <float> c2: (a1 + sag) * 1.33 - a2 * 1.6 + ha * 2.66 * root.hit-pos + root.lean * 2.66 * root.at;
 
     property <bool> on-span: root.pointer-x > root.x0 && root.pointer-x < root.x1;
-    property <bool> near: root.playable && root.pointer-in && root.on-span
-        && Math.abs((root.pointer-y - root.y0) / 1px) < root.reach;
-    property <float> glow: Math.max(root.near ? 0.35 : 0, Math.min(1, root.henv * 1.2));
+
+    // ---- noticing the pointer ----
+    // How near it is: 1 on the string, easing to 0 at `reach`.
+    property <float> away: (root.pointer-y - root.y0) / 1px;
+    property <float> closeness: root.playable && root.pointer-in && root.on-span
+        ? Math.pow(Math.max(0, 1 - Math.abs(root.away) / root.reach), 2) : 0;
+    // where along the string it is, 0..1
+    property <float> along: (root.pointer-x - root.x0) / (root.x1 - root.x0);
+    property <float> at: Math.clamp(root.along, 0.08, 0.92);
+    // The string bends a few px towards the pointer. Nothing once the pointer
+    // is right on it, so crossing it to pluck doesn't make it jump sides.
+    property <float> lean: root.closeness * root.away * 0.6;
+    animate lean { duration: 240ms; easing: ease-out; }
+    // and lights up just around the pointer
+    property <float> spot: root.closeness * 0.7;
+    animate spot { duration: 180ms; }
+    property <float> spot-half: 150px / Math.max(1px, root.width);
+
+    // the whole string lights up while a pluck rings
+    property <float> glow: Math.min(1, root.henv * 1.2);
     animate glow { duration: 180ms; }
 
     property <length> last-y: -1px;
@@ -151,6 +168,23 @@ component LyreString inherits Rectangle {
         // heavier towards the bottom, like bass strings
         stroke-width: 0.8px + root.pos * 0.7px + (root.marked ? 0.2px : 0px) + root.glow * 0.6px;
         opacity: Math.max(root.fade, root.glow);
+    }
+
+    // The glow around the pointer, fading out along the string.
+    StringPath {
+        visible: root.spot > 0.01;
+        width: root.width;
+        height: root.height;
+        x0: 0;
+        x1: root.width / 1px;
+        y0: root.room / 1px;
+        c1: root.c1;
+        c2: root.c2;
+        stroke: @linear-gradient(90deg,
+            Theme.bone.with-alpha(0) Math.clamp(root.along - root.spot-half, 0, 1) * 100%,
+            Theme.bone.with-alpha(root.spot) Math.clamp(root.along, 0, 1) * 100%,
+            Theme.bone.with-alpha(0) Math.clamp(root.along + root.spot-half, 0, 1) * 100%);
+        stroke-width: 1px + root.pos * 0.7px;
     }
 
     // The lit part of the string, revealed left to right.
@@ -279,7 +313,7 @@ export component Strings inherits Rectangle {
         pointer-in: root.pointer-in;
         pointer-x: root.pointer-x;
         pointer-y: root.pointer-y;
-        reach: root.gap / 2px;
+        reach: root.gap * 1.6 / 1px;
     }
 }
 

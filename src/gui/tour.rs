@@ -65,6 +65,13 @@ pub fn start_if_requested() {
     let mixed = vec![samples[0].clone(), package.clone(), key_pkg.clone()];
     let steps: Vec<Step> = vec![
         (1200, Box::new(snap("01-idle", &dir))),
+        // strings lean towards the pointer and glow around it (the wait lets
+        // any pluck on the way in die away)
+        (100, Box::new(|ui| move_pointer(ui, Some((300.0, 190.0))))),
+        (2200, Box::new(snap("01b-strings-near", &dir))),
+        (100, Box::new(|ui| move_pointer(ui, Some((30.0, 205.0))))),
+        (2200, Box::new(snap("01c-strings-near-edge", &dir))),
+        (100, Box::new(|ui| move_pointer(ui, None))),
         (100, Box::new(|ui| ui.set_drag_over(true))),
         (900, Box::new(snap("02-hover", &dir))),
         (100, Box::new(move |_| with_app(|app| {
@@ -253,6 +260,10 @@ pub fn start_if_requested() {
             ui.invoke_mock_update_changed();
         })),
         (700, Box::new(snap("15b3-update-notification", &dir))),
+        // hovering the badge slides its label out
+        (100, Box::new(|ui| hover_badge(ui, true))),
+        (700, Box::new(snap("15b9-update-badge-hover", &dir))),
+        (100, Box::new(|ui| hover_badge(ui, false))),
         (100, Box::new(|ui| {
             ui.set_mock_update(false);
             with_app(|app| app.show_update_status());
@@ -525,4 +536,20 @@ fn save_snapshot(ui: &AppWindow, path: &Path) {
     }
     let _ = fs::write(path, out);
     eprintln!("saved {}", path.display());
+}
+
+/// Moves a pretend pointer onto the update badge at the top right, or away.
+fn hover_badge(ui: &AppWindow, on: bool) {
+    let window = ui.window();
+    let width = window.size().to_logical(window.scale_factor()).width;
+    move_pointer(ui, on.then_some((width - 45.0, 40.0)));
+}
+
+/// Moves a pretend pointer to a place in the window, or out of it.
+fn move_pointer(ui: &AppWindow, to: Option<(f32, f32)>) {
+    use slint::platform::WindowEvent;
+    ui.window().dispatch_event(match to {
+        Some((x, y)) => WindowEvent::PointerMoved { position: slint::LogicalPosition::new(x, y) },
+        None => WindowEvent::PointerExited,
+    });
 }

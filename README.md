@@ -207,7 +207,7 @@ Changes are saved immediately.
 | Theme | System | System, light or dark. |
 | Accent colour | Brass | Brass, Ember, Rose, Iris, Tide or Bone. |
 | Motion | Animated | *Reduced* keeps the strings and files still. |
-| Playable strings | On | Pluck the background strings by moving the pointer across them. |
+| Playable strings | On | The background strings lean towards the pointer and glow around it. Move across them to pluck them. |
 
 **Files**
 
@@ -217,7 +217,7 @@ Changes are saved immediately.
 | Extract packages | Next to the package | Or on the Desktop. |
 | Open the folder when done | On | Shows the result in Finder or Explorer, or opens its folder on Linux. |
 
-**Updates** shows the installed version and checks GitHub for new releases. By default, Lyra checks when you open the Updates page, at most once every 6 hours. Use **Options…** to check only manually, or also at startup and every 6 hours while Lyra stays open. **Include pre-releases** there also offers test versions published as pre-releases on GitHub; they're marked as such on the Updates page. The check contacts only GitHub (`api.github.com` for the list of releases, and `github.com` for the small signed file that comes with each one) and sends no other data. When a new version is found, the Updates page shows its release notes, formatted as on GitHub (headings, lists, bold, links and so on; links open only web pages), and a badge with an arrow appears at the top right of the window; a small red dot on it means you haven't looked at that release yet, and disappears once you open the Updates page.
+**Updates** shows the installed version and checks GitHub for new releases. By default, Lyra checks when it starts, every hour while it's open, and when you open the Updates page (starting Lyra or opening the page again within 5 minutes of a check doesn't check again). If a check fails, for example because you're offline, Lyra tries again after a minute, then less and less often, up to once an hour. Turn off **Check automatically** under **Options…** to check only when you click **Check now**. **Include pre-releases** there also offers test versions published as pre-releases on GitHub; they're marked as such on the Updates page. The check contacts only GitHub (`api.github.com` for the list of releases, and `github.com` for the small signed file that comes with each one, or for the newest release if the list can't be loaded) and sends no other data. When a new version is found, the Updates page shows its release notes, formatted as on GitHub (headings, lists, bold, links and so on; links open only web pages), and a badge with an arrow appears at the top right of the window; a small red dot on it means you haven't looked at that release yet, and disappears once you open the Updates page.
 
 On macOS, **Update to Lyra …** downloads the new version, checks it, replaces the installed app and restarts Lyra, with a window showing the progress. Lyra has to be in a folder you can write to (Applications is, for an administrator account). Otherwise, and on Windows and Linux, the button opens the release page to download it yourself. Some releases are marked:
 
@@ -276,7 +276,7 @@ reveal_after=true
 save_on_desktop=false
 extract_on_desktop=false
 min_password=8          # 4 to 32
-update_checks=1         # 0 off | 1 on opening Updates | 2 also at startup and while open
+update_checks=true      # check for updates automatically
 update_prereleases=false # also offer pre-releases
 history=true
 history_names=true

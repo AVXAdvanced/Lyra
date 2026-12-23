@@ -639,11 +639,11 @@ msgstr "Não foi possível identificar o idioma do seu sistema, por isso o ingl�
 msgid "{}, matching the system"
 msgstr "{}, igual ao sistema"
 
-msgid "GitHub returned an unexpected response."
-msgstr "O GitHub retornou uma resposta inesperada."
+msgid "Lyra couldn't read GitHub's answer. Try again later."
+msgstr "O Lyra não conseguiu ler a resposta do GitHub. Tente de novo mais tarde."
 
-msgid "GitHub is rate-limiting requests from this network. Try again later."
-msgstr "O GitHub está limitando as solicitações desta rede. Tente novamente mais tarde."
+msgid "GitHub is getting too many requests from your network. Try again later."
+msgstr "O GitHub está recebendo solicitações demais da sua rede. Tente de novo mais tarde."
 
 msgid "GitHub returned an error ({})."
 msgstr "O GitHub retornou um erro ({})."
@@ -1288,11 +1288,11 @@ msgstr "Ainda não verificado"
 msgid "Lyra {} is the newest version."
 msgstr "Lyra {} é a versão mais recente."
 
-msgid "Checking GitHub for the latest release."
-msgstr "Procurando a versão mais recente no GitHub."
+msgid "Looking for a new version on GitHub."
+msgstr "Procurando uma versão nova no GitHub."
 
-msgid "Available updates appear here."
-msgstr "As atualizações disponíveis aparecem aqui."
+msgid "If there's an update, you'll see it here."
+msgstr "Se houver uma atualização, você vai ver aqui."
 
 msgid "Lyra {}"
 msgstr "Lyra {}"
@@ -1333,47 +1333,35 @@ msgstr "Código-fonte"
 msgid "Check automatically"
 msgstr "Procurar automaticamente"
 
-msgid "Only when you click Check now."
-msgstr "Só quando você clicar em Procurar agora."
+msgid "Lyra only checks when you click Check now."
+msgstr "O Lyra só procura quando você clica em Procurar agora."
 
-msgid "When you open Updates, at most once every 6 hours."
-msgstr "Ao abrir Atualizações, no máximo a cada 6 horas."
-
-msgid "When Lyra starts, while it's open, and when you open Updates, at most once every 6 hours."
-msgstr "Ao iniciar o Lyra, enquanto ele estiver aberto e ao abrir Atualizações, no máximo a cada 6 horas."
-
-msgid "Off"
-msgstr "Desativado"
-
-msgid "On opening"
-msgstr "Ao abrir"
-
-msgid "At startup"
-msgstr "Ao iniciar"
+msgid "Lyra checks when it starts, about once an hour after that, and when you open Updates."
+msgstr "O Lyra procura ao iniciar, depois mais ou menos a cada hora e quando você abre Atualizações."
 
 msgid "Last checked"
 msgstr "Última verificação"
 
-msgid "Lyra only requests the latest release information from GitHub. No other data is sent."
-msgstr "O Lyra só pede ao GitHub as informações da versão mais recente. Nenhum outro dado é enviado."
+msgid "Lyra only asks GitHub for new versions. Your files and settings are never sent."
+msgstr "O Lyra só pergunta ao GitHub se há versões novas. Seus arquivos e ajustes nunca são enviados."
 
 msgid "What's new in {}"
 msgstr "Novidades da {}"
 
-msgid "Release notes for the installed version."
-msgstr "Notas da versão instalada."
+msgid "See what changed in the version you have."
+msgstr "Veja o que mudou na versão que você tem."
 
 msgid "All releases"
 msgstr "Todas as versões"
 
-msgid "All Lyra versions on GitHub, with release notes."
-msgstr "Todas as versões do Lyra no GitHub, com notas da versão."
+msgid "Every version of Lyra on GitHub, and what changed in each."
+msgstr "Todas as versões do Lyra no GitHub e o que mudou em cada uma."
 
 msgid "Show a mock update"
 msgstr "Mostrar uma atualização de teste"
 
-msgid "Debug builds only. Shows a sample update card for testing."
-msgstr "Só em builds de depuração. Mostra um cartão de atualização de exemplo para testes."
+msgid "Debug builds only. Shows a fake update so you can see how it looks."
+msgstr "Só em builds de depuração. Mostra uma atualização falsa para você ver como fica."
 
 msgid "In use"
 msgstr "Em uso"
@@ -1444,11 +1432,8 @@ msgstr "Ocultar"
 msgid "Show"
 msgstr "Mostrar"
 
-msgid "An update is available"
-msgstr "Há uma atualização disponível"
-
-msgid "Lyra {}. Click to view the release notes."
-msgstr "Lyra {}. Clique para ver as notas da versão."
+msgid "Update available"
+msgstr "Atualização disponível"
 
 msgid "Close"
 msgstr "Fechar"
@@ -1531,8 +1516,8 @@ msgstr "Mais tarde"
 msgid "Important update"
 msgstr "Atualização importante"
 
-msgid "Lyra {} is strongly recommended for all users. This message will appear every time Lyra starts until the update is installed."
-msgstr "O Lyra {} é altamente recomendado para todos os usuários. Esta mensagem aparecerá sempre que o Lyra for aberto, até a atualização ser instalada."
+msgid "Please update to Lyra {} as soon as you can. You'll see this message every time Lyra starts until you do."
+msgstr "Atualize para o Lyra {} assim que puder. Até lá, você vai ver esta mensagem sempre que o Lyra iniciar."
 
 msgid "Update now"
 msgstr "Atualizar agora"
@@ -1570,14 +1555,14 @@ msgstr "Reiniciando"
 msgid "The download is checked against the developer's signature before anything is replaced. Lyra restarts when it's done."
 msgstr "O download é conferido com a assinatura do desenvolvedor antes de qualquer substituição. O Lyra reinicia ao terminar."
 
-msgid "Manual update required"
-msgstr "Atualização manual necessária"
+msgid "You'll need to install this one yourself"
+msgstr "Esta você vai precisar instalar por conta própria"
 
-msgid "This update is strongly recommended for all users."
-msgstr "Esta atualização é altamente recomendada para todos os usuários."
+msgid "Please install this one as soon as you can."
+msgstr "Instale esta atualização assim que puder."
 
-msgid "This update can't be installed from inside Lyra. Download it from GitHub and install it yourself, the same way you first installed Lyra."
-msgstr "Esta atualização não pode ser instalada pelo Lyra. Baixe-a do GitHub e instale você mesmo, do mesmo jeito que instalou o Lyra pela primeira vez."
+msgid "Lyra can't do it for you this time. Download it from GitHub and install it the way you did the first time."
+msgstr "Desta vez o Lyra não consegue fazer isso por você. Baixe do GitHub e instale como da primeira vez."
 
 msgid "Update to Lyra {}"
 msgstr "Atualizar para o Lyra {}"
@@ -1585,8 +1570,8 @@ msgstr "Atualizar para o Lyra {}"
 msgid "Mock update importance"
 msgstr "Importância da atualização de exemplo"
 
-msgid "Debug builds only. How the mock update is offered. Updating to it only plays the progress window."
-msgstr "Só em builds de depuração. Como a atualização de exemplo é oferecida. Atualizar só mostra a janela de progresso."
+msgid "Debug builds only. Pick which kind of update to fake. Nothing really gets installed."
+msgstr "Só em builds de depuração. Escolha que tipo de atualização simular. Nada é instalado de verdade."
 
 msgid "Normal"
 msgstr "Normal"
@@ -1603,8 +1588,8 @@ msgstr "Pré-lançamento"
 msgid "Include pre-releases"
 msgstr "Incluir pré-lançamentos"
 
-msgid "Also offer test versions published ahead of a release. They may be less stable."
-msgstr "Oferece também versões de teste publicadas antes de um lançamento. Elas podem ser menos estáveis."
+msgid "Get test versions before everyone else. They might have more bugs."
+msgstr "Receba versões de teste antes de todo mundo. Elas podem ter mais bugs."
 
 msgid "This update is a pre-release. Turn on Include pre-releases in Update options to install it."
 msgstr "Esta atualização é um pré-lançamento. Ative Incluir pré-lançamentos nas opções de atualização para instalá-la."

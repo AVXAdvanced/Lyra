@@ -627,11 +627,11 @@ msgstr "システムの言語を特定できなかったため、英語を使用
 msgid "{}, matching the system"
 msgstr "{}（システムと同じ）"
 
-msgid "GitHub returned an unexpected response."
-msgstr "GitHubから予期しない応答がありました。"
+msgid "Lyra couldn't read GitHub's answer. Try again later."
+msgstr "GitHubからの応答を読み取れませんでした。しばらくしてからもう一度お試しください。"
 
-msgid "GitHub is rate-limiting requests from this network. Try again later."
-msgstr "GitHubがこのネットワークからのリクエストを制限しています。しばらくしてからもう一度お試しください。"
+msgid "GitHub is getting too many requests from your network. Try again later."
+msgstr "お使いのネットワークからGitHubへのリクエストが多すぎます。しばらくしてからもう一度お試しください。"
 
 msgid "GitHub returned an error ({})."
 msgstr "GitHubからエラーが返されました（{}）。"
@@ -1272,11 +1272,11 @@ msgstr "まだ確認していません"
 msgid "Lyra {} is the newest version."
 msgstr "Lyra {}が最新バージョンです。"
 
-msgid "Checking GitHub for the latest release."
-msgstr "GitHubで最新のリリースを確認しています。"
+msgid "Looking for a new version on GitHub."
+msgstr "GitHubで新しいバージョンを探しています。"
 
-msgid "Available updates appear here."
-msgstr "利用可能なアップデートはここに表示されます。"
+msgid "If there's an update, you'll see it here."
+msgstr "アップデートがあれば、ここに表示されます。"
 
 msgid "Lyra {}"
 msgstr "Lyra {}"
@@ -1317,47 +1317,35 @@ msgstr "ソース"
 msgid "Check automatically"
 msgstr "自動的に確認"
 
-msgid "Only when you click Check now."
-msgstr "「今すぐ確認」をクリックしたときだけ。"
+msgid "Lyra only checks when you click Check now."
+msgstr "「今すぐ確認」をクリックしたときだけ確認します。"
 
-msgid "When you open Updates, at most once every 6 hours."
-msgstr "「アップデート」を開いたとき（最大6時間に1回）。"
-
-msgid "When Lyra starts, while it's open, and when you open Updates, at most once every 6 hours."
-msgstr "Lyraの起動時、起動中、および「アップデート」を開いたとき（最大6時間に1回）。"
-
-msgid "Off"
-msgstr "オフ"
-
-msgid "On opening"
-msgstr "開いたとき"
-
-msgid "At startup"
-msgstr "起動時"
+msgid "Lyra checks when it starts, about once an hour after that, and when you open Updates."
+msgstr "起動したとき、その後は約1時間ごと、そして「アップデート」を開いたときに確認します。"
 
 msgid "Last checked"
 msgstr "最終確認"
 
-msgid "Lyra only requests the latest release information from GitHub. No other data is sent."
-msgstr "LyraがGitHubに要求するのは最新リリースの情報だけです。ほかのデータは送信されません。"
+msgid "Lyra only asks GitHub for new versions. Your files and settings are never sent."
+msgstr "GitHubに新しいバージョンがあるか問い合わせるだけです。ファイルや設定が送信されることはありません。"
 
 msgid "What's new in {}"
 msgstr "{}の新機能"
 
-msgid "Release notes for the installed version."
-msgstr "インストール済みのバージョンのリリースノート。"
+msgid "See what changed in the version you have."
+msgstr "お使いのバージョンの変更点を見られます。"
 
 msgid "All releases"
 msgstr "すべてのリリース"
 
-msgid "All Lyra versions on GitHub, with release notes."
-msgstr "GitHub上のすべてのLyraのバージョンとリリースノート。"
+msgid "Every version of Lyra on GitHub, and what changed in each."
+msgstr "GitHubにあるLyraの全バージョンと、それぞれの変更点です。"
 
 msgid "Show a mock update"
 msgstr "テスト用アップデートを表示"
 
-msgid "Debug builds only. Shows a sample update card for testing."
-msgstr "デバッグビルドのみ。テスト用にサンプルのアップデートカードを表示します。"
+msgid "Debug builds only. Shows a fake update so you can see how it looks."
+msgstr "デバッグビルドのみ。見た目を確かめるための偽のアップデートを表示します。"
 
 msgid "In use"
 msgstr "使用中"
@@ -1428,11 +1416,8 @@ msgstr "隠す"
 msgid "Show"
 msgstr "表示"
 
-msgid "An update is available"
+msgid "Update available"
 msgstr "アップデートがあります"
-
-msgid "Lyra {}. Click to view the release notes."
-msgstr "Lyra {}。クリックするとリリースノートを表示します。"
 
 msgid "Close"
 msgstr "閉じる"
@@ -1515,8 +1500,8 @@ msgstr "後で"
 msgid "Important update"
 msgstr "重要なアップデート"
 
-msgid "Lyra {} is strongly recommended for all users. This message will appear every time Lyra starts until the update is installed."
-msgstr "Lyra {}はすべてのユーザーに強く推奨されます。アップデートがインストールされるまで、Lyraの起動時に毎回このメッセージが表示されます。"
+msgid "Please update to Lyra {} as soon as you can. You'll see this message every time Lyra starts until you do."
+msgstr "できるだけ早くLyra {}にアップデートしてください。それまでは、Lyraを起動するたびにこのメッセージが表示されます。"
 
 msgid "Update now"
 msgstr "今すぐアップデート"
@@ -1554,14 +1539,14 @@ msgstr "再起動中"
 msgid "The download is checked against the developer's signature before anything is replaced. Lyra restarts when it's done."
 msgstr "何かを置き換える前に、ダウンロードを開発者の署名と照合します。完了するとLyraが再起動します。"
 
-msgid "Manual update required"
-msgstr "手動アップデートが必要です"
+msgid "You'll need to install this one yourself"
+msgstr "このアップデートは手動でインストールしてください"
 
-msgid "This update is strongly recommended for all users."
-msgstr "このアップデートはすべてのユーザーに強く推奨されます。"
+msgid "Please install this one as soon as you can."
+msgstr "できるだけ早くインストールしてください。"
 
-msgid "This update can't be installed from inside Lyra. Download it from GitHub and install it yourself, the same way you first installed Lyra."
-msgstr "このアップデートはLyra内からはインストールできません。GitHubからダウンロードし、最初にLyraをインストールしたときと同じ方法でインストールしてください。"
+msgid "Lyra can't do it for you this time. Download it from GitHub and install it the way you did the first time."
+msgstr "今回はLyraが自動でインストールできません。GitHubからダウンロードして、最初のときと同じようにインストールしてください。"
 
 msgid "Update to Lyra {}"
 msgstr "Lyra {}にアップデート"
@@ -1569,8 +1554,8 @@ msgstr "Lyra {}にアップデート"
 msgid "Mock update importance"
 msgstr "サンプルアップデートの重要度"
 
-msgid "Debug builds only. How the mock update is offered. Updating to it only plays the progress window."
-msgstr "デバッグビルドのみ。サンプルのアップデートをどのように表示するか。アップデートしても進行状況ウインドウが表示されるだけです。"
+msgid "Debug builds only. Pick which kind of update to fake. Nothing really gets installed."
+msgstr "デバッグビルドのみ。どの種類のアップデートを試すか選びます。実際には何もインストールされません。"
 
 msgid "Normal"
 msgstr "通常"
@@ -1587,8 +1572,8 @@ msgstr "プレリリース"
 msgid "Include pre-releases"
 msgstr "プレリリースを含める"
 
-msgid "Also offer test versions published ahead of a release. They may be less stable."
-msgstr "正式リリース前に公開されるテスト版も表示します。安定性が低い場合があります。"
+msgid "Get test versions before everyone else. They might have more bugs."
+msgstr "テスト版をいち早く試せます。不具合が多いことがあります。"
 
 msgid "This update is a pre-release. Turn on Include pre-releases in Update options to install it."
 msgstr "このアップデートはプレリリースです。インストールするには、アップデートのオプションで「プレリリースを含める」をオンにしてください。"

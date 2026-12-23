@@ -7,16 +7,19 @@
 //! skipped as if they didn't exist.
 //!
 //! Checks are cheap but not free (GitHub allows 60 unauthenticated requests
-//! an hour per address), so the result is remembered on disk and automatic
-//! checks only go out when it's stale. There is no background timer: an
-//! automatic check happens only at startup or when the Updates page is
-//! opened, depending on the user's setting, and only if [`Record::is_stale`].
+//! an hour per address), so automatic ones are spaced out by [`is_due`]. It
+//! goes by the wall clock and is asked often (at startup, on opening the
+//! Updates page, every [`TICK`] and whenever the window gets focus), so time
+//! spent asleep counts and a check that's due never waits long. When GitHub's
+//! API refuses to answer, [`check`] finds the newest release without it.
 
 use std::fs;
 use std::path::PathBuf;
+use std::time::Duration;
 
 use lyra::release::{self, Importance, Manifest};
 use serde::{Deserialize, Serialize};
+use ureq::ResponseExt;
 
 use super::i18n::tr;
 
@@ -32,35 +35,63 @@ const RELEASES_API: &str = "https://api.github.com/repos/AVXAdvanced/Lyra/releas
 /// requests, so they don't count against GitHub's hourly limit.
 const MAX_CANDIDATES: usize = 5;
 
-/// How often Lyra, while open, asks whether an automatic check is due. Only
-/// a stale result (`FRESH_FOR_SECS`) actually goes to GitHub.
-pub const RECHECK_EVERY: std::time::Duration = std::time::Duration::from_secs(30 * 60);
+/// Redirects to the page of the newest release that isn't a pre-release.
+/// Not part of the API, so its hourly limit doesn't apply.
+const LATEST_PAGE: &str = "https://github.com/AVXAdvanced/Lyra/releases/latest";
 
-/// How long a successful check is trusted before an automatic one may run.
-pub const FRESH_FOR_SECS: i64 = 6 * 60 * 60;
-/// After a failed check (offline, rate limited), how long automatic checks
-/// wait before trying again.
-pub const RETRY_AFTER_SECS: i64 = 15 * 60;
+/// How often Lyra, while open, asks [`is_due`]. That's only a comparison;
+/// nothing goes to GitHub unless a check is due.
+pub const TICK: Duration = Duration::from_secs(60);
 
-/// When automatic checks happen, as stored in the settings.
+/// How long a successful check is trusted while Lyra is open.
+const BACKGROUND_EVERY_SECS: i64 = 60 * 60;
+/// The same at startup and on opening the Updates page. Only there so that
+/// reopening either over and over doesn't use up GitHub's hourly limit.
+const OPENED_EVERY_SECS: i64 = 5 * 60;
+/// How long to wait after the first, second… failure in a row; the last one
+/// repeats. Short at first: right after waking up, the network isn't there yet.
+const RETRY_AFTER_SECS: [i64; 4] = [60, 5 * 60, 15 * 60, 60 * 60];
+/// No single request of a check may take longer than this, so a check always
+/// ends and the next one can run.
+const CHECK_TIMEOUT: Duration = Duration::from_secs(30);
+
+/// What an automatic check is prompted by.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum AutoCheck {
-    /// Only when the user presses "Check for updates".
-    Off = 0,
-    /// When the Updates page is opened.
-    OnOpen = 1,
-    /// When the Updates page is opened, and when Lyra starts.
-    AtStartup = 2,
+pub enum Trigger {
+    /// Lyra started, or the Updates page was opened.
+    Opened,
+    /// Time passed, or the window got focus.
+    Background,
 }
 
-impl AutoCheck {
-    pub fn from_index(i: i32) -> Self {
-        match i {
-            0 => Self::Off,
-            2 => Self::AtStartup,
-            _ => Self::OnOpen,
-        }
+/// Failed checks since the last successful one, this session.
+#[derive(Debug, Clone, Copy, Default)]
+pub struct Failures {
+    count: usize,
+    last_at: i64,
+}
+
+impl Failures {
+    pub fn add(&mut self, now: i64) {
+        self.count += 1;
+        self.last_at = now;
     }
+}
+
+/// Whether an automatic check should go out now. `checked_at` is the last
+/// successful one (0 for never).
+pub fn is_due(trigger: Trigger, now: i64, checked_at: i64, failures: Failures) -> bool {
+    // a time in the future means the clock was set back: don't trust it
+    let within = |since: i64, secs: i64| (0..secs).contains(&(now - since));
+    let (every, max_wait) = match trigger {
+        Trigger::Opened => (OPENED_EVERY_SECS, RETRY_AFTER_SECS[0]),
+        Trigger::Background => (BACKGROUND_EVERY_SECS, i64::MAX),
+    };
+    let backing_off = failures.count > 0 && {
+        let wait = RETRY_AFTER_SECS[(failures.count - 1).min(RETRY_AFTER_SECS.len() - 1)];
+        within(failures.last_at, wait.min(max_wait))
+    };
+    !within(checked_at, every) && !backing_off
 }
 
 pub fn releases_url() -> String {
@@ -145,7 +176,7 @@ pub fn agent() -> ureq::Agent {
 
 fn network_error(e: ureq::Error) -> String {
     match e {
-        ureq::Error::StatusCode(403 | 429) => tr!("GitHub is rate-limiting requests from this network. Try again later."),
+        ureq::Error::StatusCode(403 | 429) => tr!("GitHub is getting too many requests from your network. Try again later."),
         ureq::Error::StatusCode(code) => tr!("GitHub returned an error ({}).", code),
         _ => tr!("Couldn't reach GitHub. Check your internet connection."),
     }
@@ -178,7 +209,47 @@ pub fn fetch_manifest(agent: &ureq::Agent, tag: &str, version: &str) -> Result<M
 /// `current`, not a pre-release unless `prereleases`, with a valid signed
 /// manifest that doesn't hide it. `Ok(None)` means `current` is up to date.
 pub fn check(current: &str, prereleases: bool) -> Result<Option<Release>, String> {
-    let agent = agent();
+    let agent: ureq::Agent = ureq::Agent::config_builder()
+        .timeout_global(Some(CHECK_TIMEOUT))
+        .user_agent(concat!("Lyra/", env!("CARGO_PKG_VERSION")))
+        .build()
+        .new_agent();
+    check_api(&agent, current, prereleases).or_else(|e| {
+        // The API's limit is shared by everyone behind the same address
+        // (offices, VPNs), so it can be used up through no fault of ours.
+        match check_latest_page(&agent, current) {
+            Some(release) => Ok(Some(release)),
+            None => Err(e),
+        }
+    })
+}
+
+/// Finds the newest full release without GitHub's API, as long as it's newer
+/// than `current` and on offer. `None` says nothing about being up to date:
+/// this can't look past a hidden release and doesn't know about pre-releases.
+fn check_latest_page(agent: &ureq::Agent, current: &str) -> Option<Release> {
+    let response = agent.head(LATEST_PAGE).call().ok()?;
+    let url = response.get_uri().to_string();
+    let tag = url.strip_prefix(REPO_URL)?.strip_prefix("/releases/tag/")?;
+    let version = tag.trim_start_matches(['v', 'V']);
+    if is_prerelease(version) || !is_newer(version, current) {
+        return None;
+    }
+    let manifest = fetch_manifest(agent, tag, version).ok()?;
+    (manifest.importance != Importance::Hidden).then(|| Release {
+        version: version.to_string(),
+        // only the API has these; the next check that reaches it adds them
+        date: String::new(),
+        notes: String::new(),
+        url: trusted_release_url(&url),
+        tag: tag.to_string(),
+        prerelease: false,
+        importance: manifest.importance,
+        has_download: manifest.asset_for_this_platform().is_some(),
+    })
+}
+
+fn check_api(agent: &ureq::Agent, current: &str, prereleases: bool) -> Result<Option<Release>, String> {
     let mut response = match agent.get(RELEASES_API).header("Accept", "application/vnd.github+json").call() {
         Ok(r) => r,
         // GitHub answers 404 when a repository has no releases yet.
@@ -186,8 +257,8 @@ pub fn check(current: &str, prereleases: bool) -> Result<Option<Release>, String
         Err(e) => return Err(network_error(e)),
     };
     let json: serde_json::Value =
-        response.body_mut().read_json().map_err(|_| tr!("GitHub returned an unexpected response."))?;
-    let list = json.as_array().ok_or_else(|| tr!("GitHub returned an unexpected response."))?;
+        response.body_mut().read_json().map_err(|_| tr!("Lyra couldn't read GitHub's answer. Try again later."))?;
+    let list = json.as_array().ok_or_else(|| tr!("Lyra couldn't read GitHub's answer. Try again later."))?;
 
     let mut candidates: Vec<(String, &serde_json::Value)> = list
         .iter()
@@ -206,7 +277,7 @@ pub fn check(current: &str, prereleases: bool) -> Result<Option<Release>, String
         if !has_asset(release::MANIFEST_NAME) || !has_asset(release::SIGNATURE_NAME) {
             continue;
         }
-        let manifest = match fetch_manifest(&agent, tag, &version) {
+        let manifest = match fetch_manifest(agent, tag, &version) {
             Ok(m) => m,
             Err(ManifestError::Network(e)) => return Err(e),
             Err(ManifestError::Untrusted(why)) => {
@@ -282,12 +353,18 @@ impl Record {
         }
     }
 
-    /// Whether an automatic check may go out now. `failed_at` is the last
-    /// failed attempt this session, if any.
-    pub fn is_stale(&self, now: i64, failed_at: Option<i64>) -> bool {
-        let old = now - self.checked_at >= FRESH_FOR_SECS;
-        let backing_off = failed_at.is_some_and(|t| now - t < RETRY_AFTER_SECS);
-        old && !backing_off
+    /// Takes in a successful check's result.
+    pub fn update(&mut self, now: i64, mut latest: Option<Release>) {
+        // found without the API: keep the notes an earlier check got
+        if let (Some(new), Some(old)) = (&mut latest, &self.latest)
+            && new.version == old.version
+            && new.date.is_empty()
+        {
+            new.date = old.date.clone();
+            new.notes = old.notes.clone();
+        }
+        self.checked_at = now;
+        self.latest = latest;
     }
 }
 
@@ -371,7 +448,7 @@ fn core(v: &str) -> (u64, u64, u64) {
 
 #[cfg(test)]
 mod tests {
-    use super::{FRESH_FOR_SECS, REPO_URL, RETRY_AFTER_SECS, Record, asset_url, is_newer, releases_url, trusted_release_url};
+    use super::{Failures, REPO_URL, Record, Trigger, asset_url, is_due, is_newer, releases_url, trusted_release_url};
 
     /// Asks the real GitHub API once. Not run by default:
     /// `cargo test --bin lyra live_check -- --ignored`.
@@ -384,16 +461,57 @@ mod tests {
         assert_eq!(super::check(&latest.version, false), Ok(None));
     }
 
+    /// The way around the API, against the real GitHub:
+    /// `cargo test --bin lyra live_latest_page -- --ignored`.
     #[test]
-    fn staleness() {
+    #[ignore = "needs the network"]
+    fn live_latest_page() {
+        let agent = super::agent();
+        let latest = super::check_latest_page(&agent, "0.0.1").expect("there's a signed release");
+        assert_eq!(latest.version, super::check("0.0.1", false).unwrap().unwrap().version);
+        assert_eq!(super::check_latest_page(&agent, &latest.version), None);
+    }
+
+    #[test]
+    fn checks_when_due() {
+        use Trigger::{Background, Opened};
         let now = 1_000_000;
-        assert!(Record::default().is_stale(now, None));
-        let fresh = Record { checked_at: now - 60, latest: None, seen: None };
-        assert!(!fresh.is_stale(now, None));
-        let old = Record { checked_at: now - FRESH_FOR_SECS, latest: None, seen: None };
-        assert!(old.is_stale(now, None));
-        assert!(!old.is_stale(now, Some(now - 60)));
-        assert!(old.is_stale(now, Some(now - RETRY_AFTER_SECS)));
+        let none = Failures::default();
+        assert!(is_due(Opened, now, 0, none) && is_due(Background, now, 0, none));
+        // a restart looks again long before the hourly check would
+        assert!(!is_due(Opened, now, now - 60, none));
+        assert!(is_due(Opened, now, now - 5 * 60, none));
+        assert!(!is_due(Background, now, now - 59 * 60, none));
+        assert!(is_due(Background, now, now - 60 * 60, none));
+        // the clock was set back since
+        assert!(is_due(Background, now, now + 9999, none));
+    }
+
+    #[test]
+    fn backs_off_after_failures() {
+        use Trigger::{Background, Opened};
+        let now = 1_000_000;
+        let mut failures = Failures::default();
+        for wait in [60, 5 * 60, 15 * 60, 60 * 60, 60 * 60] {
+            failures.add(now);
+            assert!(!is_due(Background, now + wait - 1, 0, failures));
+            assert!(is_due(Background, now + wait, 0, failures));
+            assert!(!is_due(Opened, now + 59, 0, failures));
+            assert!(is_due(Opened, now + 60, 0, failures));
+        }
+    }
+
+    #[test]
+    fn keeps_notes_when_found_without_the_api() {
+        let full = super::mock(lyra::release::Importance::Normal);
+        let bare = super::Release { date: String::new(), notes: String::new(), ..full.clone() };
+        let mut record = Record::default();
+        record.update(1, Some(full.clone()));
+        record.update(2, Some(bare.clone()));
+        assert_eq!((record.checked_at, record.latest.as_ref()), (2, Some(&full)));
+        let newer = super::Release { version: "99.0.0".into(), ..bare };
+        record.update(3, Some(newer.clone()));
+        assert_eq!(record.latest, Some(newer));
     }
 
     #[test]

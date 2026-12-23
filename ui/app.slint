@@ -101,9 +101,8 @@ export component AppWindow inherits Window {
     in-out property <bool> keep-history: true;
     in-out property <bool> history-names: true;
     in-out property <int> history-keep: 2;
-    // when to look for updates unasked: 0 never, 1 on opening Updates,
-    // 2 also at startup
-    in-out property <int> update-checks: 1;
+    // look for updates without being asked
+    in-out property <bool> update-checks: true;
     // also offer releases marked as pre-releases on GitHub
     in-out property <bool> update-prereleases;
     in-out property <bool> dev-options;
@@ -865,7 +864,6 @@ export component AppWindow inherits Window {
         y: wordmark.y + (wordmark.height - self.height) / 2;
         shown: root.update-available;
         unseen: root.update-unseen;
-        version: root.available-version;
         reduce-motion: root.reduce-motion;
         clicked => {
             root.settings-page = 3;
@@ -1014,7 +1012,7 @@ export component AppWindow inherits Window {
             : root.confirm-kind == 6 ? @tr("Lyra will quit, run tests/roundtrip.rs with cargo, and reopen with the results. Staged files and unsaved changes will be lost. The tests may take a while if Lyra needs to be rebuilt.")
             : root.confirm-kind == 7 ? @tr("Lyra's GitHub page will open in your web browser.")
             : root.confirm-kind == 8 ? root.notice-message
-            : root.confirm-kind == 11 ? @tr("Lyra {} is strongly recommended for all users. This message will appear every time Lyra starts until the update is installed.", root.available-version)
+            : root.confirm-kind == 11 ? @tr("Please update to Lyra {} as soon as you can. You'll see this message every time Lyra starts until you do.", root.available-version)
             : root.confirm-kind >= 9 ? root.ask-message
             : @tr("The old list can't be read. It will be deleted along with its key, and a new list will be started. Your packages are not affected.");
         action: root.confirm-kind == 1 ? @tr("Show file")

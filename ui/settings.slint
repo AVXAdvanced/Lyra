@@ -572,8 +572,8 @@ export component SettingsPage inherits Rectangle {
                         Text {
                             text: root.update-state == 2 ? @tr("Lyra {} is the newest version.", root.version)
                                 : root.update-state == 4 ? root.update-error
-                                : root.update-state == 1 ? @tr("Checking GitHub for the latest release.")
-                                : @tr("Available updates appear here.");
+                                : root.update-state == 1 ? @tr("Looking for a new version on GitHub.")
+                                : @tr("If there's an update, you'll see it here.");
                             font-size: 13px;
                             color: Theme.bone-dim;
                             horizontal-alignment: center;
@@ -627,7 +627,7 @@ export component SettingsPage inherits Rectangle {
                                         horizontal-stretch: 1;
 
                                         Text {
-                                            text: root.update-importance == 1 ? @tr("Important update") : @tr("Manual update required");
+                                            text: root.update-importance == 1 ? @tr("Important update") : @tr("You'll need to install this one yourself");
                                             font-size: 14px;
                                             font-weight: 700;
                                             color: root.update-importance == 1 ? Theme.on-accent : Theme.brick;
@@ -636,8 +636,8 @@ export component SettingsPage inherits Rectangle {
 
                                         Text {
                                             text: root.update-importance == 1
-                                                ? @tr("This update is strongly recommended for all users.")
-                                                : @tr("This update can't be installed from inside Lyra. Download it from GitHub and install it yourself, the same way you first installed Lyra.");
+                                                ? @tr("Please install this one as soon as you can.")
+                                                : @tr("Lyra can't do it for you this time. Download it from GitHub and install it the way you did the first time.");
                                             font-size: 13px;
                                             color: root.update-importance == 1 ? Theme.on-accent : Theme.bone;
                                             wrap: word-wrap;
@@ -803,8 +803,8 @@ export component SettingsPage inherits Rectangle {
 // Contents of the "Update options" window: when Lyra looks for updates on its
 // own, and where to read about releases.
 export component UpdateOptions inherits VerticalLayout {
-    // 0 never, 1 on opening Updates, 2 also at startup
-    in-out property <int> update-checks;
+    // look for updates without being asked
+    in-out property <bool> update-checks;
     in property <string> last-checked;
     in property <string> version;
     in property <bool> dev-tools;
@@ -823,24 +823,19 @@ export component UpdateOptions inherits VerticalLayout {
 
     Row {
         label: @tr("Check automatically");
-        note: root.update-checks == 0 ? @tr("Only when you click Check now.")
-            : root.update-checks == 1 ? @tr("When you open Updates, at most once every 6 hours.")
-            : @tr("When Lyra starts, while it's open, and when you open Updates, at most once every 6 hours.");
+        note: root.update-checks
+            ? @tr("Lyra checks when it starts, about once an hour after that, and when you open Updates.")
+            : @tr("Lyra only checks when you click Check now.");
 
-        Segmented {
-            width: Page.control-w;
-            options: [@tr("Off"), @tr("On opening"), @tr("At startup")];
-            selected: root.update-checks;
-            changed(i) => {
-                root.update-checks = i;
-                root.changed();
-            }
+        Switch {
+            checked <=> root.update-checks;
+            toggled => { root.changed(); }
         }
     }
 
     Row {
         label: @tr("Include pre-releases");
-        note: @tr("Also offer test versions published ahead of a release. They may be less stable.");
+        note: @tr("Get test versions before everyone else. They might have more bugs.");
 
         Switch {
             checked <=> root.prereleases;
@@ -850,7 +845,7 @@ export component UpdateOptions inherits VerticalLayout {
 
     Row {
         label: @tr("Last checked");
-        note: @tr("Lyra only requests the latest release information from GitHub. No other data is sent.");
+        note: @tr("Lyra only asks GitHub for new versions. Your files and settings are never sent.");
 
         Value {
             text: root.last-checked;
@@ -859,7 +854,7 @@ export component UpdateOptions inherits VerticalLayout {
 
     Row {
         label: @tr("What's new in {}", root.version);
-        note: @tr("Release notes for the installed version.");
+        note: @tr("See what changed in the version you have.");
 
         GrayButton {
             width: Page.control-w;
@@ -871,7 +866,7 @@ export component UpdateOptions inherits VerticalLayout {
 
     Row {
         label: @tr("All releases");
-        note: @tr("All Lyra versions on GitHub, with release notes.");
+        note: @tr("Every version of Lyra on GitHub, and what changed in each.");
 
         GrayButton {
             width: Page.control-w;
@@ -883,7 +878,7 @@ export component UpdateOptions inherits VerticalLayout {
 
     if root.dev-tools: Row {
         label: @tr("Show a mock update");
-        note: @tr("Debug builds only. Shows a sample update card for testing.");
+        note: @tr("Debug builds only. Shows a fake update so you can see how it looks.");
 
         Switch {
             checked <=> root.mock-update;
@@ -893,7 +888,7 @@ export component UpdateOptions inherits VerticalLayout {
 
     if root.dev-tools: Row {
         label: @tr("Mock update importance");
-        note: @tr("Debug builds only. How the mock update is offered. Updating to it only plays the progress window.");
+        note: @tr("Debug builds only. Pick which kind of update to fake. Nothing really gets installed.");
 
         Segmented {
             width: Page.control-w;

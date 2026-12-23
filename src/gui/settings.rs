@@ -17,8 +17,9 @@ pub struct Settings {
     pub extract_on_desktop: bool,
     /// Minimum characters for a new package's password.
     pub min_password: i32,
-    /// When to look for updates without being asked: see `updates::AutoCheck`.
-    pub update_checks: i32,
+    /// Look for updates without being asked: at startup, while Lyra is open
+    /// and when the Updates page is opened.
+    pub update_checks: bool,
     /// Also offer releases marked as pre-releases on GitHub.
     pub update_prereleases: bool,
     /// Keep the encrypted list of packages made with Lyra.
@@ -47,7 +48,7 @@ impl Default for Settings {
             save_on_desktop: false,
             extract_on_desktop: false,
             min_password: DEFAULT_MIN_PASSWORD,
-            update_checks: 1,
+            update_checks: true,
             update_prereleases: false,
             keep_history: true,
             history_names: true,
@@ -75,10 +76,11 @@ impl Settings {
     }
 
     pub fn load() -> Self {
+        Self::path().and_then(|p| fs::read_to_string(p).ok()).map(|text| Self::parse(&text)).unwrap_or_default()
+    }
+
+    fn parse(text: &str) -> Self {
         let mut s = Self::default();
-        let Some(text) = Self::path().and_then(|p| fs::read_to_string(p).ok()) else {
-            return s;
-        };
         for line in text.lines() {
             let Some((key, raw)) = line.split_once('=') else { continue };
             let raw = raw.trim();
@@ -101,10 +103,9 @@ impl Settings {
                 "min_password" => {
                     s.min_password = raw.parse().unwrap_or(DEFAULT_MIN_PASSWORD).clamp(MIN_PASSWORD_RANGE.0, MIN_PASSWORD_RANGE.1)
                 }
-                "update_checks" => s.update_checks = raw.parse().unwrap_or(1).clamp(0, 2),
+                // older files: 0 off, 1 on opening Updates (the default then), 2 at startup
+                "update_checks" => s.update_checks = !matches!(raw, "false" | "0"),
                 "update_prereleases" => s.update_prereleases = value,
-                // older files: on meant "when Lyra starts"
-                "auto_check_updates" if value => s.update_checks = 2,
                 "history" => s.keep_history = value,
                 "dev_options" => s.dev_options = value,
                 // "system", or a code like "de"; unknown ones fall back to English
@@ -160,5 +161,24 @@ impl Settings {
             if self.language.is_empty() { "system" } else { &self.language },
         );
         let _ = fs::write(path, text);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::Settings;
+
+    #[test]
+    fn reads_old_and_new_update_checks() {
+        for (text, on) in [
+            ("", true),
+            ("update_checks=0", false),
+            ("update_checks=1", true),
+            ("update_checks=2", true),
+            ("update_checks=true", true),
+            ("update_checks=false", false),
+        ] {
+            assert_eq!(Settings::parse(text).update_checks, on, "{text:?}");
+        }
     }
 }
