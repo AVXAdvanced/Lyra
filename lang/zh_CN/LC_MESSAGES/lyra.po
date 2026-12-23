@@ -1592,3 +1592,115 @@ msgstr "取消并删除"
 
 msgid "Keep files"
 msgstr "保留文件"
+
+msgid "{n} package still needs its password."
+msgid_plural "{n} packages still need their password."
+msgstr[0] "还有 {n} 个加密包需要密码。"
+
+msgid "None of these packages can be opened."
+msgstr "这些加密包都无法打开。"
+
+msgid "Decrypting {n} package"
+msgid_plural "Decrypting {n} packages"
+msgstr[0] "正在解密 {n} 个加密包"
+
+msgid "Couldn't encrypt"
+msgstr "无法加密"
+
+msgid "Saved {0} in {1}"
+msgstr "已将 {0} 保存到 {1}"
+
+msgid "Saved {n} package in {}"
+msgid_plural "Saved {n} packages in {}"
+msgstr[0] "已将 {n} 个加密包保存到 {}"
+
+msgid "Couldn't decrypt"
+msgstr "无法解密"
+
+msgid "Extracted {n} file to {}"
+msgid_plural "Extracted {n} files to {}"
+msgstr[0] "已将 {n} 个文件解压到 {}"
+
+msgid "Extracted {n} package into {}"
+msgid_plural "Extracted {n} packages into {}"
+msgstr[0] "已将 {n} 个加密包解压到 {}"
+
+msgid "{n} couldn't be opened:\n{}"
+msgid_plural "{n} couldn't be opened:\n{}"
+msgstr[0] "{n} 个无法打开：\n{}"
+
+msgid "{n} couldn't be made:\n{}"
+msgid_plural "{n} couldn't be made:\n{}"
+msgstr[0] "{n} 个无法创建：\n{}"
+
+msgid "Needs a password"
+msgstr "需要密码"
+
+msgid "Unlocked"
+msgstr "已解锁"
+
+msgid "Your key opens it"
+msgstr "你的密钥可以打开"
+
+msgid "Locked with a key"
+msgstr "已用密钥锁定"
+
+msgid "Can't be opened"
+msgstr "无法打开"
+
+msgid "Encrypt {n} group"
+msgid_plural "Encrypt {n} groups"
+msgstr[0] "加密 {n} 个组"
+
+msgid "Decrypt {n} package"
+msgid_plural "Decrypt {n} packages"
+msgstr[0] "解密 {n} 个加密包"
+
+msgid "This package can't be opened: {}"
+msgstr "无法打开此加密包：{}"
+
+msgid "A password you enter is tried on every locked package. Each one goes into a new folder."
+msgstr "你输入的密码会在每个已锁定的加密包上尝试。每个加密包会解压到一个新文件夹。"
+
+msgid "Decrypt {0} of {1}"
+msgstr "解密 {0} 个（共 {1} 个）"
+
+msgid "Making {n} package"
+msgid_plural "Making {n} packages"
+msgstr[0] "正在创建 {n} 个加密包"
+
+msgid "Drop files anywhere to add them."
+msgstr "将文件拖放到任意位置即可添加。"
+
+msgid "Drag files from one group to another to move them."
+msgstr "将文件从一个组拖到另一个组即可移动。"
+
+msgid "Drag a file below the others to put it in a package of its own."
+msgstr "将文件拖到其他文件下方，即可放入单独的加密包。"
+
+msgid "Encrypt only this"
+msgstr "仅加密此项"
+
+msgid "Packages"
+msgstr "加密包"
+
+msgid "Drop here for a separate package"
+msgstr "拖放到此处以创建单独的加密包"
+
+msgid "Add folder…"
+msgstr "添加文件夹…"
+
+msgid "Group"
+msgstr "编组"
+
+msgid "Merge all"
+msgstr "全部合并"
+
+msgid "Split all"
+msgstr "全部拆分"
+
+msgid "Each group becomes its own package, named in the list. They're all locked the same way."
+msgstr "每个组会成为一个单独的加密包，名称见列表。它们都以相同方式锁定。"
+
+msgid "If you lose the password or key, the files can't be recovered."
+msgstr "如果丢失密码或密钥，文件将无法恢复。"

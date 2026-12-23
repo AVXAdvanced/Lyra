@@ -1620,7 +1620,139 @@ msgid "Some files couldn't be marked"
 msgstr "Не удалось пометить некоторые файлы"
 
 msgid "Cancel & Delete"
-msgstr "Отменить и удалить"
+msgstr "Удалить файлы"
 
 msgid "Keep files"
 msgstr "Оставить файлы"
+
+msgid "{n} package still needs its password."
+msgid_plural "{n} packages still need their password."
+msgstr[0] "Для {n} пакета ещё нужен пароль."
+msgstr[1] "Для {n} пакетов ещё нужен пароль."
+msgstr[2] "Для {n} пакетов ещё нужен пароль."
+
+msgid "None of these packages can be opened."
+msgstr "Ни один из этих пакетов нельзя открыть."
+
+msgid "Decrypting {n} package"
+msgid_plural "Decrypting {n} packages"
+msgstr[0] "Расшифровка {n} пакета"
+msgstr[1] "Расшифровка {n} пакетов"
+msgstr[2] "Расшифровка {n} пакетов"
+
+msgid "Couldn't encrypt"
+msgstr "Не удалось зашифровать"
+
+msgid "Saved {0} in {1}"
+msgstr "{0} сохранён в {1}"
+
+msgid "Saved {n} package in {}"
+msgid_plural "Saved {n} packages in {}"
+msgstr[0] "{n} пакет сохранён в {}"
+msgstr[1] "{n} пакета сохранено в {}"
+msgstr[2] "{n} пакетов сохранено в {}"
+
+msgid "Couldn't decrypt"
+msgstr "Не удалось расшифровать"
+
+msgid "Extracted {n} file to {}"
+msgid_plural "Extracted {n} files to {}"
+msgstr[0] "{n} файл извлечён в {}"
+msgstr[1] "{n} файла извлечено в {}"
+msgstr[2] "{n} файлов извлечено в {}"
+
+msgid "Extracted {n} package into {}"
+msgid_plural "Extracted {n} packages into {}"
+msgstr[0] "{n} пакет извлечён в {}"
+msgstr[1] "{n} пакета извлечено в {}"
+msgstr[2] "{n} пакетов извлечено в {}"
+
+msgid "{n} couldn't be opened:\n{}"
+msgid_plural "{n} couldn't be opened:\n{}"
+msgstr[0] "Не удалось открыть {n}:\n{}"
+msgstr[1] "Не удалось открыть {n}:\n{}"
+msgstr[2] "Не удалось открыть {n}:\n{}"
+
+msgid "{n} couldn't be made:\n{}"
+msgid_plural "{n} couldn't be made:\n{}"
+msgstr[0] "Не удалось создать {n}:\n{}"
+msgstr[1] "Не удалось создать {n}:\n{}"
+msgstr[2] "Не удалось создать {n}:\n{}"
+
+msgid "Needs a password"
+msgstr "Нужен пароль"
+
+msgid "Unlocked"
+msgstr "Разблокирован"
+
+msgid "Your key opens it"
+msgstr "Ваш ключ его открывает"
+
+msgid "Locked with a key"
+msgstr "Заперт ключом"
+
+msgid "Can't be opened"
+msgstr "Нельзя открыть"
+
+msgid "Encrypt {n} group"
+msgid_plural "Encrypt {n} groups"
+msgstr[0] "Зашифровать {n} группу"
+msgstr[1] "Зашифровать {n} группы"
+msgstr[2] "Зашифровать {n} групп"
+
+msgid "Decrypt {n} package"
+msgid_plural "Decrypt {n} packages"
+msgstr[0] "Расшифровать {n} пакет"
+msgstr[1] "Расшифровать {n} пакета"
+msgstr[2] "Расшифровать {n} пакетов"
+
+msgid "This package can't be opened: {}"
+msgstr "Этот пакет нельзя открыть: {}"
+
+msgid "A password you enter is tried on every locked package. Each one goes into a new folder."
+msgstr "Введённый пароль проверяется на каждом запертом пакете. Каждый извлекается в новую папку."
+
+msgid "Decrypt {0} of {1}"
+msgstr "Расшифровать {0} из {1}"
+
+msgid "Making {n} package"
+msgid_plural "Making {n} packages"
+msgstr[0] "Создание {n} пакета"
+msgstr[1] "Создание {n} пакетов"
+msgstr[2] "Создание {n} пакетов"
+
+msgid "Drop files anywhere to add them."
+msgstr "Перетащите файлы в любое место, чтобы добавить их."
+
+msgid "Drag files from one group to another to move them."
+msgstr "Перетаскивайте файлы из одной группы в другую, чтобы переместить их."
+
+msgid "Drag a file below the others to put it in a package of its own."
+msgstr "Перетащите файл под остальные, чтобы поместить его в отдельный пакет."
+
+msgid "Encrypt only this"
+msgstr "Зашифровать только это"
+
+msgid "Packages"
+msgstr "Пакеты"
+
+msgid "Drop here for a separate package"
+msgstr "Перетащите сюда для отдельного пакета"
+
+msgid "Add folder…"
+msgstr "Добавить папку…"
+
+msgid "Group"
+msgstr "Группа"
+
+msgid "Merge all"
+msgstr "Слить"
+
+msgid "Split all"
+msgstr "Разбить"
+
+msgid "Each group becomes its own package, named in the list. They're all locked the same way."
+msgstr "Каждая группа станет отдельным пакетом с именем из списка. Все они запираются одинаково."
+
+msgid "If you lose the password or key, the files can't be recovered."
+msgstr "Если вы потеряете пароль или ключ, файлы нельзя будет восстановить."

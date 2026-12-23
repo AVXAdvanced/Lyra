@@ -1592,3 +1592,115 @@ msgstr "キャンセルして削除"
 
 msgid "Keep files"
 msgstr "ファイルを残す"
+
+msgid "{n} package still needs its password."
+msgid_plural "{n} packages still need their password."
+msgstr[0] "あと{n}個のパッケージにパスワードが必要です。"
+
+msgid "None of these packages can be opened."
+msgstr "これらのパッケージはどれも開けません。"
+
+msgid "Decrypting {n} package"
+msgid_plural "Decrypting {n} packages"
+msgstr[0] "{n}個のパッケージを復号中"
+
+msgid "Couldn't encrypt"
+msgstr "暗号化できませんでした"
+
+msgid "Saved {0} in {1}"
+msgstr "{0}を{1}に保存しました"
+
+msgid "Saved {n} package in {}"
+msgid_plural "Saved {n} packages in {}"
+msgstr[0] "{n}個のパッケージを{}に保存しました"
+
+msgid "Couldn't decrypt"
+msgstr "復号できませんでした"
+
+msgid "Extracted {n} file to {}"
+msgid_plural "Extracted {n} files to {}"
+msgstr[0] "{n}個のファイルを{}に展開しました"
+
+msgid "Extracted {n} package into {}"
+msgid_plural "Extracted {n} packages into {}"
+msgstr[0] "{n}個のパッケージを{}に展開しました"
+
+msgid "{n} couldn't be opened:\n{}"
+msgid_plural "{n} couldn't be opened:\n{}"
+msgstr[0] "{n}個を開けませんでした：\n{}"
+
+msgid "{n} couldn't be made:\n{}"
+msgid_plural "{n} couldn't be made:\n{}"
+msgstr[0] "{n}個を作成できませんでした：\n{}"
+
+msgid "Needs a password"
+msgstr "パスワードが必要"
+
+msgid "Unlocked"
+msgstr "ロック解除済み"
+
+msgid "Your key opens it"
+msgstr "自分の鍵で開けます"
+
+msgid "Locked with a key"
+msgstr "鍵でロックされています"
+
+msgid "Can't be opened"
+msgstr "開けません"
+
+msgid "Encrypt {n} group"
+msgid_plural "Encrypt {n} groups"
+msgstr[0] "{n}グループを暗号化"
+
+msgid "Decrypt {n} package"
+msgid_plural "Decrypt {n} packages"
+msgstr[0] "{n}個のパッケージを復号"
+
+msgid "This package can't be opened: {}"
+msgstr "このパッケージは開けません：{}"
+
+msgid "A password you enter is tried on every locked package. Each one goes into a new folder."
+msgstr "入力したパスワードは、ロックされたすべてのパッケージで試されます。それぞれ新しいフォルダに展開されます。"
+
+msgid "Decrypt {0} of {1}"
+msgstr "{1}個中{0}個を復号"
+
+msgid "Making {n} package"
+msgid_plural "Making {n} packages"
+msgstr[0] "{n}個のパッケージを作成中"
+
+msgid "Drop files anywhere to add them."
+msgstr "どこにでもファイルをドロップして追加できます。"
+
+msgid "Drag files from one group to another to move them."
+msgstr "ファイルを別のグループにドラッグすると移動できます。"
+
+msgid "Drag a file below the others to put it in a package of its own."
+msgstr "ファイルをほかのファイルの下にドラッグすると、個別のパッケージになります。"
+
+msgid "Encrypt only this"
+msgstr "これだけを暗号化"
+
+msgid "Packages"
+msgstr "パッケージ"
+
+msgid "Drop here for a separate package"
+msgstr "ここにドロップすると別のパッケージになります"
+
+msgid "Add folder…"
+msgstr "フォルダを追加…"
+
+msgid "Group"
+msgstr "グループ"
+
+msgid "Merge all"
+msgstr "結合"
+
+msgid "Split all"
+msgstr "分割"
+
+msgid "Each group becomes its own package, named in the list. They're all locked the same way."
+msgstr "各グループは一覧の名前で個別のパッケージになります。すべて同じ方法でロックされます。"
+
+msgid "If you lose the password or key, the files can't be recovered."
+msgstr "パスワードや鍵を失うと、ファイルは復元できません。"

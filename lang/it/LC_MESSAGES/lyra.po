@@ -1608,3 +1608,125 @@ msgstr "Annulla ed elimina"
 
 msgid "Keep files"
 msgstr "Conserva i file"
+
+msgid "{n} package still needs its password."
+msgid_plural "{n} packages still need their password."
+msgstr[0] "{n} pacchetto ha ancora bisogno della password."
+msgstr[1] "{n} pacchetti hanno ancora bisogno della password."
+
+msgid "None of these packages can be opened."
+msgstr "Nessuno di questi pacchetti può essere aperto."
+
+msgid "Decrypting {n} package"
+msgid_plural "Decrypting {n} packages"
+msgstr[0] "Decifratura di {n} pacchetto"
+msgstr[1] "Decifratura di {n} pacchetti"
+
+msgid "Couldn't encrypt"
+msgstr "Impossibile cifrare"
+
+msgid "Saved {0} in {1}"
+msgstr "Salvato {0} in {1}"
+
+msgid "Saved {n} package in {}"
+msgid_plural "Saved {n} packages in {}"
+msgstr[0] "Salvato {n} pacchetto in {}"
+msgstr[1] "Salvati {n} pacchetti in {}"
+
+msgid "Couldn't decrypt"
+msgstr "Impossibile decifrare"
+
+msgid "Extracted {n} file to {}"
+msgid_plural "Extracted {n} files to {}"
+msgstr[0] "Estratto {n} file in {}"
+msgstr[1] "Estratti {n} file in {}"
+
+msgid "Extracted {n} package into {}"
+msgid_plural "Extracted {n} packages into {}"
+msgstr[0] "Estratto {n} pacchetto in {}"
+msgstr[1] "Estratti {n} pacchetti in {}"
+
+msgid "{n} couldn't be opened:\n{}"
+msgid_plural "{n} couldn't be opened:\n{}"
+msgstr[0] "Impossibile aprirne {n}:\n{}"
+msgstr[1] "Impossibile aprirne {n}:\n{}"
+
+msgid "{n} couldn't be made:\n{}"
+msgid_plural "{n} couldn't be made:\n{}"
+msgstr[0] "Impossibile crearne {n}:\n{}"
+msgstr[1] "Impossibile crearne {n}:\n{}"
+
+msgid "Needs a password"
+msgstr "Serve una password"
+
+msgid "Unlocked"
+msgstr "Sbloccato"
+
+msgid "Your key opens it"
+msgstr "La tua chiave lo apre"
+
+msgid "Locked with a key"
+msgstr "Chiuso con una chiave"
+
+msgid "Can't be opened"
+msgstr "Non può essere aperto"
+
+msgid "Encrypt {n} group"
+msgid_plural "Encrypt {n} groups"
+msgstr[0] "Cifra {n} gruppo"
+msgstr[1] "Cifra {n} gruppi"
+
+msgid "Decrypt {n} package"
+msgid_plural "Decrypt {n} packages"
+msgstr[0] "Decifra {n} pacchetto"
+msgstr[1] "Decifra {n} pacchetti"
+
+msgid "This package can't be opened: {}"
+msgstr "Questo pacchetto non può essere aperto: {}"
+
+msgid "A password you enter is tried on every locked package. Each one goes into a new folder."
+msgstr "La password inserita viene provata su ogni pacchetto chiuso. Ognuno va in una nuova cartella."
+
+msgid "Decrypt {0} of {1}"
+msgstr "Decifra {0} di {1}"
+
+msgid "Making {n} package"
+msgid_plural "Making {n} packages"
+msgstr[0] "Creazione di {n} pacchetto"
+msgstr[1] "Creazione di {n} pacchetti"
+
+msgid "Drop files anywhere to add them."
+msgstr "Trascina i file ovunque per aggiungerli."
+
+msgid "Drag files from one group to another to move them."
+msgstr "Trascina i file da un gruppo all’altro per spostarli."
+
+msgid "Drag a file below the others to put it in a package of its own."
+msgstr "Trascina un file sotto gli altri per metterlo in un pacchetto a parte."
+
+msgid "Encrypt only this"
+msgstr "Cifra solo questo"
+
+msgid "Packages"
+msgstr "Pacchetti"
+
+msgid "Drop here for a separate package"
+msgstr "Rilascia qui per un pacchetto separato"
+
+msgid "Add folder…"
+msgstr "Aggiungi cartella…"
+
+msgid "Group"
+msgstr "Raggruppa"
+
+msgid "Merge all"
+msgstr "Unisci tutto"
+
+msgid "Split all"
+msgstr "Separa tutto"
+
+msgid "Each group becomes its own package, named in the list. They're all locked the same way."
+msgstr "Ogni gruppo diventa un pacchetto a sé, con il nome indicato nell’elenco. Sono tutti chiusi allo stesso modo."
+
+msgid "If you lose the password or key, the files can't be recovered."
+msgstr "Se perdi la password o la chiave, i file non possono essere recuperati."
