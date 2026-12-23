@@ -43,7 +43,7 @@ Safeguards:
 
 - Packages are streamed, so a 50 GB folder does not need 50 GB of memory.
 - Lyra will not leave partial or incomplete output behind. A package is written to a hidden temp file and only renamed into place once it's complete. Extraction goes into a staging folder that's only renamed after the whole package has been verified.
-- Files with the same name as the target package will not be overwritten. If a `photos.lyra` or a file or folder named `photos` already exists, the suggested name will change to `photos 2`, then `photos 3`, and so on. The same goes for extraction folders.
+- Files with the same name as the target package will not be overwritten. If `photos.lyra` already exists, the suggested name will change to `photos 2`, then `photos 3`, and so on. The same goes for extraction folders: if `photos` already exists, the contents go into `photos 2`.
 - Packages attempting to write outside of their folder are stopped and rejected (see [Security](#security)).
 
 ## Encrypting
@@ -70,7 +70,7 @@ Click a group's name to change it. **Encrypt N groups** locks them all the same 
 
 ### Names and folders
 
-The suggested name is the file's name for a single file, the folder's name for a single folder, and the name of the shared parent folder when you stage several items from the same place. Otherwise it defaults to `package`. If that name is already taken in the destination folder, a number is added. This includes the item you're packing, so a folder named `photos` saved next to itself is suggested as `photos 2`. Names can't contain slashes or start with a dot.
+The suggested name is the file's name for a single file, the folder's name for a single folder, and the name of the shared parent folder when you stage several items from the same place. Otherwise it defaults to `package`. If a package with that name is already in the destination folder, a number is added. Names can't contain slashes or start with a dot.
 
 New packages are saved next to the first item unless you've told Lyra to use the Desktop instead.
 
@@ -90,7 +90,7 @@ On macOS and Linux, each file's permission bits are recorded. On Windows, only t
 1. Drop one or more `.lyra` files onto the window, or click **Decrypt** on an entry in [History](#history).
 2. Enter the password and press Enter. With several packages, it's tried on every locked one, and Lyra asks again for those it doesn't open. Packages locked with a key don't ask for anything: Lyra tries the keys on this computer.
 
-The contents go into a new folder named after the package, next to the package or on the Desktop, depending on your settings. If a `.lyra` file, file or folder with that name is already there, a number is added. This includes the package itself, so `photos.lyra` is extracted to `photos 2/` next to it, but to `photos/` on the Desktop. Lyra won't extract into a folder that already exists, so nothing gets overwritten.
+The contents go into a new folder named after the package (`photos.lyra` → `photos/`), next to the package or on the Desktop, depending on your settings. If something with that name is already there, a number is added. Lyra won't extract into a folder that already exists, so nothing gets overwritten.
 
 If the package was downloaded from the internet, the extracted files are marked as downloaded too (the quarantine attribute on macOS, the Mark of the Web on Windows), so your system still checks them before they're opened.
 

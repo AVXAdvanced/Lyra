@@ -156,7 +156,7 @@ impl Home {
         for (g, members) in members.iter().enumerate() {
             if !self.groups[g].named {
                 let files: Vec<&Entry> = members.iter().map(|&i| &self.entries[i]).collect();
-                let name = unique_stem_besides(&self.target_dir, &default_package_name(&files), &taken);
+                let name = free_package_name(&self.target_dir, &default_package_name(&files), &taken);
                 taken.push(name.clone());
                 self.groups[g].name = name;
             }
@@ -686,7 +686,7 @@ impl App {
 
         if !decrypt {
             if !home.name_typed {
-                ui.set_pkg_name(unique_stem(&home.target_dir, &default_package_name(&chosen)).into());
+                ui.set_pkg_name(free_package_name(&home.target_dir, &default_package_name(&chosen), &[]).into());
             }
             ui.set_form_action(encrypt_label.into());
             home.name_groups();
@@ -938,7 +938,7 @@ impl App {
             for (g, items) in members.iter().enumerate().filter(|(g, _)| group.is_none_or(|only| only == *g)) {
                 let name = &home.groups[g].name;
                 check_name(name).map_err(|e| (Field::General, format!("{name}: {e}")))?;
-                let name = unique_stem_besides(&home.target_dir, name, &taken);
+                let name = free_package_name(&home.target_dir, name, &taken);
                 packs.push(Pack::new(&home.target_dir, &name, &entries(items)));
                 taken.push(name);
             }
@@ -1117,7 +1117,7 @@ impl App {
                 _ => continue,
             };
             let stem = e.path.file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
-            let name = unique_stem_besides(&home.target_dir, &stem, &taken);
+            let name = free_folder_name(&home.target_dir, &stem, &taken);
             packages.push(Opening { id: e.id, package: e.path.clone(), dest: home.target_dir.join(&name), unlock });
             taken.push(name);
         }
@@ -1489,19 +1489,23 @@ fn check_name(name: &str) -> Result<(), String> {
     Ok(())
 }
 
-/// `name`, or `name 2`, `name 3`... whichever has no `.lyra` file or folder yet.
-fn unique_stem(dir: &Path, name: &str) -> String {
-    unique_stem_besides(dir, name, &[])
+/// A name for a new package in `dir`, without `.lyra`. A file or folder that's
+/// only called `name` isn't in the way: usually it's what is being packed.
+fn free_package_name(dir: &Path, name: &str, taken: &[String]) -> String {
+    free_name(name, taken, |n| dir.join(format!("{n}.{EXTENSION}")).exists())
 }
 
-/// Like [`unique_stem`], also passing over names already chosen in `taken`.
-/// Capitals don't tell names apart: most disks on macOS and Windows don't.
-fn unique_stem_besides(dir: &Path, name: &str, taken: &[String]) -> String {
-    let free = |n: &str| {
-        !taken.iter().any(|t| t.to_lowercase() == n.to_lowercase())
-            && !dir.join(n).exists()
-            && !dir.join(format!("{n}.{EXTENSION}")).exists()
-    };
+/// A name for a new folder in `dir` to extract into. The package itself, which
+/// is usually beside it, isn't in the way.
+fn free_folder_name(dir: &Path, name: &str, taken: &[String]) -> String {
+    free_name(name, taken, |n| dir.join(n).exists())
+}
+
+/// `name`, or `name 2`, `name 3`... whichever doesn't exist yet and wasn't
+/// already chosen in `taken`. Capitals don't tell names apart there: most
+/// disks on macOS and Windows don't.
+fn free_name(name: &str, taken: &[String], exists: impl Fn(&str) -> bool) -> String {
+    let free = |n: &str| !taken.iter().any(|t| t.to_lowercase() == n.to_lowercase()) && !exists(n);
     if free(name) {
         return name.to_string();
     }
@@ -1582,10 +1586,27 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         fs::write(dir.path().join("notes.lyra"), b"").unwrap();
         let mut taken = Vec::new();
-        for name in ["notes", "Notes", "report"] {
-            taken.push(unique_stem_besides(dir.path(), name, &taken));
+        // differing only in capitals, on disks that tell those apart too
+        for name in ["notes", "report", "Report"] {
+            taken.push(free_package_name(dir.path(), name, &taken));
         }
-        assert_eq!(taken, ["notes 2", "Notes 3", "report"]);
+        assert_eq!(taken, ["notes 2", "report", "Report 2"]);
+    }
+
+    /// Packing `photos/` beside itself, then opening `photos.lyra` elsewhere
+    /// or after the folder is gone, gives `photos` both times.
+    #[test]
+    fn what_is_packed_or_opened_does_not_take_the_name() {
+        let dir = tempfile::tempdir().unwrap();
+        let (folder, package) = (dir.path().join("photos"), dir.path().join("photos.lyra"));
+        fs::create_dir(&folder).unwrap();
+        assert_eq!(free_package_name(dir.path(), "photos", &[]), "photos");
+        assert_eq!(free_folder_name(dir.path(), "photos", &[]), "photos 2");
+
+        fs::remove_dir(&folder).unwrap();
+        fs::write(&package, b"").unwrap();
+        assert_eq!(free_folder_name(dir.path(), "photos", &[]), "photos");
+        assert_eq!(free_package_name(dir.path(), "photos", &[]), "photos 2");
     }
 
     #[test]
