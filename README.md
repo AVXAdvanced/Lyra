@@ -4,11 +4,11 @@ Lyra packs files and folders into a single encrypted `.lyra` file, locked with a
 
 > [!WARNING]
 > Lyra is currently in an early stage of development, meaning issues and bugs may arise as you use it. Please be aware that files corrupted or otherwise lost
-> due to a bug in Lyra can not be recovered. Always back up your important files and keep Lyra up to date in this stage of development.
+> due to a bug in Lyra cannot be recovered. Always back up your important files and keep Lyra up to date in this stage of development.
 
 > [!NOTE]
-> Currently only macOS releases of Lyra are being officially published under "Releases". Lyra *should* be cross-compatible with Windows and Linux, though it is
-> untested and you have to build these releases yourself. Official Windows and Linux releases will be published later in coming updates.
+> Currently only macOS releases of Lyra are being officially published under "Releases". Lyra *should* be cross-compatible with Windows and Linux, though this is
+> untested and you have to build it yourself. Official Windows and Linux releases will be published in later updates.
 
 > [!NOTE]
 > Lyra is a spiritual successor to my previous encryption project, [Friend File Encryptor](https://github.com/AVXAdvanced/FFE), which is no longer maintained.
@@ -35,22 +35,22 @@ Lyra packs files and folders into a single encrypted `.lyra` file, locked with a
 
 ## What it does
 
-Drop files or folders onto the window, choose a password, and Lyra creates a single `.lyra` file. Drop that file back in and enter the password to get a folder with everything restored as it was: the same names, folder structure and modification times.
+Drop files or folders onto the window, choose a password, and Lyra creates a single `.lyra` file. Drop that file back in and enter the password to get a folder with everything restored as it was: the same names, folder structure and file modification times. (Folders themselves get the time they were extracted.)
 
 Lyra chooses the operation based on what you've added. `.lyra` files are decrypted, everything else is encrypted. With both in the list, a switch above the form picks which to work on.
 
 Safeguards:
 
 - Packages are streamed, so a 50 GB folder does not need 50 GB of memory.
-- Lyra will not leave or create a partial or incomplete output. A package is written to a hidden temp file and only renamed into place once it's complete. Extraction goes into Lyra's staging folder that's only renamed after the whole package has been verified.
-- Files with the same name as the target package will not be overwritten. If `photos.lyra` already exists, the suggested name will change to `photos 2`, then `photos 3`, and so on. The same goes for extraction folders.
-- Packages attempting to write outside of their folder are stopped & rejected. (see [Security](#security)).
+- Lyra will not leave partial or incomplete output behind. A package is written to a hidden temp file and only renamed into place once it's complete. Extraction goes into a staging folder that's only renamed after the whole package has been verified.
+- Files with the same name as the target package will not be overwritten. If a `photos.lyra` or a file or folder named `photos` already exists, the suggested name will change to `photos 2`, then `photos 3`, and so on. The same goes for extraction folders.
+- Packages attempting to write outside of their folder are stopped and rejected (see [Security](#security)).
 
 ## Encrypting
 
->[!NOTE]
->"Encrypt N Files" means the same thing as "Encrypt _ Files" (Ex. Encrypt 4 Files), "N" being the variable for the amount
->of files being encrypted.
+> [!NOTE]
+> "Encrypt N items" means the same thing as "Encrypt _ items" (e.g. "Encrypt 4 items"), "N" being the variable for the number
+> of items being encrypted.
 
 1. Drag files and folders onto the window, or click it to open a file picker. Home turns into a list of what you've added, with the form beside it. Folder sizes show as "measuring…" until they've been counted in the background.
 2. Remove anything you didn't mean to add: point at it and click the cross, or select it and press Delete. **Clear all** empties the list.
@@ -70,7 +70,7 @@ Click a group's name to change it. **Encrypt N groups** locks them all the same 
 
 ### Names and folders
 
-The suggested name is the file's name for a single file, the folder's name for a single folder, and the name of the shared parent folder when you stage several items from the same place. Otherwise it defaults to `package`. Names can't contain slashes or start with a dot.
+The suggested name is the file's name for a single file, the folder's name for a single folder, and the name of the shared parent folder when you stage several items from the same place. Otherwise it defaults to `package`. If that name is already taken in the destination folder, a number is added. This includes the item you're packing, so a folder named `photos` saved next to itself is suggested as `photos 2`. Names can't contain slashes or start with a dot.
 
 New packages are saved next to the first item unless you've told Lyra to use the Desktop instead.
 
@@ -81,38 +81,41 @@ Passwords for new packages have to be at least 8 characters by default. You can 
 
 ### What doesn't get included
 
-Only regular files and folders may be encrypted into a package. Symlinks, sockets, devices and named pipes are skipped. (Windows `.lnk` shortcuts are ordinary files, so those do get included.) If you're packing a folder that contains the output file itself, that file is left out too.
+Only regular files and folders may be encrypted into a package. Symlinks, sockets, devices and named pipes inside a folder are skipped. If you add a symlink to the list directly, the file or folder it points to is packed instead. (Windows `.lnk` shortcuts are ordinary files, so those do get included.) If you're packing a folder that contains the output file itself, that file is left out too.
 
-On macOS and Linux, each file's permission bits are recorded. On Windows only the read-only flag is. Permissions aren't applied again when extracting.
+On macOS and Linux, each file's permission bits are recorded. On Windows, only the read-only flag is. They're applied again when extracting. Folder permissions aren't recorded.
 
 ## Decrypting
 
 1. Drop one or more `.lyra` files onto the window, or click **Decrypt** on an entry in [History](#history).
 2. Enter the password and press Enter. With several packages, it's tried on every locked one, and Lyra asks again for those it doesn't open. Packages locked with a key don't ask for anything: Lyra tries the keys on this computer.
 
-The contents go into a new folder named after the package (`photos.lyra` → `photos/`), next to the package or on the Desktop, depending on your settings. Lyra won't extract into a folder that already exists, so nothing gets overwritten.
+The contents go into a new folder named after the package, next to the package or on the Desktop, depending on your settings. If a `.lyra` file, file or folder with that name is already there, a number is added. This includes the package itself, so `photos.lyra` is extracted to `photos 2/` next to it, but to `photos/` on the Desktop. Lyra won't extract into a folder that already exists, so nothing gets overwritten.
+
+If the package was downloaded from the internet, the extracted files are marked as downloaded too (the quarantine attribute on macOS, the Mark of the Web on Windows), so your system still checks them before they're opened.
 
 ## When something goes wrong
 
-If an operation fails, one of the error messages below will be displayed beside the form. The list is kept in memory, so you can try again without re-adding every file and/or re-creating all your groups.
+If an operation fails, one of the error messages below will be displayed beside the form. The list is kept in memory, so you can try again without re-adding every file or re-creating your groups.
 
 | Message | What it means |
 | --- | --- |
-| Wrong password | The attempted password does not match the password.. The package has not been decrypted or edited. |
-| No matching key | None of the stored keys on this computer can open this package. Import the key it was locked with. |
-| Keys unavailable | Lyra couldn't read your keys from the system credential store. Check the "Keys" page in Lyra for an error message. |
-| This package is damaged | The file was edited, cut short or corrupted after it was made. It cannot be decrypted. |
-| Not a Lyra package | The file doesn't start with Lyra's header, and therefore belongs to a different encryption program or is damaged in a way Lyra couldn't detect properly. |
-| Package format version N is not supported | The package was created by a newer version of Lyra. Check the "Updates" tab under "Settings" or the "Releases" section on AVXAdvanced/Lyra. |
-| Package contains an unsafe entry and was rejected | The package contains a symlink, link, device or path that would escape the destination folder. The package may accidentally or intentionally harm your computer and cannot be decrypted. |
-| Two inputs are both named "…" | Two items in a package have the same name. Rename one or put them in a folder. |
-| Output already exists | Something with that name appeared while Lyra was working. Remove the item with the same name as the package/file you're trying to process or change the output name of the package/file you're trying to process. |
+| Wrong password. | The password you entered isn't the one the package was locked with. The package has not been decrypted or edited. |
+| None of the keys on this computer can open it. | The package is locked with a key that isn't stored on this computer. Import the key it was locked with. |
+| Keys unavailable | Lyra couldn't read your keys from the system credential store. The error message beside the form says why. |
+| The package is damaged or has been tampered with. | The file was edited, cut short or corrupted after it was made. It cannot be decrypted. |
+| This isn't a Lyra package. | The file doesn't start with Lyra's header, so it either belongs to a different program or is damaged at the very beginning. |
+| This package uses format version N, which this version of Lyra can't open. | The package was created by a newer version of Lyra. Check the "Updates" page under "Settings" or the "Releases" section on AVXAdvanced/Lyra. |
+| The package contains an unsafe item and was rejected: … | The package contains a symlink, hard link or device, or a path with `..`, any of which could be used to write outside the destination folder. The package may accidentally or intentionally harm your computer and cannot be decrypted. |
+| Two items are both named "…". | Two items in a package have the same name. Rename one or put them in a folder. |
+| … changed while it was being encrypted. | A file was replaced by another file or a link after encryption started. Try again. |
+| … already exists. | Something with that name is already in the destination folder, or appeared there while Lyra was working. Remove it, or choose a different name or folder. |
 
-In all above cases, atomic processing will ensure that no corrupted or incomplete files are left on your computer.
+In all of the above cases, atomic processing will ensure that no corrupted or incomplete files are left on your computer.
 
 ## Keys
 
-A key is an alternative option to using a password. Packages locked with a key stored on your computer instead of a traditional typed password. You can also lock a package for other people using their public keys, without sharing a password.
+A key is an alternative to using a password. Packages are locked with a key stored on your computer instead of a password you type. You can also lock a package for other people using their public keys, without sharing a password.
 
 Every key has two halves:
 
@@ -193,6 +196,7 @@ Changes are saved immediately.
 
 | Setting | Default | |
 | --- | --- | --- |
+| Language | Match the system | See [Translations](#translations). |
 | Clear the list when done | On | Takes items off the list once they've been encrypted or decrypted. |
 | Minimum password length | 8 | For new packages, from 4 to 32. |
 | Keep a history | On | See [History](#history). |
@@ -217,16 +221,16 @@ Changes are saved immediately.
 | Extract packages | Next to the package | Or on the Desktop. |
 | Open the folder when done | On | Shows the result in Finder or Explorer, or opens its folder on Linux. |
 
-**Updates** shows the installed version and checks GitHub for new releases. By default, Lyra checks when it starts, every hour while it's open, and when you open the Updates page (starting Lyra or opening the page again within 5 minutes of a check doesn't check again). If a check fails, for example because you're offline, Lyra tries again after a minute, then less and less often, up to once an hour. Turn off **Check automatically** under **Options…** to check only when you click **Check now**. **Include pre-releases** there also offers test versions published as pre-releases on GitHub; they're marked as such on the Updates page. The check contacts only GitHub (`api.github.com` for the list of releases, and `github.com` for the small signed file that comes with each one, or for the newest release if the list can't be loaded) and sends no other data. When a new version is found, the Updates page shows its release notes, formatted as on GitHub (headings, lists, bold, links and so on; links open only web pages), and a badge with an arrow appears at the top right of the window; a small red dot on it means you haven't looked at that release yet, and disappears once you open the Updates page.
+**Updates** shows the installed version and checks GitHub for new releases. By default, Lyra checks when it starts, every hour while it's open, and when you open the Updates page (starting Lyra or opening the page again within 5 minutes of a check doesn't check again). If a check fails, for example because you're offline, Lyra tries again after a minute, then less and less often, up to once an hour. Turn off **Check automatically** under **Options…** to check only when you click **Check now** or change **Include pre-releases**. That option, in the same place, also offers test versions published as pre-releases on GitHub; they're marked as such on the Updates page. The check contacts only GitHub (`api.github.com` for the list of releases, and `github.com` for the small signed file that comes with each one, or for the newest release if the list can't be loaded) and sends nothing about you or your files, only the version of Lyra you're using. When a new version is found, the Updates page shows its release notes, formatted as on GitHub (headings, lists, bold, links and so on; links open only web pages), and a badge with an arrow appears at the top right of the window; a small red dot on it means you haven't looked at that release yet, and disappears once you open the Updates page.
 
-On macOS, **Update to Lyra …** downloads the new version, checks it, replaces the installed app and restarts Lyra, with a window showing the progress. Lyra has to be in a folder you can write to (Applications is, for an administrator account). Otherwise, and on Windows and Linux, the button opens the release page to download it yourself. Some releases are marked:
+On macOS, **Update to Lyra …** downloads the new version, checks it, replaces the installed app and restarts Lyra, with a window showing the progress. Lyra has to be in a folder you can write to (Applications is, for an administrator account). If it isn't, the update stops before anything is replaced and offers the release page instead, to download it yourself. On Windows and Linux, the button opens that page directly. Some releases are marked:
 
 - **Important**: a red banner appears next to "Lyra" at the top of the window, and Lyra reminds you each time it starts until you've updated.
 - **Manual**: the release has to be downloaded and installed by hand, so Lyra only opens its page and won't install it itself.
 
 Only releases signed by Lyra's developer are offered at all; see [Security](#security).
 
-**Development** is hidden unless **Development options** is turned on in **General** (off by default). It contains tools for testing Lyra, such as running the roundtrip tests from a source checkout.
+**Development** is hidden unless **Development options** is turned on in **General** (off by default). It contains tools for testing Lyra, such as running the roundtrip tests. Those need a debug build (`cargo run` without `--release`) and the source checkout it was built from.
 
 **About** shows the version, the package format version, the license, and buttons to open the settings file and this repository.
 
@@ -257,6 +261,7 @@ Right-to-left languages such as Arabic and Hebrew aren't available yet, because 
 | --- | --- | --- | --- |
 | Settings | `~/Library/Application Support/lyra/settings.conf` | `%APPDATA%\lyra\settings.conf` | `~/.config/lyra/settings.conf` |
 | History | `~/Library/Application Support/lyra/history.age` | `%LOCALAPPDATA%\lyra\history.age` | `~/.local/share/lyra/history.age` |
+| Last update check | `~/Library/Application Support/lyra/updates.json` | `%APPDATA%\lyra\updates.json` | `~/.config/lyra/updates.json` |
 | Key list | `~/Library/Application Support/lyra/keys.json` | `%LOCALAPPDATA%\lyra\keys.json` | `~/.local/share/lyra/keys.json` |
 
 The key list holds names, public keys and contacts. It contains no secret keys, which are kept in the credential store, but it's still readable only by you.
@@ -282,6 +287,7 @@ history=true
 history_names=true
 history_keep=forever    # 30d | 1y | forever
 dev_options=false
+language=system         # system, or a language code such as de or pt_BR
 ```
 
 </details>
@@ -313,7 +319,7 @@ Everything after that is a standard age file. For a password package, age turns 
 > tail -c +6 photos.lyra | age -d | tar -x
 > ```
 >
-> `tail -c +6` skips the 5-byte header. For a key-locked package, use `age -d -i key.txt` with the recovery key saved in `key.txt`. Unlike Lyra, `tar` *will* extract symlinks and overwrite existing files, so only do this with packages you trust.
+> `tail -c +6` skips the 5-byte header. For a key-locked package, use `age -d -i key.txt` with the recovery key saved in `key.txt`, on one line and without the spaces Lyra shows it with. Unlike Lyra, `tar` *will* extract symlinks and overwrite existing files, so only do this with packages you trust.
 
 ## Security
 
@@ -323,20 +329,20 @@ What Lyra checks for:
 
 - **Wrong passwords** are detected before anything is extracted.
 - **Tampering and truncation** are caught by age's per-chunk authentication. Lyra reads the stream to the end, so appended data is detected as well as missing data.
-- **Malicious packages**: Lyra itself only ever writes regular files and folders. A package containing symlinks, hard links, devices, absolute paths or `..` is rejected as a whole, because those could be used to write outside the destination folder.
+- **Malicious packages**: Lyra itself only ever writes regular files and folders. A package containing symlinks, hard links, devices or `..` in a path is rejected as a whole, because those could be used to write outside the destination folder. Absolute paths are treated as relative ones, so those items end up inside the destination folder too.
 - **Wrong keys** are detected before anything is extracted, and a key package can't be opened with a password or the other way round.
 - **Key files** are encrypted with age's scrypt passphrase mode. A generated passphrase has 120 random bits, so the file is safe to carry over untrusted routes as long as the passphrase travels separately.
 - **Secret keys** are only read from the credential store when they're used, never written to disk in readable form, and wiped from memory after use where possible.
 - **Passwords in memory**: the password fields are cleared as soon as you submit, and the password is passed around as a secret type rather than a plain string.
 - **Slow guessing**: age tunes the scrypt cost so that deriving the key takes about a second on the machine making the package. This makes brute-force attempts expensive.
-- **Updates** are signed. Every release Lyra offers comes with a manifest (`lyra-update.json`) listing its version, how it's offered and the SHA-256 of each download, signed with an Ed25519 release key that only the developer holds. Lyra has the public halves of a main and a backup release key built in, and ignores any release whose manifest isn't signed by one of them, so someone who took over the GitHub account or repository still couldn't get an update installed. Before installing, Lyra fetches the manifest again, checks the download's size and checksum against it, only unpacks plain files and folders inside `Lyra.app`, checks the new app's identifier and version, and refuses anything that isn't newer than the installed version. The old app is only replaced once all of that passes, by renaming, and is put back if the new one can't be moved into place.
+- **Updates** are signed. Every release Lyra offers comes with a manifest (`lyra-update.json`) listing its version, how it's offered and the size and SHA-256 of the archive Lyra updates itself from, signed with an Ed25519 release key that only the developer holds. Lyra has the public halves of a main and a backup release key built in, and ignores any release whose manifest isn't signed by one of them, so someone who took over the GitHub account or repository still couldn't get an update installed. Before installing, Lyra fetches the manifest again, checks the download's size and checksum against it, only unpacks plain files and folders inside `Lyra.app`, checks the new app's identifier and version, and refuses anything that isn't newer than the installed version. The old app is only replaced once all of that passes, by renaming, and is put back if the new one can't be moved into place. The disk image isn't listed in the manifest, so a download you install by hand isn't covered by this signature.
 
 > [!WARNING]
 > The **contents** of a package are hidden, file names and sizes included. The **size of the package itself** is not, so anyone with access to the file can estimate how much data it contains. Lyra itself hasn't been audited; only age has.
 
 ## Building
 
-You need [Rust](https://rustup.rs). The project uses the 2024 edition and requires Rust 1.85 or later. The latest stable release is recommended.
+You need [Rust](https://rustup.rs). The project uses the 2024 edition and requires Rust 1.95 or later. The latest stable release is recommended.
 
 ```bash
 git clone https://github.com/AVXAdvanced/Lyra.git
@@ -421,7 +427,7 @@ There are also unit tests for the key list (secrets never reach `keys.json`, a d
 
 ## Using the core as a Rust library
 
-The encryption code lives in a library crate with no UI dependencies. The app is a thin layer on top of it, and the same functions can be used from your own code:
+The encryption code lives in a library crate with no UI code. The app is a thin layer on top of it, and the same functions can be used from your own code. Both are in the same package, though, so depending on the library also builds the app's dependencies, Slint included.
 
 ```rust
 use std::path::PathBuf;
@@ -452,8 +458,10 @@ fn main() -> Result<(), lyra::LyraError> {
 | `decrypt_package` | Extracts a package into a new folder. Returns a `DecryptReport` with file and folder counts. |
 | `encrypt_paths_with`, `decrypt_package_with` | The same, with a `Lock` / `Unlock`: a password, or keys (`Lock::Keys(vec![public_key])`, `Unlock::Keys(vec![secret_key])`). |
 | `package_kind` | Reads only the header and says whether a package needs a password or a key. |
+| `check_unlock` | Finds out whether a password or key opens a package, without extracting it. |
 | `SecretKey`, `PublicKey` | Generate keys, get fingerprints, and convert to and from recovery and public key text. |
 | `keys::export_key`, `keys::import_key` | Key files, encrypted with a passphrase. `keys::generate_passphrase` makes one. |
+| `release` | Signed update manifests: signing them, checking them and the public release keys. |
 | `EncryptOptions` | `overwrite` replaces an existing output file. `scrypt_work_factor` overrides the scrypt cost. |
 | `LyraError` | All error cases. Messages are written to be shown directly to users. |
 | `EXTENSION` | `"lyra"` |
