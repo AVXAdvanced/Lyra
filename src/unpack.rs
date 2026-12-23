@@ -78,7 +78,8 @@ pub fn decrypt_package_with(
             tar::EntryType::Directory => report.dirs += 1,
             _ => return Err(LyraError::UnsafeEntry(name)),
         }
-        // `unpack_in` refuses absolute paths and `..` components (returns false).
+        // `unpack_in` refuses `..` components (returns false). It drops the root
+        // of an absolute path, so that lands inside the staging folder too.
         if !entry.unpack_in(staging.path()).map_err(classify_read_error)? {
             return Err(LyraError::UnsafeEntry(name));
         }

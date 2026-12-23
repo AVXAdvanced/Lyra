@@ -6,7 +6,7 @@
 //!     cargo run --example release -- check
 //!
 //! `scripts/release.sh` runs `pack` and `sign` after building; see the
-//! "Updates and releases" section of the README.
+//! "Releases" section of the README.
 //!
 //! - `keygen` makes the main and backup release keys, each encrypted with its
 //!   own passphrase, in `~/.lyra-release/`, and prints their public halves for
