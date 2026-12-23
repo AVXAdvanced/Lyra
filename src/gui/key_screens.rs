@@ -98,6 +98,7 @@ pub fn connect(ui: &AppWindow) {
     ui.on_kd_key_edited(|text| with_app(|app| app.contact_key_edited(&text)));
     ui.on_kd_open_file(|| with_app(|app| app.contact_open_file()));
     ui.on_ask_confirmed(|| with_app(|app| app.ask_confirmed()));
+    ui.on_unmarked_answered(|keep| with_app(|app| app.unmarked_answered(keep)));
 }
 
 impl super::App {

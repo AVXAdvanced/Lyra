@@ -92,7 +92,9 @@ On macOS and Linux, each file's permission bits are recorded. On Windows, only t
 
 The contents go into a new folder named after the package (`photos.lyra` → `photos/`), next to the package or on the Desktop, depending on your settings. If something with that name is already there, a number is added. Lyra won't extract into a folder that already exists, so nothing gets overwritten.
 
-If the package was downloaded from the internet, the extracted files are marked as downloaded too (the quarantine attribute on macOS, the Mark of the Web on Windows), so your system still checks them before they're opened.
+If the package was downloaded from the internet, the extracted files are marked as downloaded too (the quarantine attribute on macOS, the Mark of the Web on Windows), so your system still checks them before they're opened. On Linux, which has no such check, the note browsers leave about where a file came from is copied instead.
+
+If some files can't be marked, Lyra lists them and asks before putting anything in the destination folder. **Cancel & Delete** deletes everything extracted from that package, and **Keep files** keeps it all. The package itself isn't touched either way.
 
 ## When something goes wrong
 
@@ -330,6 +332,7 @@ What Lyra checks for:
 - **Wrong passwords** are detected before anything is extracted.
 - **Tampering and truncation** are caught by age's per-chunk authentication. Lyra reads the stream to the end, so appended data is detected as well as missing data.
 - **Malicious packages**: Lyra itself only ever writes regular files and folders. A package containing symlinks, hard links, devices or `..` in a path is rejected as a whole, because those could be used to write outside the destination folder. Absolute paths are treated as relative ones, so those items end up inside the destination folder too.
+- **Downloaded packages**: extracted files get the package's "downloaded from the internet" mark, whatever permissions they have, so your system's own checks still apply. You're warned about any that can't be marked.
 - **Wrong keys** are detected before anything is extracted, and a key package can't be opened with a password or the other way round.
 - **Key files** are encrypted with age's scrypt passphrase mode. A generated passphrase has 120 random bits, so the file is safe to carry over untrusted routes as long as the passphrase travels separately.
 - **Secret keys** are only read from the credential store when they're used, never written to disk in readable form, and wiped from memory after use where possible.
@@ -455,8 +458,9 @@ fn main() -> Result<(), lyra::LyraError> {
 | | |
 | --- | --- |
 | `encrypt_paths` | Packs files and folders into one package. Returns an `EncryptReport` with file, folder and byte counts, plus the paths that were skipped. |
-| `decrypt_package` | Extracts a package into a new folder. Returns a `DecryptReport` with file and folder counts. |
+| `decrypt_package` | Extracts a package into a new folder. Returns a `DecryptReport` with file and folder counts, plus any files that couldn't be marked as downloaded. |
 | `encrypt_paths_with`, `decrypt_package_with` | The same, with a `Lock` / `Unlock`: a password, or keys (`Lock::Keys(vec![public_key])`, `Unlock::Keys(vec![secret_key])`). |
+| `decrypt_package_asking` | Like `decrypt_package_with`, but asks a callback whether to keep files that couldn't be marked as downloaded, before anything is put in place. |
 | `package_kind` | Reads only the header and says whether a package needs a password or a key. |
 | `check_unlock` | Finds out whether a password or key opens a package, without extracting it. |
 | `SecretKey`, `PublicKey` | Generate keys, get fingerprints, and convert to and from recovery and public key text. |

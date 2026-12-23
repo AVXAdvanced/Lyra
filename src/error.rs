@@ -39,6 +39,9 @@ pub enum LyraError {
     #[error("package contains an unsafe entry and was rejected: {0}")]
     UnsafeEntry(String),
 
+    #[error("cancelled; the extracted files were deleted")]
+    Declined,
+
     #[error("this package is locked with a key, not a password")]
     NeedsKey,
 

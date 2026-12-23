@@ -6,6 +6,9 @@
 
 use super::*;
 
+/// How many files the warning about unmarked ones lists before "and N more".
+const UNMARKED_SHOWN: usize = 200;
+
 /// Which field of the form a problem belongs to; matches `Problem` in
 /// `ui/workspace.slint`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -1162,9 +1165,17 @@ impl App {
                 let p = if total == 0 { 1.0 } else { done as f32 / total as f32 };
                 let _ = weak.upgrade_in_event_loop(move |ui| ui.set_progress(p.min(1.0)));
             };
-            let outcome = job.run(&mut on_progress);
+            let outcome = job.run(&mut on_progress, &mut ask_unmarked);
             let _ = slint::invoke_from_event_loop(move || with_app(|app| app.finish(outcome)));
         });
+    }
+
+    /// The user chose whether to keep the files the warning is about.
+    pub(super) fn unmarked_answered(&self, keep: bool) {
+        self.ui().set_unmarked_open(false);
+        if let Some(answer) = self.state.borrow_mut().unmarked_answer.take() {
+            let _ = answer.send(keep);
+        }
     }
 
     /// Says how a job went in the status line, and what went wrong in the
@@ -1296,6 +1307,37 @@ impl App {
     }
 }
 
+/// Asks whether to keep extracted files that couldn't be marked as downloaded.
+/// Runs on the worker thread and waits for the answer.
+pub(super) fn ask_unmarked(package: &Path, files: &[PathBuf]) -> bool {
+    let message = tr!("{} was downloaded, but these files couldn't be marked as coming from the internet. Your system may open them without its usual warning. Only keep them if you trust whoever made the package.", file_name(package));
+    let list = unmarked_list(files);
+    let (answer, answered) = mpsc::channel();
+    let _ = slint::invoke_from_event_loop(move || {
+        with_app(|app| {
+            app.state.borrow_mut().unmarked_answer = Some(answer);
+            let ui = app.ui();
+            ui.set_unmarked_message(message.into());
+            ui.set_unmarked_files(list.into());
+            ui.set_unmarked_open(true);
+        })
+    });
+    answered.recv().unwrap_or(false)
+}
+
+/// One file per line. The names come from whoever made the package.
+fn unmarked_list(files: &[PathBuf]) -> String {
+    let mut lines: Vec<String> = files
+        .iter()
+        .take(UNMARKED_SHOWN)
+        .map(|f| f.display().to_string().chars().filter(|&c| lyra::is_safe_name_char(c)).collect())
+        .collect();
+    if files.len() > UNMARKED_SHOWN {
+        lines.push(trn!("and {n} more", "and {n} more", files.len() - UNMARKED_SHOWN));
+    }
+    lines.join("\n")
+}
+
 fn no_key_text() -> String {
     tr!("None of the keys on this computer can open it. If it was locked to a key from another computer, import that key from the Transfer page in Keys.")
 }
@@ -1358,7 +1400,13 @@ enum Unlocker {
 }
 
 impl Job {
-    fn run(self, progress: &mut dyn FnMut(u64, u64)) -> Outcome {
+    /// `keep_unmarked` is asked about files that couldn't be marked as
+    /// downloaded: which package they're from, and which they are.
+    fn run(
+        self,
+        progress: &mut dyn FnMut(u64, u64),
+        keep_unmarked: &mut dyn FnMut(&Path, &[PathBuf]) -> bool,
+    ) -> Outcome {
         match self {
             Job::Encrypt { packs, lock } => {
                 let n = packs.len() as u64;
@@ -1410,7 +1458,8 @@ impl Job {
                         }
                     };
                     let mut each = |d: u64, _: u64| progress(before + d, total);
-                    match lyra::decrypt_package_with(&o.package, &o.dest, unlock, &mut each) {
+                    let mut keep = |files: &[PathBuf]| keep_unmarked(&o.package, files);
+                    match lyra::decrypt_package_asking(&o.package, &o.dest, unlock, &mut each, &mut keep) {
                         Ok(r) => done.push((o.id, o.dest, r.files)),
                         Err(e) => failed.push((o.package, e)),
                     }
@@ -1591,6 +1640,14 @@ mod tests {
             taken.push(free_package_name(dir.path(), name, &taken));
         }
         assert_eq!(taken, ["notes 2", "report", "Report 2"]);
+    }
+
+    #[test]
+    fn unmarked_files_are_listed_safely() {
+        let odd = PathBuf::from("a/good\u{202e}gpj\nb.app");
+        assert_eq!(unmarked_list(&[odd, "c".into()]), "a/goodgpjb.app\nc");
+        let many = vec![PathBuf::from("x"); UNMARKED_SHOWN + 3];
+        assert_eq!(unmarked_list(&many).lines().count(), UNMARKED_SHOWN + 1);
     }
 
     /// Packing `photos/` beside itself, then opening `photos.lyra` elsewhere

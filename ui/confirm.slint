@@ -16,6 +16,11 @@ export component Confirm inherits Rectangle {
     in property <bool> cancel-default;
     in property <string> cancel-text: @tr("Cancel");
     in property <color> heading-color: Theme.bone;
+    // a list the message is about, one per line; scrolls when it's long
+    in property <string> details;
+    // Going ahead is the safe choice, so Escape picks it too, and a click
+    // outside the panel does nothing.
+    in property <bool> must-answer;
     callback confirm();
     callback cancel();
 
@@ -35,13 +40,21 @@ export component Confirm inherits Rectangle {
 
     // clicking outside the panel is the same as cancel
     TouchArea {
-        clicked => { root.cancel(); }
+        clicked => {
+            if !root.must-answer {
+                root.cancel();
+            }
+        }
     }
 
     keys := FocusScope {
         key-pressed(event) => {
             if event.text == Key.Escape {
-                root.cancel();
+                if root.must-answer {
+                    root.confirm();
+                } else {
+                    root.cancel();
+                }
                 return accept;
             }
             if event.text == Key.Return {
@@ -85,6 +98,29 @@ export component Confirm inherits Rectangle {
                     font-size: 13px;
                     color: Theme.bone-dim;
                     wrap: word-wrap;
+                }
+
+                if root.details != "": Rectangle {
+                    height: Math.min(list.preferred-height + 20px, 150px);
+                    background: Theme.ink;
+                    border-width: 1px;
+                    border-color: Theme.rule;
+                    border-radius: 6px;
+                    clip: true;
+
+                    scroller := Flickable {
+                        content-height: list.preferred-height + 20px;
+
+                        list := Text {
+                            x: 12px;
+                            y: 10px;
+                            width: scroller.width - 24px;
+                            text: root.details;
+                            font-size: 12px;
+                            color: Theme.bone;
+                            wrap: char-wrap;
+                        }
+                    }
                 }
 
                 DialogButtons {

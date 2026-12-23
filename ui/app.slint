@@ -177,6 +177,12 @@ export component AppWindow inherits Window {
     // heading and text for kinds 9 and 10, which name the key or contact
     in property <string> ask-heading;
     in property <string> ask-message;
+    // Extracted files that couldn't be marked as downloaded. Not one of the
+    // kinds above, since another question must never replace it: a decryption
+    // is waiting for the answer.
+    in-out property <bool> unmarked-open;
+    in property <string> unmarked-message;
+    in property <string> unmarked-files;
 
     // ---- updates ----
     in property <int> update-state;
@@ -283,6 +289,7 @@ export component AppWindow inherits Window {
     callback kd-key-edited(string);
     callback kd-open-file();
     callback ask-confirmed();
+    callback unmarked-answered(bool);
     callback language-chosen(string);
     callback language-follow-changed();
 
@@ -322,7 +329,7 @@ export component AppWindow inherits Window {
     // ---- macOS menu bar ----
     // A dialog that's waiting for input; menu items that change the page wait
     // for it. The options windows only show settings, so they just close.
-    property <bool> dialog-open: root.kd-open || root.confirm-open || root.install-open;
+    property <bool> dialog-open: root.kd-open || root.confirm-open || root.install-open || root.unmarked-open;
 
     function go(tab: int, settings-page: int) {
         root.update-options-open = false;
@@ -1076,6 +1083,21 @@ export component AppWindow inherits Window {
         choice-changed(i) => { root.kd-choice-changed(i); }
         key-edited(t) => { root.kd-key-edited(t); }
         open-file => { root.kd-open-file(); }
+    }
+
+    Confirm {
+        width: root.width;
+        height: root.height;
+        open: root.unmarked-open;
+        must-answer: true;
+        heading: @tr("Some files couldn't be marked");
+        heading-color: Theme.brick;
+        message: root.unmarked-message;
+        details: root.unmarked-files;
+        action: @tr("Cancel & Delete");
+        cancel-text: @tr("Keep files");
+        confirm => { root.unmarked-answered(false); }
+        cancel => { root.unmarked-answered(true); }
     }
 
     // Installing an update: above everything else, since Lyra restarts at

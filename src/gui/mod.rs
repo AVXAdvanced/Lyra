@@ -18,7 +18,7 @@ use std::cell::RefCell;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
-use std::sync::Arc;
+use std::sync::{Arc, mpsc};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::thread;
 use std::time::{Duration, Instant};
@@ -78,6 +78,9 @@ struct State {
     dialog: Option<key_screens::Dialog>,
     /// What the open "Delete key" / "Remove contact" confirmation is about.
     ask: Option<key_screens::Ask>,
+    /// A decryption waiting to hear whether to keep files that couldn't be
+    /// marked as downloaded. Dropping it counts as no.
+    unmarked_answer: Option<mpsc::Sender<bool>>,
     flash_serial: u64,
 }
 
@@ -98,6 +101,7 @@ impl Default for State {
             keys: Err(String::new()),
             dialog: None,
             ask: None,
+            unmarked_answer: None,
             flash_serial: 0,
         }
     }
@@ -1082,6 +1086,7 @@ fn error_text(e: &LyraError) -> String {
             let entry: String = entry.chars().filter(|&c| lyra::is_safe_name_char(c)).collect();
             tr!("The package contains an unsafe item and was rejected: {}", entry)
         }
+        LyraError::Declined => tr!("Cancelled. The extracted files were deleted."),
         LyraError::NeedsKey => tr!("This package is locked with a key, not a password."),
         LyraError::NeedsPassword => tr!("This package is locked with a password, not a key."),
         LyraError::NoMatchingKey => tr!("None of your keys can open this package."),

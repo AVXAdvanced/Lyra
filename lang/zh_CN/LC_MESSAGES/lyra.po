@@ -1577,3 +1577,18 @@ msgstr "抢先体验测试版本。它们的问题可能会多一些。"
 
 msgid "This update is a pre-release. Turn on Include pre-releases in Update options to install it."
 msgstr "此更新是预发布版本。请在更新选项中开启“包含预发布版本”以安装。"
+
+msgid "{} was downloaded, but these files couldn't be marked as coming from the internet. Your system may open them without its usual warning. Only keep them if you trust whoever made the package."
+msgstr "{} 是下载的，但无法将以下文件标记为来自互联网。系统打开它们时可能不会显示通常的警告。仅当你信任此加密包的创建者时才保留它们。"
+
+msgid "Cancelled. The extracted files were deleted."
+msgstr "已取消。解压出的文件已删除。"
+
+msgid "Some files couldn't be marked"
+msgstr "部分文件无法标记"
+
+msgid "Cancel & Delete"
+msgstr "取消并删除"
+
+msgid "Keep files"
+msgstr "保留文件"

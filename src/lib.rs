@@ -21,6 +21,7 @@
 //!
 //! This crate has no UI dependencies: the GUI is a thin frontend.
 
+mod downloaded;
 mod error;
 mod format;
 pub mod keys;
@@ -36,7 +37,7 @@ pub use age::secrecy::{ExposeSecret, SecretString};
 pub use error::{LyraError, Result};
 pub use keys::{KeyBundle, PublicKey, SecretKey, is_safe_name_char};
 pub use pack::{EncryptOptions, EncryptReport, encrypt_paths, encrypt_paths_with};
-pub use unpack::{DecryptReport, check_unlock, decrypt_package, decrypt_package_with};
+pub use unpack::{DecryptReport, check_unlock, decrypt_package, decrypt_package_asking, decrypt_package_with};
 
 /// Walks `root` without following links. Each folder being walked is kept
 /// open, so one replaced by a link meanwhile isn't followed. The limit keeps

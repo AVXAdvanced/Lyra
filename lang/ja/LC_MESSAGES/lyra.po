@@ -1577,3 +1577,18 @@ msgstr "テスト版をいち早く試せます。不具合が多いことがあ
 
 msgid "This update is a pre-release. Turn on Include pre-releases in Update options to install it."
 msgstr "このアップデートはプレリリースです。インストールするには、アップデートのオプションで「プレリリースを含める」をオンにしてください。"
+
+msgid "{} was downloaded, but these files couldn't be marked as coming from the internet. Your system may open them without its usual warning. Only keep them if you trust whoever made the package."
+msgstr "{}はダウンロードされたものですが、次のファイルにインターネットから入手したことを示す印を付けられませんでした。システムが通常の警告を表示せずに開く可能性があります。パッケージの作成者を信頼できる場合にのみ残してください。"
+
+msgid "Cancelled. The extracted files were deleted."
+msgstr "キャンセルしました。展開したファイルは削除されました。"
+
+msgid "Some files couldn't be marked"
+msgstr "一部のファイルに印を付けられませんでした"
+
+msgid "Cancel & Delete"
+msgstr "キャンセルして削除"
+
+msgid "Keep files"
+msgstr "ファイルを残す"

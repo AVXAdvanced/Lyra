@@ -159,6 +159,14 @@ pub fn start_if_requested() {
         })),
         (500, Box::new(snap("11g-confirm-delete-key", &dir))),
         (100, Box::new(|ui| ui.set_confirm_open(false))),
+        (400, Box::new(|_| {
+            std::thread::spawn(|| {
+                let files: Vec<PathBuf> = (1..=12).map(|i| format!("photos/tools/setup {i}.app").into()).collect();
+                super::home::ask_unmarked(Path::new("photos.lyra"), &files)
+            });
+        })),
+        (700, Box::new(snap("11g2-unmarked-files", &dir))),
+        (100, Box::new(|ui| ui.invoke_unmarked_answered(false))),
         (100, Box::new(|ui| {
             ui.set_keys_expanded("".into());
             ui.set_keys_page(1);

@@ -1593,3 +1593,18 @@ msgstr "Receba versões de teste antes de todo mundo. Elas podem ter mais bugs."
 
 msgid "This update is a pre-release. Turn on Include pre-releases in Update options to install it."
 msgstr "Esta atualização é um pré-lançamento. Ative Incluir pré-lançamentos nas opções de atualização para instalá-la."
+
+msgid "{} was downloaded, but these files couldn't be marked as coming from the internet. Your system may open them without its usual warning. Only keep them if you trust whoever made the package."
+msgstr "{} foi baixado, mas não foi possível marcar estes arquivos como vindos da internet. Seu sistema pode abri-los sem o aviso habitual. Mantenha-os apenas se confiar em quem criou o pacote."
+
+msgid "Cancelled. The extracted files were deleted."
+msgstr "Cancelado. Os arquivos extraídos foram apagados."
+
+msgid "Some files couldn't be marked"
+msgstr "Não foi possível marcar alguns arquivos"
+
+msgid "Cancel & Delete"
+msgstr "Cancelar e apagar"
+
+msgid "Keep files"
+msgstr "Manter arquivos"

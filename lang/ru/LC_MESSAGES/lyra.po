@@ -1609,3 +1609,18 @@ msgstr "Получайте тестовые версии раньше всех. 
 
 msgid "This update is a pre-release. Turn on Include pre-releases in Update options to install it."
 msgstr "Это обновление — предварительный выпуск. Чтобы установить его, включите «Предварительные выпуски» в настройках обновлений."
+
+msgid "{} was downloaded, but these files couldn't be marked as coming from the internet. Your system may open them without its usual warning. Only keep them if you trust whoever made the package."
+msgstr "Пакет {} был скачан, но эти файлы не удалось пометить как полученные из интернета. Система может открыть их без обычного предупреждения. Оставляйте их, только если доверяете тому, кто создал пакет."
+
+msgid "Cancelled. The extracted files were deleted."
+msgstr "Отменено. Извлечённые файлы удалены."
+
+msgid "Some files couldn't be marked"
+msgstr "Не удалось пометить некоторые файлы"
+
+msgid "Cancel & Delete"
+msgstr "Отменить и удалить"
+
+msgid "Keep files"
+msgstr "Оставить файлы"
