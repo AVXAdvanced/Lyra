@@ -168,7 +168,8 @@ export component AppWindow inherits Window {
     // 4 start a new history after the old one couldn't be read,
     // 5 turn on development options, 6 run the roundtrip tests,
     // 7 open GitHub in the browser, 8 a notice (roundtrip result, key
-    // messages), 9 delete a key, 10 remove a contact
+    // messages), 9 delete a key, 10 remove a contact,
+    // 11 an important update is waiting, 12 a release that can't be installed
     in-out property <int> confirm-kind;
     in-out property <bool> confirm-open;
     in property <string> notice-heading;
@@ -209,8 +210,15 @@ export component AppWindow inherits Window {
     in property <int> update-importance;
     // Lyra can install it itself; otherwise Update opens its page
     in property <bool> update-installable;
-    // the mock's importance (Development): 0 normal, 1 important, 2 manual
+    // the mock's importance (Development): 0 normal, 1 important, 2 manual,
+    // 3 in a newer format
     in-out property <int> mock-importance;
+    // a mock release that can't be installed (Development): as below
+    in-out property <int> mock-blocked;
+    // a newer release that can't be installed, if there is one, and why:
+    // 1 no update information, 2 no signature, 3 the signature doesn't match
+    in property <string> blocked-version;
+    in property <int> blocked-problem;
 
     // ---- installing an update ----
     in-out property <bool> install-open;
@@ -734,6 +742,17 @@ export component AppWindow inherits Window {
         config-path: root.config-path;
         dev-options <=> root.dev-options;
         roundtrip-available: root.roundtrip-available;
+        dev-tools: root.dev-tools;
+        mock-update <=> root.mock-update;
+        mock-importance <=> root.mock-importance;
+        mock-blocked <=> root.mock-blocked;
+        mock-changed => { root.mock-update-changed(); }
+        blocked-version: root.blocked-version;
+        blocked-problem: root.blocked-problem;
+        blocked-details => {
+            root.confirm-kind = 12;
+            root.confirm-open = true;
+        }
         dev-options-requested => {
             root.confirm-kind = 5;
             root.confirm-open = true;
@@ -869,7 +888,8 @@ export component AppWindow inherits Window {
     UpdateBadge {
         x: root.width - 30px - self.width;
         y: wordmark.y + (wordmark.height - self.height) / 2;
-        shown: root.update-available;
+        shown: root.update-available || root.blocked-problem == 3;
+        warning: root.blocked-problem == 3;
         unseen: root.update-unseen;
         reduce-motion: root.reduce-motion;
         clicked => {
@@ -946,11 +966,7 @@ export component AppWindow inherits Window {
             prereleases-changed => { root.prereleases-changed(); }
             last-checked: root.last-checked;
             version: root.version;
-            dev-tools: root.dev-tools;
-            mock-update <=> root.mock-update;
-            mock-importance <=> root.mock-importance;
             changed => { root.settings-changed(); }
-            mock-changed => { root.mock-update-changed(); }
             open-releases => { root.open-releases(); }
             open-installed-release => { root.open-installed-release(); }
         }
@@ -993,13 +1009,14 @@ export component AppWindow inherits Window {
         height: root.height;
         // the kind stays set while the dialog fades out, so its text doesn't change
         open: root.confirm-open;
-        single: root.confirm-kind == 8;
+        single: root.confirm-kind == 8 || root.confirm-kind == 12;
         // Going ahead is highlighted unless it's usually the wrong move:
         // hand-editing the settings file, or deleting a key (packages locked
         // to it may never open again).
         cancel-default: root.confirm-kind == 1 || root.confirm-kind == 9;
         heading-color: root.confirm-kind == 8 ? (root.notice-passed ? Theme.verdigris : Theme.brick)
-            : root.confirm-kind == 11 ? Theme.brick
+            : root.confirm-kind == 11 || (root.confirm-kind == 12 && root.blocked-problem == 3) ? Theme.brick
+            : root.confirm-kind == 12 ? Theme.amber
             : Theme.bone;
         cancel-text: root.confirm-kind == 11 ? @tr("Later") : @tr("Cancel");
         heading: root.confirm-kind == 1 ? @tr("Open the settings file?")
@@ -1010,6 +1027,8 @@ export component AppWindow inherits Window {
             : root.confirm-kind == 7 ? @tr("Open GitHub?")
             : root.confirm-kind == 8 ? root.notice-heading
             : root.confirm-kind == 11 ? @tr("Important update")
+            : root.confirm-kind == 12 && root.blocked-problem == 3 ? @tr("Don't install Lyra {}", root.blocked-version)
+            : root.confirm-kind == 12 ? @tr("Lyra {} isn't ready yet", root.blocked-version)
             : root.confirm-kind >= 9 ? root.ask-heading
             : @tr("Start a new history?");
         message: root.confirm-kind == 1 ? @tr("Lyra reads this plain text file at startup and overwrites it whenever a setting changes. Close Lyra before editing it. Invalid values are reset to their defaults.")
@@ -1020,6 +1039,9 @@ export component AppWindow inherits Window {
             : root.confirm-kind == 7 ? @tr("Lyra's GitHub page will open in your web browser.")
             : root.confirm-kind == 8 ? root.notice-message
             : root.confirm-kind == 11 ? @tr("Please update to Lyra {} as soon as you can. You'll see this message every time Lyra starts until you do.", root.available-version)
+            : root.confirm-kind == 12 && root.blocked-problem == 3 ? @tr("This version isn't signed with Lyra's key, so it may not come from Lyra's developer. Don't update to it, and don't download it from GitHub yourself either. The Lyra you have now isn't affected.")
+            : root.confirm-kind == 12 && root.blocked-problem == 2 ? @tr("Its signature file is missing, so Lyra can't check it yet. It may still be uploading, or the file was forgotten. Check again later.")
+            : root.confirm-kind == 12 ? @tr("Its update information is missing or incomplete, so Lyra can't offer it yet. It may still be uploading, or the file was forgotten. Check again later.")
             : root.confirm-kind >= 9 ? root.ask-message
             : @tr("The old list can't be read. It will be deleted along with its key, and a new list will be started. Your packages are not affected.");
         action: root.confirm-kind == 1 ? @tr("Show file")

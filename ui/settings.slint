@@ -1,5 +1,5 @@
 import { Theme, Page } from "theme.slint";
-import { GrayButton, InkButton, Segmented, Slider, Switch, TranslationBadge } from "widgets.slint";
+import { GrayButton, InkButton, Segmented, Slider, Switch, TranslationBadge, WarningTriangle } from "widgets.slint";
 import { LanguageRow, NoteBlock } from "types.slint";
 
 // One block of release notes: a heading, paragraph, list item, quote, code
@@ -185,6 +185,11 @@ export component SettingsPage inherits Rectangle {
     // the release notes, block by block
     in property <[NoteBlock]> update-notes;
     in property <string> update-error;
+    // a newer release that can't be installed, if there is one, and why:
+    // 1 no update information, 2 no signature, 3 the signature doesn't match
+    in property <string> blocked-version;
+    in property <int> blocked-problem;
+    callback blocked-details();
     // 0 normal, 1 important, 2 manual
     in property <int> update-importance;
     // Lyra can install it itself; otherwise the button opens the release page
@@ -195,6 +200,14 @@ export component SettingsPage inherits Rectangle {
     // development
     in-out property <bool> dev-options;
     in property <bool> roundtrip-available;
+    // the mock updates only work in debug builds
+    in property <bool> dev-tools;
+    in-out property <bool> mock-update;
+    // 0 normal, 1 important, 2 manual, 3 in a newer format
+    in-out property <int> mock-importance;
+    // a newer release that can't be installed: see `blocked-problem`
+    in-out property <int> mock-blocked;
+    callback mock-changed();
     // about
     in property <string> version;
     in property <string> config-path;
@@ -381,6 +394,46 @@ export component SettingsPage inherits Rectangle {
                         clicked => { root.roundtrip-requested(); }
                     }
                 }
+
+                if root.dev-tools: Row {
+                    label: @tr("Show a mock update");
+                    note: @tr("Debug builds only. Shows a fake update so you can see how it looks.");
+
+                    Switch {
+                        checked <=> root.mock-update;
+                        toggled => { root.mock-changed(); }
+                    }
+                }
+
+                if root.dev-tools: Row {
+                    label: @tr("Mock update importance");
+                    note: @tr("Debug builds only. Which kind of update to fake.");
+
+                    Segmented {
+                        width: Page.control-w * 1.4;
+                        options: [@tr("Normal"), @tr("Important"), @tr("Manual"), @tr("Newer format")];
+                        selected: root.mock-importance;
+                        changed(i) => {
+                            root.mock-importance = i;
+                            root.mock-changed();
+                        }
+                    }
+                }
+
+                if root.dev-tools: Row {
+                    label: @tr("Mock blocked update");
+                    note: @tr("Debug builds only. Fakes a newer one that can't be installed.");
+
+                    Segmented {
+                        width: Page.control-w * 1.4;
+                        options: [@tr("Off"), @tr("No info"), @tr("No signature"), @tr("Wrong key")];
+                        selected: root.mock-blocked;
+                        changed(i) => {
+                            root.mock-blocked = i;
+                            root.mock-changed();
+                        }
+                    }
+                }
             }
 
             // ---- appearance ----
@@ -540,6 +593,76 @@ export component SettingsPage inherits Rectangle {
 
                 Gap { }
 
+                // A newer release that can't be installed, small, above the
+                // one that can. Clicking it explains more.
+                if root.blocked-version != "": VerticalLayout {
+                    padding-bottom: 12px;
+
+                    blocked := Rectangle {
+                        property <color> tone: root.blocked-problem == 3 ? Theme.brick : Theme.amber;
+                        border-radius: 10px;
+                        border-width: 1px;
+                        border-color: self.tone;
+                        background: self.tone.with-alpha(blocked-touch.has-hover ? 0.18 : 0.1);
+                        animate background { duration: 120ms; }
+                        accessible-role: button;
+                        accessible-label: blocked-title.text + ". " + blocked-text.text;
+                        accessible-action-default => { root.blocked-details(); }
+
+                        blocked-touch := TouchArea {
+                            mouse-cursor: pointer;
+                            clicked => { root.blocked-details(); }
+                        }
+
+                        HorizontalLayout {
+                            padding: 14px;
+                            padding-left: 16px;
+                            padding-right: 18px;
+                            spacing: 14px;
+
+                            VerticalLayout {
+                                alignment: center;
+
+                                WarningTriangle {
+                                    width: 34px;
+                                    height: 34px;
+                                    tint: blocked.tone;
+                                }
+                            }
+
+                            VerticalLayout {
+                                horizontal-stretch: 1;
+                                alignment: center;
+                                spacing: 3px;
+
+                                blocked-title := Text {
+                                    text: @tr("Lyra {}", root.blocked-version);
+                                    font-size: 14px;
+                                    font-weight: 700;
+                                    color: Theme.bone;
+                                    overflow: elide;
+                                }
+
+                                blocked-text := Text {
+                                    text: root.blocked-problem == 3 ? @tr("Don't install this version. It isn't signed with Lyra's key.")
+                                        : root.blocked-problem == 2 ? @tr("Not ready yet: its signature is missing. It may still be uploading.")
+                                        : @tr("Not ready yet: its update information is missing. It may still be uploading.");
+                                    font-size: 13px;
+                                    color: blocked.tone;
+                                    wrap: word-wrap;
+                                }
+                            }
+
+                            Text {
+                                text: "›";
+                                font-size: 22px;
+                                color: blocked.tone;
+                                vertical-alignment: center;
+                            }
+                        }
+                    }
+                }
+
                 // Status. Normally a quiet message; when there is an update it
                 // becomes the release, its notes and a download button.
                 Rectangle {
@@ -560,6 +683,7 @@ export component SettingsPage inherits Rectangle {
 
                         Text {
                             text: root.update-state == 1 ? @tr("Checking…")
+                                : root.update-state == 2 && root.blocked-version != "" ? @tr("No update to install")
                                 : root.update-state == 2 ? @tr("You're up to date")
                                 : root.update-state == 4 ? @tr("Couldn't check for updates")
                                 : @tr("Not checked yet");
@@ -570,7 +694,8 @@ export component SettingsPage inherits Rectangle {
                         }
 
                         Text {
-                            text: root.update-state == 2 ? @tr("Lyra {} is the newest version.", root.version)
+                            text: root.update-state == 2 && root.blocked-version != "" ? @tr("You have the newest version that can be installed.")
+                                : root.update-state == 2 ? @tr("Lyra {} is the newest version.", root.version)
                                 : root.update-state == 4 ? root.update-error
                                 : root.update-state == 1 ? @tr("Looking for a new version on GitHub.")
                                 : @tr("If there's an update, you'll see it here.");
@@ -807,15 +932,10 @@ export component UpdateOptions inherits VerticalLayout {
     in-out property <bool> update-checks;
     in property <string> last-checked;
     in property <string> version;
-    in property <bool> dev-tools;
-    in-out property <bool> mock-update;
-    // 0 normal, 1 important, 2 manual
-    in-out property <int> mock-importance;
     // also offer releases marked as pre-releases
     in-out property <bool> prereleases;
     callback changed();
     callback prereleases-changed();
-    callback mock-changed();
     callback open-releases();
     callback open-installed-release();
 
@@ -873,31 +993,6 @@ export component UpdateOptions inherits VerticalLayout {
             text: @tr("Open");
             external: true;
             clicked => { root.open-releases(); }
-        }
-    }
-
-    if root.dev-tools: Row {
-        label: @tr("Show a mock update");
-        note: @tr("Debug builds only. Shows a fake update so you can see how it looks.");
-
-        Switch {
-            checked <=> root.mock-update;
-            toggled => { root.mock-changed(); }
-        }
-    }
-
-    if root.dev-tools: Row {
-        label: @tr("Mock update importance");
-        note: @tr("Debug builds only. Pick which kind of update to fake. Nothing really gets installed.");
-
-        Segmented {
-            width: Page.control-w;
-            options: [@tr("Normal"), @tr("Important"), @tr("Manual")];
-            selected: root.mock-importance;
-            changed(i) => {
-                root.mock-importance = i;
-                root.mock-changed();
-            }
         }
     }
 }

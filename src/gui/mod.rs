@@ -33,7 +33,7 @@ use history::{OpenError, Record, Store};
 use i18n::{tr, trc, trn};
 use keys::{Keyring, Secrets};
 use settings::Settings;
-use updates::{Release, Trigger};
+use updates::{Blocked, Found, Problem, Release, Trigger};
 
 slint::include_modules!();
 
@@ -308,9 +308,16 @@ pub fn run() -> Result<(), slint::PlatformError> {
                 app.mark_update_seen();
             }
             app.show_update_status();
-            // what an important update looks like at startup
+            // the messages the real ones would bring up
             let ui = app.ui();
-            if ui.get_mock_update() && mock_importance(&ui) == Importance::Important && !ui.get_confirm_open() {
+            let Some(mock) = mock_updates(&ui) else { return };
+            if ui.get_confirm_open() {
+                return;
+            }
+            if mock.blocked.is_some_and(|b| b.problem.is_serious()) {
+                ui.set_confirm_kind(12);
+                ui.set_confirm_open(true);
+            } else if mock.latest.is_some_and(|r| r.importance == Importance::Important) {
                 ui.set_confirm_kind(11);
                 ui.set_confirm_open(true);
             }
@@ -356,7 +363,7 @@ pub fn run() -> Result<(), slint::PlatformError> {
         ui.set_confirm_open(true);
     }
     app.show_update_status();
-    app.warn_if_important();
+    app.warn_about_updates();
     if check_at_startup {
         app.check_updates(CheckReason::Auto(Trigger::Opened));
     }
@@ -434,7 +441,7 @@ impl App {
         }
     }
 
-    fn update_checked(&self, result: Result<Option<Release>, String>) {
+    fn update_checked(&self, result: Result<Found, String>) {
         let now = Local::now().timestamp();
         let Some(RunningCheck { reason, prereleases }) = self.state.borrow_mut().update_check.take() else { return };
         // "Include pre-releases" was switched meanwhile: that's not the answer
@@ -445,8 +452,8 @@ impl App {
         {
             let mut st = self.state.borrow_mut();
             match result {
-                Ok(latest) => {
-                    st.update_record.update(now, latest);
+                Ok(found) => {
+                    st.update_record.update(now, found);
                     st.update_record.save();
                     st.update_failures = updates::Failures::default();
                     st.update = UpdateStatus::from_record(&st.update_record);
@@ -469,7 +476,7 @@ impl App {
             self.mark_update_seen();
         }
         self.show_update_status();
-        self.warn_if_important();
+        self.warn_about_updates();
     }
 
     fn updates_page_open(&self) -> bool {
@@ -480,7 +487,7 @@ impl App {
     /// The release on offer has been looked at, so the badge drops its dot.
     /// Remembered per version, so a newer release brings the dot back.
     fn mark_update_seen(&self) {
-        let mock = self.ui().get_mock_update();
+        let mock = mock_updates(&self.ui()).is_some();
         let mut st = self.state.borrow_mut();
         if mock {
             st.mock_update_seen = true;
@@ -512,14 +519,15 @@ impl App {
         }
     }
 
-    /// Pushes the update status to the UI. With the mock switch on, a fake
-    /// release is shown instead, without forgetting the real result.
+    /// Pushes the update status to the UI. With a mock on, fake releases are
+    /// shown instead, without forgetting the real result.
     fn show_update_status(&self) {
         let ui = self.ui();
-        let mock = ui.get_mock_update().then(|| updates::mock(mock_importance(&ui)));
+        let mock = mock_updates(&ui);
         let st = self.state.borrow();
         let status = match &mock {
-            Some(r) => UpdateStatus::Available(r.clone()),
+            Some(Found { latest: Some(r), .. }) => UpdateStatus::Available(r.clone()),
+            Some(_) => UpdateStatus::UpToDate,
             None => st.update.clone(),
         };
         let (state, release, error) = match status {
@@ -531,12 +539,26 @@ impl App {
         };
         // The badge follows what's known, not the page: it stays up while a
         // new check runs, and the mock shows it too.
-        let available = mock.clone().or_else(|| st.update_record.latest.clone());
+        let (available, blocked) = match &mock {
+            Some(m) => (m.latest.clone(), m.blocked.clone()),
+            None => (st.update_record.latest.clone(), st.update_record.blocked.clone()),
+        };
         let unseen = match &available {
             None => false,
             Some(_) if mock.is_some() => !st.mock_update_seen,
             Some(r) => st.update_record.seen.as_deref() != Some(r.version.as_str()),
         };
+        // the message about it is out of date, too
+        if blocked.is_none() && ui.get_confirm_kind() == 12 {
+            ui.set_confirm_open(false);
+        }
+        ui.set_blocked_version(blocked.as_ref().map(|b| b.version.clone()).unwrap_or_default().into());
+        ui.set_blocked_problem(match blocked.map(|b| b.problem) {
+            None => 0,
+            Some(Problem::NoManifest) => 1,
+            Some(Problem::NoSignature) => 2,
+            Some(Problem::BadSignature) => 3,
+        });
         ui.set_update_available(available.is_some());
         ui.set_update_unseen(unseen);
         ui.set_update_important(available.as_ref().is_some_and(|r| r.importance == Importance::Important));
@@ -566,8 +588,8 @@ impl App {
     /// The release on offer: the real one, or the mock.
     fn offered_release(&self) -> Option<Release> {
         let ui = self.ui();
-        if ui.get_mock_update() {
-            return Some(updates::mock(mock_importance(&ui)));
+        if let Some(mock) = mock_updates(&ui) {
+            return mock.latest;
         }
         match &self.state.borrow().update {
             UpdateStatus::Available(r) => Some(r.clone()),
@@ -585,7 +607,7 @@ impl App {
     /// opens its page to download it by hand, as for manual releases.
     fn download_update(&self) {
         let ui = self.ui();
-        let mock = ui.get_mock_update();
+        let mock = mock_updates(&ui).is_some();
         let Some(release) = self.offered_release() else { return };
         if !(release.installable() && (mock || install::supported())) {
             self.open_release_page();
@@ -708,13 +730,28 @@ impl App {
         });
     }
 
-    /// Once per session, and so each time Lyra starts: a reminder that an
-    /// important update is waiting.
-    fn warn_if_important(&self) {
+    /// Brings up what the user has to know about updates, one at a time: once
+    /// for each release they shouldn't install, and once per session (so each
+    /// time Lyra starts) that an important update is waiting.
+    fn warn_about_updates(&self) {
         let ui = self.ui();
-        let important = !ui.get_mock_update()
-            && self.state.borrow().update_record.latest.as_ref().is_some_and(|r| r.importance == Importance::Important);
-        if !important || tour_active() || ui.get_confirm_open() || self.state.borrow().important_warned {
+        if mock_updates(&ui).is_some() || tour_active() || ui.get_confirm_open() {
+            return;
+        }
+        {
+            let mut st = self.state.borrow_mut();
+            let version = st.update_record.blocked.as_ref().filter(|b| b.problem.is_serious()).map(|b| b.version.clone());
+            if version.is_some() && version != st.update_record.warned {
+                st.update_record.warned = version;
+                st.update_record.save();
+                drop(st);
+                ui.set_confirm_kind(12);
+                ui.set_confirm_open(true);
+                return;
+            }
+        }
+        let important = self.state.borrow().update_record.latest.as_ref().is_some_and(|r| r.importance == Importance::Important);
+        if !important || self.state.borrow().important_warned {
             return;
         }
         self.state.borrow_mut().important_warned = true;
@@ -1228,13 +1265,22 @@ fn last_checked_text(at: i64, now: DateTime<Local>) -> String {
     }
 }
 
-/// The importance picked for the mock update (Development).
-fn mock_importance(ui: &AppWindow) -> Importance {
-    match ui.get_mock_importance() {
-        1 => Importance::Important,
-        2 => Importance::Manual,
-        _ => Importance::Normal,
-    }
+/// The fake releases picked in Development, if any.
+fn mock_updates(ui: &AppWindow) -> Option<Found> {
+    let latest = ui.get_mock_update().then(|| match ui.get_mock_importance() {
+        1 => updates::mock(Importance::Important),
+        2 => updates::mock(Importance::Manual),
+        // one in a newer format: like a manual one, with no download known
+        3 => Release { has_download: false, ..updates::mock(Importance::Manual) },
+        _ => updates::mock(Importance::Normal),
+    });
+    let blocked: Option<Blocked> = match ui.get_mock_blocked() {
+        1 => Some(updates::mock_blocked(Problem::NoManifest)),
+        2 => Some(updates::mock_blocked(Problem::NoSignature)),
+        3 => Some(updates::mock_blocked(Problem::BadSignature)),
+        _ => None,
+    };
+    (latest.is_some() || blocked.is_some()).then_some(Found { latest, blocked, complete: true })
 }
 
 /// The debug tour runs offline: no automatic update checks.

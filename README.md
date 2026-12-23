@@ -230,9 +230,14 @@ On macOS, **Update to Lyra …** downloads the new version, checks it, replaces 
 - **Important**: a red banner appears next to "Lyra" at the top of the window, and Lyra reminds you each time it starts until you've updated.
 - **Manual**: the release has to be downloaded and installed by hand, so Lyra only opens its page and won't install it itself.
 
-Only releases signed by Lyra's developer are offered at all; see [Security](#security).
+Only releases signed by Lyra's developer are offered at all; see [Security](#security). If there's a newer version that Lyra can't offer, it's shown above the newest one it can, with the reason. Click it for more:
 
-**Development** is hidden unless **Development options** is turned on in **General** (off by default). It contains tools for testing Lyra, such as running the roundtrip tests. Those need a debug build (`cargo run` without `--release`) and the source checkout it was built from.
+- **Its signature is missing** or **its update information is missing** (amber): the release isn't finished. It may still be uploading, so check again later.
+- **It isn't signed with Lyra's key** (red): the release may not come from Lyra's developer. Don't install it, and don't download it by hand either. Lyra also warns you once about each such version, and the badge turns into a red warning triangle.
+
+A release that is signed, but made in a way your version of Lyra is too old to understand, is offered as a **Manual** one.
+
+**Development** is hidden unless **Development options** is turned on in **General** (off by default). It contains tools for testing Lyra, such as running the roundtrip tests and showing mock updates. Those need a debug build (`cargo run` without `--release`) and the source checkout it was built from.
 
 **About** shows the version, the package format version, the license, and buttons to open the settings file and this repository.
 
@@ -338,7 +343,7 @@ What Lyra checks for:
 - **Secret keys** are only read from the credential store when they're used, never written to disk in readable form, and wiped from memory after use where possible.
 - **Passwords in memory**: the password fields are cleared as soon as you submit, and the password is passed around as a secret type rather than a plain string.
 - **Slow guessing**: age tunes the scrypt cost so that deriving the key takes about a second on the machine making the package. This makes brute-force attempts expensive.
-- **Updates** are signed. Every release Lyra offers comes with a manifest (`lyra-update.json`) listing its version, how it's offered and the size and SHA-256 of the archive Lyra updates itself from, signed with an Ed25519 release key that only the developer holds. Lyra has the public halves of a main and a backup release key built in, and ignores any release whose manifest isn't signed by one of them, so someone who took over the GitHub account or repository still couldn't get an update installed. Before installing, Lyra fetches the manifest again, checks the download's size and checksum against it, only unpacks plain files and folders inside `Lyra.app`, checks the new app's identifier and version, and refuses anything that isn't newer than the installed version. The old app is only replaced once all of that passes, by renaming, and is put back if the new one can't be moved into place. The disk image isn't listed in the manifest, so a download you install by hand isn't covered by this signature.
+- **Updates** are signed. Every release Lyra offers comes with a manifest (`lyra-update.json`) listing its version, how it's offered and the size and SHA-256 of the archive Lyra updates itself from, signed with an Ed25519 release key that only the developer holds. Lyra has the public halves of a main and a backup release key built in, and never offers a release whose manifest isn't signed by one of them, so someone who took over the GitHub account or repository still couldn't get an update installed. Before installing, Lyra fetches the manifest again, checks the download's size and checksum against it, only unpacks plain files and folders inside `Lyra.app`, checks the new app's identifier and version, and refuses anything that isn't newer than the installed version. The old app is only replaced once all of that passes, by renaming, and is put back if the new one can't be moved into place. The disk image isn't listed in the manifest, so a download you install by hand isn't covered by this signature.
 
 > [!WARNING]
 > The **contents** of a package are hidden, file names and sizes included. The **size of the package itself** is not, so anyone with access to the file can estimate how much data it contains. Lyra itself hasn't been audited; only age has.
@@ -394,7 +399,7 @@ A release is built, packed and signed with:
 scripts/release.sh normal      # or important, manual, hidden
 ```
 
-This builds the disk image as above, packs the same app as `Lyra-<version>-macos.tar.gz` (what Lyra updates itself from), and writes `lyra-update.json` and its signature `lyra-update.json.sig`. All four files end up in `target/release-upload/<version>/`, to be uploaded to the GitHub release tagged with the version. A version with a suffix, such as `0.5.0-beta.1`, should be published as a pre-release on GitHub: Lyra only offers those to people who turned on **Include pre-releases**, and sorts them before the release they lead up to. The level decides how Lyra offers the release: `normal`, `important` (red banner and a reminder at each start), `manual` (Lyra only opens the release page), or `hidden` (Lyra doesn't offer it at all). A release without a valid signed manifest is never offered, as if it were hidden.
+This builds the disk image as above, packs the same app as `Lyra-<version>-macos.tar.gz` (what Lyra updates itself from), and writes `lyra-update.json` and its signature `lyra-update.json.sig`. All four files end up in `target/release-upload/<version>/`, to be uploaded to the GitHub release tagged with the version. A version with a suffix, such as `0.5.0-beta.1`, should be published as a pre-release on GitHub: Lyra only offers those to people who turned on **Include pre-releases**, and sorts them before the release they lead up to. The level decides how Lyra offers the release: `normal`, `important` (red banner and a reminder at each start), `manual` (Lyra only opens the release page), or `hidden` (Lyra doesn't offer it at all). A release without a valid signed manifest is never offered; Lyra tells users that it isn't finished, or, if the signature doesn't match, not to install it. That includes a release signed with a new key that the user's version doesn't know yet, so first publish one that has the new key and is signed with an old one.
 
 Signing asks for the passphrase of the release key in `~/.lyra-release/`, outside the repository. The keys are made once with `cargo run --example release -- keygen`, which prints the public halves for `PUBLIC_KEYS` in `src/release.rs`. After publishing, `cargo run --example release -- check` downloads the release from GitHub and checks it exactly as Lyra does. See `examples/release.rs` for details.
 
@@ -426,7 +431,7 @@ cargo test
 
 `tests/keys.rs` checks that key-locked packages open with any of their keys and with no others, that password and key packages can't be confused, that tampering is caught, and that key files, recovery keys and public key files round-trip (including a generated passphrase typed with different capitalisation, spacing and look-alike characters).
 
-There are also unit tests for the key list (secrets never reach `keys.json`, a damaged list is never overwritten) and for History (it stays encrypted on disk, is private on Unix, prunes and de-duplicates correctly, and forgets names when asked), for update version comparison, for update manifests (unknown keys, tampering and manifests for another version are refused) and for installing updates (archives with links or paths outside the app are refused, and a wrong version leaves the installed app untouched).
+There are also unit tests for the key list (secrets never reach `keys.json`, a damaged list is never overwritten) and for History (it stays encrypted on disk, is private on Unix, prunes and de-duplicates correctly, and forgets names when asked), for update version comparison, for update manifests (unknown keys, tampering and manifests for another version are refused, and releases that can't be offered are told apart by reason) and for installing updates (archives with links or paths outside the app are refused, and a wrong version leaves the installed app untouched).
 
 ## Using the core as a Rust library
 

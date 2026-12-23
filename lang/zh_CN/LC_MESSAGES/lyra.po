@@ -1554,8 +1554,8 @@ msgstr "更新到 Lyra {}"
 msgid "Mock update importance"
 msgstr "示例更新的重要程度"
 
-msgid "Debug builds only. Pick which kind of update to fake. Nothing really gets installed."
-msgstr "仅限调试版本。选择要模拟哪种更新，不会真的安装任何东西。"
+msgid "Debug builds only. Which kind of update to fake."
+msgstr "仅限调试版本。要模拟的更新类型。"
 
 msgid "Normal"
 msgstr "普通"
@@ -1704,3 +1704,57 @@ msgstr "每个组会成为一个单独的加密包，名称见列表。它们都
 
 msgid "If you lose the password or key, the files can't be recovered."
 msgstr "如果丢失密码或密钥，文件将无法恢复。"
+
+msgid "Don't install Lyra {}"
+msgstr "请勿安装 Lyra {}"
+
+msgid "Lyra {} isn't ready yet"
+msgstr "Lyra {} 尚未就绪"
+
+msgid "This version isn't signed with Lyra's key, so it may not come from Lyra's developer. Don't update to it, and don't download it from GitHub yourself either. The Lyra you have now isn't affected."
+msgstr "此版本未使用 Lyra 的密钥签名，因此可能并非来自 Lyra 的开发者。请勿更新到此版本，也不要自行从 GitHub 下载。你现在使用的 Lyra 不受影响。"
+
+msgid "Its signature file is missing, so Lyra can't check it yet. It may still be uploading, or the file was forgotten. Check again later."
+msgstr "缺少签名文件，因此 Lyra 暂时无法验证此版本。它可能仍在上传，或者文件被遗漏了。请稍后再检查。"
+
+msgid "Its update information is missing or incomplete, so Lyra can't offer it yet. It may still be uploading, or the file was forgotten. Check again later."
+msgstr "更新信息缺失或不完整，因此 Lyra 暂时无法提供此版本。它可能仍在上传，或者文件被遗漏了。请稍后再检查。"
+
+msgid "Don't install this version. It isn't signed with Lyra's key."
+msgstr "请勿安装此版本。它未使用 Lyra 的密钥签名。"
+
+msgid "Not ready yet: its signature is missing. It may still be uploading."
+msgstr "尚未就绪：缺少签名。它可能仍在上传。"
+
+msgid "Not ready yet: its update information is missing. It may still be uploading."
+msgstr "尚未就绪：缺少更新信息。它可能仍在上传。"
+
+msgid "No update to install"
+msgstr "没有可安装的更新"
+
+msgid "You have the newest version that can be installed."
+msgstr "你使用的是可安装的最新版本。"
+
+msgid "Update warning"
+msgstr "更新警告"
+
+msgid "Newer format"
+msgstr "较新格式"
+
+msgid "Mock blocked update"
+msgstr "模拟被阻止的更新"
+
+msgid "Debug builds only. Fakes a newer one that can't be installed."
+msgstr "仅限调试版本。模拟一个无法安装的较新版本。"
+
+msgid "Off"
+msgstr "关闭"
+
+msgid "No info"
+msgstr "缺少信息"
+
+msgid "No signature"
+msgstr "缺少签名"
+
+msgid "Wrong key"
+msgstr "密钥不符"

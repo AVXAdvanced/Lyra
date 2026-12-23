@@ -138,8 +138,15 @@ pub enum VerifyError {
     /// No key built into this Lyra made the signature.
     UnknownKey,
     BadSignature,
-    /// Signed, but not something this Lyra understands or accepts.
+    /// The signature is no use for this release: it can't be read, or it was
+    /// made for something else, such as another version.
+    Mismatch(&'static str),
+    /// Signed for this release, but broken.
     Invalid(&'static str),
+    /// Signed for this release, in a format from after this Lyra. It's
+    /// genuine, but has to be installed by hand. `hidden` if it says it
+    /// shouldn't be offered.
+    Newer { hidden: bool },
 }
 
 impl std::error::Error for VerifyError {}
@@ -149,7 +156,8 @@ impl std::fmt::Display for VerifyError {
         match self {
             Self::UnknownKey => f.write_str("signed with a key this version doesn't know"),
             Self::BadSignature => f.write_str("the signature doesn't match"),
-            Self::Invalid(why) => f.write_str(why),
+            Self::Mismatch(why) | Self::Invalid(why) => f.write_str(why),
+            Self::Newer { .. } => f.write_str("made for a newer version of Lyra"),
         }
     }
 }
@@ -159,9 +167,9 @@ impl std::fmt::Display for VerifyError {
 /// manifest. `version` is the release's version, from its tag: the manifest
 /// must be for that release.
 pub fn verify(manifest: &[u8], signature: &[u8], keys: &[[u8; 32]], version: &str) -> Result<Manifest, VerifyError> {
-    let sig: SignatureFile = serde_json::from_slice(signature).map_err(|_| VerifyError::Invalid("unreadable signature file"))?;
-    let key: [u8; 32] = from_hex(&sig.key).ok_or(VerifyError::Invalid("unreadable signature file"))?;
-    let bytes: [u8; 64] = from_hex(&sig.signature).ok_or(VerifyError::Invalid("unreadable signature file"))?;
+    let sig: SignatureFile = serde_json::from_slice(signature).map_err(|_| VerifyError::Mismatch("unreadable signature file"))?;
+    let key: [u8; 32] = from_hex(&sig.key).ok_or(VerifyError::Mismatch("unreadable signature file"))?;
+    let bytes: [u8; 64] = from_hex(&sig.signature).ok_or(VerifyError::Mismatch("unreadable signature file"))?;
     if !keys.contains(&key) {
         return Err(VerifyError::UnknownKey);
     }
@@ -170,15 +178,22 @@ pub fn verify(manifest: &[u8], signature: &[u8], keys: &[[u8; 32]], version: &st
     public.verify_strict(&signed_message(manifest), &signature).map_err(|_| VerifyError::BadSignature)?;
 
     // Only now is it worth reading.
-    let parsed: Manifest = serde_json::from_slice(manifest).map_err(|_| VerifyError::Invalid("unreadable manifest"))?;
+    let value: serde_json::Value =
+        serde_json::from_slice(manifest).map_err(|_| VerifyError::Invalid("unreadable manifest"))?;
+    // First what every format has to say, so a genuine manifest for one
+    // release can't pass for another, whatever its format.
+    if value["app"] != "lyra" {
+        return Err(VerifyError::Mismatch("manifest is for another app"));
+    }
+    if value["version"] != version {
+        return Err(VerifyError::Mismatch("manifest is for another version"));
+    }
+    if value["format"].as_u64().is_some_and(|f| f > FORMAT.into()) {
+        return Err(VerifyError::Newer { hidden: value["importance"] == "hidden" });
+    }
+    let parsed: Manifest = serde_json::from_value(value).map_err(|_| VerifyError::Invalid("unreadable manifest"))?;
     if parsed.format != FORMAT {
         return Err(VerifyError::Invalid("manifest format not supported"));
-    }
-    if parsed.app != "lyra" {
-        return Err(VerifyError::Invalid("manifest is for another app"));
-    }
-    if parsed.version != version {
-        return Err(VerifyError::Invalid("manifest is for another version"));
     }
     for file in &parsed.files {
         if !is_safe_asset_name(&file.name) {
@@ -291,7 +306,23 @@ mod tests {
     fn manifest_must_match_the_release() {
         let m = manifest("0.5.0");
         let sig = sign(&m, &SECRET);
-        assert!(matches!(verify(&m, sig.as_bytes(), &[public_key(&SECRET)], "0.9.0"), Err(VerifyError::Invalid(_))));
+        assert!(matches!(verify(&m, sig.as_bytes(), &[public_key(&SECRET)], "0.9.0"), Err(VerifyError::Mismatch(_))));
+    }
+
+    #[test]
+    fn newer_formats_count_only_when_signed() {
+        let keys = [public_key(&SECRET)];
+        let newer = |importance: &str, version: &str| {
+            format!(r#"{{"format": 2, "app": "lyra", "version": "{version}", "importance": "{importance}", "new": []}}"#)
+        };
+        let check = |m: &str, secret| verify(m.as_bytes(), sign(m.as_bytes(), secret).as_bytes(), &keys, "0.9.0");
+        assert_eq!(check(&newer("normal", "0.9.0"), &SECRET), Err(VerifyError::Newer { hidden: false }));
+        assert_eq!(check(&newer("hidden", "0.9.0"), &SECRET), Err(VerifyError::Newer { hidden: true }));
+        // not a way around the signature, or to pass off another version
+        assert_eq!(check(&newer("normal", "0.9.0"), &OTHER), Err(VerifyError::UnknownKey));
+        assert!(matches!(check(&newer("normal", "0.8.0"), &SECRET), Err(VerifyError::Mismatch(_))));
+        let m = newer("normal", "0.9.0");
+        assert!(matches!(verify(m.as_bytes(), b"{}", &keys, "0.9.0"), Err(VerifyError::Mismatch(_))));
     }
 
     #[test]

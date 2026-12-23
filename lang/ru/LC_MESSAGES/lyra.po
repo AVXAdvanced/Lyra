@@ -1586,8 +1586,8 @@ msgstr "Обновить до Lyra {}"
 msgid "Mock update importance"
 msgstr "Важность тестового обновления"
 
-msgid "Debug builds only. Pick which kind of update to fake. Nothing really gets installed."
-msgstr "Только в отладочных сборках. Выберите, какое обновление изобразить. На самом деле ничего не устанавливается."
+msgid "Debug builds only. Which kind of update to fake."
+msgstr "Только в отладочных сборках. Вид обновления."
 
 msgid "Normal"
 msgstr "Обычное"
@@ -1756,3 +1756,57 @@ msgstr "Каждая группа станет отдельным пакетом
 
 msgid "If you lose the password or key, the files can't be recovered."
 msgstr "Если вы потеряете пароль или ключ, файлы нельзя будет восстановить."
+
+msgid "Don't install Lyra {}"
+msgstr "Не устанавливайте Lyra {}"
+
+msgid "Lyra {} isn't ready yet"
+msgstr "Lyra {} ещё не готова"
+
+msgid "This version isn't signed with Lyra's key, so it may not come from Lyra's developer. Don't update to it, and don't download it from GitHub yourself either. The Lyra you have now isn't affected."
+msgstr "Эта версия не подписана ключом Lyra, поэтому она может быть не от разработчика Lyra. Не обновляйтесь до неё и не скачивайте её с GitHub вручную. Установленная у вас Lyra не затронута."
+
+msgid "Its signature file is missing, so Lyra can't check it yet. It may still be uploading, or the file was forgotten. Check again later."
+msgstr "Нет файла подписи, поэтому Lyra пока не может проверить эту версию. Возможно, она ещё загружается или файл забыли добавить. Проверьте ещё раз позже."
+
+msgid "Its update information is missing or incomplete, so Lyra can't offer it yet. It may still be uploading, or the file was forgotten. Check again later."
+msgstr "Сведения об обновлении отсутствуют или неполны, поэтому Lyra пока не может предложить эту версию. Возможно, она ещё загружается или файл забыли добавить. Проверьте ещё раз позже."
+
+msgid "Don't install this version. It isn't signed with Lyra's key."
+msgstr "Не устанавливайте эту версию. Она не подписана ключом Lyra."
+
+msgid "Not ready yet: its signature is missing. It may still be uploading."
+msgstr "Ещё не готова: нет подписи. Возможно, она ещё загружается."
+
+msgid "Not ready yet: its update information is missing. It may still be uploading."
+msgstr "Ещё не готова: нет сведений об обновлении. Возможно, они ещё загружаются."
+
+msgid "No update to install"
+msgstr "Нет обновлений для установки"
+
+msgid "You have the newest version that can be installed."
+msgstr "У вас самая новая версия, которую можно установить."
+
+msgid "Update warning"
+msgstr "Предупреждение"
+
+msgid "Newer format"
+msgstr "Новый"
+
+msgid "Mock blocked update"
+msgstr "Тест заблокированного обновления"
+
+msgid "Debug builds only. Fakes a newer one that can't be installed."
+msgstr "Только в отладочных сборках. Версия, которую нельзя установить."
+
+msgid "Off"
+msgstr "Выкл."
+
+msgid "No info"
+msgstr "Без инфо"
+
+msgid "No signature"
+msgstr "Без подп."
+
+msgid "Wrong key"
+msgstr "Не тот"

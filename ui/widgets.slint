@@ -387,6 +387,23 @@ export component Slider inherits Rectangle {
     }
 }
 
+// A triangle with "!", drawn in a 30 by 30 box like the update arrow.
+export component WarningTriangle inherits Rectangle {
+    in property <color> tint;
+
+    Path {
+        width: parent.width;
+        height: parent.height;
+        viewbox-width: 30;
+        viewbox-height: 30;
+        commands: "M 15 7.2 L 23.4 21.6 L 6.6 21.6 Z M 15 12.4 L 15 16.4 M 15 18.9 L 15 19.1";
+        stroke: root.tint;
+        stroke-width: root.width * 0.066;
+        stroke-line-cap: round;
+        fill: transparent;
+    }
+}
+
 // Top-bar notice that a newer Lyra is out: an accent disc with an arrow
 // pointing up. On hover the disc slides left and uncovers a label, the two
 // together forming a pill. The owner keeps its right edge in place. Clicking
@@ -396,9 +413,13 @@ export component UpdateBadge inherits Rectangle {
     in property <bool> shown;
     // not looked at yet: a small red dot on the disc, like a notification
     in property <bool> unseen;
+    // about a release that shouldn't be installed: a red warning triangle
+    // takes the arrow's place
+    in property <bool> warning;
     in property <bool> reduce-motion;
     callback clicked();
 
+    property <color> fill: root.warning ? Theme.brick : Theme.accent;
     property <bool> open: touch.has-hover && root.shown;
     // 0 just the disc, 1 the whole pill
     property <float> reveal: root.open ? 1 : 0;
@@ -429,7 +450,7 @@ export component UpdateBadge inherits Rectangle {
             x: parent.width - self.width - 14px;
             width: self.preferred-width;
             height: parent.height;
-            text: @tr("Update available");
+            text: root.warning ? @tr("Update warning") : @tr("Update available");
             font-size: 13px;
             color: Theme.bone;
             vertical-alignment: center;
@@ -452,10 +473,16 @@ export component UpdateBadge inherits Rectangle {
         width: self.size;
         height: self.size;
         border-radius: self.size / 2;
-        background: touch.has-hover ? Theme.accent.brighter(0.08) : Theme.accent;
+        background: touch.has-hover ? root.fill.brighter(0.08) : root.fill;
         animate background { duration: 120ms; }
 
-        Path {
+        if root.warning: WarningTriangle {
+            width: parent.width;
+            height: parent.height;
+            tint: Theme.on-accent;
+        }
+
+        if !root.warning: Path {
             width: parent.width;
             height: parent.height;
             viewbox-width: 30;

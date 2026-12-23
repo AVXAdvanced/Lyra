@@ -1570,8 +1570,8 @@ msgstr "Mettre à jour vers Lyra {}"
 msgid "Mock update importance"
 msgstr "Importance de la mise à jour factice"
 
-msgid "Debug builds only. Pick which kind of update to fake. Nothing really gets installed."
-msgstr "Versions de débogage uniquement. Choisissez le type de mise à jour à simuler. Rien n’est vraiment installé."
+msgid "Debug builds only. Which kind of update to fake."
+msgstr "Débogage uniquement. Type de mise à jour à simuler."
 
 msgid "Normal"
 msgstr "Normale"
@@ -1730,3 +1730,57 @@ msgstr "Chaque groupe devient un paquet, nommé dans la liste. Ils sont tous ver
 
 msgid "If you lose the password or key, the files can't be recovered."
 msgstr "Si vous perdez le mot de passe ou la clé, les fichiers ne pourront pas être récupérés."
+
+msgid "Don't install Lyra {}"
+msgstr "N’installez pas Lyra {}"
+
+msgid "Lyra {} isn't ready yet"
+msgstr "Lyra {} n’est pas encore prête"
+
+msgid "This version isn't signed with Lyra's key, so it may not come from Lyra's developer. Don't update to it, and don't download it from GitHub yourself either. The Lyra you have now isn't affected."
+msgstr "Cette version n’est pas signée avec la clé de Lyra et ne vient donc peut-être pas du développeur de Lyra. Ne l’installez pas et ne la téléchargez pas non plus vous-même depuis GitHub. Votre version actuelle de Lyra n’est pas concernée."
+
+msgid "Its signature file is missing, so Lyra can't check it yet. It may still be uploading, or the file was forgotten. Check again later."
+msgstr "Son fichier de signature est absent, Lyra ne peut donc pas encore la vérifier. Il est peut-être en cours d’envoi ou a été oublié. Vérifiez à nouveau plus tard."
+
+msgid "Its update information is missing or incomplete, so Lyra can't offer it yet. It may still be uploading, or the file was forgotten. Check again later."
+msgstr "Ses informations de mise à jour sont absentes ou incomplètes, Lyra ne peut donc pas encore la proposer. Elles sont peut-être en cours d’envoi ou ont été oubliées. Vérifiez à nouveau plus tard."
+
+msgid "Don't install this version. It isn't signed with Lyra's key."
+msgstr "N’installez pas cette version. Elle n’est pas signée avec la clé de Lyra."
+
+msgid "Not ready yet: its signature is missing. It may still be uploading."
+msgstr "Pas encore prête : sa signature est absente. Elle est peut-être en cours d’envoi."
+
+msgid "Not ready yet: its update information is missing. It may still be uploading."
+msgstr "Pas encore prête : ses informations de mise à jour sont absentes. Elles sont peut-être en cours d’envoi."
+
+msgid "No update to install"
+msgstr "Aucune mise à jour à installer"
+
+msgid "You have the newest version that can be installed."
+msgstr "Vous avez la version la plus récente qui puisse être installée."
+
+msgid "Update warning"
+msgstr "Alerte de mise à jour"
+
+msgid "Newer format"
+msgstr "Format récent"
+
+msgid "Mock blocked update"
+msgstr "Mise à jour bloquée fictive"
+
+msgid "Debug builds only. Fakes a newer one that can't be installed."
+msgstr "Débogage uniquement. Une version plus récente non installable."
+
+msgid "Off"
+msgstr "Non"
+
+msgid "No info"
+msgstr "Sans infos"
+
+msgid "No signature"
+msgstr "Sans signature"
+
+msgid "Wrong key"
+msgstr "Autre clé"

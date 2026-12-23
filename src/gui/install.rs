@@ -108,7 +108,10 @@ pub fn install(release: &Release, prereleases: bool, cancel: &AtomicBool, progre
     let manifest = match updates::fetch_manifest(&agent, &release.tag, &release.version) {
         Ok(m) => m,
         Err(ManifestError::Network(e)) => return Err(Error::Failed(e)),
-        Err(ManifestError::Untrusted(why)) => {
+        Err(ManifestError::Newer { .. }) => {
+            return Err(Error::Failed(tr!("This update has to be downloaded and installed by hand.")));
+        }
+        Err(ManifestError::Blocked(_, why)) => {
             return Err(Error::Failed(tr!("This update isn't signed by Lyra's developer, so it wasn't installed ({}).", why)));
         }
     };

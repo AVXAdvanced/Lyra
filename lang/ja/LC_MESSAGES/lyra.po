@@ -1554,8 +1554,8 @@ msgstr "Lyra {}にアップデート"
 msgid "Mock update importance"
 msgstr "サンプルアップデートの重要度"
 
-msgid "Debug builds only. Pick which kind of update to fake. Nothing really gets installed."
-msgstr "デバッグビルドのみ。どの種類のアップデートを試すか選びます。実際には何もインストールされません。"
+msgid "Debug builds only. Which kind of update to fake."
+msgstr "デバッグビルドのみ。表示する更新の種類。"
 
 msgid "Normal"
 msgstr "通常"
@@ -1704,3 +1704,57 @@ msgstr "各グループは一覧の名前で個別のパッケージになりま
 
 msgid "If you lose the password or key, the files can't be recovered."
 msgstr "パスワードや鍵を失うと、ファイルは復元できません。"
+
+msgid "Don't install Lyra {}"
+msgstr "Lyra {}をインストールしないでください"
+
+msgid "Lyra {} isn't ready yet"
+msgstr "Lyra {}はまだ準備ができていません"
+
+msgid "This version isn't signed with Lyra's key, so it may not come from Lyra's developer. Don't update to it, and don't download it from GitHub yourself either. The Lyra you have now isn't affected."
+msgstr "このバージョンはLyraの鍵で署名されていないため、Lyraの開発者によるものではない可能性があります。更新せず、GitHubから自分でダウンロードすることもしないでください。現在お使いのLyraに影響はありません。"
+
+msgid "Its signature file is missing, so Lyra can't check it yet. It may still be uploading, or the file was forgotten. Check again later."
+msgstr "署名ファイルがないため、Lyraはまだ確認できません。アップロード中か、ファイルが忘れられている可能性があります。後でもう一度確認してください。"
+
+msgid "Its update information is missing or incomplete, so Lyra can't offer it yet. It may still be uploading, or the file was forgotten. Check again later."
+msgstr "更新情報がないか不完全なため、Lyraはまだ提供できません。アップロード中か、ファイルが忘れられている可能性があります。後でもう一度確認してください。"
+
+msgid "Don't install this version. It isn't signed with Lyra's key."
+msgstr "このバージョンをインストールしないでください。Lyraの鍵で署名されていません。"
+
+msgid "Not ready yet: its signature is missing. It may still be uploading."
+msgstr "準備中：署名がありません。まだアップロード中の可能性があります。"
+
+msgid "Not ready yet: its update information is missing. It may still be uploading."
+msgstr "準備中：更新情報がありません。まだアップロード中の可能性があります。"
+
+msgid "No update to install"
+msgstr "インストールできる更新はありません"
+
+msgid "You have the newest version that can be installed."
+msgstr "インストールできる最新バージョンを使用しています。"
+
+msgid "Update warning"
+msgstr "更新に関する警告"
+
+msgid "Newer format"
+msgstr "新形式"
+
+msgid "Mock blocked update"
+msgstr "ブロックされた更新のテスト"
+
+msgid "Debug builds only. Fakes a newer one that can't be installed."
+msgstr "デバッグビルドのみ。インストールできない新しいバージョン。"
+
+msgid "Off"
+msgstr "オフ"
+
+msgid "No info"
+msgstr "情報なし"
+
+msgid "No signature"
+msgstr "署名なし"
+
+msgid "Wrong key"
+msgstr "鍵違い"

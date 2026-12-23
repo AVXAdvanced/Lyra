@@ -239,6 +239,52 @@ pub fn start_if_requested() {
             with_app(|app| app.show_update_status());
         })),
         (600, Box::new(snap("15b6-update-manual", &dir))),
+        (100, Box::new(|ui| {
+            ui.set_mock_importance(3);
+            with_app(|app| app.show_update_status());
+        })),
+        (600, Box::new(snap("15e1-update-newer-format", &dir))),
+        // a newer release that can't be installed, with one that can
+        (100, Box::new(|ui| {
+            ui.set_mock_importance(0);
+            ui.set_mock_blocked(2);
+            with_app(|app| app.show_update_status());
+        })),
+        (600, Box::new(snap("15e2-blocked-and-update", &dir))),
+        // without one, and the message for each
+        (100, Box::new(|ui| {
+            ui.set_mock_update(false);
+            ui.set_mock_blocked(1);
+            with_app(|app| app.show_update_status());
+        })),
+        (600, Box::new(snap("15e3-blocked-only", &dir))),
+        (100, Box::new(|ui| {
+            ui.set_confirm_kind(12);
+            ui.set_confirm_open(true);
+        })),
+        (500, Box::new(snap("15e4-blocked-message", &dir))),
+        (100, Box::new(|ui| {
+            ui.set_confirm_open(false);
+            ui.set_mock_update(true);
+            ui.set_mock_blocked(3);
+            with_app(|app| app.show_update_status());
+            hover_badge(ui, true);
+        })),
+        (700, Box::new(snap("15e5-wrong-key", &dir))),
+        (100, Box::new(|ui| {
+            hover_badge(ui, false);
+            ui.set_confirm_open(true);
+        })),
+        (500, Box::new(snap("15e6-wrong-key-message", &dir))),
+        (100, Box::new(|ui| {
+            ui.set_confirm_open(false);
+            ui.set_settings_page(5);
+        })),
+        (600, Box::new(snap("15e7-development", &dir))),
+        (100, Box::new(|ui| {
+            ui.set_mock_blocked(0);
+            ui.set_settings_page(3);
+        })),
         // the progress window, mid-download, then a failure
         (100, Box::new(|ui| {
             ui.set_mock_importance(0);
