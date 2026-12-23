@@ -776,7 +776,7 @@ export component SettingsPage inherits Rectangle {
 
                         HorizontalLayout {
                             LogoVersion {
-                                height: 60px;
+                                height: 50px;
                                 version: root.update-version;
                                 picture: root.update-version-image;
                             }
@@ -843,28 +843,11 @@ export component SettingsPage inherits Rectangle {
                 VerticalLayout {
                     padding-top: 20px;
 
-                    Rectangle {
-                        height: 184px;
-                        border-radius: 10px;
-                        border-width: 1px;
-                        border-color: Theme.rule;
-                        background: Theme.ink-raised;
-
-                        // a faint glow in the logo's own orange
-                        Rectangle {
-                            x: 1px;
-                            y: 1px;
-                            width: parent.width - 2px;
-                            height: parent.height - 2px;
-                            border-radius: 9px;
-                            background: @radial-gradient(circle, #ff8a3c.with-alpha(Theme.dark ? 0.16 : 0.2) 0%, #ff8a3c.with-alpha(0) 60%);
-                        }
+                    HorizontalLayout {
+                        alignment: start;
 
                         LogoVersion {
-                            x: (parent.width - self.width) / 2;
-                            y: (parent.height - self.height) / 2;
-                            height: 132px;
-                            large: true;
+                            height: 64px;
                             version: root.version;
                             picture: root.version-image;
                         }

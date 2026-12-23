@@ -648,26 +648,26 @@ export component CloseButton inherits Rectangle {
 export component LogoVersion inherits Rectangle {
     in property <string> version;
     in property <image> picture;
-    // which size of the logo to draw from, so it stays smooth
-    in property <bool> large;
 
     property <length> px: root.height / 1443;
     property <bool> drawn: root.picture.height > 0;
 
-    width: root.drawn ? number.x + number.width : logo.width;
+    width: root.drawn ? number.x + number.width : logo.x + logo.width;
     accessible-role: image;
     accessible-label: @tr("Lyra {}", root.version);
 
     logo := Image {
-        x: 0px;
+        // the picture has an empty border; start at the logo itself, in line
+        // with the text around it
+        x: -52 * root.px;
         y: 0px;
         width: 2400 * root.px;
         height: root.height;
-        source: root.large ? @image-url("../assets/lyra_logo_large.png") : @image-url("../assets/lyra_logo_small.png");
+        source: @image-url("../assets/lyra_logo_small.png");
     }
 
     number := Image {
-        x: 2520 * root.px;
+        x: 2468 * root.px;
         y: 0px;
         width: root.drawn ? root.height * root.picture.width / root.picture.height : 0px;
         height: root.height;

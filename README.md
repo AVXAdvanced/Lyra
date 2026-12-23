@@ -387,10 +387,9 @@ cargo run --example render_icon -- assets/lyra_mac.svg assets/lyra_mac.png
 cargo run --example render_icon -- assets/lyra_win_lin.svg assets/lyra_win_lin.ico
 ```
 
-`lyra_logo.png` is the full logo. **About** and **Updates** show it with a version number that Lyra draws in the same style (`src/gui/wordmark.rs`), from two smaller copies, `lyra_logo_large.png` (960 pixels wide) and `lyra_logo_small.png` (240). After changing the logo, resize it again:
+`lyra_logo.png` is the full logo. **About** and **Updates** show it with a version number that Lyra draws in the same style (`src/gui/wordmark.rs`), from a smaller copy, `lyra_logo_small.png` (240 pixels wide). After changing the logo, resize it again:
 
 ```bash
-sips -Z 960 assets/lyra_logo.png --out assets/lyra_logo_large.png
 sips -Z 240 assets/lyra_logo.png --out assets/lyra_logo_small.png
 ```
 
