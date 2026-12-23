@@ -219,7 +219,6 @@ export component SettingsPage inherits Rectangle {
     callback history-off-requested();
     callback open-source();
     // the README on GitHub, from the warning on About
-    callback open-readme();
     callback open-settings-file();
     callback check-updates();
     callback download-update();
@@ -842,6 +841,7 @@ export component SettingsPage inherits Rectangle {
                 // the installed version, as part of the logo
                 VerticalLayout {
                     padding-top: 20px;
+                    padding-bottom: 8px;
 
                     HorizontalLayout {
                         alignment: start;
@@ -850,44 +850,6 @@ export component SettingsPage inherits Rectangle {
                             height: 64px;
                             version: root.version;
                             picture: root.version-image;
-                        }
-                    }
-                }
-
-                // early-development warning, high up so it isn't missed
-                VerticalLayout {
-                    padding-top: 12px;
-                    padding-bottom: 8px;
-
-                    Rectangle {
-                        border-radius: 8px;
-                        background: Theme.brick;
-
-                        HorizontalLayout {
-                            padding: 14px;
-                            padding-left: 16px;
-                            spacing: 20px;
-
-                            Text {
-                                horizontal-stretch: 1;
-                                vertical-alignment: center;
-                                text: @tr("Lyra is in early development. Keep separate backups of important files. Lost or damaged packages cannot be recovered.");
-                                font-size: 13px;
-                                font-weight: 600;
-                                color: Theme.on-accent;
-                                wrap: word-wrap;
-                            }
-
-                            VerticalLayout {
-                                alignment: center;
-                                horizontal-stretch: 0;
-
-                                GrayButton {
-                                    text: @tr("Learn more…");
-                                    external: true;
-                                    clicked => { root.open-readme(); }
-                                }
-                            }
                         }
                     }
                 }
