@@ -411,9 +411,10 @@ A release is built, packed and signed with:
 ```bash
 scripts/release.sh all normal      # Windows, Linux and macOS
 scripts/release.sh win important   # only Windows; or lin, mac
+scripts/release.sh help            # all commands, levels and options
 ```
 
-The second word is the level: `normal`, `important`, `manual` or `hidden`. The script runs on all three systems (on Windows in Git Bash) and builds for the others from there, with [Zig](https://ziglang.org/download/) and `cargo install --locked cargo-zigbuild`. It says what's missing before it starts. The files end up in `target/release-upload/<version>/`:
+The second word is the level: `normal`, `important`, `manual` or `hidden`. The script runs on all three systems (on Windows in Git Bash) and builds for the others from there, with [Zig](https://ziglang.org/download/) and `cargo install --locked cargo-zigbuild`. It says what's missing before it starts, and prints the SHA-256 checksum of every file at the end. The files end up in `target/release-upload/<version>/`:
 
 | System | Files |
 |---|---|

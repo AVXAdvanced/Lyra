@@ -2,6 +2,7 @@
 # Builds, packs and signs a release of the version in Cargo.toml:
 #
 #     scripts/release.sh win|lin|mac|all normal|important|manual|hidden [--backup | --unsigned]
+#     scripts/release.sh help
 #
 #     scripts/release.sh all normal       # everything, for a public release
 #     scripts/release.sh win important    # only Windows
@@ -25,7 +26,7 @@
 # Signing (examples/release.rs) asks for the passphrase of the release key in
 # ~/.lyra-release/, or of the backup key with --backup. Without the key, or
 # with --unsigned, the files are built but not signed, and Lyra won't offer
-# them.
+# them. The SHA-256 checksums of all the files are printed at the end.
 set -eu
 
 fail() {
@@ -33,11 +34,75 @@ fail() {
     exit 1
 }
 
+help() {
+    cat <<'END'
+Lyra release script
+
+Builds, packs and signs a release of the version in Cargo.toml.
+
+USAGE
+  scripts/release.sh <system> <level> [option]
+  scripts/release.sh help
+
+COMMANDS
+  <system> <level>   Build the given system and sign the release at that level.
+  help               Show this help. Also: -h, --help.
+
+SYSTEMS
+  win                Windows, 64-bit: Lyra.exe
+  lin                Linux, 64-bit, glibc 2.28 or later:
+                     Lyra-<version>-linux-x64.tar.gz
+  mac                macOS, Intel and Apple Silicon: Lyra-<version>.dmg (only
+                     when built on a Mac) and Lyra-<version>-macos.tar.gz
+  all                All of the above.
+
+LEVELS
+  normal             Offered as usual and installed from inside Lyra.
+  important          As normal, with a red banner and a reminder at each start.
+  manual             Shown, but Lyra only opens the release page; the update is
+                     installed by hand.
+  hidden             Never offered.
+
+OPTIONS
+  --backup           Sign with the backup key instead of the main key.
+  --unsigned         Build without signing. Lyra does not offer unsigned
+                     releases.
+
+OUTPUT
+  Files are written to target/release-upload/<version>/. Building one system
+  keeps the files of the others if the source has not changed; otherwise the
+  folder is emptied first. The script ends by listing every file in the folder
+  with its SHA-256 checksum.
+
+SIGNING
+  The release keys are read from ~/.lyra-release/ (main.key or backup.key), and
+  the passphrase is requested when signing. If the key is not there, the files
+  are built but not signed.
+
+REQUIREMENTS
+  Runs on macOS, Linux and Windows (in Git Bash). Anything that is missing is
+  reported before the build starts.
+
+EXAMPLES
+  scripts/release.sh all normal              Public release for all systems
+  scripts/release.sh win important           Windows only, marked important
+  scripts/release.sh all important --backup  Signed with the backup key
+  scripts/release.sh lin normal --unsigned   Linux only, not signed
+END
+}
+
 usage() {
     echo "usage: scripts/release.sh win|lin|mac|all normal|important|manual|hidden [--backup | --unsigned]" >&2
+    echo "       scripts/release.sh help" >&2
     exit 2
 }
 
+case "${1:-}" in
+    help | -h | --help)
+        help
+        exit 0
+        ;;
+esac
 [ $# -ge 2 ] && [ $# -le 3 ] || usage
 case "$1" in
     win | lin | mac) systems=$1 ;;
@@ -107,6 +172,13 @@ for system in $systems; do
             ;;
     esac
 done
+# Linux and Git Bash have sha256sum, macOS has shasum
+if command -v sha256sum >/dev/null 2>&1; then
+    sha256=sha256sum
+else
+    sha256="shasum -a 256"
+    need shasum "it comes with Perl; or install sha256sum, from GNU coreutils"
+fi
 [ -z "$missing" ] || fail "to build this ($1), first install:$(printf '%s\n' "$missing" | awk '!seen[$0]++')"
 
 if [ -n "$key" ] && [ ! -f "$HOME/.lyra-release/$key.key" ]; then
@@ -205,3 +277,12 @@ for file in "$out"/*; do
     printf '  %-36s %s\n' "$(basename "$file")" "$(awk -v n="$size" 'BEGIN { if (n < 1048576) printf "%.1f KB", n / 1024; else printf "%.1f MB", n / 1048576 }')"
 done
 echo "$result"
+
+# Laid out like sha256sum's own output, so it can be checked with -c. The files
+# are read from stdin, as Git Bash would otherwise mark their names with a *.
+echo
+echo "SHA-256 checksums:"
+for file in "$out"/*; do
+    sum=$($sha256 <"$file")
+    printf '%s  %s\n' "${sum%% *}" "$(basename "$file")"
+done
