@@ -1,7 +1,9 @@
 //! Release keys and signed update manifests, for the maintainer.
 //!
 //!     cargo run --example release -- keygen
-//!     cargo run --example release -- pack [path/to/Lyra.app]
+//!     cargo run --example release -- pack mac path/to/Lyra.app
+//!     cargo run --example release -- pack win path/to/lyra.exe
+//!     cargo run --example release -- pack lin path/to/lyra
 //!     cargo run --example release -- sign normal|important|manual|hidden [--backup]
 //!     cargo run --example release -- check
 //!
@@ -11,10 +13,11 @@
 //! - `keygen` makes the main and backup release keys, each encrypted with its
 //!   own passphrase, in `~/.lyra-release/`, and prints their public halves for
 //!   `PUBLIC_KEYS` in `src/release.rs`. It never overwrites a key.
-//! - `pack` turns the universal app that `scripts/macos-dmg.sh` builds
-//!   (`target/release/universal/Lyra.app`, the same one that goes into the
-//!   disk image) into the download Lyra installs from,
-//!   `target/release-upload/<version>/Lyra-<version>-macos.tar.gz`.
+//! - `pack` turns a build into the download Lyra installs from, in
+//!   `target/release-upload/<version>/`: `Lyra-<version>-macos.tar.gz` from
+//!   the universal app (the same one that goes into the disk image),
+//!   `Lyra.exe`, or `Lyra-<version>-linux-x64.tar.gz` with the program, its
+//!   icon and `scripts/linux/`. It works on every system, for all three.
 //! - `sign` writes the manifest for everything in that folder and signs it
 //!   with the main key (or the backup key, with `--backup`). It asks for the
 //!   key's passphrase; the key is only ever decrypted in memory.
@@ -45,13 +48,14 @@ fn main() {
     let args: Vec<&str> = args.iter().map(String::as_str).collect();
     let result = match args.as_slice() {
         ["keygen"] => keygen(),
-        ["pack"] => pack(None),
-        ["pack", app] => pack(Some(Path::new(app))),
+        ["pack", "mac", app] => pack_mac(Path::new(app)),
+        ["pack", "win", exe] => pack_win(Path::new(exe)),
+        ["pack", "lin", program] => pack_linux(Path::new(program)),
         ["sign", level] => sign(level, false),
         ["sign", level, "--backup"] => sign(level, true),
         ["check"] => check(),
         _ => {
-            eprintln!("usage: cargo run --example release -- keygen | pack [app] | sign <normal|important|manual|hidden> [--backup] | check");
+            eprintln!("usage: cargo run --example release -- keygen | pack <mac|win|lin> <build> | sign <normal|important|manual|hidden> [--backup] | check");
             std::process::exit(2);
         }
     };
@@ -70,8 +74,12 @@ fn upload_dir() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("target").join("release-upload").join(VERSION)
 }
 
-fn mac_asset_name() -> String {
-    format!("Lyra-{VERSION}-macos.tar.gz")
+/// The path in the upload folder of what Lyra updates itself from on `platform`.
+fn download_path(platform: &str) -> Result<PathBuf> {
+    let (_, name) = release::downloads(VERSION).into_iter().find(|(p, _)| *p == platform).ok_or("unknown platform")?;
+    let dir = upload_dir();
+    fs::create_dir_all(&dir)?;
+    Ok(dir.join(name))
 }
 
 // ---- keygen ----
@@ -116,7 +124,7 @@ fn keygen() -> Result {
     println!("Public keys (safe to share; they go into src/release.rs):\n\n{text}");
     println!("Also saved in {}.", dir.join("public-keys.txt").display());
     println!("\nNext: copy backup.key somewhere offline (a USB stick, or your password manager as a file),");
-    println!("check the copy opens, then delete it from this Mac. Keep main.key here.");
+    println!("check the copy opens, then delete it from this computer. Keep main.key here.");
     Ok(())
 }
 
@@ -166,43 +174,99 @@ fn read_key(path: &Path) -> Result<[u8; 32]> {
 
 // ---- pack ----
 
-fn pack(app: Option<&Path>) -> Result {
-    let app = app.map_or_else(|| Path::new(env!("CARGO_MANIFEST_DIR")).join("target/release/universal/Lyra.app"), Path::to_path_buf);
+type Archive = tar::Builder<flate2::write::GzEncoder<fs::File>>;
+
+/// Writes a `.tar.gz`: complete, or not at all.
+fn write_archive(out: &Path, fill: impl FnOnce(&mut Archive) -> Result) -> Result {
+    let part = out.with_extension("part");
+    let gz = flate2::write::GzEncoder::new(fs::File::create(&part)?, flate2::Compression::best());
+    let mut tar = tar::Builder::new(gz);
+    fill(&mut tar)?;
+    tar.into_inner()?.finish()?.sync_all()?;
+    fs::rename(&part, out)?;
+    println!("{}", out.display());
+    Ok(())
+}
+
+fn pack_mac(app: &Path) -> Result {
     let plist = fs::read_to_string(app.join("Contents/Info.plist"))
         .map_err(|_| format!("{} not found; build it first (scripts/release.sh does)", app.display()))?;
     if !plist.contains(&format!("<key>CFBundleShortVersionString</key><string>{VERSION}</string>")) {
         return Err(format!("{} isn't version {VERSION}; build it again", app.display()).into());
     }
-    let dir = upload_dir();
-    fs::create_dir_all(&dir)?;
-    let out = dir.join(mac_asset_name());
-    let gz = flate2::write::GzEncoder::new(fs::File::create(&out)?, flate2::Compression::best());
-    let mut tar = tar::Builder::new(gz);
-    // file modes kept as 644/755, no owners, times or extended attributes
-    tar.mode(tar::HeaderMode::Deterministic);
-    tar.follow_symlinks(false);
-    add_tree(&mut tar, &app, Path::new("Lyra.app"))?;
-    tar.into_inner()?.finish()?.sync_all()?;
+    write_archive(&download_path("macos")?, |tar| add_tree(tar, app, "Lyra.app"))
+}
+
+fn pack_linux(program: &Path) -> Result {
+    let program = fs::read(program).map_err(|e| format!("{}: {e}", program.display()))?;
+    if !program.starts_with(b"\x7fELF") {
+        return Err("that isn't a Linux program".into());
+    }
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+    write_archive(&download_path("linux-x64")?, |tar| {
+        add_dir(tar, "Lyra")?;
+        add_file(tar, "Lyra/lyra", &program, true)?;
+        // Git on Windows may have checked these out with Windows line ends,
+        // which a shell on Linux doesn't take
+        for (name, runnable) in [("install.sh", true), ("lyra.desktop", false)] {
+            let text = fs::read_to_string(root.join("scripts/linux").join(name))?.replace("\r\n", "\n");
+            add_file(tar, &format!("Lyra/{name}"), text.as_bytes(), runnable)?;
+        }
+        add_file(tar, "Lyra/lyra.svg", &fs::read(root.join("assets/lyra_win_lin.svg"))?, false)?;
+        add_file(tar, "Lyra/LICENSE", &fs::read(root.join("LICENSE"))?, false)
+    })
+}
+
+fn pack_win(exe: &Path) -> Result {
+    let program = fs::read(exe).map_err(|e| format!("{}: {e}", exe.display()))?;
+    if !program.starts_with(b"MZ") {
+        return Err("that isn't a Windows program".into());
+    }
+    let out = download_path("windows-x64")?;
+    fs::write(&out, program)?;
     println!("{}", out.display());
     Ok(())
 }
 
+/// The same on every system: no owners or times, and modes that don't come
+/// from the disk, since Windows has none.
+fn header(kind: tar::EntryType, size: u64, mode: u32) -> tar::Header {
+    let mut header = tar::Header::new_gnu();
+    header.set_entry_type(kind);
+    header.set_size(size);
+    header.set_mode(mode);
+    header.set_mtime(1_000_000_000);
+    header
+}
+
+fn add_dir(tar: &mut Archive, name: &str) -> Result {
+    Ok(tar.append_data(&mut header(tar::EntryType::Directory, 0, 0o755), format!("{name}/"), std::io::empty())?)
+}
+
+fn add_file(tar: &mut Archive, name: &str, data: &[u8], runnable: bool) -> Result {
+    let mode = if runnable { 0o755 } else { 0o644 };
+    Ok(tar.append_data(&mut header(tar::EntryType::Regular, data.len() as u64, mode), name, data)?)
+}
+
 /// Only folders and plain files: Lyra refuses archives with anything else.
-fn add_tree<W: Write>(tar: &mut tar::Builder<W>, from: &Path, name: &Path) -> Result {
+fn add_tree(tar: &mut Archive, from: &Path, name: &str) -> Result {
     let meta = fs::symlink_metadata(from)?;
     if meta.is_dir() {
-        tar.append_dir(name, from)?;
+        add_dir(tar, name)?;
         let mut entries: Vec<_> = fs::read_dir(from)?.collect::<std::io::Result<_>>()?;
         entries.sort_by_key(|e| e.file_name());
         for entry in entries {
-            add_tree(tar, &entry.path(), &name.join(entry.file_name()))?;
+            let file_name = entry.file_name();
+            let file_name = file_name.to_str().ok_or("a file name in the app isn't Unicode")?;
+            add_tree(tar, &entry.path(), &format!("{name}/{file_name}"))?;
         }
+        Ok(())
     } else if meta.is_file() {
-        tar.append_path_with_name(from, name)?;
+        // the program is the only thing in the bundle that's run
+        add_file(tar, name, &fs::read(from)?, name.ends_with("/Contents/MacOS/lyra"))
     } else {
-        return Err(format!("{} is a link or special file; the app may only hold files and folders", from.display()).into());
+        Err(format!("{} is a link or special file; the app may only hold files and folders", from.display()).into())
     }
-    Ok(())
 }
 
 // ---- sign ----
@@ -211,15 +275,17 @@ fn sign(level: &str, backup: bool) -> Result {
     let importance = Importance::parse(level).ok_or("the level must be normal, important, manual or hidden")?;
     let dir = upload_dir();
     let mut files = Vec::new();
-    let mac = dir.join(mac_asset_name());
-    if mac.exists() {
-        let bytes = fs::read(&mac)?;
-        files.push(Asset {
-            platform: "macos".into(),
-            name: mac_asset_name(),
-            size: bytes.len() as u64,
-            sha256: release::sha256_hex(&bytes),
-        });
+    for (platform, name) in release::downloads(VERSION) {
+        let path = dir.join(&name);
+        if path.exists() {
+            let bytes = fs::read(&path)?;
+            files.push(Asset {
+                platform: platform.into(),
+                name,
+                size: bytes.len() as u64,
+                sha256: release::sha256_hex(&bytes),
+            });
+        }
     }
     if files.is_empty() && importance.installable() {
         return Err(format!(
@@ -251,11 +317,7 @@ fn sign(level: &str, backup: bool) -> Result {
     release::verify(&bytes, signature.as_bytes(), release::PUBLIC_KEYS, VERSION)?;
     fs::write(dir.join(release::MANIFEST_NAME), &bytes)?;
     fs::write(dir.join(release::SIGNATURE_NAME), &signature)?;
-    println!("Signed Lyra {VERSION} as {level} with the {} key.", if backup { "backup" } else { "main" });
-    println!("Upload everything in {} to the GitHub release tagged {VERSION}:", dir.display());
-    for entry in fs::read_dir(&dir)? {
-        println!("  {}", entry?.file_name().to_string_lossy());
-    }
+    println!("Signed as {level} with the {} key.", if backup { "backup" } else { "main" });
     Ok(())
 }
 

@@ -14,8 +14,9 @@ import { KeysPage, KeyDialog } from "keys.slint";
 import { TabBar } from "tabs.slint";
 import { Confirm, TranslationInfo, UpdateProgress } from "confirm.slint";
 import { GrayButton, UpdateBadge } from "widgets.slint";
+import { RecoveryWindow } from "recovery.slint";
 
-export { Phase, StagedItem, HistoryEntry, HistoryItem, KeyRow, ContactRow, LockChoice, LanguageRow, Library, NoteBlock, NoteRow, NoteCell, ListRow, Theme }
+export { Phase, StagedItem, HistoryEntry, HistoryItem, KeyRow, ContactRow, LockChoice, LanguageRow, Library, NoteBlock, NoteRow, NoteCell, ListRow, Theme, RecoveryWindow }
 
 export component AppWindow inherits Window {
     title: "Lyra";
@@ -241,7 +242,8 @@ export component AppWindow inherits Window {
     // a mock release that can't be installed (Development): as below
     in-out property <int> mock-blocked;
     // a newer release that can't be installed, if there is one, and why:
-    // 1 no update information, 2 no signature, 3 the signature doesn't match
+    // 1 no update information, 2 no signature, 3 the signature doesn't match,
+    // 4 not for this system, 5 it was installed and didn't start
     in property <string> blocked-version;
     in property <int> blocked-problem;
 
@@ -1094,6 +1096,8 @@ export component AppWindow inherits Window {
             : root.confirm-kind == 8 ? root.notice-heading
             : root.confirm-kind == 11 ? @tr("Important update")
             : root.confirm-kind == 12 && root.blocked-problem == 3 ? @tr("Do not install Lyra {}", root.blocked-version)
+            : root.confirm-kind == 12 && root.blocked-problem == 4 ? @tr("Lyra {} is not compatible", root.blocked-version)
+            : root.confirm-kind == 12 && root.blocked-problem == 5 ? @tr("Lyra {} did not start correctly", root.blocked-version)
             : root.confirm-kind == 12 ? @tr("Lyra {} cannot be installed", root.blocked-version)
             : root.confirm-kind == 13 ? @tr("Open this link?")
             : root.confirm-kind >= 9 ? root.ask-heading
@@ -1108,6 +1112,8 @@ export component AppWindow inherits Window {
             : root.confirm-kind == 11 ? @tr("Update to Lyra {} as soon as possible. This message appears each time Lyra starts until the update is installed.", root.available-version)
             : root.confirm-kind == 12 && root.blocked-problem == 3 ? @tr("This update cannot be installed because the signature does not match the Lyra signing key. The release may not come from the developer of Lyra. Do not download or install this version manually. The installed version of Lyra is not affected.")
             : root.confirm-kind == 12 && root.blocked-problem == 2 ? @tr("This update cannot be installed because the signature file is missing. The release may still be uploading. Check again later.")
+            : root.confirm-kind == 12 && root.blocked-problem == 4 ? @tr("This release does not include a version of Lyra for this operating system. The next compatible update will be offered as usual. The installed version of Lyra is not affected.")
+            : root.confirm-kind == 12 && root.blocked-problem == 5 ? @tr("This version closed before it finished starting, and the previous version of Lyra was restored. It will not be offered again. The next update will be offered as usual.")
             : root.confirm-kind == 12 ? @tr("This update cannot be installed because the update information is missing or incomplete. The release may still be uploading. Check again later.")
             : root.confirm-kind == 13 ? @tr("This link will open in your web browser. Lyra does not verify links in release notes. Open the link only if you trust the address below.")
             : root.confirm-kind >= 9 ? root.ask-message

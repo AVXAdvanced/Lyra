@@ -44,9 +44,71 @@ fn main() {
 fn windows_resources() {
     const ICON: &str = "assets/lyra_win_lin.ico";
     println!("cargo:rerun-if-changed={ICON}");
+    // Built with Zig (scripts/release.sh, on any system): its own resource
+    // compiler does it, so nothing else has to be installed.
+    if env::var("CARGO_CFG_TARGET_ENV").as_deref() == Ok("gnu") && zig_resources(ICON) {
+        return;
+    }
     let mut res = winresource::WindowsResource::new();
     res.set_icon(ICON).set("ProductName", "Lyra").set("FileDescription", "Lyra");
     res.compile().expect("couldn't add the icon to the Windows executable");
+}
+
+/// The same resources through `zig rc`. False if there's no Zig.
+fn zig_resources(icon: &str) -> bool {
+    println!("cargo:rerun-if-env-changed=CARGO_ZIGBUILD_ZIG_PATH");
+    let zig = env::var_os("CARGO_ZIGBUILD_ZIG_PATH").unwrap_or_else(|| "zig".into());
+    if output(Command::new(&zig).arg("version")).is_none() {
+        return false;
+    }
+    let part = |name: &str| env::var(format!("CARGO_PKG_VERSION_{name}")).expect("cargo sets the version");
+    let numbers = format!("{},{},{},0", part("MAJOR"), part("MINOR"), part("PATCH"));
+    let version = env::var("CARGO_PKG_VERSION").expect("cargo sets the version");
+    let out = PathBuf::from(env::var_os("OUT_DIR").expect("cargo sets OUT_DIR"));
+    let icon = env::current_dir().expect("there's a current folder").join(icon);
+    let icon = icon.to_str().expect("UTF-8 path").replace('\\', "\\\\");
+    // 0x40004: a Windows program; 1: an application; 0x0409, 1200: English, Unicode
+    let script = format!(
+        r#"// made by build.rs
+#pragma code_page(65001)
+1 ICON "{icon}"
+1 VERSIONINFO
+FILEVERSION {numbers}
+PRODUCTVERSION {numbers}
+FILEOS 0x40004
+FILETYPE 1
+BEGIN
+  BLOCK "StringFileInfo"
+  BEGIN
+    BLOCK "040904b0"
+    BEGIN
+      VALUE "ProductName", "Lyra"
+      VALUE "FileDescription", "Lyra"
+      VALUE "FileVersion", "{version}"
+      VALUE "ProductVersion", "{version}"
+    END
+  END
+  BLOCK "VarFileInfo"
+  BEGIN
+    VALUE "Translation", 0x0409, 1200
+  END
+END
+"#
+    );
+    let (rc, object) = (out.join("lyra.rc"), out.join("lyra-resources.o"));
+    fs::write(&rc, script).expect("failed to write the resource script");
+    let arch = match env::var("CARGO_CFG_TARGET_ARCH").as_deref() {
+        Ok("aarch64") => "arm64",
+        Ok("x86") => "x86",
+        _ => "x64",
+    };
+    let status = Command::new(&zig)
+        .args(["rc", "/:output-format", "coff", "/:target", arch, "--"])
+        .args([&rc, &object])
+        .status();
+    assert!(status.is_ok_and(|s| s.success()), "zig couldn't make the icon of the Windows executable");
+    println!("cargo:rustc-link-arg-bins={}", object.display());
+    true
 }
 
 /// Passes on the commit and the compiler. Without Git, or outside Lyra's own
@@ -106,7 +168,7 @@ fn libraries_table() -> String {
     println!("cargo:rerun-if-changed=Cargo.lock");
     let manifest = fs::read_to_string("Cargo.toml").expect("failed to read Cargo.toml");
     let lock = fs::read_to_string("Cargo.lock").expect("failed to read Cargo.lock");
-    let unix = env::var("CARGO_CFG_TARGET_OS").is_ok_and(|os| os == "macos" || os == "linux");
+    let os = format!("\"{}\"", env::var("CARGO_CFG_TARGET_OS").expect("cargo sets the target"));
 
     // `(name, version, the rest)` of every package in the lock file
     let packages: Vec<(&str, &str, &str)> = lock
@@ -122,7 +184,7 @@ fn libraries_table() -> String {
     let mut included = false;
     for line in manifest.lines() {
         if line.starts_with('[') {
-            included = line == "[dependencies]" || (unix && line.starts_with("[target.") && line.ends_with(".dependencies]"));
+            included = line == "[dependencies]" || (line.starts_with("[target.") && line.contains(&os) && line.ends_with(".dependencies]"));
         } else if included && !line.starts_with('#') {
             names.extend(line.split_once(" = ").map(|(name, _)| name));
         }

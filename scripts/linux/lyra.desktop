@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Lyra
+Comment=Encrypt files and folders
+Exec=lyra
+Icon=io.github.avxadvanced.lyra
+Terminal=false
+Categories=Utility;Security;
+StartupWMClass=io.github.avxadvanced.lyra

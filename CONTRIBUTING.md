@@ -32,6 +32,7 @@ Before sending a pull request:
 - run `cargo test` and make sure it passes
 - add a test if you're fixing a bug in `src/` outside `src/gui/`, or changing how packages are read or written
 - keep the change focused on one thing
+- if you change how settings, history or keys are stored, make sure the previous version can still read them until the new one has settled in (see `src/gui/rollback.rs`)
 - update the README if you change behaviour it describes
 
 Setup and build steps are in [Building](README.md#building).

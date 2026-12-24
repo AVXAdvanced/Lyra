@@ -1467,6 +1467,21 @@ msgstr "ダウンロードが署名済みのリリースと一致しないため
 msgid "The update was not installed because the archive does not contain Lyra."
 msgstr "アーカイブにLyraが含まれていないため、アップデートはインストールされませんでした。"
 
+msgid "The update was not installed because the new version could not run on this computer."
+msgstr "新しいバージョンをこのコンピューターで実行できなかったため、アップデートはインストールされませんでした。"
+
+msgid "The previous version could not be restored: {}"
+msgstr "以前のバージョンを復元できませんでした: {}"
+
+msgid "Lyra {} did not start correctly"
+msgstr "Lyra {} は正常に起動しませんでした"
+
+msgid "The new version closed before it finished starting. Lyra {} is still on this computer and can be restored. Your packages, keys and settings are kept."
+msgstr "新しいバージョンは起動が完了する前に終了しました。Lyra {} はこのコンピューターに残っており、復元できます。パッケージ、鍵、設定はそのまま保持されます。"
+
+msgid "Restore Lyra {}"
+msgstr "Lyra {} を復元"
+
 msgid "The update could not be installed: {}"
 msgstr "アップデートをインストールできませんでした：{}"
 
@@ -1717,11 +1732,20 @@ msgstr "Lyra {}をインストールしないでください"
 msgid "Lyra {} cannot be installed"
 msgstr "Lyra {}はインストールできません"
 
+msgid "Lyra {} is not compatible"
+msgstr "Lyra {} は対応していません"
+
 msgid "This update cannot be installed because the signature does not match the Lyra signing key. The release may not come from the developer of Lyra. Do not download or install this version manually. The installed version of Lyra is not affected."
 msgstr "署名がLyraの署名鍵と一致しないため、このアップデートはインストールできません。Lyraの開発者によるリリースではない可能性があります。このバージョンを手動でダウンロードまたはインストールしないでください。インストール済みのLyraに影響はありません。"
 
 msgid "This update cannot be installed because the signature file is missing. The release may still be uploading. Check again later."
 msgstr "署名ファイルがないため、このアップデートはインストールできません。リリースがまだアップロード中の可能性があります。後でもう一度確認してください。"
+
+msgid "This release does not include a version of Lyra for this operating system. The next compatible update will be offered as usual. The installed version of Lyra is not affected."
+msgstr "このリリースには、このオペレーティングシステム用の Lyra が含まれていません。対応する次のアップデートは通常どおり提供されます。インストール済みの Lyra に影響はありません。"
+
+msgid "This version closed before it finished starting, and the previous version of Lyra was restored. It will not be offered again. The next update will be offered as usual."
+msgstr "このバージョンは起動が完了する前に終了したため、以前のバージョンの Lyra が復元されました。このバージョンは今後提供されません。次のアップデートは通常どおり提供されます。"
 
 msgid "This update cannot be installed because the update information is missing or incomplete. The release may still be uploading. Check again later."
 msgstr "アップデート情報がないか不完全なため、このアップデートはインストールできません。リリースがまだアップロード中の可能性があります。後でもう一度確認してください。"
@@ -1731,6 +1755,12 @@ msgstr "署名が一致しないため、このアップデートはインスト
 
 msgid "This update cannot be installed because the signature file is missing."
 msgstr "署名ファイルがないため、このアップデートはインストールできません。"
+
+msgid "This update is not compatible with this operating system."
+msgstr "このアップデートは、このオペレーティングシステムに対応していません。"
+
+msgid "This update did not start correctly on this computer, so the previous version was restored."
+msgstr "このアップデートはこのコンピューターで正常に起動しなかったため、以前のバージョンが復元されました。"
 
 msgid "This update cannot be installed because the update information is missing."
 msgstr "アップデート情報がないため、このアップデートはインストールできません。"
@@ -1764,6 +1794,12 @@ msgstr "署名なし"
 
 msgid "Wrong key"
 msgstr "鍵違い"
+
+msgid "Other system"
+msgstr "別の OS"
+
+msgid "Failed"
+msgstr "起動失敗"
 
 msgid "Some items were not included"
 msgstr "一部の項目は含まれていません"

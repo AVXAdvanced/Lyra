@@ -29,4 +29,4 @@ I'll reply as soon as I can and keep you posted until it's fixed. This is a one-
 
 ## Supported versions
 
-Only the latest release gets security fixes. Lyra updates itself on macOS; keep it current.
+Only the latest release gets security fixes. Lyra updates itself; keep it current.

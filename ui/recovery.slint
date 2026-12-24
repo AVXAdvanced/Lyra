@@ -1,0 +1,67 @@
+import { Theme } from "theme.slint";
+import { DialogButtons } from "widgets.slint";
+
+// The only window of the previous version while it watches an update
+// (src/gui/rollback.rs): the new version ended before it finished starting.
+// Restoring is the highlighted choice. Closing the window changes nothing.
+export component RecoveryWindow inherits Window {
+    in property <string> failed-version;
+    in property <string> previous-version;
+    // why restoring didn't work
+    in property <string> error;
+    callback restore();
+    callback try-again();
+
+    title: "Lyra";
+    icon: @image-url("../assets/lyra_win_lin.svg");
+    width: 480px;
+    height: layout.preferred-height;
+    background: Theme.ink-raised;
+    forward-focus: keys;
+
+    keys := FocusScope {
+        key-pressed(event) => {
+            if event.text == Key.Return {
+                root.restore();
+                return accept;
+            }
+            reject
+        }
+    }
+
+    layout := VerticalLayout {
+        width: root.width;
+        padding: 28px;
+        spacing: 12px;
+
+        Text {
+            text: @tr("Lyra {} did not start correctly", root.failed-version);
+            font-family: Theme.serif;
+            font-size: 30px;
+            color: Theme.brick;
+            wrap: word-wrap;
+        }
+
+        Text {
+            text: @tr("The new version closed before it finished starting. Lyra {} is still on this computer and can be restored. Your packages, keys and settings are kept.", root.previous-version);
+            font-size: 13px;
+            color: Theme.bone-dim;
+            wrap: word-wrap;
+        }
+
+        if root.error != "": Text {
+            text: root.error;
+            font-size: 13px;
+            color: Theme.brick;
+            wrap: word-wrap;
+        }
+
+        DialogButtons {
+            padding-top: 10px;
+            action: @tr("Restore Lyra {}", root.previous-version);
+            cancel-text: @tr("Try again");
+            confirm => { root.restore(); }
+            cancel => { root.try-again(); }
+        }
+    }
+}

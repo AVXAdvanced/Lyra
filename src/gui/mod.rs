@@ -10,6 +10,7 @@ mod install;
 mod key_screens;
 mod keys;
 mod notes;
+mod rollback;
 mod settings;
 mod updates;
 mod wordmark;
@@ -38,6 +39,8 @@ use settings::Settings;
 use updates::{Blocked, Found, Problem, Release, Trigger};
 
 slint::include_modules!();
+
+pub use rollback::handle_args;
 
 /// Explains how History is protected and what to do when it can't be kept.
 /// Points at the repository until that page is written.
@@ -184,10 +187,14 @@ pub fn run() -> Result<(), slint::PlatformError> {
     // Started by "Run roundtrip tests": run them before the window opens.
     let roundtrip = dev::requested().then(dev::run_roundtrip);
 
-    // what's left of an update that never finished
-    install::clean_up();
+    // this may be the first run of an update, with the previous version
+    // watching how it goes
+    let first_run = rollback::Run::start();
 
     let ui = AppWindow::new()?;
+    // matches Lyra's window to its menu entry (scripts/linux/lyra.desktop)
+    #[cfg(target_os = "linux")]
+    let _ = slint::set_xdg_app_id("io.github.avxadvanced.lyra");
     let model = Rc::new(VecModel::<StagedItem>::default());
     ui.set_items(ModelRc::from(model.clone()));
     let list_rows = Rc::new(VecModel::<ListRow>::default());
@@ -420,7 +427,10 @@ pub fn run() -> Result<(), slint::PlatformError> {
     #[cfg(debug_assertions)]
     tour::start_groups_if_requested();
 
-    ui.run()
+    first_run.window_ready();
+    let result = ui.run();
+    first_run.finish(result.is_ok());
+    result
 }
 
 impl App {
@@ -459,8 +469,9 @@ impl App {
         };
         self.show_update_status();
         if start {
+            let failed = self.state.borrow().update_record.failed.clone();
             thread::spawn(move || {
-                let result = updates::check(env!("CARGO_PKG_VERSION"), prereleases);
+                let result = updates::check(env!("CARGO_PKG_VERSION"), prereleases, failed.as_deref());
                 let _ = slint::invoke_from_event_loop(move || with_app(|app| app.update_checked(result)));
             });
         }
@@ -583,6 +594,8 @@ impl App {
             Some(Problem::NoManifest) => 1,
             Some(Problem::NoSignature) => 2,
             Some(Problem::BadSignature) => 3,
+            Some(Problem::OtherSystem) => 4,
+            Some(Problem::DidNotStart) => 5,
         });
         ui.set_update_available(available.is_some());
         ui.set_update_unseen(unseen);
@@ -691,14 +704,14 @@ impl App {
         ui.set_install_detail(detail.into());
     }
 
-    fn install_finished(&self, result: Result<PathBuf, install::Error>) {
+    fn install_finished(&self, result: Result<install::Installed, install::Error>) {
         match result {
-            Ok(bundle) => {
+            Ok(installed) => {
                 let ui = self.ui();
                 ui.set_install_step(4);
                 ui.set_install_detail(tr!("Lyra will reopen shortly.").into());
                 self.save_settings();
-                if let Err(e) = install::relaunch(&bundle) {
+                if let Err(e) = install::relaunch(&installed) {
                     eprintln!("lyra: could not relaunch after updating: {e}");
                     self.install_failed(tr!("Lyra was updated. Quit and reopen Lyra to use the new version."), false);
                     return;
@@ -1322,6 +1335,8 @@ fn mock_updates(ui: &AppWindow) -> Option<Found> {
         1 => Some(updates::mock_blocked(Problem::NoManifest)),
         2 => Some(updates::mock_blocked(Problem::NoSignature)),
         3 => Some(updates::mock_blocked(Problem::BadSignature)),
+        4 => Some(updates::mock_blocked(Problem::OtherSystem)),
+        5 => Some(updates::mock_blocked(Problem::DidNotStart)),
         _ => None,
     };
     (latest.is_some() || blocked.is_some()).then_some(Found { latest, blocked, complete: true })

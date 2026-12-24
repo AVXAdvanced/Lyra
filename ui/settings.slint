@@ -523,8 +523,8 @@ export component SettingsPage inherits Rectangle {
                     note: @tr("Debug builds only. Simulates a newer version that cannot be installed.");
 
                     Segmented {
-                        width: Page.control-w * 1.4;
-                        options: [@tr("Off"), @tr("No info"), @tr("No signature"), @tr("Wrong key")];
+                        width: Page.control-w * 2;
+                        options: [@tr("Off"), @tr("No info"), @tr("No signature"), @tr("Wrong key"), @tr("Other system"), @tr("Failed")];
                         selected: root.mock-blocked;
                         changed(i) => {
                             root.mock-blocked = i;
@@ -744,6 +744,8 @@ export component SettingsPage inherits Rectangle {
                                 blocked-text := Text {
                                     text: root.blocked-problem == 3 ? @tr("This update cannot be installed because the signature does not match. Do not install this version manually.")
                                         : root.blocked-problem == 2 ? @tr("This update cannot be installed because the signature file is missing.")
+                                        : root.blocked-problem == 4 ? @tr("This update is not compatible with this operating system.")
+                                        : root.blocked-problem == 5 ? @tr("This update did not start correctly on this computer, so the previous version was restored.")
                                         : @tr("This update cannot be installed because the update information is missing.");
                                     font-size: 13px;
                                     color: blocked.tone;

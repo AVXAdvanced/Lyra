@@ -1467,6 +1467,21 @@ msgstr "由于下载内容与已签名的版本不符，更新未安装。"
 msgid "The update was not installed because the archive does not contain Lyra."
 msgstr "由于压缩包中不包含 Lyra，更新未安装。"
 
+msgid "The update was not installed because the new version could not run on this computer."
+msgstr "新版本无法在此电脑上运行，因此未安装更新。"
+
+msgid "The previous version could not be restored: {}"
+msgstr "无法恢复以前的版本：{}"
+
+msgid "Lyra {} did not start correctly"
+msgstr "Lyra {} 未能正常启动"
+
+msgid "The new version closed before it finished starting. Lyra {} is still on this computer and can be restored. Your packages, keys and settings are kept."
+msgstr "新版本在完成启动之前就关闭了。Lyra {} 仍在此电脑上，可以恢复。您的加密包、密钥和设置都会保留。"
+
+msgid "Restore Lyra {}"
+msgstr "恢复 Lyra {}"
+
 msgid "The update could not be installed: {}"
 msgstr "无法安装更新：{}"
 
@@ -1717,11 +1732,20 @@ msgstr "请勿安装 Lyra {}"
 msgid "Lyra {} cannot be installed"
 msgstr "无法安装 Lyra {}"
 
+msgid "Lyra {} is not compatible"
+msgstr "Lyra {} 不兼容"
+
 msgid "This update cannot be installed because the signature does not match the Lyra signing key. The release may not come from the developer of Lyra. Do not download or install this version manually. The installed version of Lyra is not affected."
 msgstr "由于签名与 Lyra 的签名密钥不匹配，无法安装此更新。此版本可能并非来自 Lyra 的开发者。请勿手动下载或安装此版本。已安装的 Lyra 不受影响。"
 
 msgid "This update cannot be installed because the signature file is missing. The release may still be uploading. Check again later."
 msgstr "由于缺少签名文件，无法安装此更新。此版本可能仍在上传。请稍后再次检查。"
+
+msgid "This release does not include a version of Lyra for this operating system. The next compatible update will be offered as usual. The installed version of Lyra is not affected."
+msgstr "此发布不包含适用于此操作系统的 Lyra 版本。下一个兼容的更新会照常提供。已安装的 Lyra 版本不受影响。"
+
+msgid "This version closed before it finished starting, and the previous version of Lyra was restored. It will not be offered again. The next update will be offered as usual."
+msgstr "此版本在完成启动之前就关闭了，因此已恢复以前的 Lyra 版本。此版本不会再次提供。下一个更新会照常提供。"
 
 msgid "This update cannot be installed because the update information is missing or incomplete. The release may still be uploading. Check again later."
 msgstr "由于更新信息缺失或不完整，无法安装此更新。此版本可能仍在上传。请稍后再次检查。"
@@ -1731,6 +1755,12 @@ msgstr "由于签名不匹配，无法安装此更新。请勿手动安装此版
 
 msgid "This update cannot be installed because the signature file is missing."
 msgstr "由于缺少签名文件，无法安装此更新。"
+
+msgid "This update is not compatible with this operating system."
+msgstr "此更新与此操作系统不兼容。"
+
+msgid "This update did not start correctly on this computer, so the previous version was restored."
+msgstr "此更新未能在此电脑上正常启动，因此已恢复以前的版本。"
 
 msgid "This update cannot be installed because the update information is missing."
 msgstr "由于缺少更新信息，无法安装此更新。"
@@ -1764,6 +1794,12 @@ msgstr "缺少签名"
 
 msgid "Wrong key"
 msgstr "密钥不符"
+
+msgid "Other system"
+msgstr "其他系统"
+
+msgid "Failed"
+msgstr "启动失败"
 
 msgid "Some items were not included"
 msgstr "部分项目未包含在内"

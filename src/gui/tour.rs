@@ -275,6 +275,28 @@ pub fn start_if_requested() {
             ui.set_confirm_open(true);
         })),
         (500, Box::new(snap("15e4-blocked-message", &dir))),
+        // the newest release is for other systems, with and without another
+        (100, Box::new(|ui| {
+            ui.set_confirm_open(false);
+            ui.set_mock_blocked(4);
+            with_app(|app| app.show_update_status());
+        })),
+        (600, Box::new(snap("15e4b-other-system-only", &dir))),
+        (100, Box::new(|ui| ui.set_confirm_open(true))),
+        (500, Box::new(snap("15e4c-other-system-message", &dir))),
+        // it was installed, didn't start, and was replaced again
+        (100, Box::new(|ui| {
+            ui.set_confirm_open(false);
+            ui.set_mock_update(true);
+            ui.set_mock_blocked(5);
+            with_app(|app| app.show_update_status());
+        })),
+        (600, Box::new(snap("15e4d-did-not-start", &dir))),
+        (100, Box::new(|ui| {
+            ui.set_mock_update(false);
+            ui.set_confirm_open(true);
+        })),
+        (500, Box::new(snap("15e4e-did-not-start-message", &dir))),
         (100, Box::new(|ui| {
             ui.set_confirm_open(false);
             ui.set_mock_update(true);

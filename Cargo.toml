@@ -1,6 +1,6 @@
 [package]
 name = "lyra"
-version = "0.9.3"
+version = "0.10.0"
 edition = "2024"
 
 [dependencies]
@@ -42,6 +42,12 @@ zeroize = "1.9.2"
 [target.'cfg(any(target_os = "macos", target_os = "linux"))'.dependencies]
 # copying the "downloaded from the internet" mark onto extracted files; already used by tar
 xattr = "1.7.0"
+
+[target.'cfg(target_os = "linux")'.dependencies]
+# Not used directly, already part of Slint. This has it load fontconfig when
+# Lyra starts instead of linking it, so building for Linux doesn't need a
+# Linux system's libraries (scripts/release.sh).
+fontique = { version = "0.12.0", default-features = false, features = ["fontconfig-dlopen"] }
 
 [dev-dependencies]
 # the passphrase prompts of examples/release.rs

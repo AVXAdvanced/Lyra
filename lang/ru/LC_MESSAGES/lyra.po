@@ -1499,6 +1499,21 @@ msgstr "Обновление не установлено, так как загр
 msgid "The update was not installed because the archive does not contain Lyra."
 msgstr "Обновление не установлено, так как архив не содержит Lyra."
 
+msgid "The update was not installed because the new version could not run on this computer."
+msgstr "Обновление не установлено, так как новую версию не удалось запустить на этом компьютере."
+
+msgid "The previous version could not be restored: {}"
+msgstr "Не удалось восстановить предыдущую версию: {}"
+
+msgid "Lyra {} did not start correctly"
+msgstr "Lyra {} не запустилась должным образом"
+
+msgid "The new version closed before it finished starting. Lyra {} is still on this computer and can be restored. Your packages, keys and settings are kept."
+msgstr "Новая версия закрылась, не завершив запуск. Lyra {} всё ещё находится на этом компьютере, и её можно восстановить. Ваши пакеты, ключи и настройки сохранятся."
+
+msgid "Restore Lyra {}"
+msgstr "Восстановить Lyra {}"
+
 msgid "The update could not be installed: {}"
 msgstr "Не удалось установить обновление: {}"
 
@@ -1769,11 +1784,20 @@ msgstr "Не устанавливайте Lyra {}"
 msgid "Lyra {} cannot be installed"
 msgstr "Невозможно установить Lyra {}"
 
+msgid "Lyra {} is not compatible"
+msgstr "Lyra {} несовместима"
+
 msgid "This update cannot be installed because the signature does not match the Lyra signing key. The release may not come from the developer of Lyra. Do not download or install this version manually. The installed version of Lyra is not affected."
 msgstr "Это обновление нельзя установить, так как подпись не соответствует ключу подписи Lyra. Возможно, выпуск создан не разработчиком Lyra. Не скачивайте и не устанавливайте эту версию вручную. Установленная версия Lyra не затронута."
 
 msgid "This update cannot be installed because the signature file is missing. The release may still be uploading. Check again later."
 msgstr "Это обновление нельзя установить, так как отсутствует файл подписи. Возможно, выпуск ещё загружается. Проверьте обновления позже."
+
+msgid "This release does not include a version of Lyra for this operating system. The next compatible update will be offered as usual. The installed version of Lyra is not affected."
+msgstr "Этот выпуск не содержит версии Lyra для этой операционной системы. Следующее совместимое обновление будет предложено как обычно. Установленная версия Lyra не затронута."
+
+msgid "This version closed before it finished starting, and the previous version of Lyra was restored. It will not be offered again. The next update will be offered as usual."
+msgstr "Эта версия закрылась, не завершив запуск, и была восстановлена предыдущая версия Lyra. Она больше не будет предлагаться. Следующее обновление будет предложено как обычно."
 
 msgid "This update cannot be installed because the update information is missing or incomplete. The release may still be uploading. Check again later."
 msgstr "Это обновление нельзя установить, так как сведения об обновлении отсутствуют или неполны. Возможно, выпуск ещё загружается. Проверьте обновления позже."
@@ -1783,6 +1807,12 @@ msgstr "Это обновление нельзя установить, так к
 
 msgid "This update cannot be installed because the signature file is missing."
 msgstr "Это обновление нельзя установить, так как отсутствует файл подписи."
+
+msgid "This update is not compatible with this operating system."
+msgstr "Это обновление несовместимо с этой операционной системой."
+
+msgid "This update did not start correctly on this computer, so the previous version was restored."
+msgstr "Это обновление не запустилось должным образом на этом компьютере, поэтому была восстановлена предыдущая версия."
 
 msgid "This update cannot be installed because the update information is missing."
 msgstr "Это обновление нельзя установить, так как отсутствуют сведения об обновлении."
@@ -1816,6 +1846,12 @@ msgstr "Без подп."
 
 msgid "Wrong key"
 msgstr "Неверный"
+
+msgid "Other system"
+msgstr "Другая ОС"
+
+msgid "Failed"
+msgstr "Сбой"
 
 msgid "Some items were not included"
 msgstr "Некоторые объекты не включены"

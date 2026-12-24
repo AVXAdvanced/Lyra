@@ -224,7 +224,11 @@ Changes are saved immediately.
 
 **Updates** shows the installed version and checks GitHub for new releases. By default, Lyra checks when it starts, every hour while it's open, and when you open the Updates page (starting Lyra or opening the page again within 5 minutes of a check doesn't check again). If a check fails, for example because you're offline, Lyra tries again after a minute, then less and less often, up to once an hour. Turn off **Check automatically** under **Options…** to check only when you click **Check now** or change **Include pre-releases**. That option, in the same place, also offers test versions published as pre-releases on GitHub; they're marked as such on the Updates page. The check contacts only GitHub (`api.github.com` for the list of releases, and `github.com` for the small signed file that comes with each one, or for the newest release if the list can't be loaded) and sends nothing about you or your files, only the version of Lyra you're using. When a new version is found, the Updates page shows its release notes, formatted as on GitHub (headings, lists, bold, links and so on; links open only web pages, and only after Lyra shows the address and you confirm), and a badge with an arrow appears at the top right of the window; a small red dot on it means you haven't looked at that release yet, and disappears once you open the Updates page.
 
-On macOS, **Update to Lyra …** downloads the new version, checks it, replaces the installed app and restarts Lyra, with a window showing the progress. Lyra has to be in a folder you can write to (Applications is, for an administrator account). If it isn't, the update stops before anything is replaced and offers the release page instead, to download it yourself. On Windows and Linux, the button opens that page directly. Some releases are marked:
+**Update to Lyra …** downloads the new version, checks it, replaces the installed app and restarts Lyra, with a window showing the progress. Lyra has to be in a folder you can write to (on macOS, Applications is, for an administrator account; on Windows, Program Files isn't). If it isn't, the update stops before anything is replaced and offers the release page instead, to download it yourself. In a version you built yourself for a system without official releases, such as Linux on ARM, there's nothing to update to.
+
+The previous version is only deleted once the new one has been running for about ten seconds. If the new version closes before that without you having quit it, the previous one asks whether to **restore** it or to **try again**. Restoring puts it back where it was, and Lyra doesn't offer the version that failed again. This works from the second update on after installing a version that has it, since it's always the older version that does the watching.
+
+Some releases are marked:
 
 - **Important**: a red banner appears next to "Lyra" at the top of the window, and Lyra reminds you each time it starts until you've updated.
 - **Manual**: the release has to be downloaded and installed by hand, so Lyra only opens its page and won't install it itself.
@@ -232,6 +236,8 @@ On macOS, **Update to Lyra …** downloads the new version, checks it, replaces 
 Only releases signed by Lyra's developer are offered at all; see [Security](#security). If there's a newer version that Lyra can't offer, it's shown above the newest one it can, with the reason. Click it for more:
 
 - **The signature file is missing** or **the update information is missing** (amber): the release may still be uploading. Check again later.
+- **Not compatible with this operating system** (amber): the release has no download for your system. The next one that does is offered as usual.
+- **Did not start correctly** (amber): you installed that version, it didn't start, and you went back to the previous one.
 - **The signature does not match** (red): the release may not come from Lyra's developer. Do not download or install that version manually. Lyra also warns you once about each such version, and the badge turns into a red warning triangle.
 
 A release that is signed, but made in a way your version of Lyra is too old to understand, is offered as a **Manual** one.
@@ -342,7 +348,7 @@ What Lyra checks for:
 - **Secret keys** are only read from the credential store when they're used, never written to disk in readable form, and wiped from memory after use where possible.
 - **Passwords in memory**: the password fields are cleared as soon as you submit, and the password is passed around as a secret type rather than a plain string.
 - **Slow guessing**: age tunes the scrypt cost so that deriving the key takes about a second on the machine making the package. This makes brute-force attempts expensive.
-- **Updates** are signed. Every release Lyra offers comes with a manifest (`lyra-update.json`) listing its version, how it's offered and the size and SHA-256 of the archive Lyra updates itself from, signed with an Ed25519 release key that only the developer holds. Lyra has the public halves of a main and a backup release key built in, and never offers a release whose manifest isn't signed by one of them, so someone who took over the GitHub account or repository still couldn't get an update installed. Before installing, Lyra fetches the manifest again, checks the download's size and checksum against it, only unpacks plain files and folders inside `Lyra.app`, checks the new app's identifier and version, and refuses anything that isn't newer than the installed version. The old app is only replaced once all of that passes, by renaming, and is put back if the new one can't be moved into place. The disk image isn't listed in the manifest, so a download you install by hand isn't covered by this signature.
+- **Updates** are signed. Every release Lyra offers comes with a manifest (`lyra-update.json`) listing its version, how it's offered and the size and SHA-256 of the archive Lyra updates itself from, signed with an Ed25519 release key that only the developer holds. Lyra has the public halves of a main and a backup release key built in, and never offers a release whose manifest isn't signed by one of them, so someone who took over the GitHub account or repository still couldn't get an update installed. Before installing, Lyra fetches the manifest again, checks the download's size and checksum against it, only unpacks plain files and folders inside `Lyra.app`, checks the new app's identifier and version, and refuses anything that isn't newer than the installed version. On Windows the download is the program itself, and on Linux only plain files in one folder are unpacked. The new version then has to start and name its version. The old app is only replaced once all of that passes, by renaming, and is put back if the new one can't be moved into place, or, if you choose to, when it doesn't start. Only the version that was just replaced can come back that way, never an older one. The disk image isn't listed in the manifest, so a download you install by hand isn't covered by this signature.
 
 > [!WARNING]
 > The **contents** of a package are hidden, file names and sizes included. The **size of the package itself** is not, so anyone with access to the file can estimate how much data it contains. Lyra itself hasn't been audited; only age has.
@@ -392,6 +398,8 @@ cargo run --example render_icon -- assets/lyra_win_lin.svg assets/lyra_win_lin.i
 sips -Z 240 assets/lyra_logo.png --out assets/lyra_logo_small.png
 ```
 
+After changing the macOS icon, also copy the `Lyra.icns` that `scripts/macos-bundle.sh` makes from it (in `Lyra.app/Contents/Resources`) to `assets/lyra_mac.icns`. Only a Mac can make one, so that copy is what other systems use.
+
 On Linux, History needs a Secret Service provider running (GNOME Keyring and KWallet both work). Without one, History is unavailable but everything else works. Lyra connects to it once, so if you start one while Lyra is open, restart Lyra.
 
 Dependencies are built with full optimisation even in debug builds, because scrypt and ChaCha20 are very slow without it. This also keeps `cargo run` performance close to a release build.
@@ -401,10 +409,26 @@ Dependencies are built with full optimisation even in debug builds, because scry
 A release is built, packed and signed with:
 
 ```bash
-scripts/release.sh normal      # or important, manual, hidden
+scripts/release.sh all normal      # Windows, Linux and macOS
+scripts/release.sh win important   # only Windows; or lin, mac
 ```
 
-This builds the disk image as above, packs the same app as `Lyra-<version>-macos.tar.gz` (what Lyra updates itself from), and writes `lyra-update.json` and its signature `lyra-update.json.sig`. All four files end up in `target/release-upload/<version>/`, to be uploaded to the GitHub release tagged with the version. A version with a suffix, such as `0.5.0-beta.1`, should be published as a pre-release on GitHub: Lyra only offers those to people who turned on **Include pre-releases**, and sorts them before the release they lead up to. The level decides how Lyra offers the release: `normal`, `important` (red banner and a reminder at each start), `manual` (Lyra only opens the release page), or `hidden` (Lyra doesn't offer it at all). A release without a valid signed manifest is never offered; Lyra tells users that it isn't finished, or, if the signature doesn't match, not to install it. That includes a release signed with a new key that the user's version doesn't know yet, so first publish one that has the new key and is signed with an old one.
+The second word is the level: `normal`, `important`, `manual` or `hidden`. The script runs on all three systems (on Windows in Git Bash) and builds for the others from there, with [Zig](https://ziglang.org/download/) and `cargo install --locked cargo-zigbuild`. It says what's missing before it starts. The files end up in `target/release-upload/<version>/`:
+
+| System | Files |
+|---|---|
+| Windows, 64-bit | `Lyra.exe` |
+| Linux, 64-bit, glibc 2.28 or later | `Lyra-<version>-linux-x64.tar.gz`, with an `install.sh` that adds Lyra to the applications menu |
+| macOS, Intel and Apple Silicon | `Lyra-<version>.dmg`, and `Lyra-<version>-macos.tar.gz` for updating |
+| all | `lyra-update.json` and its signature `lyra-update.json.sig` |
+
+macOS is best built on a Mac. Elsewhere there's no disk image, and it needs `SDKROOT` set to Apple's macOS SDK, which Apple licenses only for use on its own computers, and `cargo install --locked apple-codesign`.
+
+Building one system adds to what's already there for the others and signs it all again with the level given last, as long as the source hasn't changed in between; otherwise the folder is emptied first. Without the release key, or with `--unsigned`, the files are built but not signed. With `--backup`, the backup key signs.
+
+Upload all the files to the GitHub release tagged with the version. Systems that a release has no files for aren't offered it. Lyra 0.9.3 and earlier don't know that yet and would point Mac users to a release without a Mac download, so releases should include macOS for now.
+
+A version with a suffix, such as `0.5.0-beta.1`, should be published as a pre-release on GitHub: Lyra only offers those to people who turned on **Include pre-releases**, and sorts them before the release they lead up to. The level decides how Lyra offers the release: `normal`, `important` (red banner and a reminder at each start), `manual` (Lyra only opens the release page), or `hidden` (Lyra doesn't offer it at all). A release without a valid signed manifest is never offered; Lyra tells users that it isn't finished, or, if the signature doesn't match, not to install it. That includes a release signed with a new key that the user's version doesn't know yet, so first publish one that has the new key and is signed with an old one.
 
 Signing asks for the passphrase of the release key in `~/.lyra-release/`, outside the repository. The keys are made once with `cargo run --example release -- keygen`, which prints the public halves for `PUBLIC_KEYS` in `src/release.rs`. After publishing, `cargo run --example release -- check` downloads the release from GitHub and checks it exactly as Lyra does. See `examples/release.rs` for details.
 
@@ -436,7 +460,7 @@ cargo test
 
 `tests/keys.rs` checks that key-locked packages open with any of their keys and with no others, that password and key packages can't be confused, that tampering is caught, and that key files, recovery keys and public key files round-trip (including a generated passphrase typed with different capitalisation, spacing and look-alike characters).
 
-There are also unit tests for the key list (secrets never reach `keys.json`, a damaged list is never overwritten) and for History (it stays encrypted on disk, is private on Unix, prunes and de-duplicates correctly, and forgets names when asked), for update version comparison, for update manifests (unknown keys, tampering and manifests for another version are refused, and releases that can't be offered are told apart by reason) and for installing updates (archives with links or paths outside the app are refused, and a wrong version leaves the installed app untouched).
+There are also unit tests for the key list (secrets never reach `keys.json`, a damaged list is never overwritten) and for History (it stays encrypted on disk, is private on Unix, prunes and de-duplicates correctly, and forgets names when asked), for update version comparison, for update manifests (unknown keys, tampering and manifests for another version are refused, and releases that can't be offered are told apart by reason) and for installing updates (archives with links or paths outside the app are refused, and a wrong version, or one that can't run, leaves the installed app untouched), and for going back to the previous version (only when the new one ends without reporting that it works, and nothing is deleted before that).
 
 ## Using the core as a Rust library
 
@@ -507,7 +531,8 @@ src/
     ├── key_screens.rs  the Keys page and its dialogs
     ├── settings.rs  reading and writing settings.conf
     ├── updates.rs   GitHub release check
-    ├── install.rs   installing an update and restarting into it (macOS)
+    ├── install.rs   installing an update and restarting into it
+    ├── rollback.rs  watching a new version start, and going back if it doesn't
     ├── notes.rs     release notes: Markdown into blocks the Updates page shows
     ├── build_info.rs  the commit, compiler and libraries of this build
     ├── i18n.rs      translations for text made in Rust

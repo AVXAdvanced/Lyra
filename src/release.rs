@@ -114,13 +114,40 @@ impl Manifest {
         let platform = platform()?;
         self.files.iter().find(|f| f.platform == platform)
     }
+
+    /// Whether the release is for this platform. One that doesn't list any
+    /// files (only a manual one can) doesn't say, so it may be.
+    pub fn is_for_this_platform(&self) -> bool {
+        self.files.is_empty() || self.asset_for_this_platform().is_some()
+    }
 }
 
-/// The name of this build's platform in a manifest. Only platforms Lyra can
-/// install updates on have one.
+/// The platforms releases are made for, by their name in a manifest, with
+/// the file Lyra updates itself from. It's also what `examples/release.rs`
+/// signs: a file under any other name isn't part of a release.
+pub fn downloads(version: &str) -> [(&'static str, String); 3] {
+    [
+        // one universal app for Intel and Apple Silicon
+        ("macos", format!("Lyra-{version}-macos.tar.gz")),
+        // The program itself, which is all there is to install. Without the
+        // version: an update keeps the name the file already has.
+        ("windows-x64", "Lyra.exe".to_string()),
+        ("linux-x64", format!("Lyra-{version}-linux-x64.tar.gz")),
+    ]
+}
+
+/// The name of this build's platform in a manifest, if releases are made
+/// for it.
 pub fn platform() -> Option<&'static str> {
-    // one universal app for Intel and Apple Silicon
-    if cfg!(target_os = "macos") { Some("macos") } else { None }
+    if cfg!(target_os = "macos") {
+        Some("macos")
+    } else if cfg!(all(target_os = "windows", target_arch = "x86_64")) {
+        Some("windows-x64")
+    } else if cfg!(all(target_os = "linux", target_arch = "x86_64")) {
+        Some("linux-x64")
+    } else {
+        None
+    }
 }
 
 /// The signature file: which key made the signature, and the signature.
@@ -334,6 +361,20 @@ mod tests {
             assert!(!is_safe_asset_name(bad), "{bad}");
         }
         assert!(is_safe_asset_name("Lyra-0.5.0-macos.tar.gz"));
+    }
+
+    #[test]
+    fn knows_which_releases_are_for_this_platform() {
+        let mut m: Manifest = serde_json::from_slice(&manifest("0.5.0")).unwrap();
+        m.files[0].platform = "amiga".into();
+        assert!(!m.is_for_this_platform());
+        m.files.clear();
+        assert!(m.is_for_this_platform());
+        let names = downloads("0.5.0");
+        assert!(names.iter().all(|(_, name)| is_safe_asset_name(name)));
+        if let Some(platform) = platform() {
+            assert!(names.iter().any(|(p, _)| *p == platform));
+        }
     }
 
     /// Two different, valid Ed25519 public keys: main, then backup.

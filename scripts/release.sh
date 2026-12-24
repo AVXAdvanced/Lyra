@@ -1,53 +1,207 @@
 #!/bin/sh
-# Builds, packs and signs a release of the version in Cargo.toml, ready to
-# upload to GitHub:
+# Builds, packs and signs a release of the version in Cargo.toml:
 #
-#     scripts/release.sh normal|important|manual|hidden [--backup]
+#     scripts/release.sh win|lin|mac|all normal|important|manual|hidden [--backup | --unsigned]
 #
-# 1. scripts/macos-dmg.sh: the universal app and the disk image.
-# 2. examples/release.rs pack: the app as the .tar.gz Lyra updates itself from.
-# 3. examples/release.rs sign: the manifest (version, level, file checksums),
-#    signed with the main release key, or the backup key with --backup. This
-#    asks for the key's passphrase.
+#     scripts/release.sh all normal       # everything, for a public release
+#     scripts/release.sh win important    # only Windows
 #
-# Everything to upload ends up in target/release-upload/<version>/. The keys
-# are in ~/.lyra-release/ (made once with `cargo run --example release --
-# keygen`) and are never read by anything but step 3.
+# It runs on macOS, Linux and Windows (in Git Bash), and builds for all three
+# from any of them:
+#
+#   win   Lyra.exe, for 64-bit Windows
+#   lin   Lyra-<version>-linux-x64.tar.gz, for 64-bit Linux with glibc 2.28
+#         or later (2018)
+#   mac   Lyra-<version>.dmg and Lyra-<version>-macos.tar.gz, for Intel and
+#         Apple Silicon. Away from a Mac there's no .dmg, as Finder lays it
+#         out, and it needs SDKROOT (Apple's macOS SDK, which Apple licenses
+#         for use on its own computers) and rcodesign.
+#
+# Everything ends up in target/release-upload/<version>/. Building one system
+# keeps what's there for the others, as long as it was built from the same
+# source, and signs it all together: a release has one manifest and one
+# level, the last one given.
+#
+# Signing (examples/release.rs) asks for the passphrase of the release key in
+# ~/.lyra-release/, or of the backup key with --backup. Without the key, or
+# with --unsigned, the files are built but not signed, and Lyra won't offer
+# them.
 set -eu
 
-level=${1:-}
+fail() {
+    echo "release: $*" >&2
+    exit 1
+}
+
+usage() {
+    echo "usage: scripts/release.sh win|lin|mac|all normal|important|manual|hidden [--backup | --unsigned]" >&2
+    exit 2
+}
+
+[ $# -ge 2 ] && [ $# -le 3 ] || usage
+case "$1" in
+    win | lin | mac) systems=$1 ;;
+    all) systems="win lin mac" ;;
+    *) usage ;;
+esac
+level=$2
 case "$level" in
     normal | important | manual | hidden) ;;
-    *)
-        echo "usage: scripts/release.sh normal|important|manual|hidden [--backup]" >&2
-        exit 2
-        ;;
+    *) usage ;;
 esac
-backup=${2:-}
-if [ -n "$backup" ] && [ "$backup" != "--backup" ]; then
-    echo "release: the second argument can only be --backup" >&2
-    exit 2
-fi
+key=main
+case "${3:-}" in
+    "") ;;
+    --backup) key=backup ;;
+    --unsigned) key="" ;;
+    *) usage ;;
+esac
 
 root=$(cd "$(dirname "$0")/.." && pwd)
 cd "$root"
 version=$(sed -n 's/^version = "\(.*\)"$/\1/p' Cargo.toml | head -n 1)
 out="target/release-upload/$version"
+win_target=x86_64-pc-windows-gnu
+lin_target=x86_64-unknown-linux-gnu
+glibc=2.28
 
-if [ ! -f "$HOME/.lyra-release/main.key" ] && [ -z "$backup" ]; then
-    echo "release: no release key in ~/.lyra-release; make them once with: cargo run --example release -- keygen" >&2
-    exit 1
+on_mac=""
+[ "$(uname -s)" = Darwin ] && on_mac=1
+
+# ---- what's needed, before anything is built ----
+
+missing=""
+need() { # command, how to get it
+    command -v "$1" >/dev/null 2>&1 || missing="$missing
+  $1: $2"
+}
+need_target() {
+    printf '%s\n' "$installed" | grep -qx "$1" || missing="$missing
+  the Rust target $1: rustup target add $1"
+}
+need_zig() {
+    need "${CARGO_ZIGBUILD_ZIG_PATH:-zig}" "https://ziglang.org/download/"
+    need cargo-zigbuild "cargo install --locked cargo-zigbuild"
+}
+command -v rustup >/dev/null 2>&1 || fail "rustup is missing: https://rustup.rs"
+installed=$(rustup target list --installed | tr -d '\r')
+for system in $systems; do
+    case "$system" in
+        win)
+            need_zig
+            need_target "$win_target"
+            ;;
+        lin)
+            need_zig
+            need_target "$lin_target"
+            ;;
+        mac)
+            need_target x86_64-apple-darwin
+            need_target aarch64-apple-darwin
+            if [ -z "$on_mac" ]; then
+                need_zig
+                need rcodesign "cargo install --locked apple-codesign"
+                [ -d "${SDKROOT:-}/System/Library/Frameworks" ] || missing="$missing
+  SDKROOT: set it to a macOS SDK (MacOSX.sdk). Apple licenses it for use on Apple computers, so mac is best built on one"
+            fi
+            ;;
+    esac
+done
+[ -z "$missing" ] || fail "to build this ($1), first install:$(printf '%s\n' "$missing" | awk '!seen[$0]++')"
+
+if [ -n "$key" ] && [ ! -f "$HOME/.lyra-release/$key.key" ]; then
+    echo "release: there is no $key release key in ~/.lyra-release, so this will not be signed" >&2
+    key=""
 fi
 
-rm -rf "$out"
+# ---- the upload folder ----
+
+# What the source looked like: the commit, and any changes since. Files built
+# from something else can't be part of the same release.
+source_id() {
+    set -- src ui lang assets scripts build.rs Cargo.toml Cargo.lock
+    git rev-parse HEAD
+    git diff --no-ext-diff --no-color --binary HEAD -- "$@" | git hash-object --stdin
+    git ls-files --others --exclude-standard -- "$@" | git hash-object --stdin-paths
+}
+source=$(source_id)
+stamp="target/release-upload/.$version.source"
 mkdir -p "$out"
-dmg=$(scripts/macos-dmg.sh | tail -n 1)
-cp "$dmg" "$out/"
-cargo run --quiet --example release -- pack
-# shellcheck disable=SC2086
-cargo run --quiet --example release -- sign "$level" $backup
+if [ "$(cat "$stamp" 2>/dev/null)" != "$source" ]; then
+    rm -rf "$out"
+    mkdir -p "$out"
+    printf '%s\n' "$source" >"$stamp"
+fi
+# neither covers what's about to be built
+rm -f "$out/lyra-update.json" "$out/lyra-update.json.sig"
+
+# ---- building ----
+
+# The compiler writes source paths into the binary (for panic messages), and
+# they'd include this checkout's location and your home folder, so your user
+# name. Rewrite them, as scripts/macos-dmg.sh does. Windows programs see
+# other paths than Git Bash.
+native() {
+    if command -v cygpath >/dev/null 2>&1; then cygpath -w "$1"; else printf '%s' "$1"; fi
+}
+# separated by a character that can't be in a path, so spaces can
+sep=$(printf '\037')
+neutral="--remap-path-prefix=$(native "$HOME")=~"
+neutral="$neutral$sep--remap-path-prefix=$(native "${CARGO_HOME:-$HOME/.cargo}")=cargo"
+neutral="$neutral$sep--remap-path-prefix=$(native "$root")=."
+
+cross_build() { # target, then more arguments
+    CARGO_ENCODED_RUSTFLAGS="$neutral" cargo zigbuild --release --bin lyra --target "$@"
+}
+
+# The build's program is always at target/<target>/release/.
+pack() {
+    cargo run --quiet --example release -- pack "$@" >/dev/null
+}
+
+build_win() {
+    cross_build "$win_target"
+    pack win "target/$win_target/release/lyra.exe"
+}
+
+build_lin() {
+    cross_build "$lin_target.$glibc"
+    pack lin "target/$lin_target/release/lyra"
+}
+
+build_mac() {
+    if [ -n "$on_mac" ]; then
+        dmg=$(scripts/macos-dmg.sh | tail -n 1)
+        cp "$dmg" "$out/"
+        pack mac target/release/universal/Lyra.app
+    else
+        cross_build universal2-apple-darwin
+        app=$(scripts/macos-bundle.sh target/universal2-apple-darwin/release/lyra)
+        pack mac "$app"
+    fi
+}
+
+for system in $systems; do
+    echo "release: building Lyra $version ($system)" >&2
+    "build_$system"
+done
+[ "$(source_id)" = "$source" ] || fail "the source changed during the build; run this again"
+
+# ---- signing, and what came of it ----
+
+if [ -n "$key" ]; then
+    option=""
+    [ "$key" = backup ] && option=--backup
+    # shellcheck disable=SC2086
+    result=$(cargo run --quiet --example release -- sign "$level" $option)
+else
+    result="Not signed."
+fi
 
 echo
-echo "Next: create the GitHub release tagged $version, upload every file in"
-echo "$out, publish it, then check it with:"
-echo "    cargo run --example release -- check"
+echo "$root/$out"
+for file in "$out"/*; do
+    size=$(wc -c <"$file")
+    printf '  %-36s %s\n' "$(basename "$file")" "$(awk -v n="$size" 'BEGIN { if (n < 1048576) printf "%.1f KB", n / 1024; else printf "%.1f MB", n / 1048576 }')"
+done
+echo "$result"

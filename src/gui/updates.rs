@@ -3,8 +3,9 @@
 //! A release is only offered if it carries a manifest signed with one of
 //! the release keys (see `lyra::release`). The manifest says how the update is
 //! offered: normally, as important, as a manual download, or not at all.
-//! Releases without one, or with a signature that doesn't check out, are
-//! skipped as if they didn't exist.
+//! Releases without one, with a signature that doesn't check out, or without
+//! a download for this system are passed over for the newest one that can be
+//! installed; the Updates page says so.
 //!
 //! Checks are cheap but not free (GitHub allows 60 unauthenticated requests
 //! an hour per address), so automatic ones are spaced out by [`is_due`]. It
@@ -31,9 +32,9 @@ pub const TRANSLATIONS_URL: &str = "https://github.com/AVXAdvanced/Lyra#translat
 /// The newest releases, newest first (drafts aren't listed without a login).
 const RELEASES_API: &str = "https://api.github.com/repos/AVXAdvanced/Lyra/releases?per_page=30";
 /// How many releases newer than the running one have their manifest fetched
-/// at most, looking past hidden ones. Manifests are downloads, not API
+/// at most, looking past hidden ones and ones for other systems. Manifests are downloads, not API
 /// requests, so they don't count against GitHub's hourly limit.
-const MAX_CANDIDATES: usize = 5;
+const MAX_CANDIDATES: usize = 10;
 
 /// Redirects to the page of the newest release that isn't a pre-release.
 /// Not part of the API, so its hourly limit doesn't apply.
@@ -238,24 +239,26 @@ fn manifest_error(e: VerifyError) -> ManifestError {
 /// `current`, not a pre-release unless `prereleases`, with a valid signed
 /// manifest that doesn't hide it. None in `latest` means there's none.
 ///
-/// Newer releases without such a manifest are in `Found::blocked`.
-pub fn check(current: &str, prereleases: bool) -> Result<Found, String> {
+/// Newer releases without such a manifest are in `Found::blocked`, and so are
+/// those that aren't for this system and `failed`, a version that has been
+/// tried and didn't start (see `rollback`).
+pub fn check(current: &str, prereleases: bool, failed: Option<&str>) -> Result<Found, String> {
     let agent: ureq::Agent = ureq::Agent::config_builder()
         .timeout_global(Some(CHECK_TIMEOUT))
         .user_agent(concat!("Lyra/", env!("CARGO_PKG_VERSION")))
         .build()
         .new_agent();
-    check_api(&agent, current, prereleases).or_else(|e| {
+    check_api(&agent, current, prereleases, failed).or_else(|e| {
         // The API's limit is shared by everyone behind the same address
         // (offices, VPNs), so it can be used up through no fault of ours.
-        check_latest_page(&agent, current).ok_or(e)
+        check_latest_page(&agent, current, failed).ok_or(e)
     })
 }
 
 /// Finds the newest full release without GitHub's API, as long as it's newer
 /// than `current` and not hidden. `None` says nothing about being up to date:
 /// this can't look past a hidden release and doesn't know about pre-releases.
-fn check_latest_page(agent: &ureq::Agent, current: &str) -> Option<Found> {
+fn check_latest_page(agent: &ureq::Agent, current: &str, failed: Option<&str>) -> Option<Found> {
     let response = agent.head(LATEST_PAGE).call().ok()?;
     let url = response.get_uri().to_string();
     let tag = url.strip_prefix(REPO_URL)?.strip_prefix("/releases/tag/")?;
@@ -271,11 +274,11 @@ fn check_latest_page(agent: &ureq::Agent, current: &str) -> Option<Found> {
         has_manifest: true,
         has_signature: true,
     };
-    let found = pick(vec![candidate], |tag, version| fetch_manifest(agent, tag, version)).ok()?;
+    let found = pick(vec![candidate], failed, |tag, version| fetch_manifest(agent, tag, version)).ok()?;
     (found.latest.is_some() || found.blocked.is_some()).then_some(Found { complete: false, ..found })
 }
 
-fn check_api(agent: &ureq::Agent, current: &str, prereleases: bool) -> Result<Found, String> {
+fn check_api(agent: &ureq::Agent, current: &str, prereleases: bool, failed: Option<&str>) -> Result<Found, String> {
     let mut response = match agent.get(RELEASES_API).header("Accept", "application/vnd.github+json").call() {
         Ok(r) => r,
         // GitHub answers 404 when a repository has no releases yet.
@@ -285,7 +288,7 @@ fn check_api(agent: &ureq::Agent, current: &str, prereleases: bool) -> Result<Fo
     let json: serde_json::Value =
         response.body_mut().read_json().map_err(|_| tr!("The response from GitHub could not be read. Try again later."))?;
     let list = json.as_array().ok_or_else(|| tr!("The response from GitHub could not be read. Try again later."))?;
-    pick(candidates(list, current, prereleases), |tag, version| fetch_manifest(agent, tag, version))
+    pick(candidates(list, current, prereleases), failed, |tag, version| fetch_manifest(agent, tag, version))
 }
 
 /// A release that's newer than what's running, before its manifest is read.
@@ -337,12 +340,15 @@ fn candidates(list: &[serde_json::Value], current: &str, prereleases: bool) -> V
 /// signed manifest, by tag and version.
 fn pick(
     candidates: Vec<Candidate>,
+    failed: Option<&str>,
     mut fetch: impl FnMut(&str, &str) -> Result<Manifest, ManifestError>,
 ) -> Result<Found, String> {
     let mut found = Found { complete: true, ..Default::default() };
     let mut fetched = 0;
     for Candidate { mut release, has_manifest, has_signature } in candidates {
-        let problem = if !has_manifest {
+        let problem = if failed == Some(release.version.as_str()) {
+            Problem::DidNotStart
+        } else if !has_manifest {
             Problem::NoManifest
         } else if !has_signature {
             Problem::NoSignature
@@ -353,6 +359,7 @@ fn pick(
             fetched += 1;
             match fetch(&release.tag, &release.version) {
                 Ok(m) if m.importance == Importance::Hidden => continue,
+                Ok(m) if !m.is_for_this_platform() => Problem::OtherSystem,
                 Ok(m) => {
                     release.importance = m.importance;
                     release.has_download = m.asset_for_this_platform().is_some();
@@ -399,6 +406,10 @@ pub enum Problem {
     /// It's not signed with a release key, or not for this release: it may
     /// not be from Lyra's developer at all.
     BadSignature,
+    /// There's nothing wrong with it, but it has no download for this system.
+    OtherSystem,
+    /// It was installed here and didn't start, so the user went back.
+    DidNotStart,
 }
 
 impl Problem {
@@ -446,6 +457,9 @@ pub struct Record {
     /// only warned about once.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub warned: Option<String>,
+    /// The version that didn't start here, so it's not offered again.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub failed: Option<String>,
 }
 
 impl Record {
@@ -466,7 +480,28 @@ impl Record {
         if record.blocked.as_ref().is_some_and(|b| !is_newer(&b.version, env!("CARGO_PKG_VERSION"))) {
             record.blocked = None;
         }
+        if record.failed.as_ref().is_some_and(|v| !is_newer(v, env!("CARGO_PKG_VERSION"))) {
+            record.failed = None;
+        }
         record
+    }
+
+    /// Saves that `version` was installed, didn't start and has been removed
+    /// again. Called while no other Lyra is running.
+    pub fn did_not_start(version: &str) {
+        let mut record = Self::load();
+        record.set_failed(version);
+        record.save();
+    }
+
+    fn set_failed(&mut self, version: &str) {
+        self.failed = Some(version.to_string());
+        if self.latest.as_ref().is_none_or(|r| r.version == version) {
+            self.latest = None;
+            self.blocked = Some(Blocked { version: shown_version(version), problem: Problem::DidNotStart });
+        }
+        // there may be an older one that's still newer than this
+        self.checked_at = 0;
     }
 
     /// Pre-releases were turned off: a pre-release found earlier is no
@@ -614,7 +649,7 @@ mod tests {
         Blocked, Candidate, Failures, Found, ManifestError, Problem, REPO_URL, Record, Release, Trigger, asset_url,
         candidates, is_due, is_newer, manifest_error, pick, releases_url, trusted_release_url,
     };
-    use lyra::release::{Importance, Manifest, VerifyError};
+    use lyra::release::{Asset, Importance, Manifest, VerifyError};
 
     /// What a check that found `release` gives.
     fn offer(release: super::Release) -> Found {
@@ -626,10 +661,10 @@ mod tests {
     #[test]
     #[ignore = "needs the network"]
     fn live_check() {
-        let latest = super::check("0.0.1", false).expect("GitHub answered").latest.expect("there are releases");
+        let latest = super::check("0.0.1", false, None).expect("GitHub answered").latest.expect("there are releases");
         assert!(!latest.version.is_empty() && latest.url.starts_with(super::REPO_URL));
         assert!(latest.importance != lyra::release::Importance::Hidden);
-        assert_eq!(super::check(&latest.version, false).unwrap().latest, None);
+        assert_eq!(super::check(&latest.version, false, None).unwrap().latest, None);
     }
 
     /// The way around the API, against the real GitHub:
@@ -638,9 +673,9 @@ mod tests {
     #[ignore = "needs the network"]
     fn live_latest_page() {
         let agent = super::agent();
-        let latest = super::check_latest_page(&agent, "0.0.1").and_then(|f| f.latest).expect("there's a signed release");
-        assert_eq!(latest.version, super::check("0.0.1", false).unwrap().latest.unwrap().version);
-        assert_eq!(super::check_latest_page(&agent, &latest.version), None);
+        let latest = super::check_latest_page(&agent, "0.0.1", None).and_then(|f| f.latest).expect("there's a signed release");
+        assert_eq!(latest.version, super::check("0.0.1", false, None).unwrap().latest.unwrap().version);
+        assert_eq!(super::check_latest_page(&agent, &latest.version, None), None);
     }
 
     #[test]
@@ -685,7 +720,7 @@ mod tests {
         list: Vec<Candidate>,
         fetch: impl FnMut(&str, &str) -> Result<Manifest, ManifestError>,
     ) -> (Option<String>, Option<(String, Problem)>) {
-        let found = pick(list, fetch).unwrap();
+        let found = pick(list, None, fetch).unwrap();
         assert!(found.complete);
         (found.latest.map(|r| r.version), found.blocked.map(|b| (b.version, b.problem)))
     }
@@ -720,7 +755,7 @@ mod tests {
     #[test]
     fn newer_format_is_offered_like_a_manual_release() {
         let fetch = |hidden| move |_: &str, _: &str| Err(manifest_error(VerifyError::Newer { hidden }));
-        let found = pick(vec![candidate("0.9.0", true, true)], fetch(false)).unwrap();
+        let found = pick(vec![candidate("0.9.0", true, true)], None, fetch(false)).unwrap();
         let release = found.latest.unwrap();
         assert_eq!((release.importance, release.installable()), (Importance::Manual, false));
         assert_eq!(found.blocked, None);
@@ -732,7 +767,46 @@ mod tests {
         let hidden = |_: &str, v: &str| Ok(manifest(v, Importance::Hidden));
         assert_eq!(picked(vec![candidate("0.9.0", true, true)], hidden), (None, None));
         let offline = |_: &str, _: &str| Err(ManifestError::Network("offline".into()));
-        assert_eq!(pick(vec![candidate("0.9.0", true, true)], offline), Err("offline".into()));
+        assert_eq!(pick(vec![candidate("0.9.0", true, true)], None, offline), Err("offline".into()));
+    }
+
+    /// A release for other systems is passed over like one that can't be
+    /// verified, whether or not there's an older one to offer instead.
+    #[test]
+    fn passes_over_releases_for_other_systems() {
+        let fetch = |_: &str, v: &str| {
+            let mut m = manifest(v, Importance::Normal);
+            let platform = if v == "0.9.1" { "amiga" } else { lyra::release::platform().unwrap_or("none") };
+            m.files.push(Asset { platform: platform.into(), name: "x".into(), size: 1, sha256: String::new() });
+            Ok(m)
+        };
+        let other = Some(("0.9.1".into(), Problem::OtherSystem));
+        assert_eq!(picked(vec![candidate("0.9.1", true, true)], fetch), (None, other.clone()));
+        if lyra::release::platform().is_some() {
+            let list = vec![candidate("0.9.1", true, true), candidate("0.9.0", true, true)];
+            assert_eq!(picked(list, fetch), (Some("0.9.0".into()), other));
+        }
+        assert!(!Problem::OtherSystem.is_serious());
+    }
+
+    #[test]
+    fn a_version_that_did_not_start_is_not_offered_again() {
+        let good = |_: &str, v: &str| Ok(manifest(v, Importance::Important));
+        let list = || vec![candidate("0.9.2", true, true), candidate("0.9.1", true, true), candidate("0.9.0", true, true)];
+        // the next one is, and so is an older one
+        assert_eq!(pick(list(), Some("0.9.1"), good).unwrap().latest.unwrap().version, "0.9.2");
+        let found = pick(list(), Some("0.9.2"), good).unwrap();
+        assert_eq!(found.latest.unwrap().version, "0.9.1");
+        assert_eq!(found.blocked, Some(Blocked { version: "0.9.2".into(), problem: Problem::DidNotStart }));
+
+        let mut record = Record::default();
+        record.update(5, offer(Release { version: "0.9.2".into(), ..super::mock(Importance::Normal) }));
+        record.set_failed("0.9.2");
+        assert_eq!((record.latest.clone(), record.checked_at), (None, 0));
+        assert_eq!(record.blocked.as_ref().map(|b| b.problem), Some(Problem::DidNotStart));
+        // a later check doesn't forget it
+        record.update(6, Found { complete: true, ..Default::default() });
+        assert_eq!(record.failed.as_deref(), Some("0.9.2"));
     }
 
     #[test]

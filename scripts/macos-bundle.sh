@@ -12,6 +12,9 @@
 #
 #     cargo run --example render_icon -- assets/lyra_mac.svg assets/lyra_mac.png
 #
+# and copy the Lyra.icns this makes from it, in Contents/Resources, to
+# assets/lyra_mac.icns: only a Mac can make one, so other systems use that.
+#
 # Prints the path of the bundle.
 set -eu
 
@@ -31,7 +34,11 @@ if [ -f "$svg" ] && [ "$svg" -nt "$png" ]; then
     echo "macos-bundle: assets/lyra_mac.svg is newer than its PNG; render it again (see the top of this script)" >&2
 fi
 icns="$app/Contents/Resources/Lyra.icns"
-if [ -f "$png" ]; then
+if [ -f "$png" ] && ! command -v iconutil >/dev/null 2>&1; then
+    # not on a Mac (scripts/release.sh): the copy made on one, see below
+    cp "$root/assets/lyra_mac.icns" "$icns"
+    icon_entry="<key>CFBundleIconFile</key><string>Lyra</string>"
+elif [ -f "$png" ]; then
     # only remade when the PNG changes
     if [ ! -f "$icns" ] || [ "$png" -nt "$icns" ]; then
         set_dir=$(mktemp -d)/Lyra.iconset
@@ -71,7 +78,14 @@ cat > "$app/Contents/Info.plist" <<EOF
 EOF
 
 # Seal the bundle with an ad-hoc signature so macOS sees one consistent app.
-codesign --force --sign - "$app" >/dev/null 2>&1 || true
+if command -v codesign >/dev/null 2>&1; then
+    codesign --force --sign - "$app" >/dev/null 2>&1 || true
+else
+    rcodesign sign "$app" >/dev/null 2>&1 || {
+        echo "macos-bundle: rcodesign couldn't sign $app; Apple Silicon Macs won't run it" >&2
+        exit 1
+    }
+fi
 
 # macOS caches app icons and doesn't notice a new one in place: mark the
 # bundle as changed and register it again, so Finder and the Dock reload it.

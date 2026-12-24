@@ -1483,6 +1483,21 @@ msgstr "L’aggiornamento non è stato installato perché il download non corris
 msgid "The update was not installed because the archive does not contain Lyra."
 msgstr "L’aggiornamento non è stato installato perché l’archivio non contiene Lyra."
 
+msgid "The update was not installed because the new version could not run on this computer."
+msgstr "L’aggiornamento non è stato installato perché la nuova versione non può essere eseguita su questo computer."
+
+msgid "The previous version could not be restored: {}"
+msgstr "Impossibile ripristinare la versione precedente: {}"
+
+msgid "Lyra {} did not start correctly"
+msgstr "Lyra {} non si è avviata correttamente"
+
+msgid "The new version closed before it finished starting. Lyra {} is still on this computer and can be restored. Your packages, keys and settings are kept."
+msgstr "La nuova versione si è chiusa prima di completare l’avvio. Lyra {} è ancora su questo computer e può essere ripristinata. I pacchetti, le chiavi e le impostazioni vengono mantenuti."
+
+msgid "Restore Lyra {}"
+msgstr "Ripristina Lyra {}"
+
 msgid "The update could not be installed: {}"
 msgstr "Impossibile installare l’aggiornamento: {}"
 
@@ -1743,11 +1758,20 @@ msgstr "Non installare Lyra {}"
 msgid "Lyra {} cannot be installed"
 msgstr "Impossibile installare Lyra {}"
 
+msgid "Lyra {} is not compatible"
+msgstr "Lyra {} non è compatibile"
+
 msgid "This update cannot be installed because the signature does not match the Lyra signing key. The release may not come from the developer of Lyra. Do not download or install this version manually. The installed version of Lyra is not affected."
 msgstr "Questo aggiornamento non può essere installato perché la firma non corrisponde alla chiave di firma di Lyra. La versione potrebbe non provenire dallo sviluppatore di Lyra. Non scaricare né installare manualmente questa versione. La versione installata di Lyra non è interessata."
 
 msgid "This update cannot be installed because the signature file is missing. The release may still be uploading. Check again later."
 msgstr "Questo aggiornamento non può essere installato perché manca il file della firma. La versione potrebbe essere ancora in fase di caricamento. Verifica di nuovo più tardi."
+
+msgid "This release does not include a version of Lyra for this operating system. The next compatible update will be offered as usual. The installed version of Lyra is not affected."
+msgstr "Questo rilascio non include una versione di Lyra per questo sistema operativo. Il prossimo aggiornamento compatibile verrà proposto come di consueto. La versione installata di Lyra non è interessata."
+
+msgid "This version closed before it finished starting, and the previous version of Lyra was restored. It will not be offered again. The next update will be offered as usual."
+msgstr "Questa versione si è chiusa prima di completare l’avvio ed è stata ripristinata la versione precedente di Lyra. Non verrà più proposta. Il prossimo aggiornamento verrà proposto come di consueto."
 
 msgid "This update cannot be installed because the update information is missing or incomplete. The release may still be uploading. Check again later."
 msgstr "Questo aggiornamento non può essere installato perché le informazioni di aggiornamento mancano o sono incomplete. La versione potrebbe essere ancora in fase di caricamento. Verifica di nuovo più tardi."
@@ -1757,6 +1781,12 @@ msgstr "Questo aggiornamento non può essere installato perché la firma non cor
 
 msgid "This update cannot be installed because the signature file is missing."
 msgstr "Questo aggiornamento non può essere installato perché manca il file della firma."
+
+msgid "This update is not compatible with this operating system."
+msgstr "Questo aggiornamento non è compatibile con questo sistema operativo."
+
+msgid "This update did not start correctly on this computer, so the previous version was restored."
+msgstr "Questo aggiornamento non si è avviato correttamente su questo computer, quindi è stata ripristinata la versione precedente."
 
 msgid "This update cannot be installed because the update information is missing."
 msgstr "Questo aggiornamento non può essere installato perché mancano le informazioni di aggiornamento."
@@ -1790,6 +1820,12 @@ msgstr "Senza firma"
 
 msgid "Wrong key"
 msgstr "Altra chiave"
+
+msgid "Other system"
+msgstr "Altro sistema"
+
+msgid "Failed"
+msgstr "Non riuscito"
 
 msgid "Some items were not included"
 msgstr "Alcuni elementi non sono stati inclusi"
