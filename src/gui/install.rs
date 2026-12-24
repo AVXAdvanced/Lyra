@@ -465,6 +465,8 @@ mod tests {
         check_bundle(&dir.path().join("out").join(BUNDLE_NAME), &version).unwrap();
     }
 
+    /// Windows has no executable bit to check.
+    #[cfg(unix)]
     #[test]
     fn refuses_a_bundle_without_a_runnable_binary() {
         let dir = tempfile::tempdir().unwrap();
