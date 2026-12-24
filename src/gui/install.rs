@@ -577,6 +577,8 @@ mod tests {
         self_test(&app, &version, &AtomicBool::new(false)).unwrap();
     }
 
+    /// Windows has no executable bit to check.
+    #[cfg(unix)]
     #[test]
     fn refuses_an_app_without_a_runnable_program() {
         let dir = tempfile::tempdir().unwrap();
