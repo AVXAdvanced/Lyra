@@ -1,6 +1,6 @@
 //! Draws a version number to go after the logo (`assets/lyra_logo.png`): the
-//! same lettering at the same size, on the same baseline, with the same brown
-//! outline and shadow. The number itself is cream rather than orange, so it
+//! same lettering at the same size, on the same baseline, with the same navy
+//! outline and shadow. The number itself is near white rather than gold, so it
 //! stands apart from the name.
 
 use std::fmt::Write as _;
@@ -17,7 +17,7 @@ const HEIGHT: f32 = 1443.0;
 const BASELINE: f32 = 1050.0;
 /// Pixels per font unit: the "L" is 720 units and 938 pixels tall.
 const SCALE: f32 = 1.303;
-/// How far the brown reaches past the lettering.
+/// How far the navy reaches past the lettering.
 const OUTLINE: f32 = 60.0;
 /// Room left and right of the lettering, for the outline.
 const MARGIN: f32 = OUTLINE + 10.0;
@@ -61,9 +61,9 @@ pub fn version_svg(version: &str) -> Option<String> {
     Some(format!(
         r##"<svg xmlns="http://www.w3.org/2000/svg" width="{width:.0}" height="{HEIGHT}" viewBox="0 0 {width:.0} {HEIGHT}">
 <defs>
-<linearGradient id="back" gradientUnits="userSpaceOnUse" x1="0" y1="52" x2="0" y2="1390"><stop offset="0" stop-color="#8C3A14"/><stop offset="1" stop-color="#561F0E"/></linearGradient>
-<linearGradient id="front" gradientUnits="userSpaceOnUse" x1="0" y1="112" x2="0" y2="{BASELINE}"><stop offset="0" stop-color="#FFF3E0"/><stop offset="1" stop-color="#FFD3A0"/></linearGradient>
-<filter id="shadow" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="14" stdDeviation="10" flood-color="#1a0600" flood-opacity="0.45"/></filter>
+<linearGradient id="back" gradientUnits="userSpaceOnUse" x1="0" y1="52" x2="0" y2="1390"><stop offset="0" stop-color="#2C3A70"/><stop offset="1" stop-color="#151C3D"/></linearGradient>
+<linearGradient id="front" gradientUnits="userSpaceOnUse" x1="0" y1="112" x2="0" y2="{BASELINE}"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#DCE4F7"/></linearGradient>
+<filter id="shadow" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="14" stdDeviation="10" flood-color="#04071a" flood-opacity="0.45"/></filter>
 <path id="text" d="{path}"/>
 </defs>
 <use href="#text" fill="url(#back)" stroke="url(#back)" stroke-width="{stroke}" stroke-linejoin="round"/>
