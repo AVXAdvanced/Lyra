@@ -1,0 +1,44 @@
+Changes are saved immediately. Buttons with a small arrow open a page on GitHub in your web browser, after Lyra shows the address and you confirm.
+
+## General
+
+| Setting | Default | |
+| --- | --- | --- |
+| Language | Match the system | See [Translations](Translations.md). |
+| Clear the list when finished | On | Takes items off the list once they've been encrypted or decrypted. |
+| Minimum password length | 8 | For new packages, from 4 to 32. |
+| Keep a history | On | See [History](History.md). |
+| Remember file names | On | Turning it off also removes names already saved. |
+| Keep entries for | Forever | 30 days, a year, or forever. |
+| Development options | Off | Adds the Development page. |
+
+## Appearance
+
+| Setting | Default | |
+| --- | --- | --- |
+| Theme | System | System, light or dark. |
+| Accent colour | Brass | Brass, Ember, Rose, Iris, Tide or Bone. |
+| Motion | Animated | *Reduced* keeps the strings and files still. |
+| Playable strings | On | The background strings lean towards the pointer and glow around it. Move across them to pluck them. |
+
+## Files
+
+| Setting | Default | |
+| --- | --- | --- |
+| Save new packages | Next to the files | Or on the Desktop. |
+| Extract packages | Next to the package | Or on the Desktop. |
+| Open the folder when finished | On | Shows the result in Finder or Explorer, or opens its folder on Linux. |
+
+## Updates
+
+Checking for new versions and installing them. See [Updates](Updates.md).
+
+## Development
+
+This page is hidden unless **Development options** is turned on in **General** (off by default). It contains tools for testing Lyra, such as running the roundtrip tests and showing mock updates. The roundtrip tests need cargo and the source checkout Lyra was built in. A Lyra built without development options (see [Build flags](Building-from-source.md#build-flags)) has neither the switch nor the page.
+
+## About
+
+Shows the installed version beside the logo, the commit it was built from (**Copy** puts the build details on the clipboard for a bug report), and buttons to open the license, the settings file and this repository. Clicking the logo opens the version details: the system, the encryption, the libraries Lyra is built with, and credits.
+
+The settings can also be edited as a text file; see [Where Lyra keeps its files](Where-Lyra-keeps-its-files.md).

@@ -1,0 +1,44 @@
+# Copies docs/ into the wiki (scripts/wiki.py) whenever it changes on main.
+# Edits made in the wiki itself are overwritten.
+name: Wiki
+
+on:
+  push:
+    branches: [main]
+    paths: ["docs/**", "scripts/wiki.py", ".github/workflows/wiki.yml"]
+  workflow_dispatch:
+
+# writing to the wiki takes the same permission as writing to the code
+permissions:
+  contents: write
+
+concurrency:
+  group: wiki
+
+jobs:
+  wiki:
+    name: Update the wiki
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Copy the pages
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          wiki="$RUNNER_TEMP/wiki"
+          git clone --quiet "https://x-access-token:$TOKEN@github.com/$GITHUB_REPOSITORY.wiki.git" "$wiki"
+          python3 scripts/wiki.py "$wiki" "$GITHUB_REPOSITORY"
+          cd "$wiki"
+          git add --all
+          if git diff --cached --quiet; then
+            echo "The wiki is up to date."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit --quiet --message "Update from docs/ ($GITHUB_SHA)"
+          git push --quiet
