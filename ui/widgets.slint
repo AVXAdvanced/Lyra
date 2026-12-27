@@ -90,7 +90,8 @@ export component DialogButtons inherits HorizontalLayout {
     // nothing to back out of: only the action, highlighted
     in property <bool> single;
     in property <bool> enabled: true;
-    // the cancel button opens something outside Lyra: it gets a small arrow
+    // the button opens something outside Lyra: it gets a small arrow
+    in property <bool> action-external;
     in property <bool> cancel-external;
     callback confirm();
     callback cancel();
@@ -103,7 +104,7 @@ export component DialogButtons inherits HorizontalLayout {
     if !root.single: GrayButton {
         equal: true;
         text: root.ink-cancels ? root.action : root.cancel-text;
-        external: !root.ink-cancels && root.cancel-external;
+        external: root.ink-cancels ? root.action-external : root.cancel-external;
         enabled: root.enabled;
         clicked => {
             if root.enabled {
@@ -119,7 +120,7 @@ export component DialogButtons inherits HorizontalLayout {
     InkButton {
         equal: true;
         text: root.ink-cancels ? root.cancel-text : root.action;
-        external: root.ink-cancels && root.cancel-external;
+        external: root.ink-cancels ? root.cancel-external : root.action-external;
         enabled: root.enabled;
         clicked => {
             if root.ink-cancels {

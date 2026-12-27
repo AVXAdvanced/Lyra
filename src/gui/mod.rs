@@ -275,9 +275,9 @@ pub fn run() -> Result<(), slint::PlatformError> {
 
     ui.on_settings_changed(|| with_app(|app| app.save_settings()));
     ui.on_copy_build_info(|| with_app(|app| app.copy_build_info()));
-    ui.on_open_source(|| open_url(updates::REPO_URL));
-    ui.on_open_readme(|| open_url(updates::README_URL));
-    ui.on_open_translation_readme(|| open_url(updates::TRANSLATIONS_URL));
+    ui.on_open_page(|page| open_url(&page_url(page)));
+    ui.on_ask_page(|page| with_app(|app| app.ask_github_link(&page_url(page))));
+    ui.on_open_github_link(|| with_app(|app| open_url(&app.ui().get_github_link())));
     ui.on_open_settings_file(open_settings_file);
     ui.on_check_updates(|| with_app(|app| app.check_updates(CheckReason::Manual)));
     ui.on_updates_shown(|| with_app(|app| app.updates_shown()));
@@ -313,8 +313,6 @@ pub fn run() -> Result<(), slint::PlatformError> {
             open_url(&url);
         }
     });
-    ui.on_open_releases(|| open_url(&updates::releases_url()));
-    ui.on_open_installed_release(|| open_url(&updates::installed_release_url()));
     ui.on_download_update(|| with_app(|app| app.download_update()));
     ui.on_install_cancel(|| {
         with_app(|app| {
@@ -328,7 +326,7 @@ pub fn run() -> Result<(), slint::PlatformError> {
     ui.on_install_download(|| {
         with_app(|app| {
             app.ui().set_install_open(false);
-            app.open_release_page();
+            app.ask_release_page();
         })
     });
     ui.on_mock_update_changed(|| {
@@ -369,7 +367,6 @@ pub fn run() -> Result<(), slint::PlatformError> {
     ui.on_history_off(|| with_app(|app| app.history_off()));
     ui.on_history_start_over(|| with_app(|app| app.history_start_over()));
     ui.on_history_retry(|| with_app(|app| app.history_retry()));
-    ui.on_history_help(|| open_url(HISTORY_HELP_URL));
     ui.on_language_chosen(|code| with_app(|app| app.set_language(code.to_string())));
     ui.on_language_follow_changed(|| {
         with_app(|app| {
@@ -639,20 +636,28 @@ impl App {
         }
     }
 
-    fn open_release_page(&self) {
+    /// Asks before opening a page on Lyra's GitHub, showing its address.
+    fn ask_github_link(&self, url: &str) {
+        let ui = self.ui();
+        ui.set_github_link(url.into());
+        ui.set_confirm_kind(7);
+        ui.set_confirm_open(true);
+    }
+
+    fn ask_release_page(&self) {
         let Some(r) = self.offered_release() else { return };
         // also checked here: the cached copy on disk could have been edited
-        open_url(&updates::trusted_release_url(&r.url));
+        self.ask_github_link(&updates::trusted_release_url(&r.url));
     }
 
     /// Update: installs the release from inside Lyra when it can, otherwise
-    /// opens its page to download it by hand, as for manual releases.
+    /// offers to open its page to download it by hand, as for manual releases.
     fn download_update(&self) {
         let ui = self.ui();
         let mock = mock_updates(&ui).is_some();
         let Some(release) = self.offered_release() else { return };
         if !(release.installable() && (mock || install::supported())) {
-            self.open_release_page();
+            self.ask_release_page();
             return;
         }
         if self.state.borrow().install_cancel.is_some() {
@@ -1225,6 +1230,18 @@ fn open_settings_file() {
     } else if let Some(dir) = path.parent() {
         let _ = fs::create_dir_all(dir);
         open_url(&dir.to_string_lossy());
+    }
+}
+
+fn page_url(page: WebPage) -> String {
+    match page {
+        WebPage::Source => updates::REPO_URL.into(),
+        WebPage::License => updates::LICENSE_URL.into(),
+        WebPage::Readme => updates::README_URL.into(),
+        WebPage::Translations => updates::TRANSLATIONS_URL.into(),
+        WebPage::HistoryHelp => HISTORY_HELP_URL.into(),
+        WebPage::Releases => updates::releases_url(),
+        WebPage::InstalledRelease => updates::installed_release_url(),
     }
 }
 

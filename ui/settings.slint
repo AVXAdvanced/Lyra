@@ -289,6 +289,7 @@ export component SettingsPage inherits Rectangle {
     // switching history off erases it, so it's confirmed first
     callback history-off-requested();
     callback open-source();
+    callback open-license();
     // the README on GitHub, from the warning on About
     callback open-settings-file();
     callback check-updates();
@@ -946,8 +947,11 @@ export component SettingsPage inherits Rectangle {
                 Row {
                     label: @tr("License");
 
-                    Value {
+                    GrayButton {
+                        width: Page.control-w;
                         text: "AGPL-3.0";
+                        external: true;
+                        clicked => { root.open-license(); }
                     }
                 }
 
@@ -969,6 +973,7 @@ export component SettingsPage inherits Rectangle {
                     GrayButton {
                         width: Page.control-w;
                         text: @tr("Open");
+                        external: true;
                         clicked => { root.open-source(); }
                     }
                 }

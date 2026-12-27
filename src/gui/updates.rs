@@ -25,6 +25,8 @@ use ureq::ResponseExt;
 use super::i18n::tr;
 
 pub const REPO_URL: &str = "https://github.com/AVXAdvanced/Lyra";
+/// The license Lyra is under.
+pub const LICENSE_URL: &str = "https://github.com/AVXAdvanced/Lyra/blob/main/LICENSE";
 /// The README, shown below the files on the repository page.
 pub const README_URL: &str = "https://github.com/AVXAdvanced/Lyra#readme";
 /// The README's section on translations and how they're checked.

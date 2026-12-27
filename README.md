@@ -191,7 +191,7 @@ Turning off **Keep a history** deletes the history file and its key after confir
 
 ## Settings
 
-Changes are saved immediately.
+Changes are saved immediately. Buttons with a small arrow open a page on GitHub in your web browser, after Lyra shows the address and you confirm.
 
 **General**
 
@@ -244,7 +244,7 @@ A release that is signed, but made in a way your version of Lyra is too old to u
 
 **Development** is hidden unless **Development options** is turned on in **General** (off by default). It contains tools for testing Lyra, such as running the roundtrip tests and showing mock updates. Those need a debug build (`cargo run` without `--release`) and the source checkout it was built from.
 
-**About** shows the installed version beside the logo, the commit it was built from (**Copy** puts the build details on the clipboard for a bug report), the license, and buttons to open the settings file and this repository. Clicking the logo opens the version details: the system, the encryption, the libraries Lyra is built with, and credits.
+**About** shows the installed version beside the logo, the commit it was built from (**Copy** puts the build details on the clipboard for a bug report), and buttons to open the license, the settings file and this repository. Clicking the logo opens the version details: the system, the encryption, the libraries Lyra is built with, and credits.
 
 ## Translations
 

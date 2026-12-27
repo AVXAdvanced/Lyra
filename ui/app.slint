@@ -4,7 +4,7 @@ import "fonts/IBMPlexMono-Regular.ttf";
 import "fonts/IBMPlexMono-Medium.ttf";
 
 import { Theme, Page } from "theme.slint";
-import { Phase, StagedItem, HistoryEntry, HistoryItem, KeyRow, ContactRow, LockChoice, LanguageRow, Library, NoteBlock, NoteRow, NoteCell, ListRow } from "types.slint";
+import { Phase, WebPage, StagedItem, HistoryEntry, HistoryItem, KeyRow, ContactRow, LockChoice, LanguageRow, Library, NoteBlock, NoteRow, NoteCell, ListRow } from "types.slint";
 import { Strings, Clearing } from "strings.slint";
 import { Workspace } from "workspace.slint";
 import { SettingsPage, UpdateOptions, LanguageOptions, VersionDetails } from "settings.slint";
@@ -16,7 +16,7 @@ import { Confirm, TranslationInfo, UpdateProgress } from "confirm.slint";
 import { GrayButton, UpdateBadge } from "widgets.slint";
 import { RecoveryWindow } from "recovery.slint";
 
-export { Phase, StagedItem, HistoryEntry, HistoryItem, KeyRow, ContactRow, LockChoice, LanguageRow, Library, NoteBlock, NoteRow, NoteCell, ListRow, Theme, RecoveryWindow }
+export { Phase, WebPage, StagedItem, HistoryEntry, HistoryItem, KeyRow, ContactRow, LockChoice, LanguageRow, Library, NoteBlock, NoteRow, NoteCell, ListRow, Theme, RecoveryWindow }
 
 export component AppWindow inherits Window {
     title: "Lyra";
@@ -284,17 +284,17 @@ export component AppWindow inherits Window {
     callback submit();
     callback reveal-result();
     callback settings-changed();
-    callback open-source();
-    callback open-readme();
-    // the README's section on translations
-    callback open-translation-readme();
+    // Opens a page on GitHub. The menus do so right away; buttons ask first,
+    // showing `github-link`, which `open-github-link` then opens.
+    callback open-page(WebPage);
+    callback ask-page(WebPage);
+    callback open-github-link();
+    in property <string> github-link;
     callback open-settings-file();
     callback check-updates();
     // the Updates page came into view
     callback updates-shown();
     callback prereleases-changed();
-    callback open-releases();
-    callback open-installed-release();
     callback download-update();
     callback mock-update-changed();
     callback history-shown();
@@ -306,7 +306,6 @@ export component AppWindow inherits Window {
     callback history-off();
     callback history-start-over();
     callback history-retry();
-    callback history-help();
     callback run-roundtrip();
     callback lock-toggled(int);
     callback lock-mode-changed();
@@ -445,12 +444,12 @@ export component AppWindow inherits Window {
 
             MenuItem {
                 title: @tr("Lyra Help");
-                activated => { root.open-readme(); }
+                activated => { root.open-page(WebPage.readme); }
             }
 
             MenuItem {
                 title: @tr("Release Notes");
-                activated => { root.open-installed-release(); }
+                activated => { root.open-page(WebPage.installed-release); }
             }
 
             MenuItem {
@@ -466,7 +465,7 @@ export component AppWindow inherits Window {
 
             MenuItem {
                 title: @tr("Lyra on GitHub");
-                activated => { root.open-source(); }
+                activated => { root.open-page(WebPage.source); }
             }
         }
     }
@@ -675,7 +674,7 @@ export component AppWindow inherits Window {
         error: root.history-error;
         error-detail: root.history-error-detail;
         retry => { root.history-retry(); }
-        help => { root.history-help(); }
+        help => { root.ask-page(WebPage.history-help); }
         entries: root.history;
         total: root.history-total;
         reveal-label: root.reveal-label;
@@ -805,10 +804,8 @@ export component AppWindow inherits Window {
             }
             root.settings-changed();
         }
-        open-source => {
-            root.confirm-kind = 7;
-            root.confirm-open = true;
-        }
+        open-source => { root.ask-page(WebPage.source); }
+        open-license => { root.ask-page(WebPage.license); }
         open-settings-file => {
             root.confirm-kind = 1;
             root.confirm-open = true;
@@ -994,6 +991,7 @@ export component AppWindow inherits Window {
         height: root.height;
         open: root.update-options-open;
         heading: @tr("Update options");
+        covered: root.confirm-open;
         close => { root.update-options-open = false; }
 
         UpdateOptions {
@@ -1003,8 +1001,8 @@ export component AppWindow inherits Window {
             last-checked: root.last-checked;
             version: root.version;
             changed => { root.settings-changed(); }
-            open-releases => { root.open-releases(); }
-            open-installed-release => { root.open-installed-release(); }
+            open-releases => { root.ask-page(WebPage.releases); }
+            open-installed-release => { root.ask-page(WebPage.installed-release); }
         }
     }
 
@@ -1066,8 +1064,9 @@ export component AppWindow inherits Window {
         height: root.height;
         open: root.translation-info-open;
         lang: root.translation-info;
+        covered: root.confirm-open;
         close => { root.translation-info-open = false; }
-        learn-more => { root.open-translation-readme(); }
+        learn-more => { root.ask-page(WebPage.translations); }
     }
 
     Confirm {
@@ -1081,7 +1080,9 @@ export component AppWindow inherits Window {
         // development, deleting a key (packages locked to it may never open
         // again), or following a link nobody has verified.
         cancel-default: root.confirm-kind == 1 || root.confirm-kind == 5 || root.confirm-kind == 9 || root.confirm-kind == 13;
-        details: root.confirm-kind == 13 ? root.note-link : "";
+        details: root.confirm-kind == 7 ? root.github-link
+            : root.confirm-kind == 13 ? root.note-link
+            : "";
         heading-color: root.confirm-kind == 8 ? (root.notice-passed ? Theme.verdigris : Theme.brick)
             : root.confirm-kind == 11 || (root.confirm-kind == 12 && root.blocked-problem == 3) ? Theme.brick
             : root.confirm-kind == 12 ? Theme.amber
@@ -1128,6 +1129,8 @@ export component AppWindow inherits Window {
             : root.confirm-kind == 10 ? @tr("Remove")
             : root.confirm-kind == 11 ? (root.update-installable ? @tr("Update now") : @tr("Download"))
             : @tr("Start over");
+        action-external: root.confirm-kind == 7 || root.confirm-kind == 13
+            || (root.confirm-kind == 11 && !root.update-installable);
         confirm => {
             root.confirm-open = false;
             if root.confirm-kind == 1 {
@@ -1144,7 +1147,7 @@ export component AppWindow inherits Window {
             } else if root.confirm-kind == 6 {
                 root.run-roundtrip();
             } else if root.confirm-kind == 7 {
-                root.open-source();
+                root.open-github-link();
             } else if root.confirm-kind == 11 {
                 root.download-update();
             } else if root.confirm-kind == 13 {

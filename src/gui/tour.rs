@@ -10,7 +10,7 @@ use slint::platform::{Key, PointerEventButton, WindowEvent};
 use slint::{ComponentHandle, Model};
 
 use super::i18n::tr;
-use super::{AppWindow, Theme, with_app};
+use super::{AppWindow, Theme, WebPage, with_app};
 
 type Step = (u64, Box<dyn FnOnce(&AppWindow)>);
 
@@ -340,7 +340,17 @@ pub fn start_if_requested() {
         (300, Box::new(|_| {})),
         (100, Box::new(|ui| ui.set_update_options_open(true))),
         (600, Box::new(snap("15b2-update-options", &dir))),
-        (100, Box::new(|ui| ui.set_update_options_open(false))),
+        // a link in there asks first; Escape closes only the question, then
+        // the window under it
+        (100, Box::new(|ui| ui.invoke_ask_page(WebPage::InstalledRelease))),
+        (500, Box::new(snap("15b2b-confirm-release-page", &dir))),
+        (100, Box::new(|ui| key(ui, Key::Escape.into()))),
+        (300, Box::new(|ui| {
+            assert!(!ui.get_confirm_open(), "Escape didn't close the question");
+            assert!(ui.get_update_options_open(), "Escape closed the options too");
+            key(ui, Key::Escape.into());
+        })),
+        (300, Box::new(|ui| assert!(!ui.get_update_options_open(), "the keyboard didn't go back to the options"))),
         (300, Box::new(|_| {})),
         // a new release arriving away from the Updates page: the badge's dot
         (100, Box::new(|ui| {
@@ -404,6 +414,9 @@ pub fn start_if_requested() {
             ui.set_confirm_open(true);
         })),
         (500, Box::new(snap("15c5-confirm-start-over", &dir))),
+        (100, Box::new(|ui| ui.set_confirm_open(false))),
+        (300, Box::new(|ui| ui.invoke_ask_page(WebPage::License))),
+        (500, Box::new(snap("15c6-confirm-license", &dir))),
         (100, Box::new(|ui| ui.set_confirm_open(false))),
         (100, Box::new(|ui| ui.set_settings_page(0))),
         (500, Box::new(snap("15d-settings-general", &dir))),

@@ -11,6 +11,8 @@ export component Confirm inherits Rectangle {
     in property <string> heading;
     in property <string> message;
     in property <string> action;
+    // going ahead opens something outside Lyra: its button gets a small arrow
+    in property <bool> action-external;
     // a notice rather than a question: one button that just closes it
     in property <bool> single;
     in property <bool> cancel-default;
@@ -126,6 +128,7 @@ export component Confirm inherits Rectangle {
                 DialogButtons {
                     padding-top: 10px;
                     action: root.single ? @tr("OK") : root.action;
+                    action-external: !root.single && root.action-external;
                     cancel-text: root.cancel-text;
                     single: root.single;
                     cancel-default: root.cancel-default;
@@ -150,6 +153,8 @@ export component Confirm inherits Rectangle {
 export component TranslationInfo inherits Rectangle {
     in property <bool> open;
     in property <LanguageRow> lang;
+    // a dialog is open on top; the keyboard goes back here when it closes
+    in property <bool> covered;
     callback close();
     callback learn-more();
 
@@ -159,6 +164,12 @@ export component TranslationInfo inherits Rectangle {
 
     changed open => {
         if self.open {
+            keys.focus();
+        }
+    }
+
+    changed covered => {
+        if self.open && !self.covered {
             keys.focus();
         }
     }
@@ -374,6 +385,7 @@ export component UpdateProgress inherits Rectangle {
                     padding-top: 10px;
                     single: !root.fallback;
                     action: root.fallback ? @tr("Download") : @tr("OK");
+                    action-external: root.fallback;
                     cancel-text: @tr("Close");
                     confirm => {
                         if root.fallback {
