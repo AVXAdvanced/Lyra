@@ -515,7 +515,19 @@ mod tests {
 
     fn make_stale(path: &Path) {
         let then = SystemTime::now() - STALE_AFTER * 2;
-        File::open(path).unwrap().set_modified(then).unwrap();
+        let mut options = File::options();
+        #[cfg(not(windows))]
+        options.read(true);
+        // Windows only opens a folder when asked to with this flag, and only
+        // changes its times with this right.
+        #[cfg(windows)]
+        {
+            use std::os::windows::fs::OpenOptionsExt;
+            const FILE_WRITE_ATTRIBUTES: u32 = 0x0000_0100;
+            const FILE_FLAG_BACKUP_SEMANTICS: u32 = 0x0200_0000;
+            options.access_mode(FILE_WRITE_ATTRIBUTES).custom_flags(FILE_FLAG_BACKUP_SEMANTICS);
+        }
+        options.open(path).unwrap().set_modified(then).unwrap();
     }
 
     #[test]
