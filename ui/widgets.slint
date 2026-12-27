@@ -13,6 +13,8 @@ export component InkButton inherits Rectangle {
     in property <color> tone: Theme.bone;
     // the same width as the others in its row, whatever the labels
     in property <bool> equal;
+    // no fill until it's pointed at, like a tab that isn't open
+    in property <bool> quiet;
     // adds a small arrow: the button opens something outside Lyra
     in property <bool> external;
     // how long a change of colour takes, other than on hover
@@ -21,16 +23,18 @@ export component InkButton inherits Rectangle {
 
     property <length> arrow: root.external ? 16px : 0px;
     property <color> base: root.gray ? Theme.neutral : root.fill;
-    property <color> label-color: root.gray ? root.tone : Theme.on-accent;
+    property <color> label-color: root.quiet && !touch.has-hover ? Theme.bone-dim : root.gray ? root.tone : Theme.on-accent;
+    property <length> margins: root.quiet ? 24px : 36px;
 
     height: 36px;
     min-width: 44px;
     // in a translation, grows with its label up to a limit
     preferred-width: root.equal ? 44px
-        : Theme.fit-text ? Math.min(label.preferred-width + root.arrow + 36px, 280px) : label.preferred-width + root.arrow + 36px;
+        : Theme.fit-text ? Math.min(label.preferred-width + root.arrow + root.margins, 280px) : label.preferred-width + root.arrow + root.margins;
     horizontal-stretch: 1;
     border-radius: 5px;
-    background: !root.enabled ? Theme.neutral.with-alpha(0.45)
+    background: root.quiet && (!root.enabled || !touch.has-hover) ? root.base.with-alpha(0)
+        : !root.enabled ? Theme.neutral.with-alpha(0.45)
         : touch.pressed ? root.base.darker(0.15)
         : touch.has-hover ? root.base.brighter(0.1) : root.base;
     animate background { duration: root.enabled && touch.has-hover ? 120ms : root.fade; }
@@ -79,6 +83,11 @@ export component InkButton inherits Rectangle {
 
 export component GrayButton inherits InkButton {
     gray: true;
+}
+
+// For what can be done but rarely is: only its label, until it's pointed at.
+export component QuietButton inherits GrayButton {
+    quiet: true;
 }
 
 // The button row at the bottom of every dialog: two identical boxes sharing

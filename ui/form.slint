@@ -1,0 +1,473 @@
+import { Theme, Stave } from "theme.slint";
+import { LockChoice } from "types.slint";
+import { GrayButton, InkButton, QuietButton, Segmented } from "widgets.slint";
+import { CheckRow } from "keys.slint";
+import { FieldString } from "strings.slint";
+
+// Which field of the form a problem belongs to; matches `Field` in
+// src/gui/home.rs.
+global Problem {
+    out property <int> general: 0;
+    out property <int> name: 1;
+    out property <int> password: 2;
+    out property <int> confirm: 3;
+    out property <int> keys: 4;
+}
+
+// One line of the form. Like a file it sits on a string: the label, what's
+// filled in, and below the string anything that's wrong with it.
+component FormRow inherits VerticalLayout {
+    in property <string> label;
+    in property <string> error;
+    in property <bool> active;
+    // off for a control with a shape of its own
+    in property <bool> on-string: true;
+    in property <bool> reduce-motion;
+    // goes up each time the form can't go ahead
+    in property <int> jolt;
+
+    public function pluck(power: float) {
+        line.pluck(power);
+    }
+
+    changed jolt => {
+        if root.error != "" {
+            line.pluck(1);
+        }
+    }
+
+    HorizontalLayout {
+        height: Stave.pitch;
+        // closer to its string than to the one above
+        padding-top: 4px;
+        spacing: 12px;
+
+        Text {
+            width: 112px;
+            text: root.label;
+            font-size: 13px;
+            color: root.error != "" ? Theme.brick : root.active ? Theme.accent : Theme.bone-dim;
+            animate color { duration: 160ms; }
+            wrap: word-wrap;
+            vertical-alignment: center;
+        }
+
+        VerticalLayout {
+            horizontal-stretch: 1;
+            alignment: center;
+
+            @children
+        }
+    }
+
+    line := FieldString {
+        visible: root.on-string;
+        active: root.active;
+        bad: root.error != "";
+        reduce-motion: root.reduce-motion;
+    }
+
+    if root.error != "": Text {
+        text: root.error;
+        font-size: 13px;
+        color: Theme.brick;
+        wrap: word-wrap;
+        // clear of the string while it shakes
+        height: self.preferred-height + 14px;
+        vertical-alignment: center;
+    }
+}
+
+component Input inherits Rectangle {
+    in-out property <string> text;
+    in property <bool> password;
+    in property <bool> reveal;
+    // shown right after what's typed
+    in property <string> suffix;
+    in property <bool> enabled: true;
+    in property <string> label;
+    // takes focus whenever this changes, and when it's created after that
+    in property <bool> autofocus;
+    in property <int> focus-token;
+    out property <bool> focused: input.has-focus;
+    callback accepted();
+    callback edited(string);
+
+    public function take-focus() {
+        input.focus();
+    }
+
+    init => {
+        if root.autofocus && root.focus-token > 0 {
+            input.focus();
+        }
+    }
+    changed focus-token => {
+        if root.autofocus {
+            input.focus();
+        }
+    }
+
+    height: 40px;
+    horizontal-stretch: 1;
+    clip: true;
+
+    // clicking anywhere on the line starts typing
+    TouchArea {
+        mouse-cursor: MouseCursor.text;
+        enabled: root.enabled;
+        clicked => { input.focus(); }
+    }
+
+    input := TextInput {
+        x: 0px;
+        width: root.suffix == "" ? parent.width : Math.min(self.preferred-width + 2px, parent.width - sfx.width);
+        height: parent.height;
+        text <=> root.text;
+        enabled: root.enabled;
+        font-size: 15px;
+        color: Theme.bone;
+        vertical-alignment: center;
+        single-line: true;
+        selection-background-color: Theme.accent.with-alpha(0.35);
+        selection-foreground-color: Theme.bone;
+        input-type: root.password && !root.reveal ? InputType.password : InputType.text;
+        accessible-label: root.label;
+        edited => { root.edited(self.text); }
+        accepted => { root.accepted(); }
+    }
+
+    sfx := Text {
+        x: input.x + input.width;
+        width: root.suffix == "" ? 0px : self.preferred-width;
+        height: input.height;
+        text: root.suffix;
+        font-size: 15px;
+        color: Theme.bone-faint;
+        vertical-alignment: center;
+    }
+}
+
+// How to lock what's on the strings, or open it. Filled in from what was
+// added, so usually only the password is left to type.
+export component LockForm inherits Rectangle {
+    // nothing changes while a job runs
+    in property <bool> enabled: true;
+    in property <bool> decrypting;
+    // both files and packages are staged: the two labels to choose between
+    in property <bool> mixed;
+    in property <string> encrypt-label;
+    in property <string> decrypt-label;
+    // several groups, each named in the list
+    in property <bool> several;
+    in-out property <string> pkg-name;
+    in property <string> folder;
+    in-out property <int> lock-mode;
+    in-out property <string> password;
+    in-out property <string> confirm;
+    in property <bool> needs-password;
+    // decrypting: what to know about the packages
+    in property <string> pkg-status;
+    in property <[LockChoice]> lock-choices;
+    in property <string> lock-note;
+    in property <string> action;
+    in property <bool> checking;
+    in property <int> error-field;
+    in property <string> error;
+    in property <int> jolt;
+    // the last job went wrong: said in place of the heading
+    in property <string> failure;
+    in property <bool> reduce-motion;
+
+    callback mode-changed(bool);
+    callback name-edited(string);
+    callback choose-folder();
+    callback lock-mode-changed();
+    callback lock-toggled(int);
+    callback edited();
+    callback submit();
+    callback go-keys();
+    callback focus-form();
+
+    // where it ends
+    out property <length> bottom: go.y + go.height;
+
+    property <bool> wants-password: root.decrypting ? root.needs-password : root.lock-mode == 0;
+    property <int> focus-token;
+    // the password fields show what's typed; off again for the next files
+    property <bool> show-password;
+
+    public function focus-password() {
+        if root.wants-password {
+            root.focus-token += 1;
+        }
+    }
+
+    public function hide-password() {
+        root.show-password = false;
+    }
+
+    // "Show" and "Hide" take the same room, so the field keeps its size
+    show-measure := VerticalLayout {
+        x: 0px;
+        y: 0px;
+        visible: false;
+        for t in [@tr("Show"), @tr("Hide")]: Text { text: t; font-family: Theme.serif; font-size: 19px; letter-spacing: 0.4px; }
+    }
+
+    // ---- the heading ----
+    if !root.mixed: Text {
+        y: Stave.top - 60px;
+        width: parent.width;
+        height: 59px;
+        text: root.failure != "" ? root.failure : root.decrypting ? @tr("Decrypt") : @tr("Encrypt");
+        font-family: Theme.serif;
+        font-size: 28px;
+        color: root.failure != "" ? Theme.brick : Theme.bone;
+        animate color { duration: root.reduce-motion ? 0ms : 240ms; }
+        overflow: elide;
+        vertical-alignment: center;
+    }
+
+    if root.mixed: Segmented {
+        y: Stave.top - 48px;
+        width: parent.width;
+        options: [root.encrypt-label, root.decrypt-label];
+        selected: root.decrypting ? 1 : 0;
+        changed(i) => { root.mode-changed(i == 1); }
+    }
+
+    // ---- the fields ----
+    Flickable {
+        // room for a string to swing
+        x: -8px;
+        y: Stave.top;
+        width: parent.width + 16px;
+        height: go.y - self.y - 8px;
+        content-height: fields.preferred-height;
+        interactive: self.content-height > self.height;
+
+        fields := VerticalLayout {
+            x: 8px;
+            y: 0px;
+            width: root.width;
+            height: self.preferred-height;
+            alignment: start;
+
+            if root.several: Text {
+                text: @tr("Each group becomes a separate package with the name shown in the list. All packages are locked with the same method.");
+                font-size: 13px;
+                color: Theme.bone-dim;
+                wrap: word-wrap;
+                height: Math.max(Stave.pitch, self.preferred-height + 12px);
+                vertical-alignment: center;
+            }
+
+            if !root.decrypting && !root.several: name-row := FormRow {
+                label: @tr("Package name");
+                error: root.error-field == Problem.name ? root.error : "";
+                active: name.focused;
+                jolt: root.jolt;
+                reduce-motion: root.reduce-motion;
+
+                name := Input {
+                    label: @tr("Package name");
+                    text <=> root.pkg-name;
+                    suffix: ".lyra";
+                    enabled: root.enabled;
+                    edited(t) => {
+                        name-row.pluck(0.2);
+                        root.name-edited(t);
+                    }
+                    accepted => { root.submit(); }
+                }
+            }
+
+            FormRow {
+                label: root.decrypting ? @tr("Extract into") : @tr("Save in");
+
+                HorizontalLayout {
+                    height: 36px;
+
+                    Text {
+                        text: root.folder;
+                        font-size: 15px;
+                        color: Theme.bone;
+                        overflow: elide;
+                        accessible-label: self.text;
+                        vertical-alignment: center;
+                        horizontal-stretch: 1;
+                        min-width: 0px;
+                    }
+
+                    QuietButton {
+                        horizontal-stretch: 0;
+                        text: @tr("Change…");
+                        enabled: root.enabled;
+                        clicked => { root.choose-folder(); }
+                    }
+                }
+            }
+
+            if !root.decrypting: FormRow {
+                label: @tr("Lock with");
+                on-string: false;
+
+                Segmented {
+                    options: [@tr("Password"), @tr("Keys")];
+                    selected: root.lock-mode;
+                    changed(i) => {
+                        root.lock-mode = i;
+                        root.lock-mode-changed();
+                        root.focus-form();
+                    }
+                }
+            }
+
+            if root.wants-password: password-row := FormRow {
+                label: @tr("Password");
+                error: root.error-field == Problem.password ? root.error : "";
+                active: password.focused;
+                jolt: root.jolt;
+                reduce-motion: root.reduce-motion;
+
+                HorizontalLayout {
+                    password := Input {
+                        label: @tr("Password");
+                        text <=> root.password;
+                        password: true;
+                        reveal: root.show-password;
+                        autofocus: true;
+                        focus-token: root.focus-token;
+                        enabled: root.enabled && !root.checking;
+                        edited => {
+                            password-row.pluck(0.2);
+                            root.edited();
+                        }
+                        accepted => {
+                            // on to the second field while it's empty
+                            if !root.decrypting && root.confirm == "" && self.text != "" {
+                                root.confirm-token += 1;
+                            } else {
+                                root.submit();
+                            }
+                        }
+                    }
+
+                    // for both fields
+                    VerticalLayout {
+                        alignment: center;
+
+                        QuietButton {
+                            width: show-measure.preferred-width + 24px;
+                            text: root.show-password ? @tr("Hide") : @tr("Show");
+                            clicked => { root.show-password = !root.show-password; }
+                        }
+                    }
+                }
+            }
+
+            if root.wants-password && !root.decrypting: confirm-row := FormRow {
+                label: @tr("Confirm password");
+                error: root.error-field == Problem.confirm ? root.error : "";
+                active: again.focused;
+                jolt: root.jolt;
+                reduce-motion: root.reduce-motion;
+
+                again := Input {
+                    label: @tr("Confirm password");
+                    text <=> root.confirm;
+                    password: true;
+                    reveal: root.show-password;
+                    enabled: root.enabled;
+                    property <int> token: root.confirm-token;
+                    changed token => { self.take-focus(); }
+                    edited => {
+                        confirm-row.pluck(0.2);
+                        root.edited();
+                    }
+                    accepted => { root.submit(); }
+                }
+            }
+
+            if !root.decrypting && root.lock-mode == 1 && root.lock-choices.length > 0: VerticalLayout {
+                padding-top: 12px;
+                spacing: 4px;
+
+                Text {
+                    text: @tr("People who can open the package");
+                    font-size: 13px;
+                    color: Theme.bone-dim;
+                }
+
+                for c[i] in root.lock-choices: CheckRow {
+                    name: c.name;
+                    fingerprint: c.fingerprint;
+                    checked: c.checked;
+                    badge: c.mine ? @tr("You") : "";
+                    toggled => { root.lock-toggled(i); }
+                }
+
+                if root.lock-note != "": Text {
+                    text: root.lock-note;
+                    font-size: 13px;
+                    color: Theme.bone-dim;
+                    wrap: word-wrap;
+                }
+            }
+
+            if !root.decrypting && root.lock-mode == 1 && root.lock-choices.length == 0: VerticalLayout {
+                padding-top: 14px;
+                spacing: 10px;
+
+                Text {
+                    text: @tr("You do not have a key yet.");
+                    font-size: 13px;
+                    color: Theme.bone;
+                    wrap: word-wrap;
+                }
+
+                GrayButton {
+                    text: @tr("Create a key in Keys");
+                    clicked => { root.go-keys(); }
+                }
+            }
+
+            VerticalLayout {
+                padding-top: 14px;
+                spacing: 10px;
+
+                if root.error != "" && (root.error-field == Problem.general || root.error-field == Problem.keys): Text {
+                    text: root.error;
+                    font-size: 13px;
+                    color: Theme.brick;
+                    wrap: word-wrap;
+                }
+
+                if root.decrypting && root.pkg-status != "": Text {
+                    text: root.pkg-status;
+                    font-size: 13px;
+                    color: Theme.bone-dim;
+                    wrap: word-wrap;
+                }
+
+                if !root.decrypting: Text {
+                    text: @tr("If the password or key is lost, the files cannot be recovered.");
+                    font-size: 13px;
+                    color: Theme.bone-dim;
+                    wrap: word-wrap;
+                }
+            }
+        }
+    }
+    property <int> confirm-token;
+
+    // right after the fields, and above the tab bar's fade when they're long
+    go := InkButton {
+        y: Math.min(Stave.top + fields.preferred-height + 18px, root.height - 68px - 34px - self.height);
+        width: parent.width;
+        text: root.checking ? @tr("Checking…") : root.action;
+        enabled: root.enabled && !root.checking;
+        clicked => { root.submit(); }
+    }
+}

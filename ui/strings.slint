@@ -1,4 +1,40 @@
-import { Theme } from "theme.slint";
+import { Theme, Stave } from "theme.slint";
+import { ListRow, StagedItem } from "types.slint";
+
+// How a string moves, `pos` of the way down the instrument: 0 is the top
+// string, 1 the bottom one. All in one place, because files sit on the
+// strings and have to move exactly as they do.
+global Motion {
+    // What's left of a strum, `since` seconds after it started. It reaches
+    // each string slightly after the one above and dies away over 2.4 s.
+    public pure function ring(since: float, pos: float) -> float {
+        let s = since - pos * 0.36;
+        return s > 0 && s < 2.4 ? (1 - s / 2.4) * (1 - s / 2.4) : 0;
+    }
+
+    // the string swinging as a whole, and in two halves against each other
+    public pure function bow(t: float, index: int, pos: float) -> float {
+        return Math.sin((t * (2.1 + pos * 2.4) * 360 + index * 47) * 1deg);
+    }
+
+    public pure function wave(t: float, index: int, pos: float) -> float {
+        return Math.sin((t * (2.1 + pos * 2.4) * 720 + index * 91) * 1deg);
+    }
+
+    // how far a slack string hangs down
+    public pure function droop(slack: float, pos: float) -> float {
+        return slack * (18 + pos * 20);
+    }
+
+    // Height and slope of StringPath's curve at `u`, from 0 to 1 along it.
+    public pure function curve(u: float, c1: float, c2: float) -> float {
+        return 3 * u * (1 - u) * ((1 - u) * c1 + u * c2);
+    }
+
+    public pure function slope(u: float, c1: float, c2: float) -> float {
+        return 3 * (1 - u) * (1 - u) * c1 + 6 * u * (1 - u) * (c2 - c1) - 3 * u * u * c2;
+    }
+}
 
 // One cubic segment from peg to bridge. Control-point offsets give the shape:
 // equal offsets = fundamental (a bow), opposite offsets = 2nd harmonic (an S).
@@ -15,10 +51,8 @@ component StringPath inherits Path {
     property <float> len: root.x1 - root.x0;
     property <float> v: 1 - root.u;
 
-    viewbox-x: 0;
-    viewbox-y: 0;
-    viewbox-width: self.width / 1px;
-    viewbox-height: self.height / 1px;
+    // exactly as given, not shrunk by the width of its stroke
+    fit: ImageFit.preserve;
     fill: transparent;
 
     MoveTo {
@@ -62,18 +96,21 @@ component LyreString inherits Rectangle {
     in property <length> pointer-x;
     in property <length> pointer-y;
     in property <float> reach;   // px either side at which it notices the pointer
+    in property <float> give: 1; // how much it yields to the pointer
 
-    // A strum: each string is plucked slightly after the one above it.
-    property <float> s: root.since - root.pos * 0.36;
-    property <float> env: (root.s > 0 && root.s < 2.4) ? root.power * (1 - root.s / 2.4) * (1 - root.s / 2.4) : 0;
-    property <float> freq: 2.1 + root.pos * 2.4;
+    // From `end` on (0..1 along it) something is in front, and this much of
+    // the string is hidden there.
+    in property <float> end: 1;
+    in property <float> hidden;
+
+    property <float> env: root.power * Motion.ring(root.since, root.pos);
     // Follows the clock only while the string is moving: humming, strummed
     // or plucked. A still string then has nothing to recalculate or redraw.
     property <bool> moving: root.hum > 0.001 || root.env > 0 || root.ringing;
     property <float> clock: root.moving ? root.t : 0;
-    property <float> a1: (root.hum + env * (11 - root.pos * 4)) * Math.sin((root.clock * freq * 360 + root.index * 47) * 1deg);
-    property <float> a2: (root.hum * 0.45 + env * 4) * Math.sin((root.clock * freq * 720 + root.index * 91) * 1deg);
-    property <float> sag: root.slack * (18 + root.pos * 20);
+    property <float> a1: (root.hum + env * (11 - root.pos * 4)) * Motion.bow(root.clock, root.index, root.pos);
+    property <float> a2: (root.hum * 0.45 + env * 4) * Motion.wave(root.clock, root.index, root.pos);
+    property <float> sag: Motion.droop(root.slack, root.pos);
 
     // A pluck by hand: the string is pulled at `hit-pos` towards `hit-dir`
     // and rings down from there, faster than a strum so it feels tight.
@@ -90,7 +127,7 @@ component LyreString inherits Rectangle {
     property <float> hs: root.ringing && root.playable ? root.t - root.hit-t : 100;
     property <float> henv: root.hs < 1.6 ? root.hit-power * (1 - root.hs / 1.6) * (1 - root.hs / 1.6) : 0;
     property <float> hfreq: 5.5 + root.pos * 4.2;
-    property <float> ha: root.henv > 0 ? root.henv * root.hit-dir * Math.cos(root.hs * root.hfreq * 360deg) * 14 : 0;
+    property <float> ha: root.henv > 0 ? root.henv * root.hit-dir * Math.cos(root.hs * root.hfreq * 360deg) * 14 * root.give : 0;
 
     // Ends the ringing once it has died away (1.6 s), however often the
     // string was plucked again in between.
@@ -119,7 +156,7 @@ component LyreString inherits Rectangle {
     property <float> at: Math.clamp(root.along, 0.08, 0.92);
     // The string bends a few px towards the pointer. Nothing once the pointer
     // is right on it, so crossing it to pluck doesn't make it jump sides.
-    property <float> lean: root.closeness * root.away * 0.6;
+    property <float> lean: root.closeness * root.away * 0.6 * root.give;
     animate lean { duration: 240ms; easing: ease-out; }
     // and lights up just around the pointer
     property <float> spot: root.closeness * 0.7;
@@ -164,10 +201,14 @@ component LyreString inherits Rectangle {
         y0: root.room / 1px;
         c1: root.c1;
         c2: root.c2;
-        stroke: root.tone.mix(Theme.bone, 1 - root.glow * 0.6);
+        property <color> shade: root.tone.mix(Theme.bone, 1 - root.glow * 0.6);
+        property <color> rest: self.shade.with-alpha(1 - root.hidden);
+        property <float> fading: root.end - 0.07;
+        stroke: root.hidden < 0.004 ? self.shade : @linear-gradient(90deg,
+            self.shade 0%, self.shade self.fading * 100%, self.rest root.end * 100%, self.rest 100%);
         // heavier towards the bottom, like bass strings
         stroke-width: 0.8px + root.pos * 0.7px + (root.marked ? 0.2px : 0px) + root.glow * 0.6px;
-        opacity: Math.max(root.fade, root.glow);
+        opacity: root.fade < 0.004 ? 0 : Math.max(root.fade, root.glow);
     }
 
     // The glow around the pointer, fading out along the string.
@@ -203,35 +244,135 @@ component LyreString inherits Rectangle {
     }
 }
 
-// The instrument behind everything: plain strings running edge to edge.
-// The first and last strings sit inside the fades under the wordmark band
-// and above the tab bar (see app.slint), so the instrument dissolves into
-// them rather than stopping at a hard first or last line.
+// The instrument behind Home: plain strings running edge to edge.
+//
+// On the drop screen the first and last strings sit inside the fades under
+// the wordmark band and above the tab bar (see app.slint), so the instrument
+// dissolves into them rather than stopping at a hard first or last line.
+//
+// Once files are added the strings move to where the list's rows are, and
+// every file sits on one of its own. From then on they say how things are:
+// they light up while a job runs, ring when it's done, and go slack when it
+// went wrong.
 export component Strings inherits Rectangle {
+    // files are on the strings
+    in property <bool> staged;
+    // a job runs, and how far it is (0..1)
+    in property <bool> working;
+    in property <float> progress;
+    // a password is being tried
+    in property <bool> checking;
+    // the last job went wrong
+    in property <bool> failed;
+    // a job is done: all strings drawn together into one, at `knot`
+    in property <bool> gathered;
+    in property <length> knot: root.height / 2;
     in property <bool> drag-over;
     in property <bool> reduce-motion;
+
+    // the list: its rows, one on each string from the second on, and how far
+    // it's scrolled down
+    in property <[ListRow]> rows;
+    in property <[StagedItem]> items;
+    in property <length> scroll;
+
+    // the form: next to it the strings end at `form-x`, and from `form-end`
+    // down they run through below it
+    in property <length> form-x: root.width;
+    in property <length> form-end;
+    // a long list ends here, and the strings with it
+    in property <length> list-end: root.height;
+
     in property <bool> pointer-in;
     in property <length> pointer-x;
     in property <length> pointer-y;
     in property <bool> playable: true;
 
-    // Inside the top band's fade (solid to ~53px, clear at 86px) and the tab
-    // bar's fade (the 32px above its top edge), about one string every 38px.
+    // ---- where they are ----
+    // On the drop screen: inside the top band's fade (solid to ~53px, clear at
+    // 86px) and the tab bar's fade (the 32px above its top edge), about one
+    // string every 38px.
     property <length> top: 64px;
     property <length> bottom: root.height - 84px;
-    property <int> count: Math.clamp(Math.round((root.bottom - root.top) / 38px) + 1, 9, 17);
-    property <length> gap: (root.bottom - root.top) / (root.count - 1);
+    property <int> spread: Math.clamp(Math.round((root.bottom - root.top) / 38px) + 1, 9, 17);
+    property <length> gap: (root.bottom - root.top) / (root.spread - 1);
+    // With files: down to the tab bar a row apart, and one more to scroll in.
+    // Those the drop screen has no use for wait below the window.
+    property <int> count: Math.max(root.spread, Math.ceil((root.height - 68px - Stave.top) / Stave.pitch) + 2);
 
+    // 0 as on the drop screen .. 1 as the list needs them
+    out property <float> arrange: root.staged ? 1 : 0;
+    animate arrange { duration: root.reduce-motion ? 0ms : 640ms; easing: cubic-bezier(0.3, 1.25, 0.45, 1); }
+    // 0 apart .. 1 all in one place; let go, they spring back past their places
+    property <float> gather: root.gathered ? 1 : 0;
+    animate gather {
+        duration: root.reduce-motion ? 0ms : root.gathered ? 400ms : 820ms;
+        easing: root.gathered ? cubic-bezier(0.6, 0, 0.9, 0.5) : cubic-bezier(0.15, 1.45, 0.35, 1);
+    }
+
+    // The form is there. While a job runs it isn't, and the strings have the
+    // whole window.
+    property <float> beside: root.staged && !root.working ? 1 : 0;
+    animate beside { duration: root.reduce-motion ? 0ms : 360ms; easing: ease-in-out; }
+    property <length> form-bottom: root.form-end;
+    animate form-bottom { duration: root.reduce-motion ? 0ms : 200ms; easing: ease-out; }
+
+    // rows scrolled past, and the part of the next one that is
+    property <int> first: Math.floor(root.scroll / Stave.pitch);
+    property <length> part: root.scroll - root.first * Stave.pitch;
+
+    // Where string `i` rests with files on the strings. The first one stays
+    // under the headings, the others scroll with their rows.
+    pure function row-y(i: int) -> length {
+        return i == 0 ? Stave.top : Stave.top + i * Stave.pitch - root.part;
+    }
+
+    // and right now, on the way between the drop screen, the list and the knot
+    pure function rest-y(i: int) -> length {
+        let drop = i < root.spread ? root.top + root.gap * i : root.height + 60px;
+        let y = drop * (1 - root.arrange) + root.row-y(i) * root.arrange;
+        return y * (1 - root.gather) + root.knot * root.gather;
+    }
+
+    // ---- what they do ----
     // `t` when the strum started
     property <float> pluck-t;
     property <float> pluck-power: 0;
     // whether a strum is still sounding on any string
     property <bool> strumming;
+    // the strum is for something that worked out: it carries the colour for it
+    property <bool> cheerful;
 
     public function pluck(power: float) {
         root.pluck-t = root.t;
         root.pluck-power = power;
+        root.cheerful = false;
         root.strumming = !root.reduce-motion;
+    }
+
+    public function cheer() {
+        root.pluck(1);
+        root.cheerful = true;
+    }
+
+    // A short dip, for something that can't go ahead as it is.
+    public function flinch() {
+        root.flinching = true;
+    }
+
+    property <bool> flinching;
+    Timer {
+        interval: 130ms;
+        running: root.flinching;
+        triggered => { root.flinching = false; }
+    }
+
+    // Going wrong, the strings lose tension and droop, with a heavy little
+    // bounce. Tightened again, they snap back.
+    property <float> slack: root.reduce-motion ? (root.failed ? 0.5 : 0) : root.failed ? 1 : root.flinching ? 0.42 : 0;
+    animate slack {
+        duration: root.reduce-motion ? 0ms : root.failed ? 1500ms : root.flinching ? 130ms : 620ms;
+        easing: cubic-bezier(0.3, 1.45, 0.4, 1);
     }
 
     // the one clock every string follows (the resting hum)
@@ -251,8 +392,34 @@ export component Strings inherits Rectangle {
         }
     }
 
-    property <float> hum: root.drag-over ? 2.6 : 0.35;
+    // How strongly they vibrate by themselves. With files on them they're still
+    // until something happens, so a list that's only looked at costs nothing.
+    property <float> hum: root.reduce-motion || root.failed ? 0
+        : root.drag-over ? 2.6
+        : root.working || root.checking ? 1
+        : root.staged ? 0 : 0.35;
     animate hum { duration: 600ms; }
+
+    // ---- what sits on them ----
+    // How far a row is from its place in the list because its string is, at
+    // `x`, and how much it leans there.
+    public pure function lift(row: int, x: length) -> length {
+        let i = row + 1 - root.first;
+        let pos = i / (root.count - 1);
+        let u = Math.clamp(x / root.width, 0, 1);
+        let env = root.pluck-power * Motion.ring(root.since, pos);
+        let bow = env > 0 ? env * (11 - pos * 4) * Motion.bow(root.t, i, pos) : 0;
+        let wave = env > 0 ? env * 4 * Motion.wave(root.t, i, pos) : 0;
+        let hang = (bow + Motion.droop(root.slack, pos)) * 1.33;
+        return root.rest-y(i) - root.row-y(i) + Motion.curve(u, hang + wave * 1.6, hang - wave * 1.6) * 1px;
+    }
+
+    public pure function tilt(row: int, x: length) -> angle {
+        let pos = (row + 1 - root.first) / (root.count - 1);
+        let u = Math.clamp(x / root.width, 0, 1);
+        let hang = Motion.droop(root.slack, pos) * 1.33;
+        return Math.atan(Motion.slope(u, hang, hang) * 1px / root.width);
+    }
 
     // ---- colour: a tuned register ----
     // Every string carries the accent. Like a harp's coloured strings, the
@@ -271,25 +438,32 @@ export component Strings inherits Rectangle {
     property <float> tint: root.drag-over ? 0.7 : 0.55;
     animate tint { duration: 700ms; }
     // how far their lightness moves towards the accent's (0 at rest)
-    property <float> lift: root.drag-over ? 0.45 : 0;
-    animate lift { duration: 700ms; }
+    property <float> lift-tone: root.drag-over ? 0.45 : 0;
+    animate lift-tone { duration: 700ms; }
     // the C strings become the plain accent when files are on their way
     property <float> mark-lift: root.drag-over ? 1 : 0;
     animate mark-lift { duration: 700ms; }
 
-    // the colour of string `i`, at `pos` from the top (0) to the bottom (1)
+    // the colour of a plain string at `pos` from the top (0) to the bottom (1)
+    pure function plain-tone(pos: float) -> color {
+        return oklch((Theme.dark ? 0.47 : 0.70) * (1 - root.lift-tone) + root.acc-l * root.lift-tone,
+            root.acc-c * root.tint, root.acc-h + (pos - 0.5) * 48);
+    }
+
+    // of string `i` on the drop screen. Under files the landmarks would only
+    // look as if some of them were special, so there every string is plain.
     pure function tone-of(i: int, pos: float) -> color {
         let hue = root.acc-h + (pos - 0.5) * 48;
-        return Math.mod(i, 7) == 3
+        return root.staged ? root.plain-tone(pos)
+            : Math.mod(i, 7) == 3
             // C: the accent, capped so a light accent doesn't glare and a
             // dark one (Bone in the light theme) doesn't go black
             ? oklch((Theme.dark ? Math.min(root.acc-l * 0.78, 0.6) : 0.62) * (1 - root.mark-lift) + root.acc-l * root.mark-lift,
                 root.acc-c * (0.85 + 0.15 * root.mark-lift), root.acc-h)
             : Math.mod(i, 7) == 6
-            ? oklch((Theme.dark ? 0.52 : 0.65) * (1 - root.lift) + root.acc-l * root.lift,
+            ? oklch((Theme.dark ? 0.52 : 0.65) * (1 - root.lift-tone) + root.acc-l * root.lift-tone,
                 root.acc-c * Math.max(0.8, root.tint), hue)
-            : oklch((Theme.dark ? 0.47 : 0.70) * (1 - root.lift) + root.acc-l * root.lift,
-                root.acc-c * root.tint, hue);
+            : root.plain-tone(pos);
     }
 
     // a touch past each edge so the curve's end caps never show
@@ -298,22 +472,62 @@ export component Strings inherits Rectangle {
 
     for i in root.count: LyreString {
         property <float> p: i / (root.count - 1);
+
+        // the row on this string, if there's one
+        property <int> place: i - 1 + root.first;
+        property <ListRow> on: root.rows[Math.max(0, self.place)];
+        property <bool> used: root.staged && i > 0 && self.place < root.rows.length && self.on.kind < 2;
+        property <StagedItem> item: root.items[self.on.item];
+        property <bool> is-item: self.used && self.on.kind == 0;
+        // it's part of the job that's running, or that just went wrong
+        property <bool> in-job: self.used && self.on.to > self.on.from;
+        // how much of it is done; the first string shows the whole job
+        property <float> done: i == 0 || !self.used ? root.progress
+            : self.in-job ? Math.clamp((root.progress - self.on.from) / (self.on.to - self.on.from), 0, 1) : 0;
+        property <float> cheer: root.cheerful && !(self.used && self.on.at-fault) ? Math.min(1, Motion.ring(root.since, self.p) * 1.5) : 0;
+
         index: i;
         pos: self.p;
-        marked: Math.mod(i, 7) == 3;
+        marked: !root.staged && Math.mod(i, 7) == 3;
         x0: root.x0;
         x1: root.x1;
-        y0: root.top + root.gap * i;
+        y0: root.rest-y(i);
         t: root.t;
         since: root.since;
         power: root.pluck-power;
-        hum: root.hum;
-        tone: root.tone-of(i, self.p);
-        playable: root.playable && !root.reduce-motion;
+        // the one being worked on is the one that sounds
+        hum: root.working && self.in-job && self.done > 0 && self.done < 1 ? 2.4 : root.hum;
+        animate hum { duration: 400ms; }
+        slack: root.slack;
+
+        property <color> base: (self.used && self.on.at-fault) || (root.failed && i == 0) ? Theme.brick
+            : root.failed ? Theme.bone-faint
+            : self.is-item && self.item.selected && !root.working ? Theme.accent
+            : self.is-item && self.item.state == 1 ? Theme.verdigris
+            : self.is-item && self.item.state == 2 ? Theme.brick
+            : root.tone-of(i, self.p);
+        animate base { duration: 260ms; }
+        tone: Theme.verdigris.mix(self.base, self.cheer);
+
+        // strings with nothing on them stay in the background
+        property <float> presence: !root.staged || self.cheer > 0.02 || root.drag-over ? 1
+            : i == 0 || self.used ? 0.85 : root.failed ? 0.6 : 0.36;
+        animate presence { duration: 400ms; }
+        fade: self.presence * Math.clamp((root.list-end + 14px - self.y0) / 14px, 0, 1);
+
+        end: (root.form-x - root.x0) / (root.x1 - root.x0);
+        hidden: root.beside * Math.clamp((root.form-bottom + 44px - self.y0) / 24px, 0, 1);
+
+        lit: root.working ? self.done : 0;
+        // the ones without a file only echo the others
+        lit-color: i == 0 || self.used ? Theme.accent : Theme.accent.with-alpha(0.2);
+
+        playable: root.playable && !root.reduce-motion && !root.failed;
         pointer-in: root.pointer-in;
         pointer-x: root.pointer-x;
         pointer-y: root.pointer-y;
-        reach: root.gap * 1.6 / 1px;
+        reach: root.staged ? 34 : root.gap * 1.6 / 1px;
+        give: root.staged ? 0.4 : 1;
     }
 }
 
@@ -356,14 +570,12 @@ export component Clearing inherits Rectangle {
     }
 }
 
-// One string on its own, under the list on Home: it hums and lights up from
-// the left while Lyra works, rings when a job is done, and sags after one
-// that failed.
-export component StatusString inherits Rectangle {
-    in property <bool> working;
-    in property <float> progress;
-    in property <bool> failed;
-    in property <bool> excited;
+// The string a field of the form sits on. It lights up while the field is
+// being typed in, answers every letter, and turns red with a jolt when what
+// was typed can't be used.
+export component FieldString inherits Rectangle {
+    in property <bool> active;
+    in property <bool> bad;
     in property <bool> reduce-motion;
 
     property <float> pluck-t;
@@ -387,26 +599,20 @@ export component StatusString inherits Rectangle {
         }
     }
 
-    // room for the widest swing, above and below
-    height: 180px;
+    height: 0px;
 
     LyreString {
         index: 3;
-        pos: 0.4;
-        x0: -2px;
-        x1: root.width + 2px;
-        y0: root.height / 2;
+        pos: 0.8;
+        x0: 0px;
+        x1: root.width;
+        y0: 0px;
         t: root.t;
-        since: root.strumming && !root.reduce-motion ? root.t - root.pluck-t : 100;
+        // at once, not when a strum would get to a string this far down
+        since: root.strumming && !root.reduce-motion ? root.t - root.pluck-t + 0.3 : 100;
         power: root.pluck-power;
-        hum: root.reduce-motion ? 0 : root.working ? 1 : root.excited ? 1.8 : 0;
-        animate hum { duration: 600ms; }
-        slack: root.failed ? 0.2 : 0;
-        animate slack { duration: 1200ms; easing: cubic-bezier(0.3, 1.35, 0.4, 1); }
-        tone: root.failed ? Theme.brick : root.working ? Theme.bone-faint : Theme.accent.mix(Theme.rule, 0.6);
-        animate tone { duration: 400ms; }
-        lit-color: Theme.accent;
-        lit: root.working ? root.progress : 0;
+        tone: root.bad ? Theme.brick : root.active ? Theme.accent : Theme.rule;
+        animate tone { duration: 160ms; }
         playable: false;
         pointer-in: false;
     }

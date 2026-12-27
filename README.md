@@ -53,11 +53,11 @@ Safeguards:
 > "Encrypt N items" means the same thing as "Encrypt _ items" (e.g. "Encrypt 4 items"), "N" being the variable for the number
 > of items being encrypted.
 
-1. Drag files and folders onto the window, or click it to open a file picker. Home turns into a list of what you've added, with the form beside it. Folder sizes show as "measuring…" until they've been counted in the background.
+1. Drag files and folders onto the window, or click it to open a file picker. What you've added lands on the strings, one file on each, with the form beside it. Folder sizes show as "measuring…" until they've been counted in the background.
 2. Remove anything you didn't mean to add: point at it and click the cross, or select it and press Delete. **Clear all** empties the list.
 3. Check the package name and the destination folder (**Change…** to pick another).
 4. Under **Lock with**, choose **Password** and type it twice, or choose **Keys** and tick who should be able to open it (see [Keys](#keys)).
-5. Click **Encrypt N items**, or press Enter.
+5. Click **Encrypt N items**, or press Enter. Each file's string lights up while that file is being packed, and all of them ring once the package is saved.
 
 ### Several packages at once
 
@@ -67,7 +67,7 @@ Files in the list can be split into groups, and each group becomes a package of 
 - Drag files from one group to another to move them.
 - **Split all** gives every file its own package, and **Merge all** puts everything back into one.
 
-Click a group's name to change it. **Encrypt N groups** locks them all the same way. To give groups different passwords, use **Encrypt only this** on each in turn.
+Click a group's name to change it. **Encrypt N groups** locks them all the same way. To give groups different passwords, point at each in turn and click **Encrypt only this**.
 
 ### Names and folders
 
@@ -99,13 +99,13 @@ If some files can't be marked, Lyra lists them and asks before putting anything 
 
 ## When something goes wrong
 
-If an operation fails, one of the error messages below will be displayed beside the form. The list is kept in memory, so you can try again without re-adding every file or re-creating your groups.
+If an operation fails, the strings go slack, the ones under the files it failed with turn red, and one of the error messages below will be displayed in the form. The list is kept in memory, so you can try again without re-adding every file or re-creating your groups.
 
 | Message | What it means |
 | --- | --- |
 | Incorrect password. | The password you entered isn't the one the package was locked with. The package has not been decrypted or edited. |
 | No key on this computer can open this package. | The package is locked with a key that isn't stored on this computer. Import the key it was locked with. |
-| Keys unavailable | Lyra couldn't read your keys from the system credential store. The error message beside the form says why. |
+| Keys unavailable | Lyra couldn't read your keys from the system credential store. The error message in the form says why. |
 | The package is damaged or has been tampered with. | The file was edited, cut short or corrupted after it was made. It cannot be decrypted. |
 | This is not a Lyra package. | The file doesn't start with Lyra's header, so it either belongs to a different program or is damaged at the very beginning. |
 | This package uses format version N, which this version of Lyra cannot open. | The package was created by a newer version of Lyra. Check the "Updates" page under "Settings" or the "Releases" section on AVXAdvanced/Lyra. |

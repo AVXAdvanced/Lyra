@@ -52,6 +52,15 @@ export global Theme {
     out property <string> mono: "IBM Plex Mono";
 }
 
+// Home's strings once files are on them, each file on its own.
+export global Stave {
+    // the string under the two headings; the first file is right below it
+    out property <length> top: 132px;
+    // from one string to the next, so also the height of a row; the same as
+    // ROW_H in src/gui/groups.rs
+    out property <length> pitch: 44px;
+}
+
 // Shared frame for every page except Home, so titles, rules and content line
 // up exactly when switching tabs. The content edge matches the wordmark, and
 // titles sit just below it.

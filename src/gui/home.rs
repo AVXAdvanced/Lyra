@@ -8,12 +8,16 @@ mod jobs;
 mod names;
 mod submit;
 
+use std::collections::{HashMap, HashSet};
+
 use super::*;
+use jobs::Share;
 use names::*;
+use submit::Ended;
 pub(super) use submit::ask_unmarked;
 
 /// Which field of the form a problem belongs to; matches `Problem` in
-/// `ui/workspace.slint`.
+/// `ui/form.slint`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum Field {
     General = 0,
@@ -34,6 +38,9 @@ pub(super) struct Entry {
     selected: bool,
     /// `None` while a folder's size is still being computed.
     size: Option<u64>,
+    /// Its place among those added or moved with it, which land on their
+    /// strings one after another.
+    turn: i32,
 }
 
 /// Whether a staged package can be opened.
@@ -111,6 +118,14 @@ pub(super) struct Home {
     anchor: Option<i32>,
     /// What the last job made, for "Show in Finder".
     result: Option<PathBuf>,
+    /// While a job runs, the part of it each entry is, by id.
+    shares: HashMap<i32, Share>,
+    /// The entries the last job failed with, until something is changed.
+    at_fault: HashSet<i32>,
+    /// How a job went that the strings are still bringing to an end, and what
+    /// times that.
+    ending: Option<Ended>,
+    ending_timer: slint::Timer,
 }
 
 impl Home {
@@ -254,6 +269,9 @@ impl App {
 
     pub(super) fn set_drag_over(&self, over: bool) {
         let ui = self.ui();
+        if over {
+            self.settle_now();
+        }
         let over = over && self.accepting_files();
         // Files dragged over any page land on Home, so show it.
         if over {
@@ -282,6 +300,7 @@ impl App {
     }
 
     pub(super) fn stage(&self, paths: Vec<PathBuf>) {
+        self.settle_now();
         if !self.accepting_files() {
             return;
         }
@@ -289,6 +308,7 @@ impl App {
         ui.set_tab(0);
         let mut folders = Vec::new();
         let mut added = 0;
+        let first_new = self.state.borrow().home.next_id;
         let form_name = ui.get_pkg_name();
         {
             let mut st = self.state.borrow_mut();
@@ -329,6 +349,7 @@ impl App {
                     path,
                     selected: false,
                     size: (!is_dir).then_some(meta.len()),
+                    turn: added,
                 });
                 added += 1;
             }
@@ -341,6 +362,7 @@ impl App {
         }
         self.refresh();
         if added > 0 {
+            self.show_added(first_new);
             ui.invoke_pluck(0.5 + 0.05 * added.min(10) as f32);
             self.check_keys();
             ui.invoke_focus_form();
@@ -348,6 +370,18 @@ impl App {
     }
 
     // ---- the list ----
+
+    /// Scrolls to where the items with this id and later ones landed: down to
+    /// the last of them, but not past the first.
+    fn show_added(&self, first: i32) {
+        let landed: Vec<f32> = self.list_rows.iter().filter(|r| r.kind == 0 && r.id >= first).map(|r| r.y).collect();
+        if let [top, .., bottom] = landed.as_slice() {
+            self.ui().invoke_scroll_to(*bottom);
+            self.ui().invoke_scroll_to(*top);
+        } else if let [only] = landed.as_slice() {
+            self.ui().invoke_scroll_to(*only);
+        }
+    }
 
     fn select(&self, index: usize, toggle: bool, extend: bool) {
         let mut st = self.state.borrow_mut();
@@ -392,11 +426,11 @@ impl App {
         let (groups, packages) = home.members();
         let layout = groups::list_layout(&groups, &packages);
         let row = layout.rows.iter().find(|r| r.kind == groups::RowKind::Item && r.item == index);
-        let place = row.map(|r| (r.y, r.h));
+        let y = row.map(|r| r.y);
         drop(st);
         self.select(index, false, false);
-        if let Some((y, h)) = place {
-            self.ui().invoke_scroll_to(y, h);
+        if let Some(y) = y {
+            self.ui().invoke_scroll_to(y);
         }
     }
 
@@ -474,8 +508,9 @@ impl App {
             _ => None,
         };
         let Some(id) = id else { return };
-        for &i in items {
+        for (turn, &i) in items.iter().enumerate() {
             home.entries[i].group = id;
+            home.entries[i].turn = turn as i32;
         }
         drop(st);
         self.clear_error();
@@ -610,8 +645,21 @@ impl App {
             .rows
             .iter()
             .map(|r| {
+                // a group's name stands for everything in the group
+                let about: &[usize] = match r.kind {
+                    groups::RowKind::Item => std::slice::from_ref(&r.item),
+                    groups::RowKind::Name => &members[r.group],
+                    _ => &[],
+                };
+                let shares = about.iter().filter_map(|&i| st.home.shares.get(&entries[i].id).cloned());
+                let share = shares.reduce(|a, b| a.start.min(b.start)..a.end.max(b.end)).unwrap_or_default();
+                let id = match r.kind {
+                    groups::RowKind::Item => entries[r.item].id,
+                    groups::RowKind::Name | groups::RowKind::Gap => st.home.groups[r.group].id as i32,
+                    groups::RowKind::Caption => 0,
+                };
                 let (name, detail) = match r.kind {
-                    groups::RowKind::Card => {
+                    groups::RowKind::Name => {
                         let sizes: Option<u64> = members[r.group].iter().map(|&i| entries[i].size).sum();
                         let size = sizes.map_or_else(|| tr!("measuring…"), human_bytes);
                         let detail = trn!("{n} item, {}", "{n} items, {}", members[r.group].len(), size);
@@ -620,19 +668,22 @@ impl App {
                     _ => Default::default(),
                 };
                 ListRow {
+                    id,
                     kind: r.kind as i32,
                     y: r.y,
-                    h: r.h,
                     item: r.item as i32,
                     group: r.group as i32,
-                    inset: r.inset,
+                    turn: about.first().map_or(0, |&i| entries[i].turn),
                     name: name.into(),
                     detail: detail.into(),
+                    from: share.start,
+                    to: share.end,
+                    at_fault: about.iter().any(|&i| st.home.at_fault.contains(&entries[i].id)),
                 }
             })
             .collect();
-        sync_model(&self.list_rows, rows);
-        ui.set_rows_height(layout.height);
+        sync_rows(&self.list_rows, rows, |r| (r.kind, r.id));
+        ui.set_rows_height(layout.height());
         ui.set_group_count(members.len() as i32);
         ui.set_can_split(members.len() == 1 && members[0].len() > 1);
         let selected: Vec<usize> =
@@ -699,7 +750,9 @@ impl App {
         let locked = statuses.iter().filter(|s| matches!(s, PackageStatus::Locked)).count();
         ui.set_needs_password(locked > 0);
         let note = match statuses.as_slice() {
-            [PackageStatus::Locked] => tr!("The contents are extracted into a new folder. Existing files are not overwritten."),
+            [PackageStatus::Locked | PackageStatus::Unlocked(_)] => {
+                tr!("The contents are extracted into a new folder. Existing files are not overwritten.")
+            }
             [PackageStatus::Bad(why)] => tr!("This package cannot be opened: {}", why),
             [PackageStatus::NoKey(why)] => why.clone(),
             [_] => tr!("This package is locked with a key. Lyra uses the matching key on this computer, and no password is required."),
@@ -735,6 +788,7 @@ impl App {
         let ui = self.ui();
         ui.set_error_field(field as i32);
         ui.set_form_error(message.into());
+        ui.invoke_refused();
     }
 
     fn clear_error(&self) {
@@ -744,9 +798,13 @@ impl App {
             ui.set_failed(false);
             ui.set_result(SharedString::new());
         }
+        let at_fault = std::mem::take(&mut self.state.borrow_mut().home.at_fault);
+        if !at_fault.is_empty() {
+            self.show_items();
+        }
     }
 
-    /// Back to the plain status line, before anything new.
+    /// Forgets how the last job went, before anything new.
     fn clear_result(&self) {
         self.clear_error();
         self.state.borrow_mut().home.result = None;
@@ -912,9 +970,54 @@ impl App {
         if !package.is_file() {
             return self.refresh_history();
         }
+        self.settle_now();
         if self.accepting_files() {
             self.clear();
             self.stage(vec![package]);
+        }
+    }
+}
+
+/// Like `sync_model`, for rows that come and go, which `key` tells apart. The
+/// ones that stay keep their elements, so only new ones make an entrance. When
+/// some change places, as few as possible count as new.
+fn sync_rows<T, K>(model: &VecModel<T>, rows: Vec<T>, key: impl Fn(&T) -> K)
+where
+    T: Clone + PartialEq + 'static,
+    K: Eq + std::hash::Hash,
+{
+    let places: HashMap<K, usize> = rows.iter().enumerate().map(|(i, r)| (key(r), i)).collect();
+    let now: Vec<Option<usize>> = model.iter().map(|r| places.get(&key(&r)).copied()).collect();
+    // The longest run of rows that are still in order, by patience sorting:
+    // `ends[n]` is the row that a run of n + 1 of them best ends with, and
+    // `before` the one ahead of each in its run.
+    let mut ends: Vec<usize> = Vec::new();
+    let mut before = vec![None; now.len()];
+    for (i, place) in now.iter().enumerate().filter(|(_, place)| place.is_some()) {
+        let n = ends.partition_point(|&end| now[end] < *place);
+        before[i] = n.checked_sub(1).map(|n| ends[n]);
+        match ends.get_mut(n) {
+            Some(end) => *end = i,
+            None => ends.push(i),
+        }
+    }
+    let mut stays = vec![false; now.len()];
+    let mut last = ends.last().copied();
+    while let Some(i) = last {
+        stays[i] = true;
+        last = before[i];
+    }
+    for i in (0..now.len()).rev().filter(|&i| !stays[i]) {
+        model.remove(i);
+    }
+    for (i, row) in rows.into_iter().enumerate() {
+        match model.row_data(i) {
+            Some(now) if key(&now) == key(&row) => {
+                if now != row {
+                    model.set_row_data(i, row);
+                }
+            }
+            _ => model.insert(i, row),
         }
     }
 }
@@ -928,7 +1031,7 @@ mod tests {
     use super::*;
 
     pub(super) fn file(path: &str) -> Entry {
-        Entry { id: 0, path: path.into(), is_dir: false, package: None, group: 0, selected: false, size: None }
+        Entry { id: 0, path: path.into(), is_dir: false, package: None, group: 0, selected: false, size: None, turn: 0 }
     }
 
     /// Entries 0 to n - 1 in one group.
@@ -937,6 +1040,38 @@ mod tests {
         let group = home.new_group(0, "");
         home.entries = (0..n).map(|id| Entry { id, group, ..file(&format!("/x/trip/{id}.txt")) }).collect();
         home
+    }
+
+    /// What becomes of `before` when the list should be `after`. The rows that
+    /// were left alone are in upper case.
+    fn synced(before: &str, after: &str) -> String {
+        #[derive(Clone)]
+        struct Row(char, bool);
+        impl PartialEq for Row {
+            fn eq(&self, other: &Self) -> bool {
+                self.0 == other.0
+            }
+        }
+        let model = VecModel::from(before.chars().map(|c| Row(c, true)).collect::<Vec<_>>());
+        sync_rows(&model, after.chars().map(|c| Row(c, false)).collect(), |r| r.0);
+        model.iter().map(|Row(c, old)| if old { c.to_ascii_uppercase() } else { c }).collect()
+    }
+
+    #[test]
+    fn rows_that_stay_are_left_alone() {
+        assert_eq!(synced("", "ab"), "ab");
+        assert_eq!(synced("abc", "abc"), "ABC");
+        // added at the end, in front and in between
+        assert_eq!(synced("abc", "xabycz"), "xAByCz");
+        // removed
+        assert_eq!(synced("abcd", "bd"), "BD");
+        assert_eq!(synced("abc", ""), "");
+        // moved to another place: only that one is new there
+        assert_eq!(synced("abcd", "acbd"), "ACbD");
+        assert_eq!(synced("abcd", "dabc"), "dABC");
+        assert_eq!(synced("abcd", "bcda"), "BCDa");
+        // everything at once
+        assert_eq!(synced("abcde", "xebcy"), "xeBCy");
     }
 
     #[test]

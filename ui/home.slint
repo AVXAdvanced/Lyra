@@ -1,0 +1,456 @@
+import { Theme, Page, Stave } from "theme.slint";
+import { Phase, StagedItem, ListRow, LockChoice } from "types.slint";
+import { GrayButton } from "widgets.slint";
+import { Strings, Clearing } from "strings.slint";
+import { FileList } from "files.slint";
+import { LockForm } from "form.slint";
+
+// Home, from the first file dropped to how it went, is one screen with the
+// same strings throughout. Files that are added land on them, with the form
+// beside; while a job runs the form makes way and the strings light up file by
+// file; then they draw everything together, or go slack.
+export component Home inherits Rectangle {
+    in property <Phase> phase;
+    // in view, with no dialog over it: takes the keyboard
+    in property <bool> active;
+    in property <bool> drag-over;
+    in property <bool> reduce-motion;
+    in property <bool> playable;
+
+    // ---- the list ----
+    in property <[StagedItem]> items;
+    in property <[ListRow]> rows;
+    in property <length> rows-height;
+    in property <int> group-count;
+    in property <int> drop-group: -1;
+    in property <length> drop-line-y;
+    in property <int> drag-count;
+    in property <bool> can-group;
+    in property <bool> can-split;
+    in property <bool> any-selected;
+    in property <string> summary;
+
+    // ---- the form ----
+    in property <bool> decrypting;
+    in property <bool> mixed;
+    in property <string> encrypt-label;
+    in property <string> decrypt-label;
+    in-out property <string> pkg-name;
+    in property <string> folder;
+    in-out property <int> lock-mode;
+    in-out property <string> password;
+    in-out property <string> confirm;
+    in property <bool> needs-password;
+    in property <string> pkg-status;
+    in property <[LockChoice]> lock-choices;
+    in property <string> lock-note;
+    in property <string> action;
+    in property <bool> checking;
+    in property <int> error-field;
+    in property <string> error;
+
+    // ---- the job, and how it went ----
+    in property <float> progress;
+    // what it's doing, and what it does first
+    in property <string> work-caption;
+    in property <string> work-prep;
+    // it's done, and nothing is left to do: the strings draw the files
+    // together before the list is cleared
+    in property <bool> gathering;
+    in property <string> result;
+    in property <bool> failed;
+    in property <bool> can-reveal;
+    in property <string> reveal-label;
+
+    callback browse(bool);
+    callback select(int, bool, bool);
+    callback select-step(int);
+    callback deselect();
+    callback remove(int);
+    callback remove-selected();
+    callback clear();
+    callback mode-changed(bool);
+    callback name-edited(string);
+    callback choose-folder();
+    callback lock-mode-changed();
+    callback lock-toggled(int);
+    callback edited();
+    callback submit();
+    callback reveal-result();
+    callback group-selected();
+    callback split-all();
+    callback merge-all();
+    callback rename-group(int, string);
+    callback encrypt-group(int);
+    callback drag-items(int, length);
+    callback drop-items(int);
+    callback go-keys();
+
+    property <bool> empty: root.phase == Phase.idle;
+    property <bool> working: root.phase == Phase.working;
+    property <bool> staged: !root.empty;
+
+    property <length> form-w: Math.clamp(root.width * 0.42, 384px, 480px);
+    property <length> list-w: root.width - root.form-w;
+    // where everything meets: the headline, and the strings drawn together
+    property <length> middle: root.height * 0.47;
+
+    // Below the headline nothing comes in before the strings are nearly there.
+    property <float> arrived: Math.clamp(strings.arrange * 2 - 1, 0, 1);
+
+    // The progress comes in steps, and for a small file in a single one. The
+    // strings light up evenly.
+    property <float> done: root.progress;
+    animate done { duration: root.reduce-motion || root.progress == 0 ? 0ms : 240ms; easing: ease-out; }
+
+    // The form makes way for the progress, and comes back once that's gone: one
+    // is never seen through the other.
+    property <float> handover: root.working ? 1 : 0;
+    animate handover { duration: root.reduce-motion ? 0ms : root.working ? 440ms : 300ms; }
+
+    changed staged => {
+        form.hide-password();
+        files.list-y = 0px;
+    }
+
+    // ---- what Rust has the strings do ----
+    public function pluck(power: float) {
+        strings.pluck(power);
+    }
+
+    public function cheer() {
+        strings.cheer();
+    }
+
+    // The form can't go ahead: the field that's wrong shakes, and the strings
+    // give a little.
+    property <int> jolt;
+    public function refused() {
+        root.jolt += 1;
+        if !root.failed {
+            strings.flinch();
+        }
+    }
+
+    public function scroll-to(y: length) {
+        files.scroll-to(y);
+    }
+
+    // The next thing to type, or the list when there's nothing to type, so
+    // that Enter always goes ahead.
+    public function focus-form() {
+        scope.focus();
+        form.focus-password();
+    }
+
+    // Around everything, so the strings can be played wherever they show.
+    zone := TouchArea {
+        width: root.width;
+        height: root.height;
+        mouse-cursor: root.empty ? MouseCursor.pointer : MouseCursor.default;
+        clicked => {
+            if root.empty {
+                root.browse(false);
+            } else if !root.working && self.mouse-x < root.list-w {
+                // past the last file: lets go of the selection
+                scope.focus();
+                root.deselect();
+            }
+        }
+
+        strings := Strings {
+            width: root.width;
+            height: root.height;
+            staged: root.staged;
+            working: root.working;
+            progress: root.done;
+            checking: root.checking;
+            failed: root.failed && root.staged;
+            gathered: root.gathering;
+            knot: root.middle - 10px;
+            drag-over: root.drag-over;
+            reduce-motion: root.reduce-motion;
+            rows: root.rows;
+            items: root.items;
+            scroll: -files.list-y;
+            form-x: root.list-w - 6px;
+            form-end: form.bottom;
+            list-end: root.staged ? files.end : root.height;
+            pointer-in: zone.has-hover && (root.empty || root.working || zone.mouse-x < root.list-w);
+            pointer-x: zone.mouse-x;
+            pointer-y: zone.mouse-y;
+            playable: root.playable;
+        }
+
+        // ---- nothing added yet: where to drop files, or how it went ----
+        welcome := Rectangle {
+            property <bool> told: root.result != "" && !root.drag-over;
+            property <bool> revealable: self.told && root.can-reveal;
+            y: root.middle - 52px;
+            width: root.width;
+            height: self.revealable ? 162px : 104px;
+            opacity: root.empty ? 1 : 0;
+            visible: self.opacity > 0.01;
+            animate opacity { duration: root.reduce-motion ? 0ms : root.empty ? 360ms : 140ms; }
+            // Drawn once into a texture and reused until its own content
+            // changes: the strings behind redraw every frame, and large text
+            // and the Clearing's gradients would otherwise be redrawn with them.
+            cache-rendering-hint: true;
+
+            Clearing {
+                property <length> w: Math.min(parent.width, Math.max(headline.shown-width, subline.preferred-width) + 260px);
+                x: (parent.width - self.w) / 2;
+                y: -10px;
+                width: self.w;
+                height: parent.height + 16px;
+            }
+
+            headline := Text {
+                // as large as fits on one line, down to a size at which two
+                // lines read better
+                property <length> full-size: Math.clamp(root.width / 14, 44px, 64px);
+                // the strings are only cleared away fully in the middle
+                property <length> room: root.width * 0.68;
+                property <float> squeeze: Math.clamp((self.room - 8px) / Math.max(1px, measure.preferred-width), 0.47, 1);
+                out property <length> shown-width: Math.min(self.room, measure.preferred-width * self.squeeze);
+
+                x: (parent.width - self.width) / 2;
+                y: 0px;
+                width: self.room;
+                height: 80px;
+                horizontal-alignment: center;
+                vertical-alignment: bottom;
+                text: measure.text;
+                font-family: Theme.serif;
+                font-size: self.full-size * self.squeeze;
+                color: welcome.told ? (root.failed ? Theme.brick : Theme.verdigris) : Theme.bone;
+                wrap: word-wrap;
+                overflow: elide;
+                accessible-role: text;
+                accessible-label: self.text;
+            }
+
+            measure := Text {
+                visible: false;
+                text: root.drag-over ? @tr("Release to add") : root.result != "" ? root.result : @tr("Drop files to encrypt");
+                font-family: Theme.serif;
+                font-size: headline.full-size;
+            }
+
+            subline := Text {
+                y: 82px;
+                width: parent.width;
+                horizontal-alignment: center;
+                text: root.drag-over ? @tr("No files are written until you confirm") : @tr("Click to browse, or drop a .lyra file to decrypt.");
+                font-size: 14px;
+                color: Theme.bone-dim;
+            }
+
+            if welcome.revealable: GrayButton {
+                x: (parent.width - self.width) / 2;
+                y: 118px;
+                width: self.preferred-width;
+                text: root.reveal-label;
+                clicked => { root.reveal-result(); }
+            }
+        }
+
+        // ---- files added ----
+        scope := FocusScope {
+            width: root.width;
+            height: root.height;
+            opacity: root.staged ? 1 : 0;
+            visible: self.opacity > 0.01;
+            animate opacity { duration: root.reduce-motion ? 0ms : 240ms; }
+
+            key-pressed(event) => {
+                if !root.active || !root.staged || root.working {
+                    return reject;
+                }
+                if event.text == Key.Return {
+                    root.submit();
+                    return accept;
+                }
+                if event.text == Key.Delete || event.text == Key.Backspace {
+                    root.remove-selected();
+                    return accept;
+                }
+                if event.text == Key.UpArrow {
+                    root.select-step(-1);
+                    return accept;
+                }
+                if event.text == Key.DownArrow {
+                    root.select-step(1);
+                    return accept;
+                }
+                if event.text == Key.Escape {
+                    if root.any-selected {
+                        root.deselect();
+                    } else {
+                        root.clear();
+                    }
+                    return accept;
+                }
+                reject
+            }
+
+            files := FileList {
+                x: 0px;
+                y: 0px;
+                width: root.list-w;
+                height: root.height;
+                items: root.items;
+                rows: root.rows;
+                rows-height: root.rows-height;
+                group-count: root.group-count;
+                drop-group: root.drop-group;
+                drop-line-y: root.drop-line-y;
+                drag-count: root.drag-count;
+                can-group: root.can-group;
+                can-split: root.can-split;
+                any-selected: root.any-selected;
+                summary: root.summary;
+                decrypting: root.decrypting;
+                working: root.working;
+                progress: root.done;
+                leaving: root.gathering;
+                arrived: root.arrived;
+                drag-over: root.drag-over;
+                // the form says when it went wrong, if it has the room to
+                result: root.failed && !root.mixed ? "" : root.result;
+                result-bad: root.failed;
+                can-reveal: root.can-reveal;
+                reveal-label: root.reveal-label;
+                reduce-motion: root.reduce-motion;
+                pointer-in: zone.has-hover && zone.mouse-x < root.list-w;
+                pointer-y: zone.mouse-y;
+                lift(row, x) => { strings.lift(row, x) }
+                tilt(row, x) => { strings.tilt(row, x) }
+                browse(folders) => { root.browse(folders); }
+                select(i, toggle, extend) => { root.select(i, toggle, extend); }
+                deselect => { root.deselect(); }
+                remove(i) => { root.remove(i); }
+                remove-selected => { root.remove-selected(); }
+                clear => { root.clear(); }
+                group-selected => { root.group-selected(); }
+                split-all => { root.split-all(); }
+                merge-all => { root.merge-all(); }
+                rename-group(g, name) => { root.rename-group(g, name); }
+                encrypt-group(g) => { root.encrypt-group(g); }
+                drag-items(i, y) => { root.drag-items(i, y); }
+                drop-items(i) => { root.drop-items(i); }
+                reveal-result => { root.reveal-result(); }
+                take-focus => { scope.focus(); }
+                focus-form => { root.focus-form(); }
+            }
+
+            form := LockForm {
+                x: root.list-w + 36px;
+                y: 0px;
+                width: root.form-w - 66px;
+                height: root.height;
+                property <float> presence: root.empty || root.working ? 0 : root.drag-over ? 0.35 : 1;
+                animate presence { duration: root.reduce-motion ? 0ms : 240ms; }
+                opacity: self.presence * root.arrived * Math.clamp(1 - root.handover * 2.2, 0, 1);
+                visible: self.opacity > 0.01;
+                enabled: !root.working;
+                decrypting: root.decrypting;
+                mixed: root.mixed;
+                encrypt-label: root.encrypt-label;
+                decrypt-label: root.decrypt-label;
+                several: !root.decrypting && root.group-count > 1;
+                pkg-name <=> root.pkg-name;
+                folder: root.folder;
+                lock-mode <=> root.lock-mode;
+                password <=> root.password;
+                confirm <=> root.confirm;
+                needs-password: root.needs-password;
+                pkg-status: root.pkg-status;
+                lock-choices: root.lock-choices;
+                lock-note: root.lock-note;
+                action: root.action;
+                checking: root.checking;
+                error-field: root.error-field;
+                error: root.error;
+                jolt: root.jolt;
+                failure: root.failed ? root.result : "";
+                reduce-motion: root.reduce-motion;
+                mode-changed(decrypt) => { root.mode-changed(decrypt); }
+                name-edited(name) => { root.name-edited(name); }
+                choose-folder => { root.choose-folder(); }
+                lock-mode-changed => { root.lock-mode-changed(); }
+                lock-toggled(i) => { root.lock-toggled(i); }
+                edited => { root.edited(); }
+                submit => { root.submit(); }
+                go-keys => { root.go-keys(); }
+                focus-form => { root.focus-form(); }
+            }
+        }
+
+        // ---- while a job runs: how far it is, in the form's place ----
+        Rectangle {
+            property <bool> shown: root.working && !root.gathering;
+            // the key comes first, and there's nothing to count until then
+            property <bool> counting: root.progress > 0.002;
+
+            x: form.x;
+            y: root.middle - 92px;
+            width: form.width;
+            height: 172px;
+            property <float> presence: self.shown ? 1 : 0;
+            animate presence { duration: root.reduce-motion ? 0ms : 180ms; }
+            opacity: self.presence * Math.clamp(root.handover * 2.2 - 1.2, 0, 1);
+            visible: self.opacity > 0.01;
+
+            Clearing {
+                x: -80px;
+                width: parent.width + 160px;
+                strength: 0.94;
+            }
+
+            Text {
+                width: parent.width;
+                height: parent.height;
+                text: root.work-prep;
+                font-family: Theme.serif;
+                font-size: 34px;
+                color: Theme.bone;
+                vertical-alignment: center;
+                wrap: word-wrap;
+                opacity: parent.counting ? 0 : 1;
+                animate opacity { duration: root.reduce-motion ? 0ms : 120ms; }
+            }
+
+            // from the left, so that it stands still while it counts
+            Text {
+                x: -4px;
+                y: 0px;
+                width: parent.width + 4px;
+                height: 124px;
+                text: @tr("{}%", Math.round(root.done * 100));
+                font-family: Theme.serif;
+                font-size: 128px;
+                color: Theme.bone;
+                vertical-alignment: center;
+                opacity: parent.counting ? 1 : 0;
+                animate opacity { duration: root.reduce-motion ? 0ms : 160ms; delay: root.reduce-motion ? 0ms : 100ms; }
+                accessible-role: progress-indicator;
+                accessible-label: parent.counting ? root.work-caption : root.work-prep;
+                accessible-value: Math.round(root.progress * 100);
+                accessible-value-minimum: 0;
+                accessible-value-maximum: 100;
+            }
+
+            Text {
+                y: 134px;
+                width: parent.width;
+                text: root.work-caption;
+                font-size: 14px;
+                color: Theme.bone-dim;
+                overflow: elide;
+                opacity: parent.counting ? 1 : 0;
+                animate opacity { duration: root.reduce-motion ? 0ms : 160ms; delay: root.reduce-motion ? 0ms : 100ms; }
+            }
+        }
+    }
+}

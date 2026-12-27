@@ -21,20 +21,29 @@ export struct StagedItem {
     state: int,
 }
 
-// A row of the list on Home, placed by Rust (src/gui/groups.rs).
+// A row of the list on Home, placed by Rust (src/gui/groups.rs). Each sits on
+// a string of its own, so row k is always k strings down.
 export struct ListRow {
-    // 0 a staged item, 1 a group's card, 2 the "Packages" caption
+    // 0 a staged item, 1 a group's name, 2 the "Packages" caption, 3 nothing:
+    // the string left free between groups
     kind: int,
+    // the same row keeps it, wherever it moves; unique within its kind
+    id: int,
     y: length,
-    h: length,
     // the item's index in the staged items
     item: int,
     group: int,
-    // inside a group's card
-    inset: bool,
+    // its place among the ones that land with it
+    turn: int,
     // a group's package name, and "2 items, 70 KiB"
     name: string,
     detail: string,
+    // the part of the running job it is: the progress (0 to 1) at which it
+    // starts and is done. Both 0 when it isn't in the job.
+    from: float,
+    to: float,
+    // the last job failed with it
+    at-fault: bool,
 }
 
 // One top-level file or folder inside a package in History.

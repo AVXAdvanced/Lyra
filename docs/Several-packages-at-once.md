@@ -6,7 +6,7 @@ Files in the list can be split into groups, and each group becomes a package of 
 - Drag files from one group to another to move them.
 - **Split all** gives every file its own package, and **Merge all** puts everything back into one.
 
-Click a group's name to change it. **Encrypt N groups** locks them all the same way. To give groups different passwords, use **Encrypt only this** on each in turn.
+Click a group's name to change it. **Encrypt N groups** locks them all the same way. To give groups different passwords, point at each in turn and click **Encrypt only this**.
 
 ## Decrypting
 

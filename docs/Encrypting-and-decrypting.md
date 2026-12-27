@@ -8,11 +8,11 @@ Lyra chooses the operation based on what you've added. `.lyra` files are decrypt
 > "Encrypt N items" means the same thing as "Encrypt _ items" (e.g. "Encrypt 4 items"), "N" being the variable for the number
 > of items being encrypted.
 
-1. Drag files and folders onto the window, or click it to open a file picker. Home turns into a list of what you've added, with the form beside it. Folder sizes show as "measuring…" until they've been counted in the background.
+1. Drag files and folders onto the window, or click it to open a file picker. What you've added lands on the strings, one file on each, with the form beside it. Folder sizes show as "measuring…" until they've been counted in the background.
 2. Remove anything you didn't mean to add: point at it and click the cross, or select it and press Delete. **Clear all** empties the list.
 3. Check the package name and the destination folder (**Change…** to pick another).
 4. Under **Lock with**, choose **Password** and type it twice, or choose **Keys** and tick who should be able to open it (see [Keys](Keys.md)).
-5. Click **Encrypt N items**, or press Enter.
+5. Click **Encrypt N items**, or press Enter. Each file's string lights up while that file is being packed, and all of them ring once the package is saved.
 
 ### Names and folders
 

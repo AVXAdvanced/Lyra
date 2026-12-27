@@ -1,0 +1,624 @@
+import { Theme, Stave } from "theme.slint";
+import { StagedItem, ListRow } from "types.slint";
+import { GrayButton, QuietButton } from "widgets.slint";
+
+// The short type label in front of a name; filled for packages, so they stand
+// apart from what gets encrypted.
+component TypeTag inherits Rectangle {
+    in property <StagedItem> item;
+
+    width: 48px;
+    height: 22px;
+    border-radius: 5px;
+    background: root.item.package ? Theme.accent : transparent;
+
+    Text {
+        x: root.item.package ? (parent.width - self.width) / 2 : 0px;
+        text: root.item.tag;
+        font-family: Theme.mono;
+        font-size: 11px;
+        font-weight: 600;
+        color: root.item.package ? Theme.on-accent : root.item.is-dir ? Theme.bone-dim : Theme.accent;
+        vertical-alignment: center;
+    }
+}
+
+// Light from the string below, on what's selected or pointed at. It fades out
+// to the right as the string does (a gradient only goes one way, so it's
+// made of slices).
+component Glow inherits Rectangle {
+    in property <color> tone;
+    in property <float> strength;
+    property <int> slices: 22;
+
+    for i in root.slices: Rectangle {
+        property <color> shade: root.tone.with-alpha(root.strength * (i + 1) / root.slices);
+        y: i * root.height / root.slices;
+        height: root.height / root.slices;
+        background: @linear-gradient(90deg, self.shade 0%, self.shade 78%, root.tone.with-alpha(0) 100%);
+    }
+}
+
+// The first row of a group: the name of its package, to be typed over, and
+// what's in it. While the pointer is on the group, a button to encrypt it
+// alone takes the place of the latter, which leaves the name more room.
+component GroupName inherits Rectangle {
+    in property <ListRow> info;
+    in property <bool> enabled;
+    // the pointer is somewhere on the group
+    in property <bool> pointed;
+    callback rename(string);
+    callback encrypt();
+    callback done();
+
+    // a new name from Rust, e.g. after files moved; never while typing
+    property <bool> differs: root.info.name != name.text;
+    function sync() {
+        if root.differs && !name.has-focus {
+            name.text = root.info.name;
+        }
+    }
+    changed differs => { root.sync(); }
+
+    name-touch := TouchArea {
+        x: 22px;
+        width: suffix.x + suffix.width + 8px;
+        mouse-cursor: MouseCursor.text;
+        enabled: root.enabled;
+        clicked => { name.focus(); }
+
+        // only there to say that the name can be changed
+        Rectangle {
+            y: 4px;
+            height: parent.height - 8px;
+            border-radius: 5px;
+            background: name.has-focus ? Theme.ink-raised : Theme.bone.with-alpha(name-touch.has-hover ? 0.06 : 0);
+            border-width: 1px;
+            border-color: name.has-focus ? Theme.accent : transparent;
+        }
+
+        name := TextInput {
+            x: 8px;
+            width: Math.min(self.preferred-width + 2px,
+                root.width - Math.max(detail.width, only.width - 12px) - suffix.width - 98px);
+            height: parent.height;
+            text: root.info.name;
+            enabled: root.enabled;
+            font-family: Theme.serif;
+            font-size: 22px;
+            color: Theme.bone;
+            vertical-alignment: center;
+            single-line: true;
+            selection-background-color: Theme.accent.with-alpha(0.35);
+            selection-foreground-color: Theme.bone;
+            accessible-label: @tr("Package name");
+            edited => { root.rename(self.text); }
+            accepted => { root.done(); }
+            changed has-focus => { root.sync(); }
+        }
+
+        suffix := Text {
+            x: name.x + name.width;
+            height: parent.height;
+            text: ".lyra";
+            font-family: Theme.serif;
+            font-size: 22px;
+            color: Theme.bone-faint;
+            vertical-alignment: center;
+        }
+    }
+
+    only := QuietButton {
+        // its label ends where the text it replaces does
+        x: parent.width - self.width - 40px;
+        y: (parent.height - self.height) / 2;
+        width: self.preferred-width;
+        text: @tr("Encrypt only this");
+        enabled: root.enabled;
+        // faded rather than hidden, so screen readers still find it
+        opacity: root.enabled && root.pointed ? 1 : 0;
+        animate opacity { duration: 140ms; }
+        clicked => { root.encrypt(); }
+    }
+
+    detail := Text {
+        x: parent.width - self.width - 52px;
+        height: parent.height;
+        text: root.info.detail;
+        opacity: 1 - only.opacity;
+        font-size: 13px;
+        color: Theme.bone-dim;
+        vertical-alignment: center;
+    }
+}
+
+// The files on Home, each on a string of its own (see Strings): above them
+// what they come to, below them a line that says what else can be done.
+export component FileList inherits Rectangle {
+    in property <[StagedItem]> items;
+    in property <[ListRow]> rows;
+    in property <length> rows-height;
+    in property <int> group-count;
+    // while items are dragged: the group they'd join, -2 for a new one, -1
+    // for nowhere; the row a new group would start on; and how many there are
+    in property <int> drop-group: -1;
+    in property <length> drop-line-y;
+    in property <int> drag-count;
+    // the selected files can become a group; the only group can be split up
+    in property <bool> can-group;
+    in property <bool> can-split;
+    in property <bool> any-selected;
+    in property <string> summary;
+    in property <bool> decrypting;
+
+    in property <bool> working;
+    in property <float> progress;
+    // the job is done and the files are going into their package
+    in property <bool> leaving;
+    // 0 while the strings are still on their way here .. 1
+    in property <float> arrived: 1;
+    // files from outside are over the window
+    in property <bool> drag-over;
+    // how the last job went; a failure is told beside the form instead
+    in property <string> result;
+    in property <bool> result-bad;
+    in property <bool> can-reveal;
+    in property <string> reveal-label;
+    in property <bool> reduce-motion;
+
+    in property <bool> pointer-in;
+    in property <length> pointer-y;
+    // where the list is scrolled to: 0 at the top, negative further down
+    in-out property <length> list-y;
+
+    // where a row's string is off to, and how it leans there (see Strings)
+    pure callback lift(int, length) -> length;
+    pure callback tilt(int, length) -> angle;
+
+    callback browse(bool);
+    callback select(int, bool, bool);
+    callback deselect();
+    callback remove(int);
+    callback remove-selected();
+    callback clear();
+    callback group-selected();
+    callback split-all();
+    callback merge-all();
+    callback rename-group(int, string);
+    callback encrypt-group(int);
+    // an item dragged: its index and the pointer's y in the list
+    callback drag-items(int, length);
+    callback drop-items(int);
+    callback reveal-result();
+    // take the keyboard away from whatever has it
+    callback take-focus();
+    callback focus-form();
+
+    // How far down the files go. A long list ends at the line below it, which
+    // is out of the way while a job runs.
+    out property <length> end: root.height - (1 - self.ending) * (root.height - tail.y);
+    property <float> ending: tail.pinned && !root.busy ? 0 : 1;
+    animate ending { duration: root.reduce-motion ? 0ms : 240ms; }
+
+    property <bool> several: !root.decrypting && root.group-count > 1;
+    property <bool> busy: root.working || root.leaving;
+    property <length> pad: 30px;
+
+    // It's fading out, with nothing left to tell.
+    property <bool> gone: root.rows.length == 0;
+
+    // Brings the row at `y` into view, e.g. one reached with the arrow keys.
+    public function scroll-to(y: length) {
+        root.list-y = Math.clamp(root.list-y, -y, tail.lowest - Stave.top - y - Stave.pitch);
+    }
+
+    // as far as it can be scrolled, also when files have gone or the window
+    // has grown
+    property <length> furthest: Math.min(0px, tail.lowest - Stave.top - root.rows-height);
+    changed furthest => {
+        root.list-y = Math.clamp(root.list-y, root.furthest, 0px);
+    }
+
+    // the group the pointer is on
+    property <int> under: Math.floor((root.pointer-y - Stave.top - root.list-y) / Stave.pitch);
+    property <int> pointed-group: root.pointer-in && root.pointer-y > Stave.top && self.under < root.rows.length
+        && root.rows[self.under].kind < 2 ? root.rows[self.under].group : -1;
+
+    // ---- what they come to ----
+    Text {
+        visible: !root.gone;
+        opacity: root.arrived;
+        x: root.pad;
+        y: Stave.top - 60px;
+        width: actions.x - self.x - 12px;
+        height: 59px;
+        text: root.summary;
+        font-family: Theme.serif;
+        font-size: 28px;
+        color: Theme.bone;
+        overflow: elide;
+        vertical-alignment: center;
+    }
+
+    actions := HorizontalLayout {
+        x: parent.width - self.width - 8px;
+        y: Stave.top - 48px;
+        width: self.preferred-width;
+        height: 36px;
+        spacing: 2px;
+        property <float> presence: root.busy ? 0 : 1;
+        animate presence { duration: root.reduce-motion ? 0ms : 200ms; }
+        opacity: self.presence * root.arrived;
+        visible: self.opacity > 0.01 && !root.gone;
+
+        if root.any-selected && !root.decrypting && root.can-group: QuietButton {
+            text: @tr("Group");
+            clicked => { root.group-selected(); }
+        }
+
+        if root.any-selected: QuietButton {
+            text: @tr("Remove");
+            clicked => { root.remove-selected(); }
+        }
+
+        if !root.any-selected: QuietButton {
+            text: @tr("Clear all");
+            clicked => { root.clear(); }
+        }
+    }
+
+    // ---- the files ----
+    list := Flickable {
+        x: 0px;
+        y: Stave.top;
+        width: parent.width;
+        height: root.height - 68px - self.y;
+        // the last row can be scrolled up to the line below the list
+        content-height: root.rows-height + self.height - Math.min(root.rows-height, tail.lowest - Stave.top);
+        content-y <=> root.list-y;
+        // dragging moves items; the wheel still scrolls
+        interactive: false;
+
+        for r[k] in root.rows: row := Rectangle {
+            property <StagedItem> item: root.items[r.item];
+            property <bool> is-item: r.kind == 0;
+            property <bool> hovered: hover.has-hover || remove.has-hover;
+            property <bool> dragging;
+            // the pointer's place in the list, and in the row
+            property <length> drag-y;
+            property <length> grab;
+            // pressed on a selected item: it's only selected alone once let
+            // go, so that all of them can be dragged
+            property <bool> pending;
+            // others are being dragged into its group
+            property <bool> target: root.drop-group >= 0 && root.drop-group == r.group && (r.kind == 1 || (self.is-item && !item.package));
+
+            // new files drop onto their strings, one after another
+            property <float> landed: 0;
+            init => { self.landed = 1; }
+            animate landed {
+                duration: root.reduce-motion ? 0ms : 460ms;
+                delay: root.reduce-motion ? 0ms : Math.min(r.turn, 11) * 32ms;
+                easing: cubic-bezier(0.3, 1.5, 0.5, 1);
+            }
+
+            // when others come and go above it, it moves to another string
+            property <length> slot: r.y;
+            animate slot { duration: root.reduce-motion ? 0ms : 280ms; easing: cubic-bezier(0.3, 1.3, 0.5, 1); }
+            // in the hand, and springing back when it's let go
+            property <length> away: row.dragging ? row.drag-y - row.grab - row.slot : 0px;
+            animate away { duration: row.dragging || root.reduce-motion ? 0ms : 280ms; easing: cubic-bezier(0.3, 1.3, 0.5, 1); }
+
+            // how far what's at `x` is from where it would be on a still string
+            pure function off(x: length) -> length {
+                return root.lift(k, x) - (1 - self.landed) * 22px + 4px;
+            }
+
+            x: 0px;
+            y: row.slot + row.away;
+            z: row.dragging ? 10 : 0;
+            width: list.width;
+            height: Stave.pitch;
+            // with many files most are out of sight, and needn't follow their
+            // strings
+            visible: self.y + root.list-y > -2 * Stave.pitch && self.y + root.list-y < list.height + Stave.pitch;
+            // What the form isn't about right now steps back, and so do files
+            // whose turn hasn't come yet.
+            property <float> presence: root.leaving ? 0
+                : root.working ? (r.to <= r.from ? 0.3 : root.progress > r.from ? 1 : 0.55)
+                : self.is-item && !item.active ? 0.45 : 1;
+            animate presence { duration: root.reduce-motion ? 0ms : root.leaving ? 300ms : 180ms; }
+            // gone with its string at the end of a long list
+            property <float> above: row.dragging ? 1
+                : Math.clamp((root.end + 14px - Stave.top - root.list-y - self.y - self.height) / 14px, 0, 1);
+            opacity: Math.min(1, self.landed) * self.presence * self.above;
+
+            property <float> glow: root.busy || row.dragging ? 0
+                : row.target ? 0.2
+                : row.is-item && item.selected ? 0.24
+                : row.is-item && row.hovered ? 0.07 : 0;
+            animate glow { duration: root.reduce-motion ? 0ms : 110ms; }
+
+            if row.glow > 0.004: Glow {
+                tone: row.target || (row.is-item && item.selected) ? Theme.accent : Theme.bone;
+                strength: row.glow;
+            }
+
+            // held in the hand
+            if row.dragging: Rectangle {
+                x: 14px;
+                width: parent.width - 28px;
+                border-radius: 8px;
+                border-width: 1px;
+                border-color: Theme.accent;
+                background: Theme.ink-raised;
+            }
+
+            hover := TouchArea {
+                enabled: row.is-item && !root.busy;
+                mouse-cursor: row.dragging ? MouseCursor.grabbing : MouseCursor.default;
+                pointer-event(e) => {
+                    if e.button != PointerEventButton.left {
+                        return;
+                    }
+                    if e.kind == PointerEventKind.down {
+                        root.take-focus();
+                        row.grab = self.mouse-y;
+                        row.pending = item.selected && !e.modifiers.control && !e.modifiers.shift;
+                        if !row.pending {
+                            root.select(r.item, e.modifiers.control, e.modifiers.shift);
+                        }
+                    } else if row.dragging {
+                        row.dragging = false;
+                        root.drop-items(r.item);
+                    } else if e.kind == PointerEventKind.up && row.pending {
+                        root.select(r.item, false, false);
+                    }
+                }
+                moved => {
+                    if self.pressed && !item.package && (row.dragging || Math.abs(self.mouse-y - self.pressed-y) > 5px) {
+                        // measured before the row moves under it
+                        row.drag-y = row.y + self.mouse-y;
+                        row.dragging = true;
+                        // the line below the list counts as below every file,
+                        // also when it covers some of them
+                        root.drag-items(r.item, Stave.top + row.drag-y + root.list-y >= tail.y
+                            ? Math.max(row.drag-y, root.rows-height + Stave.pitch) : row.drag-y);
+                    }
+                }
+            }
+
+            if row.is-item: TypeTag {
+                x: root.pad;
+                y: (parent.height - self.height) / 2 + row.off(self.x + self.width / 2);
+                item: row.item;
+            }
+
+            // held over a place where it would start a package of its own
+            property <bool> parting: row.dragging && root.drop-group == -2;
+
+            if row.is-item: name := Text {
+                x: root.pad + 62px;
+                y: row.off(self.x + Math.min(self.width, self.preferred-width) / 2);
+                width: row.parting ? parent.width * 0.4 - self.x
+                    : size.x - self.x - 12px - (item.status == "" ? 0px : status.width + 14px);
+                height: parent.height;
+                text: item.name;
+                font-size: 15px;
+                color: Theme.bone;
+                overflow: elide;
+                vertical-alignment: center;
+                transform-rotation: root.tilt(k, self.x + Math.min(self.width, self.preferred-width) / 2);
+                transform-origin: { x: Math.min(self.width, self.preferred-width) / 2, y: self.height / 2 };
+            }
+
+            status := Text {
+                visible: row.is-item;
+                x: size.x - self.width - 14px;
+                y: row.off(self.x + self.width / 2);
+                width: Math.min(self.preferred-width, parent.width * 0.35);
+                height: parent.height;
+                text: item.status;
+                font-size: 13px;
+                color: item.state == 1 ? Theme.verdigris : item.state == 2 ? Theme.brick : Theme.bone-dim;
+                overflow: elide;
+                vertical-alignment: center;
+            }
+
+            size := Text {
+                x: parent.width - self.width - 52px;
+                y: row.off(self.x + self.width / 2);
+                width: 84px;
+                height: parent.height;
+                text: item.size;
+                font-family: Theme.mono;
+                font-size: 12px;
+                color: Theme.bone-dim;
+                horizontal-alignment: right;
+                vertical-alignment: center;
+                visible: row.is-item && !row.parting && !(row.dragging && root.drag-count > 1);
+            }
+
+            // Said on the file itself, which is on top of the place meant.
+            if row.parting: Text {
+                x: parent.width * 0.4 + 12px;
+                width: parent.width - self.x - (root.drag-count > 1 ? 64px : 28px);
+                height: parent.height;
+                text: @tr("Drop here to create a separate package");
+                font-size: 13px;
+                color: Theme.accent;
+                horizontal-alignment: right;
+                vertical-alignment: center;
+                wrap: word-wrap;
+                overflow: elide;
+            }
+
+            // how many are being dragged
+            if row.dragging && root.drag-count > 1: Rectangle {
+                x: parent.width - self.width - 28px;
+                y: (parent.height - self.height) / 2;
+                width: Math.max(20px, count.preferred-width + 12px);
+                height: 20px;
+                border-radius: 10px;
+                background: Theme.accent;
+
+                count := Text {
+                    text: root.drag-count;
+                    font-size: 11px;
+                    font-weight: 600;
+                    color: Theme.on-accent;
+                    horizontal-alignment: center;
+                    vertical-alignment: center;
+                }
+            }
+
+            if row.is-item && row.hovered && !row.dragging && !root.busy: Path {
+                x: remove.x + (remove.width - self.width) / 2;
+                y: (parent.height - self.height) / 2 + row.off(remove.x);
+                width: 12px;
+                height: 12px;
+                viewbox-width: 10;
+                viewbox-height: 10;
+                commands: "M 1.5 1.5 L 8.5 8.5 M 8.5 1.5 L 1.5 8.5";
+                stroke: remove.has-hover ? Theme.brick : Theme.bone-dim;
+                stroke-width: 1.3px;
+                fill: transparent;
+            }
+
+            remove := TouchArea {
+                x: parent.width - 44px;
+                width: 36px;
+                enabled: row.is-item && !root.busy;
+                visible: row.is-item;
+                mouse-cursor: pointer;
+                accessible-role: button;
+                accessible-label: @tr("Remove");
+                clicked => { root.remove(r.item); }
+            }
+
+            if r.kind == 1: GroupName {
+                y: row.off(120px);
+                info: r;
+                enabled: !root.busy && !root.decrypting;
+                pointed: root.pointed-group == r.group;
+                opacity: root.decrypting ? 0.45 : 1;
+                rename(t) => { root.rename-group(r.group, t); }
+                encrypt => { root.encrypt-group(r.group); }
+                done => { root.focus-form(); }
+            }
+
+            if r.kind == 2: Text {
+                x: root.pad;
+                y: row.off(self.x + self.width / 2);
+                height: parent.height;
+                text: @tr("Packages");
+                font-family: Theme.serif;
+                font-size: 22px;
+                color: Theme.bone-dim;
+                vertical-alignment: center;
+            }
+        }
+
+        // the string a new group would start on
+        Rectangle {
+            visible: root.drop-group == -2;
+            x: 14px;
+            y: Math.clamp(root.drop-line-y, -root.list-y, tail.y - Stave.top - root.list-y);
+            z: 5;
+            width: list.width - 28px;
+            height: Stave.pitch;
+            border-radius: 8px;
+            background: Theme.accent.mix(Theme.ink, 0.16);
+        }
+    }
+
+    // ---- the line below them ----
+    // On the next free string, or above the tab bar once there's none left.
+    tail := Rectangle {
+        // the last string that's well clear of the tab bar with its line
+        out property <length> lowest: Stave.top + Math.floor((root.height - 68px - 20px - Stave.pitch - Stave.top) / Stave.pitch) * Stave.pitch;
+        property <length> next: Stave.top + root.rows-height + root.list-y;
+        property <bool> pinned: self.next > self.lowest + 1px;
+
+        x: 0px;
+        y: Math.min(self.next, self.lowest);
+        height: Stave.pitch;
+        property <float> presence: root.busy || root.drop-group == -2 ? 0 : 1;
+        animate presence { duration: root.reduce-motion ? 0ms : 200ms; }
+        opacity: self.presence * root.arrived;
+        visible: self.opacity > 0.01 && !root.gone;
+
+        // how far its string is from where it belongs; above the tab bar it
+        // has none of its own
+        pure function off(x: length) -> length {
+            return (tail.pinned ? 0px : root.lift(root.rows.length, x)) + 6px;
+        }
+
+        adding := HorizontalLayout {
+            x: 18px;
+            y: tail.off(self.x + self.width / 2);
+            width: self.preferred-width;
+            height: 36px;
+            spacing: 2px;
+
+            QuietButton {
+                text: @tr("Add…");
+                clicked => { root.browse(false); }
+            }
+
+            // macOS picks files and folders in one window
+            if Platform.os != OperatingSystemType.macos: QuietButton {
+                text: @tr("Add folder…");
+                clicked => { root.browse(true); }
+            }
+        }
+
+        hint := Text {
+            property <length> middle: Math.min(self.width, self.preferred-width) / 2;
+            x: adding.x + adding.width + 6px;
+            y: tail.off(self.x + self.middle);
+            width: more.x - self.x - 12px;
+            height: 36px;
+            text: root.drag-over ? @tr("Release to add")
+                : root.result != "" ? root.result
+                : root.decrypting ? @tr("Drop files anywhere in the window to add them.")
+                : root.several ? @tr("Drag files between groups to move them.")
+                : root.can-split ? @tr("Drag a file below the others to create a separate package.")
+                : @tr("Drop files anywhere in the window to add them.");
+            font-size: 13px;
+            color: root.drag-over ? Theme.accent
+                : root.result != "" ? (root.result-bad ? Theme.brick : Theme.verdigris) : Theme.bone-dim;
+            wrap: word-wrap;
+            overflow: elide;
+            vertical-alignment: center;
+            transform-rotation: tail.pinned ? 0deg : root.tilt(root.rows.length, self.x + self.middle);
+            transform-origin: { x: self.middle, y: self.height / 2 };
+            accessible-role: text;
+            accessible-label: self.text;
+        }
+
+        more := HorizontalLayout {
+            // a filled button lines up with the texts by its edge
+            property <bool> filled: root.can-reveal && root.result != "";
+            x: parent.width - self.width - (self.filled ? 20px : 8px);
+            y: tail.off(self.x + self.width / 2);
+            width: self.preferred-width;
+            height: 36px;
+
+            if more.filled: GrayButton {
+                text: root.reveal-label;
+                clicked => { root.reveal-result(); }
+            }
+
+            if root.several && root.result == "": QuietButton {
+                text: @tr("Merge all");
+                clicked => { root.merge-all(); }
+            }
+
+            if !root.decrypting && root.group-count == 1 && root.can-split && root.result == "": QuietButton {
+                text: @tr("Split all");
+                clicked => { root.split-all(); }
+            }
+        }
+    }
+}

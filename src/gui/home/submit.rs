@@ -11,6 +11,29 @@ const FILES_SHOWN: usize = 200;
 /// with scrypt, which takes about 256 MiB of memory.
 const PASSWORD_TRIES_AT_ONCE: usize = 2;
 
+/// How a job that leaves nothing to do ends on Home: the strings light up the
+/// rest of the way, then draw the files together (400 ms, see
+/// `ui/strings.slint`) and stay that way for a moment.
+const LIGHT_UP: Duration = Duration::from_millis(240);
+const GATHER: Duration = Duration::from_millis(480);
+
+/// How long that can be seen before the file manager opens on top of it.
+const BEFORE_REVEAL: Duration = Duration::from_millis(1100);
+
+/// How a job went.
+#[derive(Default)]
+pub(super) struct Ended {
+    /// The entries that are done.
+    done: Vec<i32>,
+    /// What to say about it, and what went wrong.
+    text: String,
+    problem: Option<Refusal>,
+    /// What it made, or the first of them, for "Show in Finder".
+    output: Option<PathBuf>,
+    /// Links and special files left out of the packages.
+    skipped: Vec<PathBuf>,
+}
+
 impl App {
     /// Encrypts or decrypts, as the form says; only that group when `group`
     /// is given.
@@ -241,7 +264,7 @@ impl App {
         };
         let with_keys = packages.iter().all(|p| matches!(p.unlock, Unlocker::MyKeys(..)));
         let prep = if with_keys { tr!("Reading your keys") } else { tr!("Deriving key from password") };
-        self.start(Job::Decrypt { packages }, caption, prep);
+        self.start(Job::decrypt(packages), caption, prep);
         Ok(())
     }
 
@@ -254,7 +277,12 @@ impl App {
         ui.set_work_caption(caption.into());
         ui.set_work_prep(prep.into());
         ui.set_progress(0.0);
+        let mut st = self.state.borrow_mut();
+        let sizes: HashMap<i32, Option<u64>> = st.home.entries.iter().map(|e| (e.id, e.size)).collect();
+        st.home.shares = job.shares(|id| sizes.get(&id).copied().flatten());
+        drop(st);
         ui.set_phase(Phase::Working);
+        self.show_items();
 
         let weak = self.ui.clone();
         thread::spawn(move || {
@@ -281,16 +309,51 @@ impl App {
         }
     }
 
-    /// Says how a job went in the status line, and what went wrong in the
-    /// form. What was done leaves the list; what wasn't stays for a retry.
+    /// The job is over. If it did something, the strings light up to the end
+    /// before Home says how it went, and with nothing left to do they draw the
+    /// files together first. That it went wrong is said at once.
     fn finish(&self, outcome: Outcome) {
         let ui = self.ui();
+        let ended = self.ended(outcome);
+        if ended.done.is_empty() || ui.get_reduce_motion() || ui.get_tab() != 0 {
+            return self.settle(ended);
+        }
+        ui.set_progress(1.0);
+        let mut st = self.state.borrow_mut();
+        let emptied = st.settings.clear_after && st.home.entries.iter().all(|e| ended.done.contains(&e.id));
+        st.home.ending = Some(ended);
+        let settle = || with_app(|app| app.settle_now());
+        st.home.ending_timer.start(slint::TimerMode::SingleShot, LIGHT_UP, move || {
+            if !emptied {
+                return settle();
+            }
+            with_app(|app| {
+                app.ui().set_gathering(true);
+                app.state.borrow().home.ending_timer.start(slint::TimerMode::SingleShot, GATHER, settle);
+            })
+        });
+    }
+
+    /// Ends what `finish` began: when its time has come, or early because
+    /// there are new files.
+    pub(super) fn settle_now(&self) {
+        let mut st = self.state.borrow_mut();
+        st.home.ending_timer.stop();
+        let ended = st.home.ending.take();
+        drop(st);
+        if let Some(ended) = ended {
+            self.settle(ended);
+        }
+    }
+
+    /// What a job did, in words. Packages it made go into the history.
+    fn ended(&self, outcome: Outcome) -> Ended {
         let decrypted = matches!(outcome, Outcome::Opened { .. });
-        let mut problem = None;
-        let (done, failed, result) = match outcome {
+        let mut ended = Ended::default();
+        let failed = match outcome {
             Outcome::Sealed { done, failed } => {
                 let folder = done.first().map(|d| display_path(&parent_of(&d.output))).unwrap_or_default();
-                let text = match done.as_slice() {
+                ended.text = match done.as_slice() {
                     [] => tr!("Encryption failed"),
                     [one] => tr!("Saved {0} in {1}", file_name(&one.output), folder),
                     many => trn!("Saved {n} package in {}", "Saved {n} packages in {}", many.len(), folder),
@@ -298,17 +361,13 @@ impl App {
                 for d in &done {
                     self.record_package(d);
                 }
-                let skipped: Vec<PathBuf> =
-                    done.iter().flat_map(|d| &d.skipped).map(|p| display_path(p).into()).collect();
-                if !skipped.is_empty() {
-                    ui.set_skipped_files(file_list(&skipped).into());
-                    ui.set_skipped_open(true);
-                }
-                let output = done.first().map(|d| d.output.clone());
-                (done.into_iter().flat_map(|d| d.ids).collect::<Vec<_>>(), failed, (text, output))
+                ended.skipped = done.iter().flat_map(|d| &d.skipped).map(|p| display_path(p).into()).collect();
+                ended.output = done.first().map(|d| d.output.clone());
+                ended.done = done.into_iter().flat_map(|d| d.ids).collect();
+                failed
             }
             Outcome::Opened { done, failed } => {
-                let text = match done.as_slice() {
+                ended.text = match done.as_slice() {
                     [] => tr!("Decryption failed"),
                     [(_, dest, files)] => {
                         trn!("Extracted {n} file to {}", "Extracted {n} files to {}", *files, display_path(dest))
@@ -320,20 +379,23 @@ impl App {
                         display_path(&parent_of(&many[0].1))
                     ),
                 };
-                let output = done.first().map(|(_, dest, _)| dest.clone());
-                (done.into_iter().map(|(id, _, _)| id).collect(), failed, (text, output))
+                ended.output = done.first().map(|(_, dest, _)| dest.clone());
+                ended.done = done.into_iter().map(|(id, _, _)| id).collect();
+                failed
             }
             Outcome::Problem(detail) => {
-                problem = Some((Field::Keys, detail));
-                (Vec::new(), Vec::new(), (tr!("Keys unavailable"), None))
+                ended.text = tr!("Keys unavailable");
+                ended.problem = Some((Field::Keys, detail));
+                return ended;
             }
         };
 
-        problem = problem.or(match failed.as_slice() {
+        let nothing_done = ended.done.is_empty();
+        ended.problem = match failed.as_slice() {
             [] => None,
-            [(_, LyraError::WrongPassphrase)] if done.is_empty() => Some((Field::Password, tr!("Incorrect password."))),
-            [(_, LyraError::NoMatchingKey)] if done.is_empty() => Some((Field::Keys, no_key_text())),
-            [(_, e)] if done.is_empty() => Some((Field::General, error_text(e))),
+            [(_, LyraError::WrongPassphrase)] if nothing_done => Some((Field::Password, tr!("Incorrect password."))),
+            [(_, LyraError::NoMatchingKey)] if nothing_done => Some((Field::Keys, no_key_text())),
+            [(_, e)] if nothing_done => Some((Field::General, error_text(e))),
             many => {
                 let lines: Vec<String> =
                     many.iter().map(|(p, e)| format!("{}: {}", file_name(p), error_text(e))).collect();
@@ -345,10 +407,19 @@ impl App {
                 };
                 Some((Field::General, text))
             }
-        });
+        };
+        ended
+    }
 
+    /// Says how a job went, and in the form what went wrong. What was done
+    /// leaves the list; what wasn't stays for a retry.
+    fn settle(&self, ended: Ended) {
+        let ui = self.ui();
+        let Ended { done, text, output, problem, skipped } = ended;
         let mut st = self.state.borrow_mut();
         let settings = st.settings.clone();
+        let shares = std::mem::take(&mut st.home.shares);
+        st.home.at_fault = shares.into_keys().filter(|id| !done.contains(id)).collect();
         if !done.is_empty() {
             if settings.clear_after {
                 st.home.entries.retain(|e| !done.contains(&e.id));
@@ -356,20 +427,26 @@ impl App {
             // the name just used is taken now
             st.home.name_typed = false;
         }
-        let (text, output) = result;
         st.home.result = output.clone();
         drop(st);
 
+        ui.set_gathering(false);
         ui.set_phase(Phase::Staged);
         self.refresh();
         ui.set_result(text.into());
         ui.set_can_reveal(output.is_some());
         ui.set_failed(done.is_empty());
         if let Some(output) = output {
-            ui.invoke_pluck(1.0);
+            ui.invoke_cheer();
             if settings.reveal_after && !tour_active() {
-                reveal_in_file_manager(&output);
+                // it opens in front of Lyra, so not before it's clear how it went
+                let wait = if ui.get_reduce_motion() { Duration::ZERO } else { BEFORE_REVEAL };
+                slint::Timer::single_shot(wait, move || reveal_in_file_manager(&output));
             }
+        }
+        if !skipped.is_empty() {
+            ui.set_skipped_files(file_list(&skipped).into());
+            ui.set_skipped_open(true);
         }
         if let Some(problem) = problem {
             self.refuse(problem);

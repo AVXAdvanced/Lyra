@@ -178,9 +178,8 @@ export component TabBar inherits Rectangle {
     property <duration> hop: root.reduce-motion ? 0ms : 260ms;
 
     // 0 centred .. 1 split. The boxes' x is computed from these rather than
-    // animated directly, so when the bar's own width changes (on Home it
-    // follows the staged pane as it slides in) they track it exactly instead
-    // of lagging behind a restarting animation.
+    // animated directly, so when the bar's own width changes with the window's
+    // they track it exactly instead of lagging behind a restarting animation.
     property <float> split-t: root.split ? 1 : 0;
     animate split-t { duration: root.slide; easing: cubic-bezier(0.2, 0.9, 0.25, 1); }
     property <float> sub-t: root.split ? 1 : 0;

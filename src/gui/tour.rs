@@ -9,14 +9,14 @@ use std::time::Duration;
 use slint::platform::{Key, PointerEventButton, WindowEvent};
 use slint::{ComponentHandle, Model};
 
-use super::i18n::tr;
-use super::{AppWindow, Theme, WebPage, with_app};
+use super::i18n::{tr, trn};
+use super::{AppWindow, Phase, Theme, WebPage, with_app};
 
 type Step = (u64, Box<dyn FnOnce(&AppWindow)>);
 
 /// Where the running tour, whichever it is, keeps its files.
 fn folder() -> Option<PathBuf> {
-    std::env::var_os("LYRA_TOUR").or_else(|| std::env::var_os("LYRA_TOUR_GROUPS")).map(PathBuf::from)
+    ["LYRA_TOUR", "LYRA_TOUR_HOME", "LYRA_TOUR_GROUPS"].iter().find_map(std::env::var_os).map(PathBuf::from)
 }
 
 /// The tour's throwaway history key: one per run, so reopening works.
@@ -517,22 +517,289 @@ pub fn start_if_requested() {
         (700, Box::new(snap("28-key-package", &dir))),
         (100, Box::new(|_| with_app(|app| app.submit(None)))),
         (3000, Box::new(snap("29-key-decrypted", &dir))),
-        (100, Box::new(|_| {
-            let _ = slint::quit_event_loop();
-        })),
+        (100, Box::new(|_| finish())),
     ];
     run_steps(steps);
+}
+
+thread_local! {
+    /// The next step waits until nothing is running any more.
+    static WAITING: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+/// Waits for a job, or for a password to be tried on several packages. How
+/// long either takes depends on the computer, and on what else it's doing.
+fn wait(steps: &mut Vec<Step>) {
+    steps.push((100, Box::new(|_| WAITING.set(true))));
 }
 
 fn run_steps(mut steps: Vec<Step>) {
     if steps.is_empty() {
         return;
     }
+    if WAITING.get() {
+        with_app(|app| WAITING.set(app.ui().get_phase() == Phase::Working || app.ui().get_checking()));
+        return slint::Timer::single_shot(Duration::from_millis(50), || run_steps(steps));
+    }
     let (delay, step) = steps.remove(0);
     slint::Timer::single_shot(Duration::from_millis(delay), move || {
         with_app(|app| step(&app.ui()));
         run_steps(steps);
     });
+}
+
+/// Snapshots in quick succession, to see how something moves.
+fn film(steps: &mut Vec<Step>, dir: &Path, name: &str, frames: usize, every: u64) {
+    for k in 0..frames {
+        let path = dir.join(format!("{name}-{k:02}.bmp"));
+        steps.push((every, Box::new(move |ui| save_snapshot(ui, &path))));
+    }
+}
+
+/// What happens on Home between dropping files and how it went, in slow
+/// motion: `LYRA_TOUR_HOME=<dir> cargo run`. With `LYRA_TOUR_PART` set to
+/// `1` to `5` only that part of it, so that they can run side by side.
+pub fn start_home_if_requested() {
+    let Some(dir) = std::env::var_os("LYRA_TOUR_HOME").map(PathBuf::from) else { return };
+    let samples = make_samples(&dir).expect("create tour samples");
+    let part = std::env::var("LYRA_TOUR_PART").unwrap_or_default();
+    let mut steps: Vec<Step> = Vec::new();
+    let parts: [fn(&mut Vec<Step>, &Path, &[PathBuf]); 5] =
+        [home_staging, home_success, home_failure, home_packages, home_sizes];
+    for (k, add) in parts.into_iter().enumerate() {
+        if part.is_empty() || part == (k + 1).to_string() {
+            add(&mut steps, &dir, &samples);
+            steps.push((100, Box::new(|_| with_app(|app| app.clear()))));
+        }
+    }
+    steps.push((100, Box::new(|_| finish())));
+    run_steps(steps);
+}
+
+fn snap(dir: &Path, name: &str) -> Box<dyn FnOnce(&AppWindow)> {
+    let path = dir.join(format!("{name}.bmp"));
+    Box::new(move |ui| save_snapshot(ui, &path))
+}
+
+fn stage(paths: &[PathBuf]) -> Box<dyn FnOnce(&AppWindow)> {
+    let paths = paths.to_vec();
+    Box::new(move |_| with_app(|app| app.stage(paths)))
+}
+
+fn passwords(ui: &AppWindow) {
+    ui.set_password("correct horse".into());
+    ui.set_confirm("correct horse".into());
+}
+
+fn submit(_: &AppWindow) {
+    with_app(|app| app.submit(None));
+}
+
+/// Files land, one is picked, and the form can't go ahead.
+fn home_staging(steps: &mut Vec<Step>, dir: &Path, samples: &[PathBuf]) {
+    steps.push((900, snap(dir, "h01-idle")));
+    steps.push((100, stage(samples)));
+    film(steps, dir, "h02-landing", 12, 50);
+    steps.push((2600, snap(dir, "h03-staged")));
+    // the second row selected, the pointer on the fourth
+    steps.push((100, Box::new(|ui| {
+        press(ui, 200.0, 198.0);
+        release(ui, 200.0, 198.0);
+        move_to(ui, 260.0, 286.0);
+    })));
+    steps.push((2000, snap(dir, "h04-selected")));
+    steps.push((100, Box::new(|ui| {
+        move_pointer(ui, None);
+        ui.invoke_deselect();
+    })));
+    steps.push((300, Box::new(submit)));
+    film(steps, dir, "h05-refused", 8, 50);
+    steps.push((900, Box::new(|ui| {
+        ui.set_password("correct horse".into());
+        ui.set_confirm("correct house".into());
+    })));
+    steps.push((100, Box::new(submit)));
+    steps.push((900, snap(dir, "h06-mismatch")));
+    // files from outside over the window
+    steps.push((100, Box::new(|ui| ui.set_drag_over(true))));
+    steps.push((900, snap(dir, "h07-adding")));
+    steps.push((100, Box::new(|ui| ui.set_drag_over(false))));
+    // partway through is only pretended, as these files are done too quickly
+    steps.push((100, Box::new(|ui| {
+        ui.set_form_error("".into());
+        ui.set_work_prep(tr!("Deriving key from password").into());
+        ui.set_work_caption(tr!("Encrypting {}", trn!("{n} file", "{n} files", 6)).into());
+        ui.set_progress(0.0);
+        ui.set_phase(Phase::Working);
+        with_app(|app| {
+            for (i, share) in [0.0, 0.1, 0.2, 0.3, 0.8, 0.9, 1.0].windows(2).enumerate() {
+                let mut row = app.list_rows.row_data(i).expect("a row for each sample");
+                (row.from, row.to) = (share[0], share[1]);
+                app.list_rows.set_row_data(i, row);
+            }
+        });
+    })));
+    steps.push((900, snap(dir, "h08-key")));
+    steps.push((100, Box::new(|ui| ui.set_progress(0.46))));
+    steps.push((900, snap(dir, "h08-working")));
+    steps.push((100, Box::new(|ui| ui.set_phase(Phase::Staged))));
+}
+
+/// A job from the button to how it went: first with nothing left to do, then
+/// with the files staying on the list, as one of the settings has it, and
+/// then with more files dropped before it has come to its end.
+fn home_success(steps: &mut Vec<Step>, dir: &Path, samples: &[PathBuf]) {
+    steps.push((400, stage(samples)));
+    steps.push((1500, Box::new(passwords)));
+    steps.push((100, Box::new(submit)));
+    film(steps, dir, "h09-ending", 56, 40);
+    wait(steps);
+    steps.push((3000, snap(dir, "h10-done")));
+    let few = stage(&samples[..3]);
+    steps.push((100, Box::new(move |ui| {
+        with_app(|app| app.state.borrow_mut().settings.clear_after = false);
+        few(ui);
+        passwords(ui);
+    })));
+    steps.push((900, Box::new(submit)));
+    film(steps, dir, "h16-staying", 24, 100);
+    wait(steps);
+    steps.push((2600, snap(dir, "h17-stayed")));
+    let few = stage(&samples[..2]);
+    steps.push((100, Box::new(move |ui| {
+        with_app(|app| {
+            app.state.borrow_mut().settings.clear_after = true;
+            app.clear();
+        });
+        few(ui);
+        passwords(ui);
+    })));
+    steps.push((900, Box::new(submit)));
+    let more = samples[2..5].to_vec();
+    let dropped = std::rc::Rc::new(std::cell::Cell::new(false));
+    for _ in 0..250 {
+        let (more, dropped) = (more.clone(), dropped.clone());
+        steps.push((20, Box::new(move |ui| {
+            if ui.get_gathering() && !dropped.replace(true) {
+                with_app(|app| app.stage(more));
+            }
+        })));
+    }
+    steps.push((1500, snap(dir, "h18-dropped-meanwhile")));
+    steps.push((100, Box::new(move |ui| {
+        assert!(dropped.get(), "the strings never drew the files together");
+        with_app(|app| assert_eq!(app.list_rows.row_count(), 3));
+        assert!(ui.get_phase() == Phase::Staged && !ui.get_gathering());
+    })));
+}
+
+/// A package with a wrong password, and then the right one.
+fn home_failure(steps: &mut Vec<Step>, dir: &Path, samples: &[PathBuf]) {
+    steps.push((400, stage(&[make_package(dir, "letters", &samples[..3])])));
+    steps.push((1200, snap(dir, "h11-package")));
+    steps.push((100, Box::new(|ui| ui.set_password("wrong guess".into()))));
+    steps.push((100, Box::new(submit)));
+    film(steps, dir, "h12-failing", 32, 60);
+    wait(steps);
+    steps.push((1500, snap(dir, "h13-failed")));
+    steps.push((100, Box::new(|ui| key(ui, 'c'.into()))));
+    film(steps, dir, "h14-recovering", 7, 50);
+    steps.push((100, Box::new(|ui| ui.set_password("correct horse".into()))));
+    steps.push((100, Box::new(submit)));
+    wait(steps);
+    steps.push((3000, snap(dir, "h15-decrypted")));
+}
+
+/// Files and packages together, locked with keys and passwords, and one of
+/// them damaged.
+fn home_packages(steps: &mut Vec<Step>, dir: &Path, samples: &[PathBuf]) {
+    steps.push((400, stage(&samples[..2])));
+    steps.push((900, Box::new(|ui| ui.set_lock_mode(1))));
+    steps.push((400, snap(dir, "h20-no-key")));
+    steps.push((100, Box::new(|_| with_app(|app| app.key_new()))));
+    steps.push((100, Box::new(|_| with_app(|app| app.dialog_submit()))));
+    steps.push((900, Box::new(|ui| ui.invoke_kd_cancel())));
+    steps.push((600, snap(dir, "h21-lock-with-keys")));
+    steps.push((100, Box::new(submit)));
+    wait(steps);
+    steps.push((2000, snap(dir, "h22-locked")));
+
+    let letters = make_package(dir, "letters", &samples[..3]);
+    let scans = make_package(dir, "scans", &samples[4..5]);
+    // enough is left of it to try the password on
+    let damaged = make_package(dir, "damaged", &samples[4..5]);
+    let whole = fs::read(&damaged).expect("read the tour's package");
+    fs::write(&damaged, &whole[..whole.len() / 2]).expect("damage the tour's package");
+    let mixed = [samples[2].clone(), letters, damaged, scans, dir.join("samples/samples.lyra")];
+    steps.push((100, stage(&mixed)));
+    steps.push((1400, snap(dir, "h23-mixed")));
+    steps.push((100, Box::new(|ui| ui.invoke_mode_changed(true))));
+    steps.push((900, snap(dir, "h24-packages")));
+    steps.push((100, Box::new(|ui| ui.set_password("wrong guess".into()))));
+    steps.push((100, Box::new(submit)));
+    steps.push((300, snap(dir, "h25-checking")));
+    wait(steps);
+    steps.push((1000, snap(dir, "h26-wrong-password")));
+    steps.push((100, Box::new(|ui| ui.set_password("correct horse".into()))));
+    steps.push((100, Box::new(submit)));
+    // first it's tried on all of them, and then they're opened
+    wait(steps);
+    steps.push((400, snap(dir, "h27-ringing")));
+    steps.push((2600, snap(dir, "h27-one-failed")));
+    steps.push((100, Box::new(|ui| ui.invoke_mode_changed(false))));
+    steps.push((900, snap(dir, "h28-the-file-left")));
+}
+
+/// The smallest window and a large one, with more files than fit.
+fn home_sizes(steps: &mut Vec<Step>, dir: &Path, samples: &[PathBuf]) {
+    let size = |w, h| move |ui: &AppWindow| ui.window().set_size(slint::LogicalSize::new(w, h));
+    let many: Vec<PathBuf> = (1..=40)
+        .map(|k| {
+            let path = dir.join("samples").join(format!("page {k}.txt"));
+            fs::write(&path, b"tour").expect("create tour sample");
+            path
+        })
+        .collect();
+    let few = samples[..2].to_vec();
+    steps.push((400, Box::new(size(920.0, 580.0))));
+    steps.push((400, stage(&few)));
+    steps.push((100, Box::new(submit)));
+    steps.push((1500, snap(dir, "h30-small")));
+    steps.push((100, stage(&many)));
+    steps.push((300, snap(dir, "h31-small-landing")));
+    steps.push((1500, snap(dir, "h32-small-many")));
+    // the wheel, then a drag with the list partly scrolled
+    steps.push((100, Box::new(|ui| {
+        ui.window().dispatch_event(WindowEvent::PointerScrolled { position: at(200.0, 300.0), delta_x: 0.0, delta_y: 700.0 });
+    })));
+    steps.push((900, snap(dir, "h33-small-top")));
+    steps.push((100, Box::new(|ui| {
+        press(ui, 200.0, 198.0);
+        for y in [230.0, 300.0, 360.0, 400.0, 440.0] {
+            move_to(ui, 200.0, y);
+        }
+    })));
+    steps.push((300, snap(dir, "h34-small-dragging")));
+    steps.push((100, Box::new(|ui| release(ui, 200.0, 440.0))));
+    steps.push((1200, snap(dir, "h35-small-dropped")));
+    steps.push((100, Box::new(size(1680.0, 1000.0))));
+    steps.push((900, snap(dir, "h36-large")));
+    steps.push((100, Box::new(|_| with_app(|app| app.merge_all()))));
+    steps.push((900, Box::new(passwords)));
+    steps.push((100, Box::new(submit)));
+    steps.push((700, snap(dir, "h37-large-working")));
+    wait(steps);
+    steps.push((3000, snap(dir, "h38-large-done")));
+    steps.push((100, Box::new(size(1040.0, 680.0))));
+}
+
+/// A package locked with "correct horse".
+fn make_package(dir: &Path, name: &str, inputs: &[PathBuf]) -> PathBuf {
+    let package = dir.join("samples").join(format!("{name}.lyra"));
+    let password = lyra::Lock::Password("correct horse".to_string().into());
+    lyra::encrypt_paths_with(inputs, &package, password, &Default::default(), &mut |_, _| {})
+        .expect("create the tour's package");
+    package
 }
 
 /// A short run through grouping alone: `LYRA_TOUR_GROUPS=<dir> cargo run`.
@@ -605,9 +872,7 @@ pub fn start_groups_if_requested() {
         (600, Box::new(snap("g10-split-small", &dir))),
         (100, Box::new(|_| with_app(|app| app.merge_all()))),
         (600, Box::new(snap("g11-merged", &dir))),
-        (100, Box::new(|_| {
-            let _ = slint::quit_event_loop();
-        })),
+        (100, Box::new(|_| finish())),
     ];
     run_steps(steps);
 }
@@ -657,12 +922,29 @@ fn make_samples(dir: &Path) -> std::io::Result<Vec<PathBuf>> {
     Ok(paths)
 }
 
-/// Writes a 32-bit top-down BMP (no image crate needed).
+/// Snapshots still being written.
+static WRITING: std::sync::Mutex<Vec<std::thread::JoinHandle<()>>> = std::sync::Mutex::new(Vec::new());
+
+/// Written in the background, so the next one of a film isn't held up.
 fn save_snapshot(ui: &AppWindow, path: &Path) {
     let Ok(buf) = ui.window().take_snapshot() else {
         eprintln!("snapshot failed: {}", path.display());
         return;
     };
+    let path = path.to_path_buf();
+    WRITING.lock().unwrap().push(std::thread::spawn(move || write_bmp(&buf, &path)));
+}
+
+/// The end of a tour, once every snapshot is there.
+fn finish() {
+    for writing in WRITING.lock().unwrap().drain(..) {
+        let _ = writing.join();
+    }
+    let _ = slint::quit_event_loop();
+}
+
+/// Writes a 32-bit top-down BMP (no image crate needed).
+fn write_bmp(buf: &slint::SharedPixelBuffer<slint::Rgba8Pixel>, path: &Path) {
     let (w, h) = (buf.width(), buf.height());
     let mut out = Vec::with_capacity(54 + (w * h * 4) as usize);
     let data_len = w * h * 4;

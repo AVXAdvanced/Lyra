@@ -2,7 +2,17 @@
 //! nothing of the window: what they need is handed to them, and what they did
 //! comes back as an `Outcome`.
 
+use std::collections::HashMap;
+use std::ops::Range;
+
 use super::*;
+
+/// Which part of a job an entry is: the progress, from 0 to 1, at which it
+/// starts and is done.
+pub(super) type Share = Range<f32>;
+
+/// The least an entry gets, so that an empty file has a share too.
+const LEAST_SHARE: f32 = 0.0005;
 
 pub(super) enum Job {
     /// One package after another, all locked the same way.
@@ -62,6 +72,29 @@ pub(super) enum Unlocker {
 }
 
 impl Job {
+    /// Passwords go first, so keys that can't be read don't hold them up.
+    pub(super) fn decrypt(mut packages: Vec<Opening>) -> Self {
+        packages.sort_by_key(|o| matches!(o.unlock, Unlocker::MyKeys(..)));
+        Job::Decrypt { packages }
+    }
+
+    /// The share of each entry in the job, by its id. `size` is what an entry
+    /// takes up, if that's known by now.
+    pub(super) fn shares(&self, size: impl Fn(i32) -> Option<u64>) -> HashMap<i32, Share> {
+        let sized = |ids: &[i32]| ids.iter().map(|&id| (id, size(id))).collect::<Vec<_>>();
+        match self {
+            Job::Encrypt { packs, .. } => {
+                let n = packs.len() as f32;
+                let of_pack = |(k, pack): (usize, &Pack)| split(k as f32 / n..(k + 1) as f32 / n, &sized(&pack.ids));
+                packs.iter().enumerate().flat_map(of_pack).collect()
+            }
+            Job::Decrypt { packages } => {
+                let ids: Vec<i32> = packages.iter().map(|o| o.id).collect();
+                split(0.0..1.0, &sized(&ids)).into_iter().collect()
+            }
+        }
+    }
+
     /// `keep_unmarked` is asked about files that couldn't be marked as
     /// downloaded: which package they're from, and which they are.
     pub(super) fn run(
@@ -103,10 +136,7 @@ impl Job {
                 let mut my_keys: Option<Vec<lyra::SecretKey>> = None;
                 let (mut done, mut failed) = (Vec::new(), Vec::new());
                 let mut before = 0;
-                // passwords first, so keys that can't be read don't hold them up
-                let mut packages: Vec<(Opening, u64)> = packages.into_iter().zip(sizes).collect();
-                packages.sort_by_key(|(o, _)| matches!(o.unlock, Unlocker::MyKeys(..)));
-                for (o, size) in packages {
+                for (o, size) in packages.into_iter().zip(sizes) {
                     let unlock = match o.unlock {
                         Unlocker::Password(p) => Unlock::Password(p),
                         Unlocker::MyKeys(secrets, ids) => {
@@ -139,6 +169,24 @@ impl Job {
     }
 }
 
+/// Divides `whole` among entries that are worked on one after another. When a
+/// size isn't known there's no telling where one ends and the next begins, so
+/// each gets all of it.
+fn split(whole: Share, sizes: &[(i32, Option<u64>)]) -> Vec<(i32, Share)> {
+    let total: Option<u64> = sizes.iter().map(|&(_, size)| size).sum();
+    let Some(total) = total.filter(|&total| total > 0) else {
+        return sizes.iter().map(|&(id, _)| (id, whole.clone())).collect();
+    };
+    let at = |bytes: u64| whole.start + (whole.end - whole.start) * (bytes as f64 / total as f64) as f32;
+    let mut before = 0;
+    let mut next = |&(id, size): &(i32, Option<u64>)| {
+        let start = at(before).min(whole.end - LEAST_SHARE);
+        before += size.unwrap_or(0);
+        (id, start..at(before).max(start + LEAST_SHARE))
+    };
+    sizes.iter().map(&mut next).collect()
+}
+
 fn copy_lock(lock: &Lock) -> Lock {
     match lock {
         Lock::Password(p) => Lock::Password(p.clone()),
@@ -150,6 +198,53 @@ fn copy_lock(lock: &Lock) -> Lock {
 mod tests {
     use super::*;
 
+    fn pack(ids: &[i32]) -> Pack {
+        Pack { ids: ids.to_vec(), inputs: Vec::new(), output: PathBuf::new() }
+    }
+
+    fn password() -> Lock {
+        Lock::Password("a long password".to_string().into())
+    }
+
+    /// Entry `id` takes up `id` hundred bytes.
+    fn by_id(id: i32) -> Option<u64> {
+        Some(id as u64 * 100)
+    }
+
+    #[test]
+    fn files_share_a_package_by_size() {
+        let job = Job::Encrypt { packs: vec![pack(&[1, 3])], lock: password() };
+        assert_eq!(job.shares(by_id), HashMap::from([(1, 0.0..0.25), (3, 0.25..1.0)]));
+        // packages share the job equally, whatever is in them
+        let job = Job::Encrypt { packs: vec![pack(&[1, 3]), pack(&[9])], lock: password() };
+        assert_eq!(job.shares(by_id), HashMap::from([(1, 0.0..0.125), (3, 0.125..0.5), (9, 0.5..1.0)]));
+    }
+
+    #[test]
+    fn files_of_unknown_size_share_all_of_it() {
+        let job = Job::Encrypt { packs: vec![pack(&[1, 2])], lock: password() };
+        assert_eq!(job.shares(|id| (id == 1).then_some(100)), HashMap::from([(1, 0.0..1.0), (2, 0.0..1.0)]));
+        assert_eq!(job.shares(|_| Some(0)), HashMap::from([(1, 0.0..1.0), (2, 0.0..1.0)]));
+    }
+
+    #[test]
+    fn an_empty_file_has_a_share_that_ends() {
+        let sizes = [(0, Some(0)), (1, Some(500)), (2, Some(0))];
+        for (_, share) in split(0.0..1.0, &sizes) {
+            assert!(share.start < share.end && share.end <= 1.0, "{share:?}");
+        }
+    }
+
+    #[test]
+    fn packages_opened_with_a_password_go_first() {
+        let opening = |id, unlock| Opening { id, package: PathBuf::new(), dest: PathBuf::new(), unlock };
+        let job = Job::decrypt(vec![
+            opening(1, Unlocker::MyKeys(Secrets::memory(), Vec::new())),
+            opening(3, Unlocker::Password("x".to_string().into())),
+        ]);
+        assert_eq!(job.shares(by_id), HashMap::from([(3, 0.0..0.75), (1, 0.75..1.0)]));
+    }
+
     #[cfg(unix)]
     #[test]
     fn links_left_out_are_reported() {
@@ -159,7 +254,7 @@ mod tests {
         fs::write(folder.join("real.txt"), "text").unwrap();
         std::os::unix::fs::symlink("real.txt", folder.join("link.txt")).unwrap();
         let pack = Pack { ids: vec![1], inputs: vec![folder], output: dir.path().join("out.lyra") };
-        let job = Job::Encrypt { packs: vec![pack], lock: Lock::Password("a long password".to_string().into()) };
+        let job = Job::Encrypt { packs: vec![pack], lock: password() };
         let Outcome::Sealed { done, failed } = job.run(&mut |_, _| {}, &mut |_, _| false) else { panic!() };
         assert!(failed.is_empty());
         assert_eq!(done[0].files, 1);

@@ -6,15 +6,13 @@ import "fonts/IBMPlexMono-Medium.ttf";
 import { Theme, Page } from "theme.slint";
 import { Flags } from "flags.slint";
 import { Phase, WebPage, StagedItem, HistoryEntry, HistoryItem, KeyRow, ContactRow, LockChoice, LanguageRow, Library, NoteBlock, NoteRow, NoteCell, ListRow } from "types.slint";
-import { Strings, Clearing } from "strings.slint";
-import { Workspace } from "workspace.slint";
+import { Home } from "home.slint";
 import { SettingsPage, UpdateOptions, LanguageOptions, VersionDetails } from "settings.slint";
 import { OptionsWindow } from "options.slint";
 import { HistoryPage } from "history.slint";
 import { KeysPage, KeyDialog } from "keys.slint";
 import { TabBar } from "tabs.slint";
 import { Confirm, TranslationInfo, UpdateProgress } from "confirm.slint";
-import { GrayButton } from "widgets.slint";
 import { RecoveryWindow } from "recovery.slint";
 
 export { Phase, WebPage, StagedItem, HistoryEntry, HistoryItem, KeyRow, ContactRow, LockChoice, LanguageRow, Library, NoteBlock, NoteRow, NoteCell, ListRow, Theme, Flags, RecoveryWindow }
@@ -55,6 +53,8 @@ export component AppWindow inherits Window {
     in property <string> work-caption;
     // shown before any data has moved: deriving a key, or reading keys
     in property <string> work-prep: @tr("Deriving key from password");
+    // it's done with nothing left to do: the strings draw the files together
+    in property <bool> gathering;
     // how the last job went, until something new is started
     in property <string> result;
     in property <bool> failed;
@@ -72,7 +72,7 @@ export component AppWindow inherits Window {
     in property <string> pkg-status;
     in property <string> form-action;
     in property <bool> checking;
-    // which field a problem belongs to (Problem in workspace.slint)
+    // which field a problem belongs to (Problem in form.slint)
     in property <int> error-field;
     in property <string> form-error;
     in property <[LockChoice]> lock-choices;
@@ -372,23 +372,31 @@ export component AppWindow inherits Window {
         }
     }
 
+    // files landed on Home's strings, something worked out, or the form can't
+    // go ahead as it is
     public function pluck(power: float) {
-        strings.pluck(power);
-        workspace.pluck(power);
+        home.pluck(power);
+    }
+
+    public function cheer() {
+        home.cheer();
+    }
+
+    public function refused() {
+        home.refused();
     }
 
     public function focus-form() {
-        workspace.focus-form();
+        home.focus-form();
     }
 
-    public function scroll-to(y: length, h: length) {
-        workspace.scroll-to(y, h);
+    public function scroll-to(y: length) {
+        home.scroll-to(y);
     }
 
-    // nothing added yet: the drop screen, rather than the list
-    property <bool> empty: root.phase == Phase.idle;
-    // rules above and below the page; only the drop screen goes without
-    property <bool> framed: root.tab != 0 || !root.empty;
+    // rules above and below the page; only Home, where the strings run, goes
+    // without
+    property <bool> framed: root.tab != 0;
 
     // ---- macOS menu bar ----
     // A dialog that's waiting for input; menu items that change the page wait
@@ -501,193 +509,78 @@ export component AppWindow inherits Window {
     }
 
     // ---- home ----
-    Rectangle {
+    home := Home {
         width: root.width;
         height: root.height;
         opacity: root.tab == 0 ? 1 : 0;
         visible: self.opacity > 0.01;
         animate opacity { duration: 220ms; }
-
-        // nothing added yet: the strings, and where to drop files
-        Rectangle {
-            width: root.width;
-            height: root.height;
-            opacity: root.empty ? 1 : 0;
-            visible: self.opacity > 0.01;
-            animate opacity { duration: root.reduce-motion ? 0ms : 260ms; }
-
-            strings := Strings {
-                width: root.width;
-                height: root.height;
-                drag-over: root.drag-over;
-                reduce-motion: root.reduce-motion;
-                pointer-in: zone.has-hover;
-                pointer-x: zone.mouse-x;
-                pointer-y: zone.mouse-y;
-                playable: root.playable-strings;
-            }
-
-            // click anywhere to choose files
-            zone := TouchArea {
-                width: root.width;
-                height: root.height;
-                enabled: root.empty;
-                mouse-cursor: pointer;
-                clicked => { root.browse(false); }
-            }
-
-            Rectangle {
-                x: 0px;
-                y: root.height * 0.47 - 52px;
-                width: root.width;
-                height: 104px;
-                // Drawn once into a texture and reused until its own content
-                // changes: the strings behind redraw every frame, and large text
-                // and the Clearing's gradients would otherwise be redrawn with them.
-                cache-rendering-hint: true;
-
-                Clearing {
-                    property <length> w: Math.min(parent.width, Math.max(headline.preferred-width, subline.preferred-width) + 260px);
-                    x: (parent.width - self.w) / 2;
-                    y: -10px;
-                    width: self.w;
-                    height: parent.height + 16px;
-                }
-
-                headline := Text {
-                    y: 0px;
-                    width: parent.width;
-                    horizontal-alignment: center;
-                    text: root.drag-over ? @tr("Release to add") : @tr("Drop files to encrypt");
-                    font-family: Theme.serif;
-                    font-size: Math.clamp(root.width / 14, 44px, 64px);
-                    color: Theme.bone;
-                }
-
-                subline := Text {
-                    y: 82px;
-                    width: parent.width;
-                    horizontal-alignment: center;
-                    text: root.drag-over ? @tr("No files are written until you confirm") : @tr("Click to browse, or drop a .lyra file to decrypt.");
-                    font-size: 14px;
-                    color: Theme.bone-dim;
-                }
-            }
-
-            // how the last job went, its files gone from the list
-            if root.result != "": Rectangle {
-                x: (parent.width - self.width) / 2;
-                y: root.height - 160px;
-                width: Math.min(done.preferred-width, parent.width - 60px);
-                height: 54px;
-                border-radius: 8px;
-                border-width: 1px;
-                border-color: Theme.rule;
-                background: Theme.ink-raised;
-
-                // clicks here don't open the file picker
-                TouchArea { }
-
-                done := HorizontalLayout {
-                    padding-left: 18px;
-                    padding-right: 9px;
-                    spacing: 18px;
-
-                    Text {
-                        text: root.result;
-                        font-size: 14px;
-                        color: root.failed ? Theme.brick : Theme.verdigris;
-                        overflow: elide;
-                        vertical-alignment: center;
-                    }
-
-                    if root.can-reveal: VerticalLayout {
-                        alignment: center;
-
-                        GrayButton {
-                            text: root.reveal-label;
-                            tone: Theme.accent;
-                            clicked => { root.reveal-result(); }
-                        }
-                    }
-                }
-            }
-        }
-
-        // files added: the list and the form take the whole page
-        workspace := Workspace {
-            x: 0px;
-            y: Page.bar-h;
-            width: root.width;
-            height: root.height - Page.bar-h - 68px;
-            opacity: root.empty ? 0 : 1;
-            visible: self.opacity > 0.01;
-            animate opacity { duration: root.reduce-motion ? 0ms : 260ms; }
-            phase: root.phase;
-            active: root.tab == 0 && !root.dialog-open;
-            drag-over: root.drag-over;
-            items: root.items;
-            rows: root.list-rows;
-            rows-height: root.rows-height;
-            group-count: root.group-count;
-            drop-group: root.drop-group;
-            drop-line-y: root.drop-line-y;
-            drag-count: root.drag-count;
-            any-selected: root.any-selected;
-            can-group: root.can-group;
-            can-split: root.can-split;
-            summary: root.summary;
-            decrypting: root.decrypting;
-            mixed: root.mixed;
-            encrypt-label: root.encrypt-label;
-            decrypt-label: root.decrypt-label;
-            pkg-name <=> root.pkg-name;
-            folder: root.folder;
-            lock-mode <=> root.lock-mode;
-            password <=> root.password;
-            confirm <=> root.confirm;
-            needs-password: root.needs-password;
-            pkg-status: root.pkg-status;
-            lock-choices: root.lock-choices;
-            lock-note: root.lock-note;
-            action: root.form-action;
-            checking: root.checking;
-            error-field: root.error-field;
-            error: root.form-error;
-            progress: root.progress;
-            work-text: root.progress < 0.002 ? root.work-prep
-                : root.work-caption + "  " + @tr("{}%", Math.round(root.progress * 100));
-            result: root.result;
-            failed: root.failed;
-            can-reveal: root.can-reveal;
-            reveal-label: root.reveal-label;
-            reduce-motion: root.reduce-motion;
-            browse(folders) => { root.browse(folders); }
-            select(i, toggle, extend) => { root.select(i, toggle, extend); }
-            select-step(d) => { root.select-step(d); }
-            deselect => { root.deselect(); }
-            remove(i) => { root.remove-item(i); }
-            remove-selected => { root.remove-selected(); }
-            clear => { root.clear-all(); }
-            group-selected => { root.group-selected(); }
-            split-all => { root.split-all(); }
-            merge-all => { root.merge-all(); }
-            rename-group(g, name) => { root.rename-group(g, name); }
-            encrypt-group(g) => { root.encrypt-group(g); }
-            drag-items(i, y) => { root.drag-items(i, y); }
-            drop-items(i) => { root.drop-items(i); }
-            mode-changed(decrypt) => { root.mode-changed(decrypt); }
-            name-edited(name) => { root.name-edited(name); }
-            edited => { root.form-edited(); }
-            choose-folder => { root.choose-folder(); }
-            lock-mode-changed => { root.lock-mode-changed(); }
-            lock-toggled(i) => { root.lock-toggled(i); }
-            submit => { root.submit(); }
-            reveal-result => { root.reveal-result(); }
-            go-keys => {
-                root.keys-page = 0;
-                root.tab = 2;
-            }
+        phase: root.phase;
+        active: root.tab == 0 && !root.dialog-open;
+        drag-over: root.drag-over;
+        reduce-motion: root.reduce-motion;
+        playable: root.playable-strings;
+        items: root.items;
+        rows: root.list-rows;
+        rows-height: root.rows-height;
+        group-count: root.group-count;
+        drop-group: root.drop-group;
+        drop-line-y: root.drop-line-y;
+        drag-count: root.drag-count;
+        any-selected: root.any-selected;
+        can-group: root.can-group;
+        can-split: root.can-split;
+        summary: root.summary;
+        decrypting: root.decrypting;
+        mixed: root.mixed;
+        encrypt-label: root.encrypt-label;
+        decrypt-label: root.decrypt-label;
+        pkg-name <=> root.pkg-name;
+        folder: root.folder;
+        lock-mode <=> root.lock-mode;
+        password <=> root.password;
+        confirm <=> root.confirm;
+        needs-password: root.needs-password;
+        pkg-status: root.pkg-status;
+        lock-choices: root.lock-choices;
+        lock-note: root.lock-note;
+        action: root.form-action;
+        checking: root.checking;
+        error-field: root.error-field;
+        error: root.form-error;
+        progress: root.progress;
+        work-caption: root.work-caption;
+        work-prep: root.work-prep;
+        gathering: root.gathering;
+        result: root.result;
+        failed: root.failed;
+        can-reveal: root.can-reveal;
+        reveal-label: root.reveal-label;
+        browse(folders) => { root.browse(folders); }
+        select(i, toggle, extend) => { root.select(i, toggle, extend); }
+        select-step(d) => { root.select-step(d); }
+        deselect => { root.deselect(); }
+        remove(i) => { root.remove-item(i); }
+        remove-selected => { root.remove-selected(); }
+        clear => { root.clear-all(); }
+        group-selected => { root.group-selected(); }
+        split-all => { root.split-all(); }
+        merge-all => { root.merge-all(); }
+        rename-group(g, name) => { root.rename-group(g, name); }
+        encrypt-group(g) => { root.encrypt-group(g); }
+        drag-items(i, y) => { root.drag-items(i, y); }
+        drop-items(i) => { root.drop-items(i); }
+        mode-changed(decrypt) => { root.mode-changed(decrypt); }
+        name-edited(name) => { root.name-edited(name); }
+        edited => { root.form-edited(); }
+        choose-folder => { root.choose-folder(); }
+        lock-mode-changed => { root.lock-mode-changed(); }
+        lock-toggled(i) => { root.lock-toggled(i); }
+        submit => { root.submit(); }
+        reveal-result => { root.reveal-result(); }
+        go-keys => {
+            root.keys-page = 0;
+            root.tab = 2;
         }
     }
 
@@ -854,9 +747,8 @@ export component AppWindow inherits Window {
         }
     }
 
-    // The bar with the wordmark. On the drop screen the top strings fade out
-    // beneath it; everywhere else it's solid and ends in a rule, and pages
-    // scroll under it.
+    // The bar with the wordmark. On Home the top strings fade out beneath it;
+    // everywhere else it's solid and ends in a rule, and pages scroll under it.
     Rectangle {
         x: 0px;
         y: 0px;

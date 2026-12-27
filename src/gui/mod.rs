@@ -417,9 +417,11 @@ pub fn run() -> Result<(), slint::PlatformError> {
     });
 
     #[cfg(debug_assertions)]
-    tour::start_if_requested();
-    #[cfg(debug_assertions)]
-    tour::start_groups_if_requested();
+    {
+        tour::start_if_requested();
+        tour::start_home_if_requested();
+        tour::start_groups_if_requested();
+    }
 
     first_run.window_ready();
     let result = ui.run();
@@ -1355,7 +1357,8 @@ fn mock_updates(ui: &AppWindow) -> Option<Found> {
 
 /// The debug tour runs offline: no automatic update checks.
 fn tour_active() -> bool {
-    cfg!(debug_assertions) && (std::env::var_os("LYRA_TOUR").is_some() || std::env::var_os("LYRA_TOUR_GROUPS").is_some())
+    cfg!(debug_assertions)
+        && ["LYRA_TOUR", "LYRA_TOUR_HOME", "LYRA_TOUR_GROUPS"].iter().any(|name| std::env::var_os(name).is_some())
 }
 
 /// "Today, 14:02", "Yesterday, 09:15", "Monday, 18:40", "3 Mar", "3 Mar 2025".
