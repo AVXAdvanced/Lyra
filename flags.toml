@@ -1,0 +1,12 @@
+# What kind of Lyra this builds. Fixed when it's built: nothing in the finished
+# app, its settings or its environment can change these.
+#
+# Read by build.rs and by scripts/. Each one is written exactly as
+# `name = true` or `name = false`.
+
+# Lyra looks for new versions and can install them. Without it there is no
+# Updates page, and Lyra never contacts GitHub by itself.
+updates = true
+
+# This is a beta: the orange logo and icons (assets/*_beta.*).
+beta = false

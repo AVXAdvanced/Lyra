@@ -14,6 +14,7 @@
 #
 # and copy the Lyra.icns this makes from it, in Contents/Resources, to
 # assets/lyra_mac.icns: only a Mac can make one, so other systems use that.
+# With `beta = true` in flags.toml it's lyra_mac_beta instead, in the same way.
 #
 # Prints the path of the bundle.
 set -eu
@@ -28,19 +29,24 @@ mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
 cp -p "$binary" "$app/Contents/MacOS/lyra"
 
 icon_entry=""
-png="$root/assets/lyra_mac.png"
-svg="$root/assets/lyra_mac.svg"
+icon=lyra_mac
+if grep -q '^beta = true' "$root/flags.toml"; then
+    icon=lyra_mac_beta
+fi
+png="$root/assets/$icon.png"
+svg="$root/assets/$icon.svg"
 if [ -f "$svg" ] && [ "$svg" -nt "$png" ]; then
-    echo "macos-bundle: assets/lyra_mac.svg is newer than its PNG; render it again (see the top of this script)" >&2
+    echo "macos-bundle: assets/$icon.svg is newer than its PNG; render it again (see the top of this script)" >&2
 fi
 icns="$app/Contents/Resources/Lyra.icns"
 if [ -f "$png" ] && ! command -v iconutil >/dev/null 2>&1; then
     # not on a Mac (scripts/release.sh): the copy made on one, see below
-    cp "$root/assets/lyra_mac.icns" "$icns"
+    cp "$root/assets/$icon.icns" "$icns"
     icon_entry="<key>CFBundleIconFile</key><string>Lyra</string>"
 elif [ -f "$png" ]; then
-    # only remade when the PNG changes
-    if [ ! -f "$icns" ] || [ "$png" -nt "$icns" ]; then
+    # only remade when the PNG changes, or it was made from the other one
+    made_from="$(dirname "$binary")/.lyra-icon"
+    if [ ! -f "$icns" ] || [ "$png" -nt "$icns" ] || [ "$(cat "$made_from" 2>/dev/null)" != "$icon" ]; then
         set_dir=$(mktemp -d)/Lyra.iconset
         mkdir -p "$set_dir"
         for size in 16 32 128 256 512; do
@@ -49,6 +55,7 @@ elif [ -f "$png" ]; then
         done
         iconutil -c icns "$set_dir" -o "$icns"
         rm -rf "$(dirname "$set_dir")"
+        printf '%s\n' "$icon" >"$made_from"
         icon_changed=1
     fi
     icon_entry="<key>CFBundleIconFile</key><string>Lyra</string>"

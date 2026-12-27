@@ -42,7 +42,7 @@ use slint::winit_030::{WinitWindowAccessor, winit::window::UserAttentionType};
 use super::i18n::{self, tr};
 use super::install::{self, STAGING_PREFIX};
 use super::settings::Settings;
-use super::{RecoveryWindow, Theme, updates};
+use super::{Flags, RecoveryWindow, Theme, build_info, updates};
 
 /// Starts Lyra as the watcher described above, instead of its window.
 const WATCH_ARG: &str = "--watch-update";
@@ -427,6 +427,7 @@ fn ask(update: Watched) -> Result<(), slint::PlatformError> {
     let settings = Settings::load();
     i18n::select(i18n::resolve(&settings.language));
     let ui = RecoveryWindow::new()?;
+    ui.global::<Flags>().set_beta(build_info::BETA);
     let theme = ui.global::<Theme>();
     theme.set_serif_covers_language(i18n::serif_covers_current());
     theme.set_fit_text(i18n::current() != i18n::ENGLISH);

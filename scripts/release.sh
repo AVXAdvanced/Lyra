@@ -191,7 +191,7 @@ fi
 # What the source looked like: the commit, and any changes since. Files built
 # from something else can't be part of the same release.
 source_id() {
-    set -- src ui lang assets scripts build.rs Cargo.toml Cargo.lock
+    set -- src ui lang assets scripts build.rs flags.toml Cargo.toml Cargo.lock
     git rev-parse HEAD
     git diff --no-ext-diff --no-color --binary HEAD -- "$@" | git hash-object --stdin
     git ls-files --others --exclude-standard -- "$@" | git hash-object --stdin-paths
@@ -253,6 +253,7 @@ build_mac() {
     fi
 }
 
+echo "release: flags.toml: $(grep -v '^#' flags.toml | tr -d '\r' | awk 'NF { printf "%s%s", sep, $0; sep = ", " }')" >&2
 for system in $systems; do
     echo "release: building Lyra $version ($system)" >&2
     "build_$system"

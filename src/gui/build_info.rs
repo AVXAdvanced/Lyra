@@ -1,8 +1,10 @@
 //! What exactly this copy of Lyra was built from: the commit, the compiler
 //! and the libraries. For About and bug reports only; updates and packages
-//! go by the plain version number. Collected by build.rs.
+//! go by the plain version number. Collected by build.rs, along with the
+//! switches in flags.toml, `UPDATES` and `BETA`.
 
 include!(concat!(env!("OUT_DIR"), "/libraries.rs"));
+include!(concat!(env!("OUT_DIR"), "/flags.rs"));
 
 /// Short hash of the commit, with `-dirty` if a release build had uncommitted
 /// changes. Empty when built without Git, e.g. from a source archive.

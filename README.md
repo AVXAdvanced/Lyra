@@ -406,6 +406,15 @@ On Linux, History needs a Secret Service provider running (GNOME Keyring and KWa
 
 Dependencies are built with full optimisation even in debug builds, because scrypt and ChaCha20 are very slow without it. This also keeps `cargo run` performance close to a release build.
 
+### Build flags
+
+`flags.toml` sets what kind of Lyra is built. The flags are compiled in, so nothing in the finished app can change them, and changing one takes a new build:
+
+- `updates`: with `false`, Lyra never checks for or installs updates, and the **Updates** page, the update badge and **Check for Updates…** in the menu are gone. Anyone using such a version has to download the next one themselves.
+- `beta`: with `true`, Lyra has the orange logo and icons (`assets/*_beta.*`) everywhere: in the app, the macOS app and disk image, the Windows executable and the Linux download. It changes nothing else; whether a release is offered only to people who include pre-releases still depends on its version number.
+
+`scripts/release.sh` prints both before it builds.
+
 ### Releases
 
 A release is built, packed and signed with:
@@ -546,6 +555,7 @@ lang/                translations, one .po file per language (see lang/README.md
 Languages.md         every language Lyra may support, and its status
 assets/              app icons (SVG sources and their rendered files) and the disk image background
 scripts/             macOS app bundle for cargo run, the release disk image, and making a release
+flags.toml           switches fixed at build time: updates and beta
 examples/render_icon.rs  renders the SVG icons for macOS and Windows
 examples/release.rs  release keys, and packing, signing and checking releases
 tests/roundtrip.rs   end-to-end encrypt/decrypt tests

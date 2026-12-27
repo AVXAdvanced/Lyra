@@ -192,6 +192,9 @@ pub fn run() -> Result<(), slint::PlatformError> {
     let first_run = rollback::Run::start();
 
     let ui = AppWindow::new()?;
+    let flags = ui.global::<Flags>();
+    flags.set_updates(build_info::UPDATES);
+    flags.set_beta(build_info::BETA);
     // matches Lyra's window to its menu entry (scripts/linux/lyra.desktop)
     #[cfg(target_os = "linux")]
     let _ = slint::set_xdg_app_id("io.github.avxadvanced.lyra");
@@ -234,7 +237,8 @@ pub fn run() -> Result<(), slint::PlatformError> {
     ui.set_dev_options(settings.dev_options);
     ui.set_roundtrip_available(dev::roundtrip_available());
     let check_at_startup = settings.update_checks;
-    let mut update_record = updates::Record::load();
+    // without updates, not even what an earlier Lyra found is shown
+    let mut update_record = if build_info::UPDATES { updates::Record::load() } else { updates::Record::default() };
     if !settings.update_prereleases {
         update_record.forget_prerelease();
     }
@@ -438,7 +442,11 @@ impl App {
     /// Looks for a newer release in the background. Automatic checks only
     /// go out when one is due (see `updates::is_due`); asking always does,
     /// unless a check is already running, which then counts as asked for.
+    /// Every check starts here, so without updates there are none.
     fn check_updates(&self, reason: CheckReason) {
+        if !build_info::UPDATES {
+            return;
+        }
         let prereleases = self.ui().get_update_prereleases();
         let start = {
             let mut st = self.state.borrow_mut();
@@ -1343,6 +1351,9 @@ fn last_checked_text(at: i64, now: DateTime<Local>) -> String {
 
 /// The fake releases picked in Development, if any.
 fn mock_updates(ui: &AppWindow) -> Option<Found> {
+    if !build_info::UPDATES {
+        return None;
+    }
     let latest = ui.get_mock_update().then(|| match ui.get_mock_importance() {
         1 => updates::mock(Importance::Important),
         2 => updates::mock(Importance::Manual),

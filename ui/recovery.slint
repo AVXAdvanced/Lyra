@@ -1,4 +1,5 @@
 import { Theme } from "theme.slint";
+import { Flags } from "flags.slint";
 import { DialogButtons } from "widgets.slint";
 
 // The only window of the previous version while it watches an update
@@ -13,7 +14,7 @@ export component RecoveryWindow inherits Window {
     callback try-again();
 
     title: "Lyra";
-    icon: @image-url("../assets/lyra_win_lin.svg");
+    icon: Flags.beta ? @image-url("../assets/lyra_win_lin_beta.svg") : @image-url("../assets/lyra_win_lin.svg");
     width: 480px;
     height: layout.preferred-height;
     background: Theme.ink-raised;

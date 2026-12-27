@@ -4,6 +4,7 @@ import "fonts/IBMPlexMono-Regular.ttf";
 import "fonts/IBMPlexMono-Medium.ttf";
 
 import { Theme, Page } from "theme.slint";
+import { Flags } from "flags.slint";
 import { Phase, WebPage, StagedItem, HistoryEntry, HistoryItem, KeyRow, ContactRow, LockChoice, LanguageRow, Library, NoteBlock, NoteRow, NoteCell, ListRow } from "types.slint";
 import { Strings, Clearing } from "strings.slint";
 import { Workspace } from "workspace.slint";
@@ -16,13 +17,13 @@ import { Confirm, TranslationInfo, UpdateProgress } from "confirm.slint";
 import { GrayButton, UpdateBadge } from "widgets.slint";
 import { RecoveryWindow } from "recovery.slint";
 
-export { Phase, WebPage, StagedItem, HistoryEntry, HistoryItem, KeyRow, ContactRow, LockChoice, LanguageRow, Library, NoteBlock, NoteRow, NoteCell, ListRow, Theme, RecoveryWindow }
+export { Phase, WebPage, StagedItem, HistoryEntry, HistoryItem, KeyRow, ContactRow, LockChoice, LanguageRow, Library, NoteBlock, NoteRow, NoteCell, ListRow, Theme, Flags, RecoveryWindow }
 
 export component AppWindow inherits Window {
     title: "Lyra";
     // the title bar and taskbar on Windows and Linux; macOS takes its icon
     // from the app bundle instead (scripts/macos-bundle.sh)
-    icon: @image-url("../assets/lyra_win_lin.svg");
+    icon: Flags.beta ? @image-url("../assets/lyra_win_lin_beta.svg") : @image-url("../assets/lyra_win_lin.svg");
     preferred-width: 1040px;
     preferred-height: 680px;
     // the extra Development sub-tab needs a little more room
@@ -81,15 +82,21 @@ export component AppWindow inherits Window {
     // 0 home, 1 history, 2 keys, 3 settings
     in-out property <int> tab;
     // 0 general, 1 appearance, 2 files, 3 updates, 4 about, 5 development.
-    // Development sits right of General in the tab bar, so tab positions
-    // and page numbers differ while it's shown.
+    // Development sits right of General in the tab bar, and Updates may not
+    // be there at all, so tab positions and page numbers differ.
     in-out property <int> settings-page;
     // 0 your keys, 1 contacts, 2 transfer
     in-out property <int> keys-page;
-    property <int> settings-tab-pos: !root.dev-options ? root.settings-page
-        : root.settings-page == 5 ? 1
-        : root.settings-page == 0 ? 0
-        : root.settings-page + 1;
+    property <[int]> settings-pages: root.dev-options
+        ? (Flags.updates ? [0, 5, 1, 2, 3, 4] : [0, 5, 1, 2, 4])
+        : (Flags.updates ? [0, 1, 2, 3, 4] : [0, 1, 2, 4]);
+    property <int> settings-tab-pos: root.settings-page == 0 ? 0
+        : root.settings-page == root.settings-pages[1] ? 1
+        : root.settings-page == root.settings-pages[2] ? 2
+        : root.settings-page == root.settings-pages[3] ? 3
+        : root.settings-page == root.settings-pages[4] ? 4
+        : root.settings-page == root.settings-pages[5] ? 5
+        : 0;
 
     // ---- settings ----
     in-out property <bool> reduce-motion;
@@ -452,7 +459,7 @@ export component AppWindow inherits Window {
                 activated => { root.open-page(WebPage.installed-release); }
             }
 
-            MenuItem {
+            if Flags.updates: MenuItem {
                 title: @tr("Check for Updates…");
                 enabled: !root.dialog-open;
                 activated => {
@@ -960,18 +967,17 @@ export component AppWindow inherits Window {
         subs: root.tab == 2 ? [@tr("Your keys"), @tr("Contacts"), @tr("Transfer")]
             : root.tab != 3 ? []
             : root.dev-options
-            ? [@tr("General"), @tr("Development"), @tr("Appearance"), @tr("Files"), @tr("Updates"), @tr("About")]
-            : [@tr("General"), @tr("Appearance"), @tr("Files"), @tr("Updates"), @tr("About")];
+            ? (Flags.updates ? [@tr("General"), @tr("Development"), @tr("Appearance"), @tr("Files"), @tr("Updates"), @tr("About")]
+                : [@tr("General"), @tr("Development"), @tr("Appearance"), @tr("Files"), @tr("About")])
+            : (Flags.updates ? [@tr("General"), @tr("Appearance"), @tr("Files"), @tr("Updates"), @tr("About")]
+                : [@tr("General"), @tr("Appearance"), @tr("Files"), @tr("About")]);
         sub: root.tab == 2 ? root.keys-page : root.settings-tab-pos;
         sub-clicked(i) => {
             if root.tab == 2 {
                 root.keys-page = i;
                 root.keys-expanded = "";
             } else {
-                root.settings-page = !root.dev-options ? i
-                    : i == 1 ? 5
-                    : i == 0 ? 0
-                    : i - 1;
+                root.settings-page = root.settings-pages[i];
             }
         }
         reduce-motion: root.reduce-motion;

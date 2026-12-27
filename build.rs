@@ -5,7 +5,8 @@
 //! Slint bundles them for `@tr()` in the `.slint` files, and this script turns
 //! them into a table for the `tr!` macros in Rust (`src/gui/i18n.rs`).
 //!
-//! Also records what the build is made of, for `src/gui/build_info.rs`.
+//! Also passes on the switches in `flags.toml`, and records what the build is
+//! made of, for `src/gui/build_info.rs`.
 
 use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
@@ -18,14 +19,16 @@ const DOMAIN: &str = "lyra";
 fn main() {
     println!("cargo:rerun-if-changed={LANG_DIR}");
 
+    let flags = Flags::read();
     if env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("windows") {
-        windows_resources();
+        windows_resources(flags.beta);
     }
 
     let catalogs = po_files();
     let out = PathBuf::from(env::var_os("OUT_DIR").expect("cargo sets OUT_DIR"));
     fs::write(out.join("translations.rs"), rust_table(&catalogs)).expect("failed to write the translation table");
     fs::write(out.join("libraries.rs"), libraries_table()).expect("failed to write the library table");
+    fs::write(out.join("flags.rs"), flags.constants()).expect("failed to write the flags");
     build_identity();
 
     // Strings without an explicit context share one entry between Slint and
@@ -39,18 +42,58 @@ fn main() {
     slint_build::compile_with_config("ui/app.slint", config).expect("failed to compile Slint UI");
 }
 
+/// The switches in `flags.toml`.
+struct Flags {
+    updates: bool,
+    beta: bool,
+}
+
+impl Flags {
+    /// Strict, because the scripts look for the very same lines: anything
+    /// else stops the build rather than being taken for `false`.
+    fn read() -> Self {
+        const FILE: &str = "flags.toml";
+        println!("cargo:rerun-if-changed={FILE}");
+        let text = fs::read_to_string(FILE).unwrap_or_else(|e| panic!("failed to read {FILE}: {e}"));
+        let (mut updates, mut beta) = (None, None);
+        for line in text.lines().filter(|l| !l.is_empty() && !l.starts_with('#')) {
+            let (name, value) = match line.split_once(" = ") {
+                Some((name, "true")) => (name, true),
+                Some((name, "false")) => (name, false),
+                _ => panic!("{FILE}: expected `name = true` or `name = false`, not `{line}`"),
+            };
+            let flag = match name {
+                "updates" => &mut updates,
+                "beta" => &mut beta,
+                _ => panic!("{FILE}: there is no flag called `{name}`"),
+            };
+            assert!(flag.replace(value).is_none(), "{FILE}: `{name}` is there twice");
+        }
+        let set = |flag: Option<bool>, name| flag.unwrap_or_else(|| panic!("{FILE}: `{name}` is missing"));
+        Self { updates: set(updates, "updates"), beta: set(beta, "beta") }
+    }
+
+    fn constants(&self) -> String {
+        format!(
+            "/// Lyra looks for new versions and can install them.\npub const UPDATES: bool = {};\n\
+             /// A beta, with the orange logo and icons.\npub const BETA: bool = {};\n",
+            self.updates, self.beta
+        )
+    }
+}
+
 /// The executable's icon and name in Explorer. The icon is rendered from
 /// `assets/lyra_win_lin.svg` with `examples/render_icon.rs`.
-fn windows_resources() {
-    const ICON: &str = "assets/lyra_win_lin.ico";
-    println!("cargo:rerun-if-changed={ICON}");
+fn windows_resources(beta: bool) {
+    let icon = if beta { "assets/lyra_win_lin_beta.ico" } else { "assets/lyra_win_lin.ico" };
+    println!("cargo:rerun-if-changed={icon}");
     // Built with Zig (scripts/release.sh, on any system): its own resource
     // compiler does it, so nothing else has to be installed.
-    if env::var("CARGO_CFG_TARGET_ENV").as_deref() == Ok("gnu") && zig_resources(ICON) {
+    if env::var("CARGO_CFG_TARGET_ENV").as_deref() == Ok("gnu") && zig_resources(icon) {
         return;
     }
     let mut res = winresource::WindowsResource::new();
-    res.set_icon(ICON).set("ProductName", "Lyra").set("FileDescription", "Lyra");
+    res.set_icon(icon).set("ProductName", "Lyra").set("FileDescription", "Lyra");
     res.compile().expect("couldn't add the icon to the Windows executable");
 }
 
@@ -115,7 +158,7 @@ END
 /// repository (a source archive), the commit stays empty.
 fn build_identity() {
     // what a build is made from; other files can't make it differ
-    const INPUTS: &[&str] = &["src", "ui", "lang", "assets", "build.rs", "Cargo.toml", "Cargo.lock"];
+    const INPUTS: &[&str] = &["src", "ui", "lang", "assets", "build.rs", "flags.toml", "Cargo.toml", "Cargo.lock"];
 
     let mut commit = String::new();
     let mut date = String::new();

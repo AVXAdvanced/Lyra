@@ -1,4 +1,5 @@
 import { Theme } from "theme.slint";
+import { Flags } from "flags.slint";
 
 // Every button in Lyra: the shape and lettering of the tab bar's, filled with
 // the action colour, or with grey for everything that isn't the main thing to
@@ -667,7 +668,7 @@ export component LogoVersion inherits Rectangle {
         y: 0px;
         width: 2400 * root.px;
         height: root.height;
-        source: @image-url("../assets/lyra_logo_small.png");
+        source: Flags.beta ? @image-url("../assets/lyra_logo_small_beta.png") : @image-url("../assets/lyra_logo_small.png");
     }
 
     number := Image {

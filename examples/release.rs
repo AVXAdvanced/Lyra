@@ -35,6 +35,12 @@ use lyra::release::{self, Asset, Importance, Manifest};
 use lyra::SecretString;
 use zeroize::Zeroize;
 
+/// The switches in flags.toml.
+#[allow(dead_code)]
+mod flags {
+    include!(concat!(env!("OUT_DIR"), "/flags.rs"));
+}
+
 const VERSION: &str = env!("CARGO_PKG_VERSION");
 const REPO_URL: &str = "https://github.com/AVXAdvanced/Lyra";
 /// Inside each encrypted key file, before the key, so a wrong file is
@@ -212,7 +218,8 @@ fn pack_linux(program: &Path) -> Result {
             let text = fs::read_to_string(root.join("scripts/linux").join(name))?.replace("\r\n", "\n");
             add_file(tar, &format!("Lyra/{name}"), text.as_bytes(), runnable)?;
         }
-        add_file(tar, "Lyra/lyra.svg", &fs::read(root.join("assets/lyra_win_lin.svg"))?, false)?;
+        let icon = if flags::BETA { "assets/lyra_win_lin_beta.svg" } else { "assets/lyra_win_lin.svg" };
+        add_file(tar, "Lyra/lyra.svg", &fs::read(root.join(icon))?, false)?;
         add_file(tar, "Lyra/LICENSE", &fs::read(root.join("LICENSE"))?, false)
     })
 }

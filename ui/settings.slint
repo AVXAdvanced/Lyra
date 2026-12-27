@@ -1,4 +1,5 @@
 import { Theme, Page } from "theme.slint";
+import { Flags } from "flags.slint";
 import { GrayButton, InkButton, LogoVersion, Segmented, Slider, Switch, TranslationBadge, WarningTriangle } from "widgets.slint";
 import { LanguageRow, Library, NoteBlock } from "types.slint";
 
@@ -528,7 +529,7 @@ export component SettingsPage inherits Rectangle {
                     }
                 }
 
-                if root.dev-tools: Row {
+                if root.dev-tools && Flags.updates: Row {
                     label: @tr("Show a mock update");
                     note: @tr("Debug builds only. Displays a simulated update.");
 
@@ -538,7 +539,7 @@ export component SettingsPage inherits Rectangle {
                     }
                 }
 
-                if root.dev-tools: Row {
+                if root.dev-tools && Flags.updates: Row {
                     label: @tr("Mock update importance");
                     note: @tr("Debug builds only. Selects the type of update to simulate.");
 
@@ -553,7 +554,7 @@ export component SettingsPage inherits Rectangle {
                     }
                 }
 
-                if root.dev-tools: Row {
+                if root.dev-tools && Flags.updates: Row {
                     label: @tr("Mock blocked update");
                     note: @tr("Debug builds only. Simulates a newer version that cannot be installed.");
 
