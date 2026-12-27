@@ -14,6 +14,8 @@ export component InkButton inherits Rectangle {
     in property <bool> equal;
     // adds a small arrow: the button opens something outside Lyra
     in property <bool> external;
+    // how long a change of colour takes, other than on hover
+    in property <duration> fade: 120ms;
     callback clicked();
 
     property <length> arrow: root.external ? 16px : 0px;
@@ -30,7 +32,7 @@ export component InkButton inherits Rectangle {
     background: !root.enabled ? Theme.neutral.with-alpha(0.45)
         : touch.pressed ? root.base.darker(0.15)
         : touch.has-hover ? root.base.brighter(0.1) : root.base;
-    animate background { duration: 120ms; }
+    animate background { duration: root.enabled && touch.has-hover ? 120ms : root.fade; }
     accessible-role: button;
     accessible-label: root.text;
     accessible-enabled: root.enabled;
@@ -50,6 +52,7 @@ export component InkButton inherits Rectangle {
         font-size: 19px;
         letter-spacing: 0.4px;
         color: root.enabled ? root.label-color : Theme.bone-faint;
+        animate color { duration: root.fade; }
         vertical-alignment: center;
     }
 

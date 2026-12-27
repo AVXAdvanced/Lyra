@@ -228,6 +228,8 @@ component BuildRow inherits Row {
 
 export component SettingsPage inherits Rectangle {
     in property <int> page;
+    // the Settings tab is the one on screen
+    in property <bool> shown;
 
     // general
     // the language in use, e.g. "English, matching the system"
@@ -306,6 +308,38 @@ export component SettingsPage inherits Rectangle {
     // indexed by page number; Development is 5 so the others never move
     property <[string]> titles: [@tr("General"), @tr("Appearance"), @tr("Files"), @tr("Updates"), @tr("About"), @tr("Development")];
     property <length> col-w: Math.min(Page.max-width, root.width - Page.margin * 2);
+
+    // An update makes its entrance once the Updates page is on screen, so one
+    // found in the background still does when the page is opened.
+    // `update-offered` shows the button that installs it, and stays on while
+    // checking again; `update-arrived` opens the card with the release.
+    property <bool> update-offered;
+    property <bool> update-arrived;
+    // "Check now" is grey: the update is the main thing to do
+    property <bool> check-quiet;
+
+    changed update-state => {
+        if root.update-state != 3 {
+            root.update-arrived = false;
+            // while checking, it's disabled and grey anyway: this way it
+            // doesn't light up for a moment when an update is found
+            root.check-quiet = root.update-state == 1;
+        }
+        if root.update-state != 1 && root.update-state != 3 {
+            root.update-offered = false;
+        }
+    }
+
+    // a moment later, so the page has been drawn without it to animate from
+    Timer {
+        interval: 60ms;
+        running: root.shown && root.page == 3 && root.update-state == 3 && !root.update-arrived;
+        triggered => {
+            root.update-arrived = true;
+            root.update-offered = true;
+            root.check-quiet = true;
+        }
+    }
 
     clip: true;
 
@@ -672,20 +706,53 @@ export component SettingsPage inherits Rectangle {
                     note: root.update-state == 1 ? @tr("Checking now…") : @tr("Last checked: {}", root.last-checked);
 
                     HorizontalLayout {
-                        width: Page.control-w;
-                        spacing: 10px;
+                        HorizontalLayout {
+                            width: Page.control-w;
+                            spacing: 10px;
 
-                        GrayButton {
-                            equal: true;
-                            text: @tr("Options…");
-                            clicked => { root.update-options(); }
+                            GrayButton {
+                                equal: true;
+                                text: @tr("Options…");
+                                clicked => { root.update-options(); }
+                            }
+
+                            InkButton {
+                                equal: true;
+                                gray: root.check-quiet;
+                                fade: 300ms;
+                                text: root.update-state == 1 ? @tr("Checking…") : @tr("Check now");
+                                enabled: root.update-state != 1;
+                                clicked => { root.check-updates(); }
+                            }
                         }
 
-                        InkButton {
-                            equal: true;
-                            text: root.update-state == 1 ? @tr("Checking…") : @tr("Check now");
-                            enabled: root.update-state != 1;
-                            clicked => { root.check-updates(); }
+                        // The update itself. It stays where it is and fades
+                        // in while the other two slide left to uncover it.
+                        Rectangle {
+                            property <float> reveal: root.update-offered ? 1 : 0;
+                            animate reveal { duration: root.reduce-motion ? 0ms : 420ms; easing: cubic-bezier(0.2, 0.9, 0.25, 1); }
+                            width: self.reveal * (install.width + 10px);
+                            height: install.height;
+                            visible: self.reveal > 0;
+
+                            // everything but the gap beside "Check now"
+                            Rectangle {
+                                x: Math.min(10px, parent.width);
+                                width: parent.width - self.x;
+                                clip: parent.reveal < 1;
+
+                                install := InkButton {
+                                    x: parent.width - self.width;
+                                    width: Math.clamp(self.preferred-width, 240px, 290px);
+                                    opacity: root.update-offered ? 1 : 0;
+                                    animate opacity { duration: root.reduce-motion ? 0ms : 300ms; }
+                                    text: root.update-installable ? @tr("Update to Lyra {}", root.update-version) : @tr("Download Lyra {}", root.update-version);
+                                    external: !root.update-installable;
+                                    fill: root.update-importance == 1 ? Theme.brick : Theme.accent;
+                                    enabled: root.update-state == 3;
+                                    clicked => { root.download-update(); }
+                                }
+                            }
                         }
                     }
                 }
@@ -765,17 +832,27 @@ export component SettingsPage inherits Rectangle {
                 }
 
                 // Status. Normally a quiet message; when there is an update it
-                // becomes the release, its notes and a download button.
+                // opens up into the release and its notes, and its outline
+                // lights up for a moment.
                 Rectangle {
-                    height: Math.max(168px, card.preferred-height);
+                    property <float> open: root.update-arrived ? 1 : 0;
+                    animate open { duration: root.reduce-motion ? 0ms : 420ms; easing: cubic-bezier(0.2, 0.9, 0.25, 1); }
+                    // runs from 0 to 1 once; the outline is brightest halfway
+                    property <float> glow: root.update-arrived ? 1 : 0;
+                    animate glow { duration: root.reduce-motion || !root.update-arrived ? 0ms : 1400ms; easing: ease-out; }
+
+                    height: 168px + (root.update-state == 3 ? self.open : 0) * Math.max(0px, card.preferred-height - 168px);
                     border-radius: 10px;
                     border-width: 1px;
-                    border-color: Theme.rule;
+                    border-color: (root.update-importance == 1 ? Theme.brick : Theme.accent).mix(Theme.rule, 4 * self.glow * (1 - self.glow));
                     background: Theme.ink-raised;
+                    clip: root.update-state == 3 && self.open < 1;
 
                     card := VerticalLayout {
-                    y: (parent.height - self.height) / 2;
+                    // from the top while the card is still opening
+                    y: Math.max(0px, (parent.height - self.height) / 2) + (root.update-state == 3 ? (1 - parent.open) * 12px : 0px);
                     height: self.preferred-height;
+                    opacity: root.update-state == 3 ? parent.open : 1;
                     padding: 24px;
                     alignment: center;
 
@@ -918,17 +995,6 @@ export component SettingsPage inherits Rectangle {
                             block: block;
                             first: i == 0;
                             link-clicked(url) => { root.open-note-link(url); }
-                        }
-
-                        Gap {
-                            size: 14px;
-                        }
-
-                        InkButton {
-                            text: root.update-installable ? @tr("Update to Lyra {}", root.update-version) : @tr("Download Lyra {}", root.update-version);
-                            external: !root.update-installable;
-                            fill: root.update-importance == 1 ? Theme.brick : Theme.accent;
-                            clicked => { root.download-update(); }
                         }
                     }
                     }

@@ -735,6 +735,7 @@ export component AppWindow inherits Window {
         opacity: root.tab == 3 ? 1 : 0;
         visible: self.opacity > 0.01;
         animate opacity { duration: 220ms; }
+        shown: root.tab == 3;
         page: root.settings-page;
         keep-history <=> root.keep-history;
         history-names <=> root.history-names;

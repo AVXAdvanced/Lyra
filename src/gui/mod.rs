@@ -605,21 +605,23 @@ impl App {
         };
         drop(st);
         ui.set_update_state(state);
-        let version = release.as_ref().map(|r| r.version.clone()).unwrap_or_default();
-        if ui.get_update_version() != version.as_str() {
-            ui.set_update_version_image(wordmark::version_image(&version));
-            ui.set_update_version(version.into());
+        // Without a release, the last one's details stay: its button is still
+        // there, disabled, during a new check, and while it fades out.
+        if let Some(r) = release {
+            if ui.get_update_version() != r.version.as_str() {
+                ui.set_update_version_image(wordmark::version_image(&r.version));
+                ui.set_update_version(r.version.as_str().into());
+            }
+            ui.set_update_date(r.date.as_str().into());
+            ui.set_update_prerelease(r.prerelease);
+            ui.set_update_notes(ModelRc::new(VecModel::from(notes::blocks(&r.notes))));
+            ui.set_update_importance(match r.importance {
+                Importance::Important => 1,
+                Importance::Manual => 2,
+                _ => 0,
+            });
+            ui.set_update_installable(r.installable() && (mock.is_some() || install::supported()));
         }
-        ui.set_update_date(release.as_ref().map(|r| r.date.clone()).unwrap_or_default().into());
-        ui.set_update_prerelease(release.as_ref().is_some_and(|r| r.prerelease));
-        let notes = release.as_ref().map(|r| notes::blocks(&r.notes)).unwrap_or_default();
-        ui.set_update_notes(ModelRc::new(VecModel::from(notes)));
-        ui.set_update_importance(match release.as_ref().map(|r| r.importance) {
-            Some(Importance::Important) => 1,
-            Some(Importance::Manual) => 2,
-            _ => 0,
-        });
-        ui.set_update_installable(release.is_some_and(|r| r.installable() && (mock.is_some() || install::supported())));
         ui.set_update_error(error.into());
         ui.set_last_checked(last.into());
     }

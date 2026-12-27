@@ -221,7 +221,9 @@ pub fn start_if_requested() {
             ui.set_mock_update(true);
             ui.invoke_mock_update_changed();
         })),
-        (500, Box::new(snap("15b-settings-updates-mock", &dir))),
+        // the update making its entrance, then settled
+        (150, Box::new(snap("15b0-update-arriving", &dir))),
+        (900, Box::new(snap("15b-settings-updates-mock", &dir))),
         // tall enough for the whole release card: the notes' Markdown
         (100, Box::new(|ui| ui.window().set_size(slint::LogicalSize::new(1040.0, 1300.0)))),
         (700, Box::new(snap("15b1-release-notes", &dir))),
