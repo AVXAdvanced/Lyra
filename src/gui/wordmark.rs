@@ -1,8 +1,8 @@
 //! Draws a version number to go after the logo (`assets/lyra_logo.png`): the
 //! same lettering at the same size, on the same baseline, with the same blue
 //! outline and shadow (brown for an unstable version, as on its orange logo).
-//! The number itself is gold (near white for an unstable version), so it
-//! stands apart from the name.
+//! The number itself is near white rather than pale blue, so it stands apart
+//! from the name.
 
 use std::fmt::Write as _;
 
@@ -35,7 +35,7 @@ struct Colors {
     front: [&'static str; 2],
 }
 
-const STABLE: Colors = Colors { back: ["#25488C", "#122452"], shadow: "#020a20", front: ["#FFF1CF", "#F3CE84"] };
+const STABLE: Colors = Colors { back: ["#25488C", "#122452"], shadow: "#020a20", front: ["#FFFFFF", "#DCE9FB"] };
 const UNSTABLE: Colors = Colors { back: ["#8C3A14", "#561F0E"], shadow: "#1a0600", front: ["#FFFFFF", "#F7E8DC"] };
 
 /// `version` as an SVG picture as tall as the logo, in the colours of a stable
