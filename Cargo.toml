@@ -1,6 +1,6 @@
 [package]
 name = "lyra"
-version = "0.10.0"
+version = "0.11.0"
 edition = "2024"
 
 [dependencies]
@@ -14,8 +14,6 @@ ed25519-dalek = { version = "3.0.0", default-features = false, features = ["zero
 # unpacking downloaded updates (.tar.gz); already part of the dependency tree
 flate2 = "1.1.11"
 getrandom = "0.4.3"
-# The history key lives in the OS credential store (Keychain, Credential
-# Manager, Secret Service); never on disk next to the history.
 keyring = "4.2.0"
 rfd = "0.18.0"
 serde = { version = "1.0.229", features = ["derive"] }
