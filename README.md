@@ -431,7 +431,7 @@ scripts/release.sh all normal unstable   # an unstable build
 scripts/release.sh help            # all commands, levels and options
 ```
 
-The second word is the level: `normal`, `important`, `manual` or `hidden`. The script runs on all three systems (on Windows in Git Bash) and builds for the others from there, with [Zig](https://ziglang.org/download/) and `cargo install --locked cargo-zigbuild`. It says what's missing before it starts, lists the selected options and flags, and asks for confirmation (y/n) before it builds or deletes anything. At the end it prints the SHA-256 checksum of every file. The files end up in `target/release-upload/<version>/`:
+The second word is the level: `normal`, `important`, `manual` or `hidden`. The script runs on all three systems (on Windows in Git Bash) and builds for the others from there, with [Zig](https://ziglang.org/download/) and `cargo install --locked cargo-zigbuild`. It says what's missing before it starts, lists the selected options and flags, and asks for confirmation (y/n) before it builds or deletes anything: twice if something isn't normal for a public release. It also warns if uncommitted changes will mark the build `-dirty`. At the end it prints the SHA-256 checksum of every file. The files end up in `target/release-upload/<version>/`:
 
 | System | Files |
 |---|---|

@@ -32,7 +32,9 @@
 # are printed at the end.
 #
 # Before anything is built or deleted, it lists what was selected and asks for
-# confirmation. With --force it still asks, but what a check finds is only a warning (`refuse` below).
+# confirmation, twice if something isn't normal for a public release. With
+# --force it still asks, but what a check finds is only a warning (`refuse`
+# below).
 set -eu
 
 fail() {
@@ -53,8 +55,9 @@ Lyra release script
 
 Builds, packs and signs a release of the version in Cargo.toml.
 
-Shows the selected options and flags, and asks for confirmation before it
-starts.
+Shows the selected options and flags, marked as normal or abnormal for a public
+release, and asks for confirmation before it starts: twice if anything is
+abnormal.
 
 USAGE
   scripts/release.sh <system> <level> [option] [unstable] [--force]
@@ -91,8 +94,8 @@ OPTIONS
                      releases.
   --force            Skip all checks: each one that fails is printed as a
                      warning and the script goes on. Confirmation is still
-                     required. A forced release may not
-                     install, or may be refused by Lyra.
+                     required. A forced release may not install, or may be
+                     refused by Lyra.
 
 OUTPUT
   Files are written to target/release-upload/<version>/. Building one system
@@ -254,6 +257,11 @@ stamp="target/release-upload/.$version.source"
 
 # ---- what was selected, and whether that's right ----
 
+# Values are marked as what a public release normally has, or not, where there
+# is such a thing.
+mark() { # value, the normal one, what to show if that's not the value itself
+    if [ "$1" = "$2" ]; then echo "${3:-$1} (normal)"; else echo "${3:-$1} (abnormal)"; fi
+}
 names=""
 for system in $systems; do
     case "$system" in
@@ -269,23 +277,31 @@ case "$level" in
     manual) about="installed by hand from the release page" ;;
     hidden) about="never offered" ;;
 esac
+about=$(mark "$level" normal "$level, $about")
 flag() { # name; whether it's on
     grep -q "^$1 = true" flags.toml
 }
 if flag unstable; then type=unstable; else type=stable; fi
 # only with --force
 [ "$type" = "${unstable:-stable}" ] || type="$type, but released as ${unstable:-stable}"
+type=$(mark "$type" stable)
 if [ -n "$no_key" ]; then
-    signing="not signed (there is no $no_key key in ~/.lyra-release)"
+    signing="not signed, as there is no $no_key key in ~/.lyra-release"
 elif [ -z "$key" ]; then
-    signing="not signed (--unsigned)"
+    signing="not signed, --unsigned"
 else
     signing="$key key"
 fi
-if [ -n "$force" ]; then checks="warnings only (--force)"; else checks=enforced; fi
-commit=$(git rev-parse --short HEAD)
+signing=$(mark "$signing" "main key")
+if [ -n "$force" ]; then checks="warnings only, --force"; else checks=enforced; fi
+checks=$(mark "$checks" enforced)
+head=$(git rev-parse --short HEAD)
+commit=$head
 [ "$(source_id)" = "$(git rev-parse HEAD; git hash-object --stdin </dev/null; git hash-object --stdin-paths </dev/null)" ] ||
-    commit="$commit, with uncommitted changes"
+    commit="$head, with uncommitted changes"
+commit=$(mark "$commit" "$head")
+# as build.rs does it, with the same list
+dirty=$(git status --porcelain -- src ui lang assets build.rs flags.toml Cargo.toml Cargo.lock)
 if [ "$(cat "$stamp" 2>/dev/null)" = "$source" ]; then
     folder="kept; the selected systems are replaced"
 elif [ -n "$(ls -A "$out" 2>/dev/null)" ]; then
@@ -294,13 +310,12 @@ else
     folder="new folder"
 fi
 
-{
-    echo
+summary=$(
     echo "Lyra $version release"
     echo
     printf '  %-12s %s\n' \
         "Systems" "$names" \
-        "Level" "$level ($about)" \
+        "Level" "$about" \
         "Build type" "$type" \
         "Signing" "$signing" \
         "Checks" "$checks" \
@@ -310,26 +325,44 @@ fi
     echo
     echo "Flags (flags.toml)"
     echo
-    tr -d '\r' <flags.toml | awk -F ' *= *' '!/^#/ && NF { printf "  %-12s %s\n", $1, $2 }'
-    echo
-} >&2
+    tr -d '\r' <flags.toml | awk -F ' *= *' '
+        BEGIN { normal["updates"] = "true"; normal["unstable"] = "false"; normal["dev_options"] = "false" }
+        !/^#/ && NF {
+            note = !($1 in normal) ? "" : $2 == normal[$1] ? " (normal)" : " (abnormal)"
+            printf "  %-12s %s%s\n", $1, $2, note
+        }'
+)
+printf '\n%s\n\n' "$summary" >&2
+if [ -n "$dirty" ]; then
+    echo "WARNING: The source has uncommitted changes. This build will be marked" >&2
+    echo "$head-dirty. Commit the changes first to avoid this." >&2
+    echo >&2
+fi
 
-# From the terminal if stdin is something else that has nothing to say.
-while :; do
-    printf 'Proceed with this release? (y/n) ' >&2
-    if ! read -r answer && ! { read -r answer </dev/tty; } 2>/dev/null; then
-        echo >&2
-        fail "not confirmed: there is no terminal to ask on; nothing was built"
-    fi
-    case "$answer" in
-        y | Y | yes | Yes | YES) break ;;
-        n | N | no | No | NO)
-            echo "release: cancelled; nothing was built" >&2
-            exit 1
-            ;;
-        *) echo "Please answer y or n." >&2 ;;
-    esac
-done
+confirm() { # question; returns only on yes
+    while :; do
+        printf '%s (y/n) ' "$1" >&2
+        # from the terminal if stdin is something else that has nothing to say
+        if ! read -r answer && ! { read -r answer </dev/tty; } 2>/dev/null; then
+            echo >&2
+            fail "not confirmed: there is no terminal to ask on; nothing was built"
+        fi
+        case "$answer" in
+            y | Y | yes | Yes | YES) return ;;
+            n | N | no | No | NO)
+                echo "release: cancelled; nothing was built" >&2
+                exit 1
+                ;;
+            *) echo "Please answer y or n." >&2 ;;
+        esac
+    done
+}
+confirm "Proceed with this release?"
+abnormal=$(printf '%s\n' "$summary" | grep -c '(abnormal)$' || true)
+if [ "$abnormal" -gt 0 ]; then
+    if [ "$abnormal" = 1 ]; then what="1 value is"; else what="$abnormal values are"; fi
+    confirm "$what abnormal for a public release. Are you sure?"
+fi
 echo >&2
 [ "$(source_id)" = "$source" ] || refuse "the source changed after the options were shown; run this again"
 
