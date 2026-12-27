@@ -1,15 +1,14 @@
 //! Draws a version number to go after the logo (`assets/lyra_logo.png`): the
 //! same lettering at the same size, on the same baseline, with the same navy
-//! outline and shadow (brown in a beta, as on its orange logo). The number
-//! itself is near white rather than gold, so it stands apart from the name.
+//! outline and shadow (brown for an unstable version, as on its orange logo).
+//! The number itself is near white rather than gold, so it stands apart from
+//! the name.
 
 use std::fmt::Write as _;
 
 use skrifa::instance::{LocationRef, Size};
 use skrifa::outline::{DrawSettings, OutlinePen};
 use skrifa::{FontRef, MetadataProvider};
-
-use super::build_info::BETA;
 
 const FONT: &[u8] = include_bytes!("../../ui/fonts/InstrumentSerif-Italic.ttf");
 
@@ -19,11 +18,6 @@ const HEIGHT: f32 = 1443.0;
 const BASELINE: f32 = 1050.0;
 /// Pixels per font unit: the "L" is 720 units and 938 pixels tall.
 const SCALE: f32 = 1.303;
-/// The outline from top to bottom, and the shadow, as on the logo.
-const BACK: [&str; 2] = if BETA { ["#8C3A14", "#561F0E"] } else { ["#2C3A70", "#151C3D"] };
-const SHADOW: &str = if BETA { "#1a0600" } else { "#04071a" };
-/// The number from top to bottom.
-const FRONT: [&str; 2] = if BETA { ["#FFFFFF", "#F7E8DC"] } else { ["#FFFFFF", "#DCE4F7"] };
 /// How far the outline reaches past the lettering.
 const OUTLINE: f32 = 60.0;
 /// Room left and right of the lettering, for the outline.
@@ -33,9 +27,21 @@ const MARGIN: f32 = OUTLINE + 10.0;
 /// stretch the page.
 const MAX_CHARS: usize = 24;
 
-/// `version` as an SVG picture as tall as the logo. Empty if there's nothing
-/// to draw.
-pub fn version_svg(version: &str) -> Option<String> {
+struct Colors {
+    /// The outline from top to bottom, and the shadow, as on the logo.
+    back: [&'static str; 2],
+    shadow: &'static str,
+    /// The number from top to bottom.
+    front: [&'static str; 2],
+}
+
+const STABLE: Colors = Colors { back: ["#2C3A70", "#151C3D"], shadow: "#04071a", front: ["#FFFFFF", "#DCE4F7"] };
+const UNSTABLE: Colors = Colors { back: ["#8C3A14", "#561F0E"], shadow: "#1a0600", front: ["#FFFFFF", "#F7E8DC"] };
+
+/// `version` as an SVG picture as tall as the logo, in the colours of a stable
+/// or an unstable version. Empty if there's nothing to draw.
+pub fn version_svg(version: &str, unstable: bool) -> Option<String> {
+    let Colors { back, shadow, front } = if unstable { UNSTABLE } else { STABLE };
     let font = FontRef::new(FONT).ok()?;
     let charmap = font.charmap();
     let outlines = font.outline_glyphs();
@@ -70,23 +76,23 @@ pub fn version_svg(version: &str) -> Option<String> {
 <defs>
 <linearGradient id="back" gradientUnits="userSpaceOnUse" x1="0" y1="52" x2="0" y2="1390"><stop offset="0" stop-color="{}"/><stop offset="1" stop-color="{}"/></linearGradient>
 <linearGradient id="front" gradientUnits="userSpaceOnUse" x1="0" y1="112" x2="0" y2="{BASELINE}"><stop offset="0" stop-color="{}"/><stop offset="1" stop-color="{}"/></linearGradient>
-<filter id="shadow" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="14" stdDeviation="10" flood-color="{SHADOW}" flood-opacity="0.45"/></filter>
+<filter id="shadow" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="14" stdDeviation="10" flood-color="{shadow}" flood-opacity="0.45"/></filter>
 <path id="text" d="{path}"/>
 </defs>
 <use href="#text" fill="url(#back)" stroke="url(#back)" stroke-width="{stroke}" stroke-linejoin="round"/>
 <g filter="url(#shadow)"><use href="#text" fill="url(#front)"/></g>
 </svg>"##,
-        BACK[0],
-        BACK[1],
-        FRONT[0],
-        FRONT[1],
+        back[0],
+        back[1],
+        front[0],
+        front[1],
         stroke = OUTLINE * 2.0,
     ))
 }
 
 /// The same as a picture for the interface; an empty one for no version.
-pub fn version_image(version: &str) -> slint::Image {
-    version_svg(version).and_then(|svg| slint::Image::load_from_svg_data(svg.as_bytes()).ok()).unwrap_or_default()
+pub fn version_image(version: &str, unstable: bool) -> slint::Image {
+    version_svg(version, unstable).and_then(|svg| slint::Image::load_from_svg_data(svg.as_bytes()).ok()).unwrap_or_default()
 }
 
 /// Collects the letters' outlines, one after the other, in font units.
@@ -137,27 +143,27 @@ mod tests {
     #[test]
     fn draws_every_kind_of_version() {
         for version in ["0.8.0", "0.10.12", "1.0.0-beta.2", "2.0.0-rc.1+build5"] {
-            let svg = version_svg(version).unwrap();
+            let svg = version_svg(version, false).unwrap();
             assert!(slint::Image::load_from_svg_data(svg.as_bytes()).is_ok(), "{version}");
             // one shape or more for every character
             assert!(svg.matches('M').count() >= version.len(), "{version}");
         }
-        assert!(width(&version_svg("0.10.0").unwrap()) > width(&version_svg("0.9.0").unwrap()));
+        assert!(width(&version_svg("0.10.0", false).unwrap()) > width(&version_svg("0.9.0", false).unwrap()));
     }
 
     #[test]
     fn nothing_to_draw() {
-        assert!(version_svg("").is_none());
+        assert!(version_svg("", false).is_none());
         // letters the font doesn't have are left out
-        assert!(version_svg("版本").is_none());
-        assert_eq!(version_svg("0版.8"), version_svg("0.8"));
+        assert!(version_svg("版本", false).is_none());
+        assert_eq!(version_svg("0版.8", false), version_svg("0.8", false));
     }
 
     #[test]
     fn odd_versions_stay_short_and_harmless() {
-        let long = version_svg(&"9".repeat(5000)).unwrap();
-        assert_eq!(Some(long), version_svg(&"9".repeat(MAX_CHARS)));
+        let long = version_svg(&"9".repeat(5000), false).unwrap();
+        assert_eq!(Some(long), version_svg(&"9".repeat(MAX_CHARS), false));
         // drawn as shapes, never copied into the picture
-        assert!(!version_svg("\"/><script>").unwrap().contains("script"));
+        assert!(!version_svg("\"/><script>", false).unwrap().contains("script"));
     }
 }

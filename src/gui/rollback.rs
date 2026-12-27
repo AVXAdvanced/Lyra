@@ -12,8 +12,8 @@
 //!    that. The old copy sees it and exits; the new one deletes the folder.
 //! 3. If the new version ends without having written it, the old copy asks
 //!    whether to go back. That's two renames, after which the old version is
-//!    where it was. It remembers the version that failed, so it isn't
-//!    offered again.
+//!    where it was. It remembers the version that failed, and warns
+//!    before installing it again.
 //!
 //! Nothing is ever undone without asking, and only the version that was
 //! just replaced can come back: this is no way to install an older one.
@@ -427,7 +427,7 @@ fn ask(update: Watched) -> Result<(), slint::PlatformError> {
     let settings = Settings::load();
     i18n::select(i18n::resolve(&settings.language));
     let ui = RecoveryWindow::new()?;
-    ui.global::<Flags>().set_beta(build_info::BETA);
+    ui.global::<Flags>().set_unstable(build_info::UNSTABLE);
     let theme = ui.global::<Theme>();
     theme.set_serif_covers_language(i18n::serif_covers_current());
     theme.set_fit_text(i18n::current() != i18n::ENGLISH);

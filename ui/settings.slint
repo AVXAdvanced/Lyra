@@ -210,6 +210,55 @@ component Gap inherits Rectangle {
     height: root.size;
 }
 
+// A warning on a page: amber, or filled red when it's urgent.
+component Notice inherits Rectangle {
+    in property <string> heading;
+    in property <string> text;
+    in property <bool> urgent;
+
+    border-radius: 8px;
+    border-width: 1px;
+    border-color: root.urgent ? Theme.brick : Theme.amber;
+    background: root.urgent ? Theme.brick : Theme.amber.with-alpha(0.1);
+
+    HorizontalLayout {
+        padding: 14px;
+        padding-left: 16px;
+        spacing: 14px;
+
+        VerticalLayout {
+            alignment: center;
+
+            WarningTriangle {
+                width: 34px;
+                height: 34px;
+                tint: root.urgent ? Theme.on-accent : Theme.amber;
+            }
+        }
+
+        VerticalLayout {
+            horizontal-stretch: 1;
+            alignment: center;
+            spacing: 3px;
+
+            Text {
+                text: root.heading;
+                font-size: 14px;
+                font-weight: 700;
+                color: root.urgent ? Theme.on-accent : Theme.bone;
+                wrap: word-wrap;
+            }
+
+            Text {
+                text: root.text;
+                font-size: 13px;
+                color: root.urgent ? Theme.on-accent : Theme.amber;
+                wrap: word-wrap;
+            }
+        }
+    }
+}
+
 // Which build this is, and a button that copies its details for a bug report.
 component BuildRow inherits Row {
     // 0 not copied yet, 1 copied, 2 the clipboard refused
@@ -252,6 +301,8 @@ export component SettingsPage inherits Rectangle {
     in property <int> update-state;
     in property <string> update-version;
     in property <image> update-version-image;
+    // the new version is an unstable build, whatever this one is
+    in property <bool> update-unstable;
     in property <string> update-date;
     // the release notes, block by block
     in property <[NoteBlock]> update-notes;
@@ -271,11 +322,14 @@ export component SettingsPage inherits Rectangle {
     // development
     in-out property <bool> dev-options;
     in property <bool> roundtrip-available;
-    // the mock updates only work in debug builds
-    in property <bool> dev-tools;
     in-out property <bool> mock-update;
     // 0 normal, 1 important, 2 manual, 3 in a newer format
     in-out property <int> mock-importance;
+    in-out property <bool> mock-unstable;
+    in-out property <int> mock-failure;
+    // how installing this release went wrong before: 0 it didn't, 1 it wasn't
+    // installed, 2 it didn't start
+    in property <int> update-failure;
     // a newer release that can't be installed: see `blocked-problem`
     in-out property <int> mock-blocked;
     callback mock-changed();
@@ -494,7 +548,7 @@ export component SettingsPage inherits Rectangle {
                     }
                 }
 
-                Row {
+                if Flags.dev-options: Row {
                     label: @tr("Development options");
                     note: @tr("Adds a Development page with tools for testing Lyra.");
 
@@ -529,9 +583,9 @@ export component SettingsPage inherits Rectangle {
                     }
                 }
 
-                if root.dev-tools && Flags.updates: Row {
+                Row {
                     label: @tr("Show a mock update");
-                    note: @tr("Debug builds only. Displays a simulated update.");
+                    note: @tr("Displays a simulated update.");
 
                     Switch {
                         checked <=> root.mock-update;
@@ -539,9 +593,19 @@ export component SettingsPage inherits Rectangle {
                     }
                 }
 
-                if root.dev-tools && Flags.updates: Row {
+                Row {
+                    label: @tr("Mock unstable update");
+                    note: @tr("Shows the simulated update as an unstable build.");
+
+                    Switch {
+                        checked <=> root.mock-unstable;
+                        toggled => { root.mock-changed(); }
+                    }
+                }
+
+                Row {
                     label: @tr("Mock update importance");
-                    note: @tr("Debug builds only. Selects the type of update to simulate.");
+                    note: @tr("Selects the type of update to simulate.");
 
                     Segmented {
                         width: Page.control-w * 1.4;
@@ -554,13 +618,28 @@ export component SettingsPage inherits Rectangle {
                     }
                 }
 
-                if root.dev-tools && Flags.updates: Row {
+                Row {
+                    label: @tr("Mock failed update");
+                    note: @tr("Shows the simulated update as one that failed last time.");
+
+                    Segmented {
+                        width: Page.control-w * 1.4;
+                        options: [@tr("Off"), @tr("Not installed"), @tr("Did not start")];
+                        selected: root.mock-failure;
+                        changed(i) => {
+                            root.mock-failure = i;
+                            root.mock-changed();
+                        }
+                    }
+                }
+
+                Row {
                     label: @tr("Mock blocked update");
-                    note: @tr("Debug builds only. Simulates a newer version that cannot be installed.");
+                    note: @tr("Simulates a newer version that cannot be installed.");
 
                     Segmented {
                         width: Page.control-w * 2;
-                        options: [@tr("Off"), @tr("No info"), @tr("No signature"), @tr("Wrong key"), @tr("Other system"), @tr("Failed")];
+                        options: [@tr("Off"), @tr("No info"), @tr("No signature"), @tr("Wrong key"), @tr("Other system")];
                         selected: root.mock-blocked;
                         changed(i) => {
                             root.mock-blocked = i;
@@ -814,7 +893,6 @@ export component SettingsPage inherits Rectangle {
                                     text: root.blocked-problem == 3 ? @tr("This update cannot be installed because the signature does not match. Do not install this version manually.")
                                         : root.blocked-problem == 2 ? @tr("This update cannot be installed because the signature file is missing.")
                                         : root.blocked-problem == 4 ? @tr("This update is not compatible with this operating system.")
-                                        : root.blocked-problem == 5 ? @tr("This update did not start correctly on this computer, so the previous version was restored.")
                                         : @tr("This update cannot be installed because the update information is missing.");
                                     font-size: 13px;
                                     color: blocked.tone;
@@ -951,11 +1029,24 @@ export component SettingsPage inherits Rectangle {
                             }
                         }
 
+                        // it was tried before and went wrong
+                        if root.update-failure != 0: VerticalLayout {
+                            padding-bottom: 12px;
+
+                            Notice {
+                                heading: @tr("This update failed last time");
+                                text: root.update-failure == 2
+                                    ? @tr("This update did not start correctly on this computer, so the previous version was restored.")
+                                    : @tr("The last attempt to install this update was not successful.");
+                            }
+                        }
+
                         HorizontalLayout {
                             LogoVersion {
                                 height: 50px;
                                 version: root.update-version;
                                 picture: root.update-version-image;
+                                unstable: root.update-unstable;
                             }
 
                             Rectangle {
@@ -1005,6 +1096,20 @@ export component SettingsPage inherits Rectangle {
 
             // ---- about ----
             if root.page == 4: VerticalLayout {
+                // more urgent when there's no way out of it from inside Lyra
+                if Flags.unstable: VerticalLayout {
+                    padding-top: 18px;
+                    padding-bottom: 8px;
+
+                    Notice {
+                        urgent: !Flags.updates;
+                        heading: Flags.updates ? @tr("Unstable build") : @tr("Unstable build without updates");
+                        text: Flags.updates
+                            ? @tr("This version of Lyra is intended for testing and may contain errors. Keep a separate copy of important files.")
+                            : @tr("This version of Lyra is intended for testing and may contain errors. It never receives updates, including security fixes. Install a stable version for normal use.");
+                    }
+                }
+
                 BuildRow {
                     note: root.build-note;
                     copy-state: root.copy-state;
@@ -1290,7 +1395,7 @@ component LanguageItem inherits Rectangle {
                     color: root.in-use ? Theme.on-accent : Theme.bone;
                 }
 
-                Text {
+                if root.lang.note != "": Text {
                     text: root.lang.note;
                     font-size: 12px;
                     color: root.in-use ? Theme.on-accent.with-alpha(0.75) : Theme.bone-dim;

@@ -21,7 +21,7 @@ fn main() {
 
     let flags = Flags::read();
     if env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("windows") {
-        windows_resources(flags.beta);
+        windows_resources(flags.unstable);
     }
 
     let catalogs = po_files();
@@ -29,6 +29,11 @@ fn main() {
     fs::write(out.join("translations.rs"), rust_table(&catalogs)).expect("failed to write the translation table");
     fs::write(out.join("libraries.rs"), libraries_table()).expect("failed to write the library table");
     fs::write(out.join("flags.rs"), flags.constants()).expect("failed to write the flags");
+    // leaves out the code that runs cargo altogether (src/gui/dev.rs)
+    println!("cargo:rustc-check-cfg=cfg(dev_options)");
+    if flags.dev_options {
+        println!("cargo:rustc-cfg=dev_options");
+    }
     build_identity();
 
     // Strings without an explicit context share one entry between Slint and
@@ -45,7 +50,8 @@ fn main() {
 /// The switches in `flags.toml`.
 struct Flags {
     updates: bool,
-    beta: bool,
+    unstable: bool,
+    dev_options: bool,
 }
 
 impl Flags {
@@ -55,7 +61,7 @@ impl Flags {
         const FILE: &str = "flags.toml";
         println!("cargo:rerun-if-changed={FILE}");
         let text = fs::read_to_string(FILE).unwrap_or_else(|e| panic!("failed to read {FILE}: {e}"));
-        let (mut updates, mut beta) = (None, None);
+        let (mut updates, mut unstable, mut dev_options) = (None, None, None);
         for line in text.lines().filter(|l| !l.is_empty() && !l.starts_with('#')) {
             let (name, value) = match line.split_once(" = ") {
                 Some((name, "true")) => (name, true),
@@ -64,28 +70,34 @@ impl Flags {
             };
             let flag = match name {
                 "updates" => &mut updates,
-                "beta" => &mut beta,
+                "unstable" => &mut unstable,
+                "dev_options" => &mut dev_options,
                 _ => panic!("{FILE}: there is no flag called `{name}`"),
             };
             assert!(flag.replace(value).is_none(), "{FILE}: `{name}` is there twice");
         }
         let set = |flag: Option<bool>, name| flag.unwrap_or_else(|| panic!("{FILE}: `{name}` is missing"));
-        Self { updates: set(updates, "updates"), beta: set(beta, "beta") }
+        Self {
+            updates: set(updates, "updates"),
+            unstable: set(unstable, "unstable"),
+            dev_options: set(dev_options, "dev_options"),
+        }
     }
 
     fn constants(&self) -> String {
         format!(
             "/// Lyra looks for new versions and can install them.\npub const UPDATES: bool = {};\n\
-             /// A beta, with the orange logo and icons.\npub const BETA: bool = {};\n",
-            self.updates, self.beta
+             /// An unstable build, with the orange logo and icons.\npub const UNSTABLE: bool = {};\n\
+             /// Development options can be turned on.\npub const DEV_OPTIONS: bool = {};\n",
+            self.updates, self.unstable, self.dev_options
         )
     }
 }
 
 /// The executable's icon and name in Explorer. The icon is rendered from
 /// `assets/lyra_win_lin.svg` with `examples/render_icon.rs`.
-fn windows_resources(beta: bool) {
-    let icon = if beta { "assets/lyra_win_lin_beta.ico" } else { "assets/lyra_win_lin.ico" };
+fn windows_resources(unstable: bool) {
+    let icon = if unstable { "assets/lyra_win_lin_unstable.ico" } else { "assets/lyra_win_lin.ico" };
     println!("cargo:rerun-if-changed={icon}");
     // Built with Zig (scripts/release.sh, on any system): its own resource
     // compiler does it, so nothing else has to be installed.

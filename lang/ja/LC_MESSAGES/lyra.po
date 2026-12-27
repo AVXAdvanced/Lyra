@@ -1350,8 +1350,8 @@ msgstr "Lyraの全バージョンとその変更点をGitHubで表示します�
 msgid "Show a mock update"
 msgstr "テスト用アップデートを表示"
 
-msgid "Debug builds only. Displays a simulated update."
-msgstr "デバッグビルドのみ。テスト用アップデートを表示します。"
+msgid "Displays a simulated update."
+msgstr "テスト用アップデートを表示します。"
 
 msgid "In use"
 msgstr "使用中"
@@ -1572,11 +1572,17 @@ msgstr "このアップデートは、GitHubからダウンロードして手動
 msgid "Update to Lyra {}"
 msgstr "Lyra {}にアップデート"
 
+msgid "Mock unstable update"
+msgstr "テスト用の不安定版アップデート"
+
+msgid "Shows the simulated update as an unstable build."
+msgstr "テスト用アップデートを不安定版として表示します。"
+
 msgid "Mock update importance"
 msgstr "テスト用アップデートの重要度"
 
-msgid "Debug builds only. Selects the type of update to simulate."
-msgstr "デバッグビルドのみ。テスト用アップデートの種類を選択します。"
+msgid "Selects the type of update to simulate."
+msgstr "テスト用アップデートの種類を選択します。"
 
 msgid "Normal"
 msgstr "通常"
@@ -1744,8 +1750,41 @@ msgstr "署名ファイルがないため、このアップデートはインス
 msgid "This release does not include a version of Lyra for this operating system. The next compatible update will be offered as usual. The installed version of Lyra is not affected."
 msgstr "このリリースには、このオペレーティングシステム用の Lyra が含まれていません。対応する次のアップデートは通常どおり提供されます。インストール済みの Lyra に影響はありません。"
 
-msgid "This version closed before it finished starting, and the previous version of Lyra was restored. It will not be offered again. The next update will be offered as usual."
-msgstr "このバージョンは起動が完了する前に終了したため、以前のバージョンの Lyra が復元されました。このバージョンは今後提供されません。次のアップデートは通常どおり提供されます。"
+msgid "Update to Lyra {}?"
+msgstr "Lyra {}にアップデートしますか？"
+
+msgid "Lyra will download and install the update, and then restart. Staged files and unsaved changes will be lost."
+msgstr "Lyraはアップデートをダウンロードしてインストールし、その後再起動します。準備中のファイルと保存されていない変更は失われます。"
+
+msgid "Unstable build"
+msgstr "不安定版"
+
+msgid "This version of Lyra is intended for testing and may contain errors. Keep a separate copy of important files."
+msgstr "このバージョンのLyraはテスト用であり、不具合が含まれている可能性があります。重要なファイルは別にコピーを保管してください。"
+
+msgid "Unstable build without updates"
+msgstr "アップデートのない不安定版"
+
+msgid "This version of Lyra is intended for testing and may contain errors. It never receives updates, including security fixes. Install a stable version for normal use."
+msgstr "このバージョンのLyraはテスト用であり、不具合が含まれている可能性があります。セキュリティ修正を含め、アップデートは一切提供されません。通常の使用には安定版をインストールしてください。"
+
+msgid "Try to install Lyra {} again?"
+msgstr "Lyra {} のインストールを再試行しますか？"
+
+msgid "This version closed before it finished starting last time, and the previous version of Lyra was restored. The same may happen again."
+msgstr "前回、このバージョンは起動が完了する前に終了したため、以前のバージョンの Lyra が復元されました。同じことが再び起こる可能性があります。"
+
+msgid "The last attempt to install this update was not successful. The same may happen again."
+msgstr "前回、このアップデートをインストールできませんでした。同じことが再び起こる可能性があります。"
+
+msgid "Install anyway"
+msgstr "インストールする"
+
+msgid "This update failed last time"
+msgstr "このアップデートは前回失敗しました"
+
+msgid "The last attempt to install this update was not successful."
+msgstr "前回、このアップデートをインストールできませんでした。"
 
 msgid "This update cannot be installed because the update information is missing or incomplete. The release may still be uploading. Check again later."
 msgstr "アップデート情報がないか不完全なため、このアップデートはインストールできません。リリースがまだアップロード中の可能性があります。後でもう一度確認してください。"
@@ -1780,8 +1819,8 @@ msgstr "新形式"
 msgid "Mock blocked update"
 msgstr "テスト用のブロックされたアップデート"
 
-msgid "Debug builds only. Simulates a newer version that cannot be installed."
-msgstr "デバッグビルドのみ。インストールできない新しいバージョンを再現します。"
+msgid "Simulates a newer version that cannot be installed."
+msgstr "インストールできない新しいバージョンを再現します。"
 
 msgid "Off"
 msgstr "オフ"
@@ -1798,7 +1837,16 @@ msgstr "鍵違い"
 msgid "Other system"
 msgstr "別の OS"
 
-msgid "Failed"
+msgid "Mock failed update"
+msgstr "テスト用の失敗したアップデート"
+
+msgid "Shows the simulated update as one that failed last time."
+msgstr "テスト用アップデートを前回失敗したものとして表示します。"
+
+msgid "Not installed"
+msgstr "未インストール"
+
+msgid "Did not start"
 msgstr "起動失敗"
 
 msgid "Some items were not included"

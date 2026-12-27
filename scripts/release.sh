@@ -1,11 +1,12 @@
 #!/bin/sh
 # Builds, packs and signs a release of the version in Cargo.toml:
 #
-#     scripts/release.sh win|lin|mac|all normal|important|manual|hidden [--backup | --unsigned]
+#     scripts/release.sh win|lin|mac|all normal|important|manual|hidden [--backup | --unsigned] [unstable] [--force]
 #     scripts/release.sh help
 #
 #     scripts/release.sh all normal       # everything, for a public release
 #     scripts/release.sh win important    # only Windows
+#     scripts/release.sh all normal unstable
 #
 # It runs on macOS, Linux and Windows (in Git Bash), and builds for all three
 # from any of them:
@@ -26,12 +27,24 @@
 # Signing (examples/release.rs) asks for the passphrase of the release key in
 # ~/.lyra-release/, or of the backup key with --backup. Without the key, or
 # with --unsigned, the files are built but not signed, and Lyra won't offer
-# them. The SHA-256 checksums of all the files are printed at the end.
+# them. `unstable` marks an unstable release, so Lyra shows it with the orange
+# logo; it has to agree with flags.toml. The SHA-256 checksums of all the files
+# are printed at the end.
+#
+# Before anything is built or deleted, it lists what was selected and asks for
+# confirmation. With --force it still asks, but what a check finds is only a warning (`refuse` below).
 set -eu
 
 fail() {
     echo "release: $*" >&2
     exit 1
+}
+
+# For checks: like `fail`, but with --force it only says so and goes on.
+force=""
+refuse() {
+    [ -n "$force" ] || fail "$*"
+    echo "release: ignored because of --force: $*" >&2
 }
 
 help() {
@@ -40,8 +53,11 @@ Lyra release script
 
 Builds, packs and signs a release of the version in Cargo.toml.
 
+Shows the selected options and flags, and asks for confirmation before it
+starts.
+
 USAGE
-  scripts/release.sh <system> <level> [option]
+  scripts/release.sh <system> <level> [option] [unstable] [--force]
   scripts/release.sh help
 
 COMMANDS
@@ -63,10 +79,20 @@ LEVELS
                      installed by hand.
   hidden             Never offered.
 
+UNSTABLE
+  unstable           Mark the release as an unstable build. Lyra shows the update
+                     with the orange logo instead of the blue one. Requires
+                     `unstable = true` in flags.toml; without this word, the
+                     flag must be false.
+
 OPTIONS
   --backup           Sign with the backup key instead of the main key.
   --unsigned         Build without signing. Lyra does not offer unsigned
                      releases.
+  --force            Skip all checks: each one that fails is printed as a
+                     warning and the script goes on. Confirmation is still
+                     required. A forced release may not
+                     install, or may be refused by Lyra.
 
 OUTPUT
   Files are written to target/release-upload/<version>/. Building one system
@@ -85,6 +111,7 @@ REQUIREMENTS
 
 EXAMPLES
   scripts/release.sh all normal              Public release for all systems
+  scripts/release.sh all normal unstable     The same, for an unstable build
   scripts/release.sh win important           Windows only, marked important
   scripts/release.sh all important --backup  Signed with the backup key
   scripts/release.sh lin normal --unsigned   Linux only, not signed
@@ -92,7 +119,7 @@ END
 }
 
 usage() {
-    echo "usage: scripts/release.sh win|lin|mac|all normal|important|manual|hidden [--backup | --unsigned]" >&2
+    echo "usage: scripts/release.sh win|lin|mac|all normal|important|manual|hidden [--backup | --unsigned] [unstable] [--force]" >&2
     echo "       scripts/release.sh help" >&2
     exit 2
 }
@@ -103,7 +130,8 @@ case "${1:-}" in
         exit 0
         ;;
 esac
-[ $# -ge 2 ] && [ $# -le 3 ] || usage
+[ $# -ge 2 ] && [ $# -le 5 ] || usage
+requested=$1
 case "$1" in
     win | lin | mac) systems=$1 ;;
     all) systems="win lin mac" ;;
@@ -114,12 +142,31 @@ case "$level" in
     normal | important | manual | hidden) ;;
     *) usage ;;
 esac
+shift 2
 key=main
-case "${3:-}" in
-    "") ;;
+no_key=""
+option=""
+unstable=""
+for word in "$@"; do
+    case "$word" in
+        unstable)
+            [ -z "$unstable" ] || usage
+            unstable=unstable
+            ;;
+        --backup | --unsigned)
+            [ -z "$option" ] || usage
+            option=$word
+            ;;
+        --force)
+            [ -z "$force" ] || usage
+            force=--force
+            ;;
+        *) usage ;;
+    esac
+done
+case "$option" in
     --backup) key=backup ;;
     --unsigned) key="" ;;
-    *) usage ;;
 esac
 
 root=$(cd "$(dirname "$0")/.." && pwd)
@@ -129,6 +176,14 @@ out="target/release-upload/$version"
 win_target=x86_64-pc-windows-gnu
 lin_target=x86_64-unknown-linux-gnu
 glibc=2.28
+
+# The builds take their logo and icons from flags.toml, and the update is shown
+# in the colour given here: they have to be the same.
+if grep -q '^unstable = true' flags.toml; then
+    [ -n "$unstable" ] || refuse "flags.toml has \`unstable = true\`: add \"unstable\" to the end of this command, or set the flag to false"
+else
+    [ -z "$unstable" ] || refuse "flags.toml has \`unstable = false\`: set it to true, or leave \"unstable\" out of this command"
+fi
 
 on_mac=""
 [ "$(uname -s)" = Darwin ] && on_mac=1
@@ -148,7 +203,7 @@ need_zig() {
     need "${CARGO_ZIGBUILD_ZIG_PATH:-zig}" "https://ziglang.org/download/"
     need cargo-zigbuild "cargo install --locked cargo-zigbuild"
 }
-command -v rustup >/dev/null 2>&1 || fail "rustup is missing: https://rustup.rs"
+command -v rustup >/dev/null 2>&1 || refuse "rustup is missing: https://rustup.rs"
 installed=$(rustup target list --installed | tr -d '\r')
 for system in $systems; do
     case "$system" in
@@ -179,14 +234,12 @@ else
     sha256="shasum -a 256"
     need shasum "it comes with Perl; or install sha256sum, from GNU coreutils"
 fi
-[ -z "$missing" ] || fail "to build this ($1), first install:$(printf '%s\n' "$missing" | awk '!seen[$0]++')"
+[ -z "$missing" ] || refuse "to build this ($requested), first install:$(printf '%s\n' "$missing" | awk '!seen[$0]++')"
 
 if [ -n "$key" ] && [ ! -f "$HOME/.lyra-release/$key.key" ]; then
-    echo "release: there is no $key release key in ~/.lyra-release, so this will not be signed" >&2
+    no_key=$key
     key=""
 fi
-
-# ---- the upload folder ----
 
 # What the source looked like: the commit, and any changes since. Files built
 # from something else can't be part of the same release.
@@ -198,6 +251,90 @@ source_id() {
 }
 source=$(source_id)
 stamp="target/release-upload/.$version.source"
+
+# ---- what was selected, and whether that's right ----
+
+names=""
+for system in $systems; do
+    case "$system" in
+        win) name=Windows ;;
+        lin) name=Linux ;;
+        mac) name=macOS ;;
+    esac
+    names="$names${names:+, }$name"
+done
+case "$level" in
+    normal) about="offered as usual" ;;
+    important) about="red banner and a reminder at each start" ;;
+    manual) about="installed by hand from the release page" ;;
+    hidden) about="never offered" ;;
+esac
+flag() { # name; whether it's on
+    grep -q "^$1 = true" flags.toml
+}
+if flag unstable; then type=unstable; else type=stable; fi
+# only with --force
+[ "$type" = "${unstable:-stable}" ] || type="$type, but released as ${unstable:-stable}"
+if [ -n "$no_key" ]; then
+    signing="not signed (there is no $no_key key in ~/.lyra-release)"
+elif [ -z "$key" ]; then
+    signing="not signed (--unsigned)"
+else
+    signing="$key key"
+fi
+if [ -n "$force" ]; then checks="warnings only (--force)"; else checks=enforced; fi
+commit=$(git rev-parse --short HEAD)
+[ "$(source_id)" = "$(git rev-parse HEAD; git hash-object --stdin </dev/null; git hash-object --stdin-paths </dev/null)" ] ||
+    commit="$commit, with uncommitted changes"
+if [ "$(cat "$stamp" 2>/dev/null)" = "$source" ]; then
+    folder="kept; the selected systems are replaced"
+elif [ -n "$(ls -A "$out" 2>/dev/null)" ]; then
+    folder="emptied first, as the source has changed"
+else
+    folder="new folder"
+fi
+
+{
+    echo
+    echo "Lyra $version release"
+    echo
+    printf '  %-12s %s\n' \
+        "Systems" "$names" \
+        "Level" "$level ($about)" \
+        "Build type" "$type" \
+        "Signing" "$signing" \
+        "Checks" "$checks" \
+        "Commit" "$commit" \
+        "Output" "$out" \
+        "" "$folder"
+    echo
+    echo "Flags (flags.toml)"
+    echo
+    tr -d '\r' <flags.toml | awk -F ' *= *' '!/^#/ && NF { printf "  %-12s %s\n", $1, $2 }'
+    echo
+} >&2
+
+# From the terminal if stdin is something else that has nothing to say.
+while :; do
+    printf 'Proceed with this release? (y/n) ' >&2
+    if ! read -r answer && ! { read -r answer </dev/tty; } 2>/dev/null; then
+        echo >&2
+        fail "not confirmed: there is no terminal to ask on; nothing was built"
+    fi
+    case "$answer" in
+        y | Y | yes | Yes | YES) break ;;
+        n | N | no | No | NO)
+            echo "release: cancelled; nothing was built" >&2
+            exit 1
+            ;;
+        *) echo "Please answer y or n." >&2 ;;
+    esac
+done
+echo >&2
+[ "$(source_id)" = "$source" ] || refuse "the source changed after the options were shown; run this again"
+
+# ---- the upload folder ----
+
 mkdir -p "$out"
 if [ "$(cat "$stamp" 2>/dev/null)" != "$source" ]; then
     rm -rf "$out"
@@ -228,7 +365,7 @@ cross_build() { # target, then more arguments
 
 # The build's program is always at target/<target>/release/.
 pack() {
-    cargo run --quiet --example release -- pack "$@" >/dev/null
+    cargo run --quiet --example release -- pack "$@" $force >/dev/null
 }
 
 build_win() {
@@ -243,7 +380,7 @@ build_lin() {
 
 build_mac() {
     if [ -n "$on_mac" ]; then
-        dmg=$(scripts/macos-dmg.sh | tail -n 1)
+        dmg=$(scripts/macos-dmg.sh $force | tail -n 1)
         cp "$dmg" "$out/"
         pack mac target/release/universal/Lyra.app
     else
@@ -253,12 +390,11 @@ build_mac() {
     fi
 }
 
-echo "release: flags.toml: $(grep -v '^#' flags.toml | tr -d '\r' | awk 'NF { printf "%s%s", sep, $0; sep = ", " }')" >&2
 for system in $systems; do
     echo "release: building Lyra $version ($system)" >&2
     "build_$system"
 done
-[ "$(source_id)" = "$source" ] || fail "the source changed during the build; run this again"
+[ "$(source_id)" = "$source" ] || refuse "the source changed during the build; run this again"
 
 # ---- signing, and what came of it ----
 
@@ -266,7 +402,7 @@ if [ -n "$key" ]; then
     option=""
     [ "$key" = backup ] && option=--backup
     # shellcheck disable=SC2086
-    result=$(cargo run --quiet --example release -- sign "$level" $option)
+    result=$(cargo run --quiet --example release -- sign "$level" $unstable $option $force)
 else
     result="Not signed."
 fi

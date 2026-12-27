@@ -1382,8 +1382,8 @@ msgstr "Показывает все версии Lyra и их изменения
 msgid "Show a mock update"
 msgstr "Показать тестовое обновление"
 
-msgid "Debug builds only. Displays a simulated update."
-msgstr "Только в отладочных сборках. Показывает тестовое обновление."
+msgid "Displays a simulated update."
+msgstr "Показывает тестовое обновление."
 
 msgid "In use"
 msgstr "Используется"
@@ -1604,11 +1604,17 @@ msgstr "Это обновление необходимо скачать с GitHu
 msgid "Update to Lyra {}"
 msgstr "Обновить до Lyra {}"
 
+msgid "Mock unstable update"
+msgstr "Тест нестабильного обновления"
+
+msgid "Shows the simulated update as an unstable build."
+msgstr "Показывает тестовое обновление как нестабильную версию."
+
 msgid "Mock update importance"
 msgstr "Важность тестового обновления"
 
-msgid "Debug builds only. Selects the type of update to simulate."
-msgstr "Только в отладочных сборках. Задаёт вид обновления."
+msgid "Selects the type of update to simulate."
+msgstr "Задаёт вид обновления."
 
 msgid "Normal"
 msgstr "Обычное"
@@ -1796,8 +1802,41 @@ msgstr "Это обновление нельзя установить, так к
 msgid "This release does not include a version of Lyra for this operating system. The next compatible update will be offered as usual. The installed version of Lyra is not affected."
 msgstr "Этот выпуск не содержит версии Lyra для этой операционной системы. Следующее совместимое обновление будет предложено как обычно. Установленная версия Lyra не затронута."
 
-msgid "This version closed before it finished starting, and the previous version of Lyra was restored. It will not be offered again. The next update will be offered as usual."
-msgstr "Эта версия закрылась, не завершив запуск, и была восстановлена предыдущая версия Lyra. Она больше не будет предлагаться. Следующее обновление будет предложено как обычно."
+msgid "Update to Lyra {}?"
+msgstr "Обновить до Lyra {}?"
+
+msgid "Lyra will download and install the update, and then restart. Staged files and unsaved changes will be lost."
+msgstr "Lyra загрузит и установит обновление, а затем перезапустится. Подготовленные файлы и несохранённые изменения будут потеряны."
+
+msgid "Unstable build"
+msgstr "Нестабильная версия"
+
+msgid "This version of Lyra is intended for testing and may contain errors. Keep a separate copy of important files."
+msgstr "Эта версия Lyra предназначена для тестирования и может содержать ошибки. Храните отдельную копию важных файлов."
+
+msgid "Unstable build without updates"
+msgstr "Нестабильная версия без обновлений"
+
+msgid "This version of Lyra is intended for testing and may contain errors. It never receives updates, including security fixes. Install a stable version for normal use."
+msgstr "Эта версия Lyra предназначена для тестирования и может содержать ошибки. Она не получает обновлений, в том числе исправлений безопасности. Для обычной работы установите стабильную версию."
+
+msgid "Try to install Lyra {} again?"
+msgstr "Повторить установку Lyra {}?"
+
+msgid "This version closed before it finished starting last time, and the previous version of Lyra was restored. The same may happen again."
+msgstr "В прошлый раз эта версия закрылась, не завершив запуск, и была восстановлена предыдущая версия Lyra. Это может повториться."
+
+msgid "The last attempt to install this update was not successful. The same may happen again."
+msgstr "Последняя попытка установить это обновление не удалась. Это может повториться."
+
+msgid "Install anyway"
+msgstr "Всё равно установить"
+
+msgid "This update failed last time"
+msgstr "В прошлый раз это обновление не удалось"
+
+msgid "The last attempt to install this update was not successful."
+msgstr "Последняя попытка установить это обновление не удалась."
 
 msgid "This update cannot be installed because the update information is missing or incomplete. The release may still be uploading. Check again later."
 msgstr "Это обновление нельзя установить, так как сведения об обновлении отсутствуют или неполны. Возможно, выпуск ещё загружается. Проверьте обновления позже."
@@ -1832,8 +1871,8 @@ msgstr "Новый"
 msgid "Mock blocked update"
 msgstr "Тест заблокированного обновления"
 
-msgid "Debug builds only. Simulates a newer version that cannot be installed."
-msgstr "Только в отладочных сборках. Версия, которую нельзя установить."
+msgid "Simulates a newer version that cannot be installed."
+msgstr "Версия, которую нельзя установить."
 
 msgid "Off"
 msgstr "Выкл."
@@ -1850,8 +1889,17 @@ msgstr "Неверный"
 msgid "Other system"
 msgstr "Другая ОС"
 
-msgid "Failed"
-msgstr "Сбой"
+msgid "Mock failed update"
+msgstr "Тест неудачного обновления"
+
+msgid "Shows the simulated update as one that failed last time."
+msgstr "Показывает тестовое обновление как неудавшееся в прошлый раз."
+
+msgid "Not installed"
+msgstr "Не установлено"
+
+msgid "Did not start"
+msgstr "Не запустилось"
 
 msgid "Some items were not included"
 msgstr "Некоторые объекты не включены"

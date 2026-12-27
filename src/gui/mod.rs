@@ -36,7 +36,7 @@ use history::{OpenError, Record, Store};
 use i18n::{tr, trc, trn};
 use keys::{Keyring, Secrets};
 use settings::Settings;
-use updates::{Blocked, Found, Problem, Release, Trigger};
+use updates::{Blocked, Failure, Found, Problem, Release, Trigger};
 
 slint::include_modules!();
 
@@ -69,8 +69,6 @@ struct State {
     update_check: Option<RunningCheck>,
     /// Checks that failed in a row, so automatic ones back off.
     update_failures: updates::Failures,
-    /// The mock release (Development) has been looked at on the Updates page.
-    mock_update_seen: bool,
     /// Set while an update is being installed; setting the flag cancels it.
     install_cancel: Option<Arc<AtomicBool>>,
     /// The reminder about an important update has been shown this session.
@@ -98,7 +96,6 @@ impl Default for State {
             update_record: updates::Record::default(),
             update_check: None,
             update_failures: updates::Failures::default(),
-            mock_update_seen: false,
             install_cancel: None,
             important_warned: false,
             history: HistoryState::default(),
@@ -194,7 +191,8 @@ pub fn run() -> Result<(), slint::PlatformError> {
     let ui = AppWindow::new()?;
     let flags = ui.global::<Flags>();
     flags.set_updates(build_info::UPDATES);
-    flags.set_beta(build_info::BETA);
+    flags.set_unstable(build_info::UNSTABLE);
+    flags.set_dev_options(build_info::DEV_OPTIONS);
     // matches Lyra's window to its menu entry (scripts/linux/lyra.desktop)
     #[cfg(target_os = "linux")]
     let _ = slint::set_xdg_app_id("io.github.avxadvanced.lyra");
@@ -208,6 +206,8 @@ pub fn run() -> Result<(), slint::PlatformError> {
     ui.set_lock_choices(ModelRc::from(lock_model.clone()));
 
     let mut settings = Settings::load();
+    // turned on in a Lyra that had them
+    settings.dev_options &= build_info::DEV_OPTIONS;
     // the debug tour shows History whatever the setting; it has its own
     settings.keep_history |= tour_active();
     // before any text is made, so it all comes out in the right language
@@ -233,7 +233,6 @@ pub fn run() -> Result<(), slint::PlatformError> {
     ui.set_history_keep(settings.history_keep.clamp(0, 2));
     ui.set_reveal_label(reveal_label().into());
     let keep_history = settings.keep_history;
-    ui.set_dev_tools(cfg!(debug_assertions));
     ui.set_dev_options(settings.dev_options);
     ui.set_roundtrip_available(dev::roundtrip_available());
     let check_at_startup = settings.update_checks;
@@ -244,7 +243,7 @@ pub fn run() -> Result<(), slint::PlatformError> {
     }
     let update = UpdateStatus::from_record(&update_record);
     ui.set_version(env!("CARGO_PKG_VERSION").into());
-    ui.set_version_image(wordmark::version_image(env!("CARGO_PKG_VERSION")));
+    ui.set_version_image(wordmark::version_image(env!("CARGO_PKG_VERSION"), build_info::UNSTABLE));
     ui.set_build_commit(build_info::COMMIT.into());
     ui.set_build_date(build_info::COMMIT_DATE.into());
     ui.set_build_development(build_info::DEVELOPMENT);
@@ -335,12 +334,6 @@ pub fn run() -> Result<(), slint::PlatformError> {
     });
     ui.on_mock_update_changed(|| {
         with_app(|app| {
-            // a freshly switched-on mock is a new notification, unless it
-            // appears on the Updates page itself
-            app.state.borrow_mut().mock_update_seen = false;
-            if app.updates_page_open() {
-                app.mark_update_seen();
-            }
             app.show_update_status();
             // the messages the real ones would bring up
             let ui = app.ui();
@@ -474,9 +467,8 @@ impl App {
         };
         self.show_update_status();
         if start {
-            let failed = self.state.borrow().update_record.failed.clone();
             thread::spawn(move || {
-                let result = updates::check(env!("CARGO_PKG_VERSION"), prereleases, failed.as_deref());
+                let result = updates::check(env!("CARGO_PKG_VERSION"), prereleases);
                 let _ = slint::invoke_from_event_loop(move || with_app(|app| app.update_checked(result)));
             });
         }
@@ -512,33 +504,8 @@ impl App {
                 }
             }
         }
-        // found while the Updates page is open: it's being looked at now
-        if self.updates_page_open() {
-            self.mark_update_seen();
-        }
         self.show_update_status();
         self.warn_about_updates();
-    }
-
-    fn updates_page_open(&self) -> bool {
-        let ui = self.ui();
-        ui.get_tab() == 3 && ui.get_settings_page() == 3
-    }
-
-    /// The release on offer has been looked at, so the badge drops its dot.
-    /// Remembered per version, so a newer release brings the dot back.
-    fn mark_update_seen(&self) {
-        let mock = mock_updates(&self.ui()).is_some();
-        let mut st = self.state.borrow_mut();
-        if mock {
-            st.mock_update_seen = true;
-            return;
-        }
-        let Some(version) = st.update_record.latest.as_ref().map(|r| r.version.clone()) else { return };
-        if st.update_record.seen.as_deref() != Some(version.as_str()) {
-            st.update_record.seen = Some(version);
-            st.update_record.save();
-        }
     }
 
     /// Runs every `updates::TICK` while Lyra is open, and when its window gets
@@ -553,7 +520,6 @@ impl App {
     /// The Updates page was opened: refresh "last checked", and look again
     /// if the user allows it and the last check wasn't just now.
     fn updates_shown(&self) {
-        self.mark_update_seen();
         self.show_update_status();
         if self.ui().get_update_checks() {
             self.check_updates(CheckReason::Auto(Trigger::Opened));
@@ -578,16 +544,11 @@ impl App {
             UpdateStatus::Available(r) => (3, Some(r), String::new()),
             UpdateStatus::Failed(e) => (4, None, e),
         };
-        // The badge follows what's known, not the page: it stays up while a
-        // new check runs, and the mock shows it too.
+        // The dot on the tabs follows what's known, not the page: it stays up
+        // while a new check runs, and the mock shows it too.
         let (available, blocked) = match &mock {
             Some(m) => (m.latest.clone(), m.blocked.clone()),
             None => (st.update_record.latest.clone(), st.update_record.blocked.clone()),
-        };
-        let unseen = match &available {
-            None => false,
-            Some(_) if mock.is_some() => !st.mock_update_seen,
-            Some(r) => st.update_record.seen.as_deref() != Some(r.version.as_str()),
         };
         // the message about it is out of date, too
         if blocked.is_none() && ui.get_confirm_kind() == 12 {
@@ -595,17 +556,25 @@ impl App {
         }
         ui.set_blocked_version(blocked.as_ref().map(|b| b.version.clone()).unwrap_or_default().into());
         ui.set_blocked_problem(match blocked.map(|b| b.problem) {
-            None => 0,
+            // the second only in older records, and dropped on loading
+            None | Some(Problem::DidNotStart) => 0,
             Some(Problem::NoManifest) => 1,
             Some(Problem::NoSignature) => 2,
             Some(Problem::BadSignature) => 3,
             Some(Problem::OtherSystem) => 4,
-            Some(Problem::DidNotStart) => 5,
         });
         ui.set_update_available(available.is_some());
-        ui.set_update_unseen(unseen);
         ui.set_update_important(available.as_ref().is_some_and(|r| r.importance == Importance::Important));
         ui.set_available_version(available.map(|r| r.version).unwrap_or_default().into());
+        let failure = match &release {
+            Some(_) if mock.is_some() => ui.get_mock_failure(),
+            Some(r) => match st.update_record.failure(&r.version) {
+                Failure::None => 0,
+                Failure::NotInstalled => 1,
+                Failure::DidNotStart => 2,
+            },
+            None => 0,
+        };
         let last = match st.update_record.checked_at {
             _ if state == 1 => tr!("checking now…"),
             0 => tr!("never"),
@@ -616,12 +585,15 @@ impl App {
         // Without a release, the last one's details stay: its button is still
         // there, disabled, during a new check, and while it fades out.
         if let Some(r) = release {
-            if ui.get_update_version() != r.version.as_str() {
-                ui.set_update_version_image(wordmark::version_image(&r.version));
+            // in the new version's colours, not this one's
+            if ui.get_update_version() != r.version.as_str() || ui.get_update_unstable() != r.unstable {
+                ui.set_update_version_image(wordmark::version_image(&r.version, r.unstable));
                 ui.set_update_version(r.version.as_str().into());
+                ui.set_update_unstable(r.unstable);
             }
             ui.set_update_date(r.date.as_str().into());
             ui.set_update_prerelease(r.prerelease);
+            ui.set_update_failure(failure);
             ui.set_update_notes(ModelRc::new(VecModel::from(notes::blocks(&r.notes))));
             ui.set_update_importance(match r.importance {
                 Importance::Important => 1,
@@ -740,12 +712,20 @@ impl App {
                 self.state.borrow_mut().install_cancel = None;
                 self.ui().set_install_open(false);
             }
-            Err(install::Error::NotWritable) => self.install_failed(
+            Err(install::Error::NotWritable) => self.install_went_wrong(
                 tr!("Lyra cannot be updated automatically in the current installation folder. Download the update and install the new version manually."),
-                true,
             ),
-            Err(install::Error::Failed(e)) => self.install_failed(e, true),
+            Err(install::Error::Failed(e)) => self.install_went_wrong(e),
         }
+    }
+
+    /// Remembers that the update couldn't be installed, for a warning before
+    /// the next try, and offers the download.
+    fn install_went_wrong(&self, message: String) {
+        let version = self.ui().get_install_version();
+        self.state.borrow_mut().update_record.was_not_installed(&version);
+        self.show_update_status();
+        self.install_failed(message, true);
     }
 
     /// Shows why the update didn't install; `fallback` offers the download.
@@ -911,7 +891,11 @@ impl App {
                     _ if i < current_index => i as i32 + 1,
                     _ => i as i32,
                 },
-                note: tr!("{}% translated", i18n::progress(code)).into(),
+                // only worth a line when something's missing
+                note: match i18n::progress(code) {
+                    100.. => SharedString::new(),
+                    percent => tr!("{}% translated", percent).into(),
+                },
             })
             .collect();
         let system_note = match (i18n::system_language(), sys_locale::get_locale()) {
@@ -1351,9 +1335,6 @@ fn last_checked_text(at: i64, now: DateTime<Local>) -> String {
 
 /// The fake releases picked in Development, if any.
 fn mock_updates(ui: &AppWindow) -> Option<Found> {
-    if !build_info::UPDATES {
-        return None;
-    }
     let latest = ui.get_mock_update().then(|| match ui.get_mock_importance() {
         1 => updates::mock(Importance::Important),
         2 => updates::mock(Importance::Manual),
@@ -1361,12 +1342,12 @@ fn mock_updates(ui: &AppWindow) -> Option<Found> {
         3 => Release { has_download: false, ..updates::mock(Importance::Manual) },
         _ => updates::mock(Importance::Normal),
     });
+    let latest = latest.map(|r| Release { unstable: ui.get_mock_unstable(), ..r });
     let blocked: Option<Blocked> = match ui.get_mock_blocked() {
         1 => Some(updates::mock_blocked(Problem::NoManifest)),
         2 => Some(updates::mock_blocked(Problem::NoSignature)),
         3 => Some(updates::mock_blocked(Problem::BadSignature)),
         4 => Some(updates::mock_blocked(Problem::OtherSystem)),
-        5 => Some(updates::mock_blocked(Problem::DidNotStart)),
         _ => None,
     };
     (latest.is_some() || blocked.is_some()).then_some(Found { latest, blocked, complete: true })

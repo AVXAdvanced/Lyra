@@ -3,7 +3,8 @@
 //!     cargo run --example render_icon -- assets/lyra_mac.svg assets/lyra_mac.png
 //!     cargo run --example render_icon -- assets/lyra_win_lin.svg assets/lyra_win_lin.ico
 //!
-//! A `.png` is 1024×1024, the largest size macOS uses. An `.ico` (the Windows
+//! A square `.png` is 1024×1024, the largest size macOS uses; any other shape,
+//! such as the logo, keeps the SVG's own size. An `.ico` (the Windows
 //! executable's icon) holds every size Windows asks for, each drawn from the
 //! SVG at that size rather than scaled down, so small ones stay sharp.
 //!
@@ -27,7 +28,7 @@ fn main() -> ExitCode {
     };
     let result = std::fs::read(svg).map_err(Error::from).and_then(|data| {
         let tree = usvg::Tree::from_data(&data, &usvg::Options::default())?;
-        let bytes = if out.ends_with(".ico") { ico(&tree)? } else { render(&tree, PNG_SIZE)? };
+        let bytes = if out.ends_with(".ico") { ico(&tree)? } else { png(&tree)? };
         Ok(std::fs::write(out, bytes)?)
     });
     match result {
@@ -39,18 +40,27 @@ fn main() -> ExitCode {
     }
 }
 
-/// The SVG drawn at `size`×`size`, as PNG bytes.
-fn render(tree: &usvg::Tree, size: u32) -> Result<Vec<u8>, Error> {
-    let mut pixmap = tiny_skia::Pixmap::new(size, size).ok_or("couldn't allocate the image")?;
+fn png(tree: &usvg::Tree) -> Result<Vec<u8>, Error> {
+    let size = tree.size().to_int_size();
+    if size.width() == size.height() {
+        render(tree, PNG_SIZE, PNG_SIZE)
+    } else {
+        render(tree, size.width(), size.height())
+    }
+}
+
+/// The SVG drawn at `width`×`height`, as PNG bytes.
+fn render(tree: &usvg::Tree, width: u32, height: u32) -> Result<Vec<u8>, Error> {
+    let mut pixmap = tiny_skia::Pixmap::new(width, height).ok_or("couldn't allocate the image")?;
     let s = tree.size();
-    let transform = tiny_skia::Transform::from_scale(size as f32 / s.width(), size as f32 / s.height());
+    let transform = tiny_skia::Transform::from_scale(width as f32 / s.width(), height as f32 / s.height());
     resvg::render(tree, transform, &mut pixmap.as_mut());
     Ok(pixmap.encode_png()?)
 }
 
 /// An ICO file with a PNG image per size (supported since Windows Vista).
 fn ico(tree: &usvg::Tree) -> Result<Vec<u8>, Error> {
-    let images = ICO_SIZES.iter().map(|&size| render(tree, size).map(|png| (size, png))).collect::<Result<Vec<_>, _>>()?;
+    let images = ICO_SIZES.iter().map(|&size| render(tree, size, size).map(|png| (size, png))).collect::<Result<Vec<_>, _>>()?;
 
     let mut out = Vec::new();
     // header: reserved, type 1 (icon), image count

@@ -14,7 +14,7 @@
 #
 # and copy the Lyra.icns this makes from it, in Contents/Resources, to
 # assets/lyra_mac.icns: only a Mac can make one, so other systems use that.
-# With `beta = true` in flags.toml it's lyra_mac_beta instead, in the same way.
+# With `unstable = true` in flags.toml it's lyra_mac_unstable instead, in the same way.
 #
 # Prints the path of the bundle.
 set -eu
@@ -30,8 +30,8 @@ cp -p "$binary" "$app/Contents/MacOS/lyra"
 
 icon_entry=""
 icon=lyra_mac
-if grep -q '^beta = true' "$root/flags.toml"; then
-    icon=lyra_mac_beta
+if grep -q '^unstable = true' "$root/flags.toml"; then
+    icon=lyra_mac_unstable
 fi
 png="$root/assets/$icon.png"
 svg="$root/assets/$icon.svg"

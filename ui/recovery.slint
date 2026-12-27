@@ -14,7 +14,7 @@ export component RecoveryWindow inherits Window {
     callback try-again();
 
     title: "Lyra";
-    icon: Flags.beta ? @image-url("../assets/lyra_win_lin_beta.svg") : @image-url("../assets/lyra_win_lin.svg");
+    icon: Flags.unstable ? @image-url("../assets/lyra_win_lin_unstable.svg") : @image-url("../assets/lyra_win_lin.svg");
     width: 480px;
     height: layout.preferred-height;
     background: Theme.ink-raised;

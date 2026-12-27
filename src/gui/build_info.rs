@@ -1,7 +1,7 @@
 //! What exactly this copy of Lyra was built from: the commit, the compiler
 //! and the libraries. For About and bug reports only; updates and packages
 //! go by the plain version number. Collected by build.rs, along with the
-//! switches in flags.toml, `UPDATES` and `BETA`.
+//! switches in flags.toml, `UPDATES`, `UNSTABLE` and `DEV_OPTIONS`.
 
 include!(concat!(env!("OUT_DIR"), "/libraries.rs"));
 include!(concat!(env!("OUT_DIR"), "/flags.rs"));

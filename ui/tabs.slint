@@ -11,6 +11,11 @@ component Tab inherits Rectangle {
     in property <bool> active;
     in property <color> active-color;
     in property <length> inset: 4px;
+    // a small notification dot at the top right
+    in property <bool> dot;
+    in property <color> dot-color;
+    in property <string> dot-label;
+    in property <bool> reduce-motion;
     callback clicked();
 
     // dim, colourless preview of the selector while hovering another tab
@@ -31,6 +36,23 @@ component Tab inherits Rectangle {
         text: root.text;
         color: root.active ? root.active-color : touch.has-hover ? Theme.bone : Theme.bone-dim;
         animate color { duration: 160ms; }
+    }
+
+    Rectangle {
+        property <length> size: (root.dot ? 1 : 0.4) * 7px;
+        animate size { duration: root.reduce-motion ? 0ms : 280ms; easing: cubic-bezier(0.3, 1.5, 0.5, 1); }
+        // grows and shrinks around its centre
+        x: root.width - 9px - self.size / 2;
+        y: root.inset + 8px - self.size / 2;
+        width: self.size;
+        height: self.size;
+        border-radius: self.size / 2;
+        background: root.dot-color;
+        opacity: root.dot ? 1 : 0;
+        visible: self.opacity > 0.01;
+        animate opacity { duration: root.reduce-motion ? 0ms : 180ms; }
+        accessible-role: image;
+        accessible-label: root.dot-label;
     }
 
     touch := TouchArea {
@@ -111,6 +133,12 @@ export component TabBar inherits Rectangle {
     // there are no sub-tabs.
     in property <int> sub;
     callback sub-clicked(int);
+    // positions of the tab and the sub-tab with a notification dot; -1 for none
+    in property <int> dot: -1;
+    in property <int> sub-dot: -1;
+    in property <color> dot-color: Theme.accent;
+    // what the dot means, for screen readers
+    in property <string> dot-label;
     in property <bool> reduce-motion;
 
     property <bool> split: root.subs.length > 0;
@@ -194,6 +222,10 @@ export component TabBar inherits Rectangle {
             text: t;
             active: i == root.current;
             active-color: Theme.on-accent;
+            dot: i == root.dot;
+            dot-color: root.dot-color;
+            dot-label: root.dot-label;
+            reduce-motion: root.reduce-motion;
             clicked => { root.current = i; }
         }
     }
@@ -224,6 +256,10 @@ export component TabBar inherits Rectangle {
             text: s;
             active: i == root.shown-sub;
             active-color: Theme.bone;
+            dot: i == root.sub-dot;
+            dot-color: root.dot-color;
+            dot-label: root.dot-label;
+            reduce-motion: root.reduce-motion;
             // the outgoing tabs while they fade out don't belong to this page
             clicked => {
                 if root.split {

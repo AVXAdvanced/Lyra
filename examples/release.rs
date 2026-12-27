@@ -4,7 +4,7 @@
 //!     cargo run --example release -- pack mac path/to/Lyra.app
 //!     cargo run --example release -- pack win path/to/lyra.exe
 //!     cargo run --example release -- pack lin path/to/lyra
-//!     cargo run --example release -- sign normal|important|manual|hidden [--backup]
+//!     cargo run --example release -- sign normal|important|manual|hidden [unstable] [--backup]
 //!     cargo run --example release -- check
 //!
 //! `scripts/release.sh` runs `pack` and `sign` after building; see the
@@ -20,9 +20,12 @@
 //!   icon and `scripts/linux/`. It works on every system, for all three.
 //! - `sign` writes the manifest for everything in that folder and signs it
 //!   with the main key (or the backup key, with `--backup`). It asks for the
-//!   key's passphrase; the key is only ever decrypted in memory.
+//!   key's passphrase; the key is only ever decrypted in memory. `unstable`
+//!   says the files are unstable builds, which has to agree with flags.toml.
 //! - `check` downloads the manifest, signature and files from the published
 //!   GitHub release and checks them exactly as Lyra would.
+//!
+//! With `--force` at the end, what `pack` and `sign` check is only a warning.
 //!
 //! The private keys must never be committed, uploaded or shared. Only the
 //! public halves go into the code.
@@ -36,7 +39,7 @@ use lyra::SecretString;
 use zeroize::Zeroize;
 
 /// The switches in flags.toml.
-#[allow(dead_code)]
+#[allow(dead_code)] // not all of them matter here
 mod flags {
     include!(concat!(env!("OUT_DIR"), "/flags.rs"));
 }
@@ -49,19 +52,37 @@ const KEY_HEADER: &str = "lyra release key v1\n";
 
 type Result<T = ()> = std::result::Result<T, Box<dyn std::error::Error>>;
 
+/// `--force` was given.
+static FORCE: std::sync::OnceLock<()> = std::sync::OnceLock::new();
+
+/// For checks: an error, or just a warning with `--force`.
+fn refuse(why: impl std::fmt::Display) -> Result {
+    if FORCE.get().is_none() {
+        return Err(why.to_string().into());
+    }
+    eprintln!("release: ignored because of --force: {why}");
+    Ok(())
+}
+
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
-    let args: Vec<&str> = args.iter().map(String::as_str).collect();
+    let mut args: Vec<&str> = args.iter().map(String::as_str).collect();
+    if matches!(args.first(), Some(&("pack" | "sign"))) && args.last() == Some(&"--force") {
+        args.pop();
+        let _ = FORCE.set(());
+    }
     let result = match args.as_slice() {
         ["keygen"] => keygen(),
         ["pack", "mac", app] => pack_mac(Path::new(app)),
         ["pack", "win", exe] => pack_win(Path::new(exe)),
         ["pack", "lin", program] => pack_linux(Path::new(program)),
-        ["sign", level] => sign(level, false),
-        ["sign", level, "--backup"] => sign(level, true),
+        ["sign", level] => sign(level, false, false),
+        ["sign", level, "--backup"] => sign(level, false, true),
+        ["sign", level, "unstable"] => sign(level, true, false),
+        ["sign", level, "unstable", "--backup"] => sign(level, true, true),
         ["check"] => check(),
         _ => {
-            eprintln!("usage: cargo run --example release -- keygen | pack <mac|win|lin> <build> | sign <normal|important|manual|hidden> [--backup] | check");
+            eprintln!("usage: cargo run --example release -- keygen | pack <mac|win|lin> <build> [--force] | sign <normal|important|manual|hidden> [unstable] [--backup] [--force] | check");
             std::process::exit(2);
         }
     };
@@ -198,7 +219,7 @@ fn pack_mac(app: &Path) -> Result {
     let plist = fs::read_to_string(app.join("Contents/Info.plist"))
         .map_err(|_| format!("{} not found; build it first (scripts/release.sh does)", app.display()))?;
     if !plist.contains(&format!("<key>CFBundleShortVersionString</key><string>{VERSION}</string>")) {
-        return Err(format!("{} isn't version {VERSION}; build it again", app.display()).into());
+        refuse(format_args!("{} isn't version {VERSION}; build it again", app.display()))?;
     }
     write_archive(&download_path("macos")?, |tar| add_tree(tar, app, "Lyra.app"))
 }
@@ -206,7 +227,7 @@ fn pack_mac(app: &Path) -> Result {
 fn pack_linux(program: &Path) -> Result {
     let program = fs::read(program).map_err(|e| format!("{}: {e}", program.display()))?;
     if !program.starts_with(b"\x7fELF") {
-        return Err("that isn't a Linux program".into());
+        refuse("that isn't a Linux program")?;
     }
     let root = Path::new(env!("CARGO_MANIFEST_DIR"));
     write_archive(&download_path("linux-x64")?, |tar| {
@@ -218,7 +239,7 @@ fn pack_linux(program: &Path) -> Result {
             let text = fs::read_to_string(root.join("scripts/linux").join(name))?.replace("\r\n", "\n");
             add_file(tar, &format!("Lyra/{name}"), text.as_bytes(), runnable)?;
         }
-        let icon = if flags::BETA { "assets/lyra_win_lin_beta.svg" } else { "assets/lyra_win_lin.svg" };
+        let icon = if flags::UNSTABLE { "assets/lyra_win_lin_unstable.svg" } else { "assets/lyra_win_lin.svg" };
         add_file(tar, "Lyra/lyra.svg", &fs::read(root.join(icon))?, false)?;
         add_file(tar, "Lyra/LICENSE", &fs::read(root.join("LICENSE"))?, false)
     })
@@ -227,7 +248,7 @@ fn pack_linux(program: &Path) -> Result {
 fn pack_win(exe: &Path) -> Result {
     let program = fs::read(exe).map_err(|e| format!("{}: {e}", exe.display()))?;
     if !program.starts_with(b"MZ") {
-        return Err("that isn't a Windows program".into());
+        refuse("that isn't a Windows program")?;
     }
     let out = download_path("windows-x64")?;
     fs::write(&out, program)?;
@@ -278,7 +299,10 @@ fn add_tree(tar: &mut Archive, from: &Path, name: &str) -> Result {
 
 // ---- sign ----
 
-fn sign(level: &str, backup: bool) -> Result {
+fn sign(level: &str, unstable: bool, backup: bool) -> Result {
+    if unstable != flags::UNSTABLE {
+        refuse(format_args!("flags.toml says `unstable = {}`, which doesn't agree with this command", flags::UNSTABLE))?;
+    }
     let importance = Importance::parse(level).ok_or("the level must be normal, important, manual or hidden")?;
     let dir = upload_dir();
     let mut files = Vec::new();
@@ -291,15 +315,15 @@ fn sign(level: &str, backup: bool) -> Result {
                 name,
                 size: bytes.len() as u64,
                 sha256: release::sha256_hex(&bytes),
+                unstable,
             });
         }
     }
     if files.is_empty() && importance.installable() {
-        return Err(format!(
+        refuse(format_args!(
             "no download in {} to sign; run `pack` first, or use `manual` for a release without one",
             dir.display()
-        )
-        .into());
+        ))?;
     }
     fs::create_dir_all(&dir)?;
     let manifest = Manifest { format: release::FORMAT, app: "lyra".into(), version: VERSION.into(), importance, files };
@@ -310,21 +334,25 @@ fn sign(level: &str, backup: bool) -> Result {
     let mut secret = read_key(&key_path)?;
     let public = release::public_key(&secret);
     if !release::PUBLIC_KEYS.contains(&public) {
-        secret.zeroize();
-        return Err(format!(
-            "this key ({}) isn't in PUBLIC_KEYS in src/release.rs, so Lyra wouldn't accept its signature",
+        let refused = refuse(format_args!(
+            "this key ({}) isn't in PUBLIC_KEYS in src/release.rs, so Lyra won't accept its signature",
             release::to_hex(&public)
-        )
-        .into());
+        ));
+        if refused.is_err() {
+            secret.zeroize();
+            return refused;
+        }
     }
     let signature = release::sign(&bytes, &secret);
     secret.zeroize();
 
     // exactly the check Lyra makes, before anything is written
-    release::verify(&bytes, signature.as_bytes(), release::PUBLIC_KEYS, VERSION)?;
+    if let Err(e) = release::verify(&bytes, signature.as_bytes(), release::PUBLIC_KEYS, VERSION) {
+        refuse(format_args!("Lyra won't accept this release: {e}"))?;
+    }
     fs::write(dir.join(release::MANIFEST_NAME), &bytes)?;
     fs::write(dir.join(release::SIGNATURE_NAME), &signature)?;
-    println!("Signed as {level} with the {} key.", if backup { "backup" } else { "main" });
+    println!("Signed as {level}{} with the {} key.", if unstable { ", unstable," } else { "" }, if backup { "backup" } else { "main" });
     Ok(())
 }
 
@@ -339,7 +367,7 @@ fn check() -> Result {
     let manifest = get(release::MANIFEST_NAME, release::MAX_MANIFEST_BYTES)?;
     let signature = get(release::SIGNATURE_NAME, 4096)?;
     let parsed = release::verify(&manifest, &signature, release::PUBLIC_KEYS, VERSION)?;
-    println!("Manifest for {VERSION}: signature OK, importance {:?}.", parsed.importance);
+    println!("Manifest for {VERSION}: signature OK, importance {:?}, {}.", parsed.importance, if parsed.is_unstable() { "unstable" } else { "stable" });
     for file in &parsed.files {
         let bytes = get(&file.name, file.size + 1)?;
         let ok = bytes.len() as u64 == file.size && release::sha256_hex(&bytes) == file.sha256;

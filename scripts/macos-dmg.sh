@@ -5,6 +5,8 @@
 #
 #     scripts/macos-dmg.sh        # -> target/release/Lyra-<version>.dmg
 #
+# With --force, what its checks find is only a warning.
+#
 # Builds the release app first, as a universal binary that runs natively on
 # both Intel and Apple Silicon Macs. That needs both Rust targets, once:
 #
@@ -19,12 +21,20 @@ cd "$root"
 version=$(sed -n 's/^version = "\(.*\)"$/\1/p' Cargo.toml | head -n 1)
 dmg="target/release/Lyra-$version.dmg"
 volume="Lyra"
+force=${1:-}
+
+refuse() {
+    if [ "$force" != --force ]; then
+        echo "macos-dmg: $*" >&2
+        exit 1
+    fi
+    echo "macos-dmg: ignored because of --force: $*" >&2
+}
 
 # Finder finds the disk by name to lay it out, so another disk called Lyra
 # (an earlier image, still open) would get the layout instead.
 if [ -e "/Volumes/$volume" ]; then
-    echo "macos-dmg: a disk named $volume is open; eject it first (hdiutil detach \"/Volumes/$volume\")" >&2
-    exit 1
+    refuse "a disk named $volume is open; eject it first (hdiutil detach \"/Volumes/$volume\")"
 fi
 
 # one build per architecture, joined into one binary
@@ -32,8 +42,7 @@ targets="x86_64-apple-darwin aarch64-apple-darwin"
 installed=$(rustup target list --installed)
 for target in $targets; do
     if ! printf '%s\n' "$installed" | grep -qx "$target"; then
-        echo "macos-dmg: the Rust target $target is missing; run: rustup target add $target" >&2
-        exit 1
+        refuse "the Rust target $target is missing; run: rustup target add $target"
     fi
 done
 # The compiler writes source paths into the binary (for panic messages), and

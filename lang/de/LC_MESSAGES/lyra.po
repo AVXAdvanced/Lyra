@@ -1366,8 +1366,8 @@ msgstr "Alle Versionen von Lyra und ihre Änderungen auf GitHub anzeigen."
 msgid "Show a mock update"
 msgstr "Test-Update anzeigen"
 
-msgid "Debug builds only. Displays a simulated update."
-msgstr "Nur in Debug-Builds. Zeigt ein simuliertes Update an."
+msgid "Displays a simulated update."
+msgstr "Zeigt ein simuliertes Update an."
 
 msgid "In use"
 msgstr "Wird verwendet"
@@ -1588,11 +1588,17 @@ msgstr "Dieses Update muss von GitHub heruntergeladen und manuell installiert we
 msgid "Update to Lyra {}"
 msgstr "Auf Lyra {} aktualisieren"
 
+msgid "Mock unstable update"
+msgstr "Instabiles Test-Update"
+
+msgid "Shows the simulated update as an unstable build."
+msgstr "Zeigt das simulierte Update als instabile Version an."
+
 msgid "Mock update importance"
 msgstr "Wichtigkeit des Test-Updates"
 
-msgid "Debug builds only. Selects the type of update to simulate."
-msgstr "Nur in Debug-Builds. Legt die Art des simulierten Updates fest."
+msgid "Selects the type of update to simulate."
+msgstr "Legt die Art des simulierten Updates fest."
 
 msgid "Normal"
 msgstr "Normal"
@@ -1770,8 +1776,41 @@ msgstr "Dieses Update kann nicht installiert werden, weil die Signaturdatei fehl
 msgid "This release does not include a version of Lyra for this operating system. The next compatible update will be offered as usual. The installed version of Lyra is not affected."
 msgstr "Diese Veröffentlichung enthält keine Version von Lyra für dieses Betriebssystem. Das nächste kompatible Update wird wie gewohnt angeboten. Die installierte Version von Lyra ist nicht betroffen."
 
-msgid "This version closed before it finished starting, and the previous version of Lyra was restored. It will not be offered again. The next update will be offered as usual."
-msgstr "Diese Version wurde beendet, bevor sie vollständig gestartet war, und die vorherige Version von Lyra wurde wiederhergestellt. Sie wird nicht erneut angeboten. Das nächste Update wird wie gewohnt angeboten."
+msgid "Update to Lyra {}?"
+msgstr "Auf Lyra {} aktualisieren?"
+
+msgid "Lyra will download and install the update, and then restart. Staged files and unsaved changes will be lost."
+msgstr "Lyra lädt das Update herunter, installiert es und startet dann neu. Vorgemerkte Dateien und nicht gespeicherte Änderungen gehen verloren."
+
+msgid "Unstable build"
+msgstr "Instabile Version"
+
+msgid "This version of Lyra is intended for testing and may contain errors. Keep a separate copy of important files."
+msgstr "Diese Version von Lyra ist zum Testen gedacht und kann Fehler enthalten. Bewahren Sie von wichtigen Dateien eine separate Kopie auf."
+
+msgid "Unstable build without updates"
+msgstr "Instabile Version ohne Updates"
+
+msgid "This version of Lyra is intended for testing and may contain errors. It never receives updates, including security fixes. Install a stable version for normal use."
+msgstr "Diese Version von Lyra ist zum Testen gedacht und kann Fehler enthalten. Sie erhält keine Updates, auch keine Sicherheitsupdates. Installieren Sie für den normalen Gebrauch eine stabile Version."
+
+msgid "Try to install Lyra {} again?"
+msgstr "Lyra {} erneut installieren?"
+
+msgid "This version closed before it finished starting last time, and the previous version of Lyra was restored. The same may happen again."
+msgstr "Diese Version wurde beim letzten Mal beendet, bevor sie vollständig gestartet war, und die vorherige Version von Lyra wurde wiederhergestellt. Das kann erneut passieren."
+
+msgid "The last attempt to install this update was not successful. The same may happen again."
+msgstr "Der letzte Versuch, dieses Update zu installieren, war nicht erfolgreich. Das kann erneut passieren."
+
+msgid "Install anyway"
+msgstr "Trotzdem installieren"
+
+msgid "This update failed last time"
+msgstr "Dieses Update ist beim letzten Mal fehlgeschlagen"
+
+msgid "The last attempt to install this update was not successful."
+msgstr "Der letzte Versuch, dieses Update zu installieren, war nicht erfolgreich."
 
 msgid "This update cannot be installed because the update information is missing or incomplete. The release may still be uploading. Check again later."
 msgstr "Dieses Update kann nicht installiert werden, weil die Update-Informationen fehlen oder unvollständig sind. Die Version wird möglicherweise noch hochgeladen. Suchen Sie später erneut nach Updates."
@@ -1806,8 +1845,8 @@ msgstr "Neueres Format"
 msgid "Mock blocked update"
 msgstr "Blockiertes Test-Update"
 
-msgid "Debug builds only. Simulates a newer version that cannot be installed."
-msgstr "Nur in Debug-Builds. Simuliert eine neuere, nicht installierbare Version."
+msgid "Simulates a newer version that cannot be installed."
+msgstr "Simuliert eine neuere, nicht installierbare Version."
 
 msgid "Off"
 msgstr "Aus"
@@ -1824,7 +1863,16 @@ msgstr "Falscher Key"
 msgid "Other system"
 msgstr "Anderes System"
 
-msgid "Failed"
+msgid "Mock failed update"
+msgstr "Fehlgeschlagenes Test-Update"
+
+msgid "Shows the simulated update as one that failed last time."
+msgstr "Zeigt das simulierte Update als beim letzten Mal fehlgeschlagen an."
+
+msgid "Not installed"
+msgstr "Nicht installiert"
+
+msgid "Did not start"
 msgstr "Fehlstart"
 
 msgid "Some items were not included"

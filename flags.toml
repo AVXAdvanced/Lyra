@@ -1,12 +1,10 @@
-# What kind of Lyra this builds. Fixed when it's built: nothing in the finished
-# app, its settings or its environment can change these.
-#
-# Read by build.rs and by scripts/. Each one is written exactly as
-# `name = true` or `name = false`.
+# Build flags, compiled into the app. Format: `name = true` or `name = false`.
 
-# Lyra looks for new versions and can install them. Without it there is no
-# Updates page, and Lyra never contacts GitHub by itself.
+# Enables update checks, in-app installation and the Updates page.
 updates = true
 
-# This is a beta: the orange logo and icons (assets/*_beta.*).
-beta = false
+# Marks an unstable build (beta, internal test): uses the logo and icons in assets/*_unstable.*.
+unstable = false
+
+# Enables development options: the switch in General and the Development page.
+dev_options = false

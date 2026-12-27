@@ -428,123 +428,6 @@ export component WarningTriangle inherits Rectangle {
     }
 }
 
-// Top-bar notice that a newer Lyra is out: an accent disc with an arrow
-// pointing up. On hover the disc slides left and uncovers a label, the two
-// together forming a pill. The owner keeps its right edge in place. Clicking
-// anywhere on it is reported to the owner.
-// Fades and scales in when `shown` turns on.
-export component UpdateBadge inherits Rectangle {
-    in property <bool> shown;
-    // not looked at yet: a small red dot on the disc, like a notification
-    in property <bool> unseen;
-    // about a release that shouldn't be installed: a red warning triangle
-    // takes the arrow's place
-    in property <bool> warning;
-    in property <bool> reduce-motion;
-    callback clicked();
-
-    property <color> fill: root.warning ? Theme.brick : Theme.accent;
-    property <bool> open: touch.has-hover && root.shown;
-    // 0 just the disc, 1 the whole pill
-    property <float> reveal: root.open ? 1 : 0;
-    // a short wait on opening, so passing over it doesn't set it off
-    animate reveal { duration: root.reduce-motion ? 0ms : 260ms; delay: root.open ? 80ms : 0ms; easing: ease-in-out; }
-
-    accessible-role: button;
-    accessible-label: label.text;
-    accessible-enabled: root.shown;
-    accessible-action-default => { root.clicked(); }
-
-    width: root.height + root.reveal * (label.preferred-width + 24px);
-    height: 30px;
-    opacity: root.shown ? 1 : 0;
-    visible: self.opacity > 0.01;
-    animate opacity { duration: root.reduce-motion ? 0ms : 260ms; }
-
-    // The pill behind the disc. The label is held at its right end and
-    // clipped, so it stays still while the disc uncovers it.
-    Rectangle {
-        border-radius: self.height / 2;
-        background: Theme.ink-raised;
-        clip: true;
-        opacity: Math.min(1, root.reveal * 4);
-        visible: root.reveal > 0;
-
-        label := Text {
-            x: parent.width - self.width - 14px;
-            width: self.preferred-width;
-            height: parent.height;
-            text: root.warning ? @tr("Update warning") : @tr("Update available");
-            font-size: 13px;
-            color: Theme.bone;
-            vertical-alignment: center;
-        }
-
-        // over the label, which would otherwise run through the outline
-        Rectangle {
-            border-radius: parent.border-radius;
-            border-width: 1px;
-            border-color: Theme.rule;
-        }
-    }
-
-    // stays at the left end
-    disc := Rectangle {
-        property <length> size: (root.shown ? 1 : 0.6) * (touch.pressed ? 0.92 : 1) * root.height;
-        animate size { duration: root.reduce-motion ? 0ms : 320ms; easing: cubic-bezier(0.3, 1.4, 0.5, 1); }
-        x: (root.height - self.size) / 2;
-        y: (root.height - self.size) / 2;
-        width: self.size;
-        height: self.size;
-        border-radius: self.size / 2;
-        background: touch.has-hover ? root.fill.brighter(0.08) : root.fill;
-        animate background { duration: 120ms; }
-
-        if root.warning: WarningTriangle {
-            width: parent.width;
-            height: parent.height;
-            tint: Theme.on-accent;
-        }
-
-        if !root.warning: Path {
-            width: parent.width;
-            height: parent.height;
-            viewbox-width: 30;
-            viewbox-height: 30;
-            commands: "M 15 21.5 L 15 8.5 M 9.5 14 L 15 8.5 L 20.5 14";
-            stroke: Theme.on-accent;
-            stroke-width: 2.2px;
-            fill: transparent;
-        }
-    }
-
-    // The notification dot, at the disc's top right. A ring in the
-    // background colour sets it apart from the disc. It pops in a moment
-    // after the disc and fades out once the release has been looked at.
-    Rectangle {
-        property <bool> on: root.shown && root.unseen;
-        property <length> size: (self.on ? 1 : 0.4) * 11px;
-        animate size { duration: root.reduce-motion ? 0ms : 280ms; delay: self.on ? 200ms : 0ms; easing: cubic-bezier(0.3, 1.5, 0.5, 1); }
-        x: disc.x + disc.width * 0.85 - self.size / 2;
-        y: disc.y + disc.height * 0.15 - self.size / 2;
-        width: self.size;
-        height: self.size;
-        border-radius: self.size / 2;
-        border-width: 2px;
-        border-color: Theme.ink;
-        background: Theme.brick;
-        opacity: self.on ? 1 : 0;
-        visible: self.opacity > 0.01;
-        animate opacity { duration: root.reduce-motion ? 0ms : 180ms; delay: self.on ? 200ms : 0ms; }
-    }
-
-    touch := TouchArea {
-        enabled: root.shown;
-        mouse-cursor: pointer;
-        clicked => { root.clicked(); }
-    }
-}
-
 // Whether a translation was checked by a person: a seal with a tick (checked)
 // or a circled "i" (machine-made, not yet checked).
 // Draws only the icon; whatever holds it shows the tooltip, so the tooltip
@@ -653,6 +536,8 @@ export component CloseButton inherits Rectangle {
 export component LogoVersion inherits Rectangle {
     in property <string> version;
     in property <image> picture;
+    // the orange logo; `picture` has to match
+    in property <bool> unstable: Flags.unstable;
 
     property <length> px: root.height / 1443;
     property <bool> drawn: root.picture.height > 0;
@@ -668,7 +553,7 @@ export component LogoVersion inherits Rectangle {
         y: 0px;
         width: 2400 * root.px;
         height: root.height;
-        source: Flags.beta ? @image-url("../assets/lyra_logo_small_beta.png") : @image-url("../assets/lyra_logo_small.png");
+        source: root.unstable ? @image-url("../assets/lyra_logo_small_unstable.png") : @image-url("../assets/lyra_logo_small.png");
     }
 
     number := Image {

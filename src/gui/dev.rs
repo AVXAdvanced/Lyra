@@ -4,15 +4,15 @@
 //! quits. That copy runs `cargo test --test roundtrip` before opening its
 //! window, then shows the result.
 //!
-//! Debug builds only. Release builds get the stubs at the end, which never
-//! run anything, so a shipped Lyra can't be made to start cargo (with
-//! `--dev-roundtrip`) and doesn't carry the path of the checkout it was
-//! built from.
+//! Only with `dev_options = true` in flags.toml, in debug and release builds
+//! alike. Without it there are just the stubs at the end, which never run
+//! anything, so such a Lyra can't be made to start cargo (with
+//! `--dev-roundtrip`).
 
-#[cfg(debug_assertions)]
-pub use debug::*;
-#[cfg(not(debug_assertions))]
-pub use release::*;
+#[cfg(dev_options)]
+pub use enabled::*;
+#[cfg(not(dev_options))]
+pub use disabled::*;
 
 /// What the relaunched instance shows once it's open.
 pub struct RoundtripResult {
@@ -20,10 +20,10 @@ pub struct RoundtripResult {
     pub summary: String,
 }
 
-#[cfg(debug_assertions)]
-mod debug {
+#[cfg(dev_options)]
+mod enabled {
     use std::fs;
-    use std::path::{Path, PathBuf};
+    use std::path::PathBuf;
     use std::process::{Command, Stdio};
 
     use super::RoundtripResult;
@@ -32,15 +32,21 @@ mod debug {
     /// Passed to the relaunched instance so it runs the tests before starting.
     pub const ROUNDTRIP_ARG: &str = "--dev-roundtrip";
 
-    /// The source checkout this binary was built from.
-    fn manifest_dir() -> &'static Path {
-        Path::new(env!("CARGO_MANIFEST_DIR"))
+    /// The source checkout this Lyra was built in and still runs from: the
+    /// folder with the `target` folder it's in. Found that way rather than
+    /// compiled in, because the path often has the user's name in it.
+    fn checkout() -> Option<PathBuf> {
+        let exe = std::env::current_exe().ok()?.canonicalize().ok()?;
+        let target = exe.ancestors().find(|dir| dir.file_name().is_some_and(|name| name == "target"))?;
+        let root = target.parent()?;
+        let complete = root.join("Cargo.toml").is_file() && root.join("tests").join("roundtrip.rs").is_file();
+        complete.then(|| root.to_path_buf())
     }
 
     /// The tests need the source tree and cargo, so only builds run from a
     /// checkout can use them.
     pub fn roundtrip_available() -> bool {
-        manifest_dir().join("tests").join("roundtrip.rs").exists()
+        checkout().is_some()
     }
 
     /// In the user's own cache folder. A fixed name in a shared temp folder
@@ -87,12 +93,15 @@ mod debug {
 
     /// Runs the roundtrip tests and saves the full output to a log file.
     pub fn run_roundtrip() -> RoundtripResult {
+        let Some(checkout) = checkout() else {
+            return RoundtripResult { passed: false, summary: tr!("Requires the source code from which Lyra was built.") };
+        };
         // `cargo run` sets CARGO; otherwise rely on PATH.
         let cargo = std::env::var_os("CARGO").unwrap_or_else(|| "cargo".into());
         let log = log_path();
         let output = Command::new(cargo)
             .args(["test", "--test", "roundtrip"])
-            .current_dir(manifest_dir())
+            .current_dir(checkout)
             .output();
 
         let output = match output {
@@ -122,8 +131,8 @@ mod debug {
     }
 }
 
-#[cfg(not(debug_assertions))]
-mod release {
+#[cfg(not(dev_options))]
+mod disabled {
     use super::RoundtripResult;
 
     pub fn roundtrip_available() -> bool {
@@ -139,6 +148,6 @@ mod release {
     }
 
     pub fn relaunch_for_roundtrip() -> std::io::Result<()> {
-        Err(std::io::Error::other("the roundtrip tests are only in debug builds"))
+        Err(std::io::Error::other("this Lyra was built without development options"))
     }
 }

@@ -1069,7 +1069,7 @@ msgstr ""
 msgid "Lyra {} is not compatible"
 msgstr ""
 
-#: ui/app.slint:1100 ui/recovery.slint:38
+#: ui/recovery.slint:38
 msgid "Lyra {} did not start correctly"
 msgstr ""
 
@@ -1125,8 +1125,52 @@ msgstr ""
 msgid "This release does not include a version of Lyra for this operating system. The next compatible update will be offered as usual. The installed version of Lyra is not affected."
 msgstr ""
 
+#: ui/app.slint:1120
+msgid "Update to Lyra {}?"
+msgstr ""
+
+#: ui/app.slint:1120
+msgid "Lyra will download and install the update, and then restart. Staged files and unsaved changes will be lost."
+msgstr ""
+
+#: ui/settings.slint:1100
+msgid "Unstable build"
+msgstr ""
+
+#: ui/settings.slint:1100
+msgid "This version of Lyra is intended for testing and may contain errors. Keep a separate copy of important files."
+msgstr ""
+
+#: ui/settings.slint:1100
+msgid "Unstable build without updates"
+msgstr ""
+
+#: ui/settings.slint:1100
+msgid "This version of Lyra is intended for testing and may contain errors. It never receives updates, including security fixes. Install a stable version for normal use."
+msgstr ""
+
 #: ui/app.slint:1116
-msgid "This version closed before it finished starting, and the previous version of Lyra was restored. It will not be offered again. The next update will be offered as usual."
+msgid "Try to install Lyra {} again?"
+msgstr ""
+
+#: ui/app.slint:1116
+msgid "This version closed before it finished starting last time, and the previous version of Lyra was restored. The same may happen again."
+msgstr ""
+
+#: ui/app.slint:1116
+msgid "The last attempt to install this update was not successful. The same may happen again."
+msgstr ""
+
+#: ui/app.slint:1116
+msgid "Install anyway"
+msgstr ""
+
+#: ui/settings.slint:910
+msgid "This update failed last time"
+msgstr ""
+
+#: ui/settings.slint:910
+msgid "The last attempt to install this update was not successful."
 msgstr ""
 
 #: ui/app.slint:1117
@@ -2010,7 +2054,15 @@ msgid "Show a mock update"
 msgstr ""
 
 #: ui/settings.slint:498
-msgid "Debug builds only. Displays a simulated update."
+msgid "Displays a simulated update."
+msgstr ""
+
+#: ui/settings.slint:507
+msgid "Mock unstable update"
+msgstr ""
+
+#: ui/settings.slint:507
+msgid "Shows the simulated update as an unstable build."
 msgstr ""
 
 #: ui/settings.slint:507
@@ -2018,7 +2070,7 @@ msgid "Mock update importance"
 msgstr ""
 
 #: ui/settings.slint:508
-msgid "Debug builds only. Selects the type of update to simulate."
+msgid "Selects the type of update to simulate."
 msgstr ""
 
 #: ui/settings.slint:512
@@ -2042,7 +2094,7 @@ msgid "Mock blocked update"
 msgstr ""
 
 #: ui/settings.slint:523
-msgid "Debug builds only. Simulates a newer version that cannot be installed."
+msgid "Simulates a newer version that cannot be installed."
 msgstr ""
 
 #: ui/settings.slint:527
@@ -2065,8 +2117,20 @@ msgstr ""
 msgid "Other system"
 msgstr ""
 
-#: ui/settings.slint:527
-msgid "Failed"
+#: ui/settings.slint:566
+msgid "Mock failed update"
+msgstr ""
+
+#: ui/settings.slint:566
+msgid "Shows the simulated update as one that failed last time."
+msgstr ""
+
+#: ui/settings.slint:566
+msgid "Not installed"
+msgstr ""
+
+#: ui/settings.slint:566
+msgid "Did not start"
 msgstr ""
 
 #: ui/settings.slint:540
@@ -2321,11 +2385,11 @@ msgstr ""
 msgid "Hide"
 msgstr ""
 
-#: ui/widgets.slint:472
+#: ui/app.slint:986
 msgid "Update warning"
 msgstr ""
 
-#: ui/widgets.slint:472
+#: ui/app.slint:986
 msgid "Update available"
 msgstr ""
 

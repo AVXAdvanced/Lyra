@@ -1350,8 +1350,8 @@ msgstr "在 GitHub 上查看 Lyra 的所有版本及其更改。"
 msgid "Show a mock update"
 msgstr "显示模拟更新"
 
-msgid "Debug builds only. Displays a simulated update."
-msgstr "仅限调试版本。显示模拟更新。"
+msgid "Displays a simulated update."
+msgstr "显示模拟更新。"
 
 msgid "In use"
 msgstr "使用中"
@@ -1572,11 +1572,17 @@ msgstr "此更新必须从 GitHub 下载并手动安装。"
 msgid "Update to Lyra {}"
 msgstr "更新到 Lyra {}"
 
+msgid "Mock unstable update"
+msgstr "模拟不稳定版更新"
+
+msgid "Shows the simulated update as an unstable build."
+msgstr "将模拟更新显示为不稳定版本。"
+
 msgid "Mock update importance"
 msgstr "模拟更新的重要程度"
 
-msgid "Debug builds only. Selects the type of update to simulate."
-msgstr "仅限调试版本。选择要模拟的更新类型。"
+msgid "Selects the type of update to simulate."
+msgstr "选择要模拟的更新类型。"
 
 msgid "Normal"
 msgstr "普通"
@@ -1744,8 +1750,41 @@ msgstr "由于缺少签名文件，无法安装此更新。此版本可能仍在
 msgid "This release does not include a version of Lyra for this operating system. The next compatible update will be offered as usual. The installed version of Lyra is not affected."
 msgstr "此发布不包含适用于此操作系统的 Lyra 版本。下一个兼容的更新会照常提供。已安装的 Lyra 版本不受影响。"
 
-msgid "This version closed before it finished starting, and the previous version of Lyra was restored. It will not be offered again. The next update will be offered as usual."
-msgstr "此版本在完成启动之前就关闭了，因此已恢复以前的 Lyra 版本。此版本不会再次提供。下一个更新会照常提供。"
+msgid "Update to Lyra {}?"
+msgstr "要更新到 Lyra {} 吗？"
+
+msgid "Lyra will download and install the update, and then restart. Staged files and unsaved changes will be lost."
+msgstr "Lyra 将下载并安装更新，然后重新启动。暂存的文件和未保存的更改将会丢失。"
+
+msgid "Unstable build"
+msgstr "不稳定版本"
+
+msgid "This version of Lyra is intended for testing and may contain errors. Keep a separate copy of important files."
+msgstr "此版本的 Lyra 用于测试，可能包含错误。请为重要文件单独保留一份副本。"
+
+msgid "Unstable build without updates"
+msgstr "不提供更新的不稳定版本"
+
+msgid "This version of Lyra is intended for testing and may contain errors. It never receives updates, including security fixes. Install a stable version for normal use."
+msgstr "此版本的 Lyra 用于测试，可能包含错误。此版本不会收到任何更新，包括安全修复。日常使用请安装稳定版本。"
+
+msgid "Try to install Lyra {} again?"
+msgstr "要再次尝试安装 Lyra {} 吗？"
+
+msgid "This version closed before it finished starting last time, and the previous version of Lyra was restored. The same may happen again."
+msgstr "此版本上次在完成启动之前就关闭了，因此已恢复以前的 Lyra 版本。这种情况可能会再次发生。"
+
+msgid "The last attempt to install this update was not successful. The same may happen again."
+msgstr "上次尝试安装此更新未成功。这种情况可能会再次发生。"
+
+msgid "Install anyway"
+msgstr "仍然安装"
+
+msgid "This update failed last time"
+msgstr "此更新上次失败了"
+
+msgid "The last attempt to install this update was not successful."
+msgstr "上次尝试安装此更新未成功。"
 
 msgid "This update cannot be installed because the update information is missing or incomplete. The release may still be uploading. Check again later."
 msgstr "由于更新信息缺失或不完整，无法安装此更新。此版本可能仍在上传。请稍后再次检查。"
@@ -1780,8 +1819,8 @@ msgstr "较新格式"
 msgid "Mock blocked update"
 msgstr "模拟被阻止的更新"
 
-msgid "Debug builds only. Simulates a newer version that cannot be installed."
-msgstr "仅限调试版本。模拟一个无法安装的较新版本。"
+msgid "Simulates a newer version that cannot be installed."
+msgstr "模拟一个无法安装的较新版本。"
 
 msgid "Off"
 msgstr "关闭"
@@ -1798,7 +1837,16 @@ msgstr "密钥不符"
 msgid "Other system"
 msgstr "其他系统"
 
-msgid "Failed"
+msgid "Mock failed update"
+msgstr "模拟失败的更新"
+
+msgid "Shows the simulated update as one that failed last time."
+msgstr "将模拟更新显示为上次失败的更新。"
+
+msgid "Not installed"
+msgstr "未安装"
+
+msgid "Did not start"
 msgstr "启动失败"
 
 msgid "Some items were not included"

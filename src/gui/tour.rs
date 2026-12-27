@@ -290,27 +290,26 @@ pub fn start_if_requested() {
         (100, Box::new(|ui| {
             ui.set_confirm_open(false);
             ui.set_mock_update(true);
-            ui.set_mock_blocked(5);
+            ui.set_mock_blocked(0);
+            ui.set_mock_failure(2);
             with_app(|app| app.show_update_status());
         })),
         (600, Box::new(snap("15e4d-did-not-start", &dir))),
         (100, Box::new(|ui| {
-            ui.set_mock_update(false);
+            ui.set_confirm_kind(14);
             ui.set_confirm_open(true);
         })),
         (500, Box::new(snap("15e4e-did-not-start-message", &dir))),
         (100, Box::new(|ui| {
             ui.set_confirm_open(false);
+            ui.set_confirm_kind(12);
+            ui.set_mock_failure(0);
             ui.set_mock_update(true);
             ui.set_mock_blocked(3);
             with_app(|app| app.show_update_status());
-            hover_badge(ui, true);
         })),
         (700, Box::new(snap("15e5-wrong-key", &dir))),
-        (100, Box::new(|ui| {
-            hover_badge(ui, false);
-            ui.set_confirm_open(true);
-        })),
+        (100, Box::new(|ui| ui.set_confirm_open(true))),
         (500, Box::new(snap("15e6-wrong-key-message", &dir))),
         (100, Box::new(|ui| {
             ui.set_confirm_open(false);
@@ -354,16 +353,17 @@ pub fn start_if_requested() {
         })),
         (300, Box::new(|ui| assert!(!ui.get_update_options_open(), "the keyboard didn't go back to the options"))),
         (300, Box::new(|_| {})),
-        // a new release arriving away from the Updates page: the badge's dot
+        // a new release arriving away from the Updates page: the dot on its
+        // tab, or on Settings while that's closed
         (100, Box::new(|ui| {
             ui.set_settings_page(4);
             ui.invoke_mock_update_changed();
         })),
         (700, Box::new(snap("15b3-update-notification", &dir))),
-        // hovering the badge slides its label out
-        (100, Box::new(|ui| hover_badge(ui, true))),
-        (700, Box::new(snap("15b9-update-badge-hover", &dir))),
-        (100, Box::new(|ui| hover_badge(ui, false))),
+        (100, Box::new(|ui| ui.set_tab(1))),
+        (900, Box::new(snap("15b9-update-notification-closed", &dir))),
+        (100, Box::new(|ui| ui.set_tab(3))),
+        (700, Box::new(|_| {})),
         (100, Box::new(|ui| {
             ui.set_mock_update(false);
             with_app(|app| app.show_update_status());
@@ -681,13 +681,6 @@ fn save_snapshot(ui: &AppWindow, path: &Path) {
     }
     let _ = fs::write(path, out);
     eprintln!("saved {}", path.display());
-}
-
-/// Moves a pretend pointer onto the update badge at the top right, or away.
-fn hover_badge(ui: &AppWindow, on: bool) {
-    let window = ui.window();
-    let width = window.size().to_logical(window.scale_factor()).width;
-    move_pointer(ui, on.then_some((width - 45.0, 40.0)));
 }
 
 /// Moves a pretend pointer to a place in the window, or out of it.

@@ -224,11 +224,13 @@ Changes are saved immediately. Buttons with a small arrow open a page on GitHub 
 | Extract packages | Next to the package | Or on the Desktop. |
 | Open the folder when finished | On | Shows the result in Finder or Explorer, or opens its folder on Linux. |
 
-**Updates** shows the installed version and checks GitHub for new releases. By default, Lyra checks when it starts, every hour while it's open, and when you open the Updates page (starting Lyra or opening the page again within 5 minutes of a check doesn't check again). If a check fails, for example because you're offline, Lyra tries again after a minute, then less and less often, up to once an hour. Turn off **Check automatically** under **Options…** to check only when you click **Check now** or change **Include pre-releases**. That option, in the same place, also offers test versions published as pre-releases on GitHub; they're marked as such on the Updates page. The check contacts only GitHub (`api.github.com` for the list of releases, and `github.com` for the small signed file that comes with each one, or for the newest release if the list can't be loaded) and sends nothing about you or your files, only the version of Lyra you're using. When a new version is found, the Updates page shows its release notes, formatted as on GitHub (headings, lists, bold, links and so on; links open only web pages, and only after Lyra shows the address and you confirm), and a badge with an arrow appears at the top right of the window; a small red dot on it means you haven't looked at that release yet, and disappears once you open the Updates page.
+**Updates** shows the installed version and checks GitHub for new releases. By default, Lyra checks when it starts, every hour while it's open, and when you open the Updates page (starting Lyra or opening the page again within 5 minutes of a check doesn't check again). If a check fails, for example because you're offline, Lyra tries again after a minute, then less and less often, up to once an hour. Turn off **Check automatically** under **Options…** to check only when you click **Check now** or change **Include pre-releases**. That option, in the same place, also offers test versions published as pre-releases on GitHub; they're marked as such on the Updates page. The check contacts only GitHub (`api.github.com` for the list of releases, and `github.com` for the small signed file that comes with each one, or for the newest release if the list can't be loaded) and sends nothing about you or your files, only the version of Lyra you're using. When a new version is found, the Updates page shows its release notes, formatted as on GitHub (headings, lists, bold, links and so on; links open only web pages, and only after Lyra shows the address and you confirm), and a small dot in the accent colour appears on the **Settings** tab, or on **Updates** while Settings is open. It's hidden while you're on the Updates page and stays until the update is installed.
 
-**Update to Lyra …** downloads the new version, checks it, replaces the installed app and restarts Lyra, with a window showing the progress. Lyra has to be in a folder you can write to (on macOS, Applications is, for an administrator account; on Windows, Program Files isn't). If it isn't, the update stops before anything is replaced and offers the release page instead, to download it yourself. In a version you built yourself for a system without official releases, such as Linux on ARM, there's nothing to update to.
+**Update to Lyra …** asks first, then downloads the new version, checks it, replaces the installed app and restarts Lyra, with a window showing the progress. Lyra has to be in a folder you can write to (on macOS, Applications is, for an administrator account; on Windows, Program Files isn't). If it isn't, the update stops before anything is replaced and offers the release page instead, to download it yourself. In a version you built yourself for a system without official releases, such as Linux on ARM, there's nothing to update to.
 
-The previous version is only deleted once the new one has been running for about ten seconds. If the new version closes before that without you having quit it, the previous one asks whether to **restore** it or to **try again**. Restoring puts it back where it was, and Lyra doesn't offer the version that failed again. This works from the second update on after installing a version that has it, since it's always the older version that does the watching.
+The previous version is only deleted once the new one has been running for about ten seconds. If the new version closes before that without you having quit it, the previous one asks whether to **restore** it or to **try again**. Restoring puts it back where it was, and Lyra still offers the version that failed, with a warning. This works from the second update on after installing a version that has it, since it's always the older version that does the watching.
+
+If an update failed, because it couldn't be installed or because it didn't start and you went back to the previous version, Lyra keeps offering it, with an amber banner that says so. The question before installing then warns about it, too.
 
 Some releases are marked:
 
@@ -239,12 +241,11 @@ Only releases signed by Lyra's developer are offered at all; see [Security](#sec
 
 - **The signature file is missing** or **the update information is missing** (amber): the release may still be uploading. Check again later.
 - **Not compatible with this operating system** (amber): the release has no download for your system. The next one that does is offered as usual.
-- **Did not start correctly** (amber): you installed that version, it didn't start, and you went back to the previous one.
-- **The signature does not match** (red): the release may not come from Lyra's developer. Do not download or install that version manually. Lyra also warns you once about each such version, and the badge turns into a red warning triangle.
+- **The signature does not match** (red): the release may not come from Lyra's developer. Do not download or install that version manually. Lyra also warns you once about each such version, and the dot on the tabs is red.
 
 A release that is signed, but made in a way your version of Lyra is too old to understand, is offered as a **Manual** one.
 
-**Development** is hidden unless **Development options** is turned on in **General** (off by default). It contains tools for testing Lyra, such as running the roundtrip tests and showing mock updates. Those need a debug build (`cargo run` without `--release`) and the source checkout it was built from.
+**Development** is hidden unless **Development options** is turned on in **General** (off by default). It contains tools for testing Lyra, such as running the roundtrip tests and showing mock updates. The roundtrip tests need cargo and the source checkout Lyra was built in. A Lyra built without development options (see [Build flags](#build-flags)) has neither the switch nor the page.
 
 **About** shows the installed version beside the logo, the commit it was built from (**Copy** puts the build details on the clipboard for a bug report), and buttons to open the license, the settings file and this repository. Clicking the logo opens the version details: the system, the encryption, the libraries Lyra is built with, and credits.
 
@@ -394,13 +395,16 @@ cargo run --example render_icon -- assets/lyra_mac.svg assets/lyra_mac.png
 cargo run --example render_icon -- assets/lyra_win_lin.svg assets/lyra_win_lin.ico
 ```
 
-`lyra_logo.png` is the full logo. **About** and **Updates** show it with a version number that Lyra draws in the same style (`src/gui/wordmark.rs`), from a smaller copy, `lyra_logo_small.png` (240 pixels wide). After changing the logo, resize it again:
+`lyra_logo.png` is the full logo. **About** and **Updates** show it with a version number that Lyra draws in the same style (`src/gui/wordmark.rs`), from a smaller copy, `lyra_logo_small.png` (240 pixels wide). After changing the logo, render and resize it again:
 
 ```bash
+cargo run --example render_icon -- assets/lyra_logo.svg assets/lyra_logo.png
 sips -Z 240 assets/lyra_logo.png --out assets/lyra_logo_small.png
 ```
 
 After changing the macOS icon, also copy the `Lyra.icns` that `scripts/macos-bundle.sh` makes from it (in `Lyra.app/Contents/Resources`) to `assets/lyra_mac.icns`. Only a Mac can make one, so that copy is what other systems use.
+
+The `_unstable` versions of all these, orange with a faint grid, are for unstable builds (see [Build flags](#build-flags)) and are made in the same way.
 
 On Linux, History needs a Secret Service provider running (GNOME Keyring and KWallet both work). Without one, History is unavailable but everything else works. Lyra connects to it once, so if you start one while Lyra is open, restart Lyra.
 
@@ -410,10 +414,11 @@ Dependencies are built with full optimisation even in debug builds, because scry
 
 `flags.toml` sets what kind of Lyra is built. The flags are compiled in, so nothing in the finished app can change them, and changing one takes a new build:
 
-- `updates`: with `false`, Lyra never checks for or installs updates, and the **Updates** page, the update badge and **Check for Updates…** in the menu are gone. Anyone using such a version has to download the next one themselves.
-- `beta`: with `true`, Lyra has the orange logo and icons (`assets/*_beta.*`) everywhere: in the app, the macOS app and disk image, the Windows executable and the Linux download. It changes nothing else; whether a release is offered only to people who include pre-releases still depends on its version number.
+- `updates`: with `false`, Lyra never checks for or installs updates, and the **Updates** page, the dot on the tabs and **Check for Updates…** in the menu are gone. Anyone using such a version has to download the next one themselves.
+- `unstable`: for betas and internal test versions. With `true`, Lyra has the orange logo and icons (`assets/*_unstable.*`) everywhere: in the app, the macOS app and disk image, the Windows executable and the Linux download. Its releases are signed with `unstable` (see [Releases](#releases)). It also shows the version and commit at the top right of the window, such as `0.12.0 (8e2940e)`, and a banner on the **About** page: amber, or red if `updates` is `false`, too. It changes nothing else; whether a release is offered only to people who include pre-releases still depends on its version number.
+- `dev_options`: with `false`, the **Development options** switch and the **Development** page are gone, also for anyone who had them turned on, and the code behind the roundtrip tests is left out. With `true` everything on the page works in debug and release builds alike, whatever `updates` says: a mock update brings the **Updates** page with it.
 
-`scripts/release.sh` prints both before it builds.
+`scripts/release.sh` lists them, and asks for confirmation, before it builds.
 
 ### Releases
 
@@ -422,10 +427,11 @@ A release is built, packed and signed with:
 ```bash
 scripts/release.sh all normal      # Windows, Linux and macOS
 scripts/release.sh win important   # only Windows; or lin, mac
+scripts/release.sh all normal unstable   # an unstable build
 scripts/release.sh help            # all commands, levels and options
 ```
 
-The second word is the level: `normal`, `important`, `manual` or `hidden`. The script runs on all three systems (on Windows in Git Bash) and builds for the others from there, with [Zig](https://ziglang.org/download/) and `cargo install --locked cargo-zigbuild`. It says what's missing before it starts, and prints the SHA-256 checksum of every file at the end. The files end up in `target/release-upload/<version>/`:
+The second word is the level: `normal`, `important`, `manual` or `hidden`. The script runs on all three systems (on Windows in Git Bash) and builds for the others from there, with [Zig](https://ziglang.org/download/) and `cargo install --locked cargo-zigbuild`. It says what's missing before it starts, lists the selected options and flags, and asks for confirmation (y/n) before it builds or deletes anything. At the end it prints the SHA-256 checksum of every file. The files end up in `target/release-upload/<version>/`:
 
 | System | Files |
 |---|---|
@@ -437,6 +443,10 @@ The second word is the level: `normal`, `important`, `manual` or `hidden`. The s
 macOS is best built on a Mac. Elsewhere there's no disk image, and it needs `SDKROOT` set to Apple's macOS SDK, which Apple licenses only for use on its own computers, and `cargo install --locked apple-codesign`.
 
 Building one system adds to what's already there for the others and signs it all again with the level given last, as long as the source hasn't changed in between; otherwise the folder is emptied first. Without the release key, or with `--unsigned`, the files are built but not signed. With `--backup`, the backup key signs.
+
+`unstable` at the end says in the signed manifest that this is an unstable build. **Updates** then shows the new version with the orange logo, and any other with the blue one, whichever kind of Lyra is looking. Versions up to 0.10.0 show every update in blue. The word has to agree with `unstable` in `flags.toml`, or the script stops before building.
+
+`--force` at the end skips all of the script's checks: what they find is printed as a warning, and the script goes on. It can't make up for something that's really missing, such as a compiler, and a release made this way may not install, so run `check` (below) after publishing it.
 
 Upload all the files to the GitHub release tagged with the version. Systems that a release has no files for aren't offered it. Lyra 0.9.3 and earlier don't know that yet and would point Mac users to a release without a Mac download, so releases should include macOS for now.
 
@@ -555,7 +565,7 @@ lang/                translations, one .po file per language (see lang/README.md
 Languages.md         every language Lyra may support, and its status
 assets/              app icons (SVG sources and their rendered files) and the disk image background
 scripts/             macOS app bundle for cargo run, the release disk image, and making a release
-flags.toml           switches fixed at build time: updates and beta
+flags.toml           switches fixed at build time: updates, unstable, dev_options
 examples/render_icon.rs  renders the SVG icons for macOS and Windows
 examples/release.rs  release keys, and packing, signing and checking releases
 tests/roundtrip.rs   end-to-end encrypt/decrypt tests

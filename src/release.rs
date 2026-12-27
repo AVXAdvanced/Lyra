@@ -93,6 +93,12 @@ pub struct Asset {
     pub size: u64,
     /// Lowercase hex.
     pub sha256: String,
+    /// Built with `unstable = true` in flags.toml. Only decides the colour the
+    /// update is shown in. It's here, and left out when false, because up to
+    /// 0.10.0 Lyra refuses a [`Manifest`] with a field it doesn't know, but
+    /// not a file with one.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub unstable: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -119,6 +125,11 @@ impl Manifest {
     /// files (only a manual one can) doesn't say, so it may be.
     pub fn is_for_this_platform(&self) -> bool {
         self.files.is_empty() || self.asset_for_this_platform().is_some()
+    }
+
+    /// Whether it's an unstable build. All its files are, or none.
+    pub fn is_unstable(&self) -> bool {
+        self.files.iter().any(|f| f.unstable)
     }
 }
 
@@ -299,6 +310,7 @@ mod tests {
                 name: format!("Lyra-{version}-macos.tar.gz"),
                 size: 3,
                 sha256: sha256_hex(b"abc"),
+                unstable: false,
             }],
         };
         serde_json::to_vec_pretty(&m).unwrap()
@@ -311,6 +323,45 @@ mod tests {
         let parsed = verify(&m, sig.as_bytes(), &[public_key(&OTHER), public_key(&SECRET)], "0.5.0").unwrap();
         assert_eq!(parsed.importance, Importance::Important);
         assert_eq!(parsed.files[0].sha256, sha256_hex(b"abc"));
+    }
+
+    /// Lyra up to 0.10.0 reads manifests like this; what it can't read, it
+    /// doesn't offer.
+    #[test]
+    fn unstable_releases_are_marked_so_older_versions_can_read_them() {
+        #[derive(Deserialize)]
+        #[allow(dead_code)]
+        struct OldAsset {
+            platform: String,
+            name: String,
+            size: u64,
+            sha256: String,
+        }
+        #[derive(Deserialize)]
+        #[serde(deny_unknown_fields)]
+        #[allow(dead_code)]
+        struct OldManifest {
+            format: u32,
+            app: String,
+            version: String,
+            importance: Importance,
+            files: Vec<OldAsset>,
+        }
+
+        let stable = manifest("0.12.0");
+        // the same as ever
+        assert!(!String::from_utf8(stable.clone()).unwrap().contains("unstable"));
+        let mut marked: Manifest = serde_json::from_slice(&stable).unwrap();
+        assert!(!marked.is_unstable());
+        marked.files[0].unstable = true;
+        let unstable = serde_json::to_vec_pretty(&marked).unwrap();
+
+        for (bytes, expected) in [(stable, false), (unstable, true)] {
+            assert!(serde_json::from_slice::<OldManifest>(&bytes).is_ok());
+            let sig = sign(&bytes, &SECRET);
+            let parsed = verify(&bytes, sig.as_bytes(), &[public_key(&SECRET)], "0.12.0").unwrap();
+            assert_eq!(parsed.is_unstable(), expected);
+        }
     }
 
     #[test]
