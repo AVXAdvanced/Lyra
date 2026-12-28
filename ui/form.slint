@@ -240,7 +240,7 @@ export component LockForm inherits Rectangle {
         x: -8px;
         y: Stave.top;
         width: parent.width + 16px;
-        height: go.y - self.y - 8px;
+        height: note.y - self.y - 8px;
         content-height: fields.preferred-height;
         interactive: self.content-height > self.height;
 
@@ -430,34 +430,30 @@ export component LockForm inherits Rectangle {
                 }
             }
 
-            VerticalLayout {
+            if root.error != "" && (root.error-field == Problem.general || root.error-field == Problem.keys): VerticalLayout {
                 padding-top: 14px;
-                spacing: 10px;
 
-                if root.error != "" && (root.error-field == Problem.general || root.error-field == Problem.keys): Text {
+                Text {
                     text: root.error;
                     font-size: 13px;
                     color: Theme.brick;
-                    wrap: word-wrap;
-                }
-
-                if root.decrypting && root.pkg-status != "": Text {
-                    text: root.pkg-status;
-                    font-size: 13px;
-                    color: Theme.bone-dim;
-                    wrap: word-wrap;
-                }
-
-                if !root.decrypting: Text {
-                    text: @tr("If the password or key is lost, the files cannot be recovered.");
-                    font-size: 13px;
-                    color: Theme.bone-dim;
                     wrap: word-wrap;
                 }
             }
         }
     }
     property <int> confirm-token;
+
+    // what to know before going ahead, right above the button
+    note := Text {
+        y: go.y - self.height - (self.text == "" ? 0px : 12px);
+        width: parent.width;
+        height: self.text == "" ? 0px : self.preferred-height;
+        text: root.decrypting ? root.pkg-status : @tr("If the password or key is lost, the files cannot be recovered.");
+        font-size: 13px;
+        color: Theme.bone-dim;
+        wrap: word-wrap;
+    }
 
     // always at the bottom, just above the tab bar's fade
     go := InkButton {
