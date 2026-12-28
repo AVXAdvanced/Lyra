@@ -12,6 +12,7 @@ global Problem {
     out property <int> password: 2;
     out property <int> confirm: 3;
     out property <int> keys: 4;
+    out property <int> stuck: 5;
 }
 
 // One line of the form. Like a file it sits on a string: the label, what's
@@ -168,6 +169,11 @@ export component LockForm inherits Rectangle {
     in property <bool> needs-password;
     // decrypting: what to know about the packages
     in property <string> pkg-status;
+    // decrypting: none of the packages can be opened, why, and whether it's
+    // for want of a key
+    in property <string> blocked;
+    in property <string> blocked-why;
+    in property <bool> blocked-by-keys;
     in property <[LockChoice]> lock-choices;
     in property <string> lock-note;
     in property <string> action;
@@ -186,8 +192,14 @@ export component LockForm inherits Rectangle {
     callback lock-toggled(int);
     callback edited();
     callback submit();
-    callback go-keys();
+    // which page of Keys
+    callback go-keys(int);
     callback focus-form();
+
+    property <bool> stuck: root.decrypting && root.blocked != "";
+    // what nothing in the form puts right, said in full above the fields
+    property <string> message: root.stuck ? root.blocked-why : root.error-field == Problem.stuck ? root.error : "";
+    property <string> headline: root.stuck ? root.blocked : root.failure;
 
     property <bool> wants-password: root.decrypting ? root.needs-password : root.lock-mode == 0;
     property <int> focus-token;
@@ -217,10 +229,10 @@ export component LockForm inherits Rectangle {
         y: Stave.top - 60px;
         width: parent.width;
         height: 59px;
-        text: root.failure != "" ? root.failure : root.decrypting ? @tr("Decrypt") : @tr("Encrypt");
+        text: root.headline != "" ? root.headline : root.decrypting ? @tr("Decrypt") : @tr("Encrypt");
         font-family: Theme.serif;
         font-size: 28px;
-        color: root.failure != "" ? Theme.brick : Theme.bone;
+        color: root.headline != "" ? Theme.brick : Theme.bone;
         animate color { duration: root.reduce-motion ? 0ms : 240ms; }
         overflow: elide;
         vertical-alignment: center;
@@ -251,6 +263,31 @@ export component LockForm inherits Rectangle {
             height: self.preferred-height;
             alignment: start;
 
+            if root.message != "": VerticalLayout {
+                padding-top: 14px;
+                padding-bottom: root.stuck ? 0px : 14px;
+                spacing: 8px;
+
+                // the choice between the two has the heading's place
+                if root.mixed && root.stuck: Text {
+                    text: root.blocked;
+                    font-family: Theme.serif;
+                    font-size: 28px;
+                    color: Theme.brick;
+                    wrap: word-wrap;
+                }
+
+                Text {
+                    text: root.message;
+                    font-size: 16px;
+                    // red unless there's a red heading above it
+                    color: root.stuck || (root.failure != "" && !root.mixed) ? Theme.bone : Theme.brick;
+                    wrap: word-wrap;
+                    accessible-role: text;
+                    accessible-label: self.text;
+                }
+            }
+
             if root.several: Text {
                 text: @tr("Each group becomes a separate package with the name shown in the list. All packages are locked with the same method.");
                 font-size: 13px;
@@ -280,7 +317,7 @@ export component LockForm inherits Rectangle {
                 }
             }
 
-            FormRow {
+            if !root.stuck: FormRow {
                 label: root.decrypting ? @tr("Extract into") : @tr("Save in");
 
                 HorizontalLayout {
@@ -426,7 +463,7 @@ export component LockForm inherits Rectangle {
 
                 GrayButton {
                     text: @tr("Create a key in Keys");
-                    clicked => { root.go-keys(); }
+                    clicked => { root.go-keys(0); }
                 }
             }
 
@@ -460,7 +497,14 @@ export component LockForm inherits Rectangle {
         y: root.height - 68px - 34px - self.height;
         width: parent.width;
         text: root.checking ? @tr("Checking…") : root.action;
-        enabled: root.enabled && !root.checking;
-        clicked => { root.submit(); }
+        enabled: root.enabled && !root.checking && (!root.stuck || root.blocked-by-keys);
+        clicked => {
+            if root.stuck {
+                // where a key is imported
+                root.go-keys(2);
+            } else {
+                root.submit();
+            }
+        }
     }
 }

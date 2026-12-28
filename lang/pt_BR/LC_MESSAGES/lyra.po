@@ -1708,8 +1708,8 @@ msgid_plural "Decrypt {n} packages"
 msgstr[0] "Descriptografar {n} pacote"
 msgstr[1] "Descriptografar {n} pacotes"
 
-msgid "This package cannot be opened: {}"
-msgstr "Este pacote não pode ser aberto: {}"
+msgid "Open Keys"
+msgstr "Abrir Chaves"
 
 msgid "The password is tried on every locked package. Each package is extracted into a new folder."
 msgstr "A senha é testada em todos os pacotes trancados. Cada pacote é extraído em uma nova pasta."

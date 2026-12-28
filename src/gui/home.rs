@@ -25,6 +25,8 @@ pub(super) enum Field {
     Password = 2,
     Confirm = 3,
     Keys = 4,
+    /// None: nothing in the form puts it right, so it's said in full.
+    Stuck = 5,
 }
 
 pub(super) struct Entry {
@@ -61,6 +63,11 @@ enum PackageStatus {
 }
 
 impl PackageStatus {
+    /// Nothing the form asks for opens it.
+    fn blocked(&self) -> bool {
+        matches!(self, Self::NoKey(_) | Self::Bad(_))
+    }
+
     fn ready(&self) -> bool {
         matches!(self, Self::Unlocked(_) | Self::KeyUnchecked | Self::MyKey)
     }
@@ -736,6 +743,7 @@ impl App {
         ui.set_encrypt_label(encrypt_label.clone().into());
         ui.set_decrypt_label(trn!("Decrypt {n} package", "Decrypt {n} packages", packages).into());
         ui.set_checking(home.checking);
+        ui.set_blocked(SharedString::new());
 
         if !decrypt {
             if !home.name_typed {
@@ -749,12 +757,21 @@ impl App {
         let statuses: Vec<&PackageStatus> = chosen.iter().filter_map(|e| e.package.as_ref()).collect();
         let locked = statuses.iter().filter(|s| matches!(s, PackageStatus::Locked)).count();
         ui.set_needs_password(locked > 0);
+        if statuses.iter().all(|s| s.blocked()) {
+            let named: Vec<(String, &PackageStatus)> =
+                chosen.iter().filter_map(|e| Some((file_name(&e.path), e.package.as_ref()?))).collect();
+            let (heading, why, by_keys) = blocked_text(&named);
+            ui.set_blocked(heading.into());
+            ui.set_blocked_why(why.into());
+            ui.set_blocked_by_keys(by_keys);
+            ui.set_pkg_status(SharedString::new());
+            ui.set_form_action(if by_keys { tr!("Open Keys") } else { tr!("Decrypt") }.into());
+            return;
+        }
         let note = match statuses.as_slice() {
             [PackageStatus::Locked | PackageStatus::Unlocked(_)] => {
                 tr!("The contents are extracted into a new folder. Existing files are not overwritten.")
             }
-            [PackageStatus::Bad(why)] => tr!("This package cannot be opened: {}", why),
-            [PackageStatus::NoKey(why)] => why.clone(),
             [_] => tr!("This package is locked with a key. Lyra uses the matching key on this computer, and no password is required."),
             _ if locked > 0 => {
                 tr!("The password is tried on every locked package. Each package is extracted into a new folder.")
@@ -819,10 +836,17 @@ impl App {
     /// which packages can be opened.
     pub(super) fn keys_changed(&self) {
         self.load_lock_targets(true);
+        let mut key_locked = false;
         for e in &mut self.state.borrow_mut().home.entries {
-            if let Some(status @ PackageStatus::NoKey(_)) = &mut e.package {
+            if let Some(status @ (PackageStatus::NoKey(_) | PackageStatus::KeyUnchecked)) = &mut e.package {
                 *status = PackageStatus::KeyUnchecked;
+                key_locked = true;
             }
+        }
+        // what was wrong with the keys may not be any more
+        let field = self.ui().get_error_field();
+        if field == Field::Keys as i32 || (field == Field::Stuck as i32 && key_locked) {
+            self.clear_error();
         }
         self.show_items();
         self.show_form();
@@ -1022,6 +1046,37 @@ where
     }
 }
 
+/// What to say when none of the packages can be opened: the heading, why, and
+/// whether it's for want of a key.
+fn blocked_text(packages: &[(String, &PackageStatus)]) -> (String, String, bool) {
+    let by_keys = packages.iter().all(|(_, s)| matches!(s, PackageStatus::NoKey(_)));
+    // the same for all of them when the keys can't be read
+    let unavailable = packages.iter().find_map(|(_, s)| match s {
+        PackageStatus::NoKey(why) if *why != no_key_text() => Some(why.clone()),
+        _ => None,
+    });
+    let heading = match &unavailable {
+        Some(_) if by_keys => tr!("Keys unavailable"),
+        _ if by_keys => tr!("No matching key"),
+        _ => tr!("Cannot be opened"),
+    };
+    let why = match (packages, unavailable) {
+        ([(_, PackageStatus::NoKey(why) | PackageStatus::Bad(why))], _) => why.clone(),
+        (_, Some(why)) if by_keys => why,
+        _ => {
+            let lines: Vec<String> = packages
+                .iter()
+                .map(|(name, s)| match s {
+                    PackageStatus::Bad(why) => format!("{name}: {why}"),
+                    _ => format!("{name}: {}", s.label(false).0),
+                })
+                .collect();
+            format!("{}\n\n{}", tr!("None of these packages can be opened."), lines.join("\n"))
+        }
+    };
+    (heading, why, by_keys)
+}
+
 fn no_key_text() -> String {
     tr!("No key on this computer can open this package. If the package was locked with a key from another computer, import that key on the Transfer page in Keys.")
 }
@@ -1029,6 +1084,23 @@ fn no_key_text() -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn says_why_nothing_can_be_opened() {
+        let text = |statuses: &[PackageStatus]| {
+            let named: Vec<_> = statuses.iter().enumerate().map(|(i, s)| (format!("{i}.lyra"), s)).collect();
+            blocked_text(&named)
+        };
+        let (no_key, bad) = (|| PackageStatus::NoKey(no_key_text()), || PackageStatus::Bad("damaged".into()));
+        let unavailable = || PackageStatus::NoKey("denied".into());
+        assert_eq!(text(&[bad()]), ("Cannot be opened".into(), "damaged".into(), false));
+        assert_eq!(text(&[no_key()]), ("No matching key".into(), no_key_text(), true));
+        assert_eq!(text(&[unavailable(), unavailable()]), ("Keys unavailable".into(), "denied".into(), true));
+        // each named, and no key would open them all
+        let (heading, why, by_keys) = text(&[bad(), no_key()]);
+        assert_eq!((heading.as_str(), by_keys), ("Cannot be opened", false));
+        assert!(why.ends_with("\n0.lyra: damaged\n1.lyra: No matching key"), "{why}");
+    }
 
     pub(super) fn file(path: &str) -> Entry {
         Entry { id: 0, path: path.into(), is_dir: false, package: None, group: 0, selected: false, size: None, turn: 0 }

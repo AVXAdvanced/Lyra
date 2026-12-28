@@ -1,6 +1,6 @@
 ## Messages
 
-If an operation fails, the strings go slack, the ones under the files it failed with turn red, and one of the error messages below will be displayed in the form. The list is kept in memory, so you can try again without re-adding every file or re-creating your groups.
+If an operation fails, the strings go slack, the ones under the files it failed with turn red, and one of the error messages below will be displayed in the form. The list is kept in memory, so you can try again without re-adding every file or re-creating your groups. If a package can't be opened at all, because it's damaged or none of your keys fits, the form is replaced by the reason.
 
 | Message | What it means |
 | --- | --- |

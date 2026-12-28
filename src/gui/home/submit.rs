@@ -42,6 +42,10 @@ impl App {
         if ui.get_phase() != Phase::Staged || self.state.borrow().home.checking {
             return;
         }
+        // the form already says why, and Enter doesn't change that
+        if !ui.get_blocked().is_empty() {
+            return ui.invoke_refused();
+        }
         self.clear_error();
         let decrypt = self.state.borrow().home.decrypt;
         let started = if decrypt { self.submit_decrypt() } else { self.submit_encrypt(group) };
@@ -241,7 +245,7 @@ impl App {
                 }
                 (Some(PackageStatus::KeyUnchecked | PackageStatus::MyKey), _) => match &guard.keys {
                     Ok(ring) => Unlocker::MyKeys(ring.secrets.clone(), ring.key_ids()),
-                    Err(e) => return Err((Field::Keys, tr!("Your keys are currently unavailable. {}", e))),
+                    Err(e) => return Err((Field::Stuck, tr!("Your keys are currently unavailable. {}", e))),
                 },
                 _ => continue,
             };
@@ -255,7 +259,7 @@ impl App {
             return Err(if locked > 0 {
                 (Field::Password, tr!("Enter a password."))
             } else {
-                (Field::General, tr!("None of these packages can be opened."))
+                (Field::Stuck, tr!("None of these packages can be opened."))
             });
         }
         let caption = match packages.as_slice() {
@@ -385,17 +389,26 @@ impl App {
             }
             Outcome::Problem(detail) => {
                 ended.text = tr!("Keys unavailable");
-                ended.problem = Some((Field::Keys, detail));
+                ended.problem = Some((Field::Stuck, detail));
                 return ended;
             }
         };
+
+        // trying them again needs another key first
+        let mut st = self.state.borrow_mut();
+        for (path, _) in failed.iter().filter(|(_, e)| matches!(e, LyraError::NoMatchingKey)) {
+            if let Some(e) = st.home.entries.iter_mut().find(|e| e.path == *path) {
+                e.package = Some(PackageStatus::NoKey(no_key_text()));
+            }
+        }
+        drop(st);
 
         let nothing_done = ended.done.is_empty();
         ended.problem = match failed.as_slice() {
             [] => None,
             [(_, LyraError::WrongPassphrase)] if nothing_done => Some((Field::Password, tr!("Incorrect password."))),
-            [(_, LyraError::NoMatchingKey)] if nothing_done => Some((Field::Keys, no_key_text())),
-            [(_, e)] if nothing_done => Some((Field::General, error_text(e))),
+            [(_, LyraError::NoMatchingKey)] if nothing_done => Some((Field::Stuck, no_key_text())),
+            [(_, e)] if nothing_done => Some((Field::Stuck, error_text(e))),
             many => {
                 let lines: Vec<String> =
                     many.iter().map(|(p, e)| format!("{}: {}", file_name(p), error_text(e))).collect();
@@ -405,7 +418,7 @@ impl App {
                 } else {
                     trn!("{n} could not be created:\n{}", "{n} could not be created:\n{}", many.len(), lines)
                 };
-                Some((Field::General, text))
+                Some((Field::Stuck, text))
             }
         };
         ended

@@ -558,14 +558,14 @@ fn film(steps: &mut Vec<Step>, dir: &Path, name: &str, frames: usize, every: u64
 
 /// What happens on Home between dropping files and how it went, in slow
 /// motion: `LYRA_TOUR_HOME=<dir> cargo run`. With `LYRA_TOUR_PART` set to
-/// `1` to `5` only that part of it, so that they can run side by side.
+/// `1` to `6` only that part of it, so that they can run side by side.
 pub fn start_home_if_requested() {
     let Some(dir) = std::env::var_os("LYRA_TOUR_HOME").map(PathBuf::from) else { return };
     let samples = make_samples(&dir).expect("create tour samples");
     let part = std::env::var("LYRA_TOUR_PART").unwrap_or_default();
     let mut steps: Vec<Step> = Vec::new();
-    let parts: [fn(&mut Vec<Step>, &Path, &[PathBuf]); 5] =
-        [home_staging, home_success, home_failure, home_packages, home_sizes];
+    let parts: [fn(&mut Vec<Step>, &Path, &[PathBuf]); 6] =
+        [home_staging, home_success, home_failure, home_packages, home_sizes, home_blocked];
     for (k, add) in parts.into_iter().enumerate() {
         if part.is_empty() || part == (k + 1).to_string() {
             add(&mut steps, &dir, &samples);
@@ -791,6 +791,42 @@ fn home_sizes(steps: &mut Vec<Step>, dir: &Path, samples: &[PathBuf]) {
     wait(steps);
     steps.push((3000, snap(dir, "h38-large-done")));
     steps.push((100, Box::new(size(1040.0, 680.0))));
+}
+
+/// Packages that nothing typed into the form opens.
+fn home_blocked(steps: &mut Vec<Step>, dir: &Path, samples: &[PathBuf]) {
+    let not_one = dir.join("samples/holiday.lyra");
+    fs::write(&not_one, b"not a package").expect("create tour sample");
+    let foreign = dir.join("samples/from Ada.lyra");
+    let lock = lyra::Lock::Keys(vec![lyra::SecretKey::generate().public_key()]);
+    lyra::encrypt_paths_with(&samples[..1], &foreign, lock, &Default::default(), &mut |_, _| {})
+        .expect("create the tour's package");
+    let damaged = make_package(dir, "damaged", &samples[4..5]);
+    let whole = fs::read(&damaged).expect("read the tour's package");
+    fs::write(&damaged, &whole[..whole.len() / 2]).expect("damage the tour's package");
+    let clear = |_: &AppWindow| with_app(|app| app.clear());
+
+    steps.push((400, stage(std::slice::from_ref(&not_one))));
+    steps.push((1400, snap(dir, "h40-not-a-package")));
+    steps.push((100, Box::new(clear)));
+    steps.push((400, stage(&[damaged])));
+    steps.push((900, Box::new(|ui| ui.set_password("correct horse".into()))));
+    steps.push((100, Box::new(submit)));
+    wait(steps);
+    steps.push((2600, snap(dir, "h41-damaged")));
+    steps.push((100, Box::new(clear)));
+    steps.push((400, stage(std::slice::from_ref(&foreign))));
+    steps.push((900, Box::new(submit)));
+    wait(steps);
+    steps.push((2600, snap(dir, "h42-no-matching-key")));
+    steps.push((100, Box::new(clear)));
+    steps.push((400, stage(&[not_one, foreign])));
+    steps.push((1800, snap(dir, "h43-none-can-be-opened")));
+    steps.push((100, stage(&samples[..1])));
+    steps.push((900, snap(dir, "h44-with-a-file")));
+    steps.push((100, Box::new(|ui| ui.window().set_size(slint::LogicalSize::new(920.0, 580.0)))));
+    steps.push((900, snap(dir, "h45-small")));
+    steps.push((100, Box::new(|ui| ui.window().set_size(slint::LogicalSize::new(1040.0, 680.0)))));
 }
 
 /// A package locked with "correct horse".

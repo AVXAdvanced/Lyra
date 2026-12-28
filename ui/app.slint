@@ -70,6 +70,9 @@ export component AppWindow inherits Window {
     in-out property <int> lock-mode;
     in property <bool> needs-password: true;
     in property <string> pkg-status;
+    in property <string> blocked;
+    in property <string> blocked-why;
+    in property <bool> blocked-by-keys;
     in property <string> form-action;
     in property <bool> checking;
     // which field a problem belongs to (Problem in form.slint)
@@ -542,6 +545,9 @@ export component AppWindow inherits Window {
         confirm <=> root.confirm;
         needs-password: root.needs-password;
         pkg-status: root.pkg-status;
+        blocked: root.blocked;
+        blocked-why: root.blocked-why;
+        blocked-by-keys: root.blocked-by-keys;
         lock-choices: root.lock-choices;
         lock-note: root.lock-note;
         action: root.form-action;
@@ -578,8 +584,8 @@ export component AppWindow inherits Window {
         lock-toggled(i) => { root.lock-toggled(i); }
         submit => { root.submit(); }
         reveal-result => { root.reveal-result(); }
-        go-keys => {
-            root.keys-page = 0;
+        go-keys(page) => {
+            root.keys-page = page;
             root.tab = 2;
         }
     }
