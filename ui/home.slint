@@ -174,7 +174,6 @@ export component Home inherits Rectangle {
             items: root.items;
             scroll: -files.list-y;
             form-x: root.list-w - 6px;
-            form-end: form.bottom;
             list-end: root.staged ? files.end : root.height;
             pointer-in: zone.has-hover && (root.empty || root.working || zone.mouse-x < root.list-w);
             pointer-x: zone.mouse-x;

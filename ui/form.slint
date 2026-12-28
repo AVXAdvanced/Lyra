@@ -189,9 +189,6 @@ export component LockForm inherits Rectangle {
     callback go-keys();
     callback focus-form();
 
-    // where it ends
-    out property <length> bottom: go.y + go.height;
-
     property <bool> wants-password: root.decrypting ? root.needs-password : root.lock-mode == 0;
     property <int> focus-token;
     // the password fields show what's typed; off again for the next files
@@ -462,9 +459,9 @@ export component LockForm inherits Rectangle {
     }
     property <int> confirm-token;
 
-    // right after the fields, and above the tab bar's fade when they're long
+    // always at the bottom, just above the tab bar's fade
     go := InkButton {
-        y: Math.min(Stave.top + fields.preferred-height + 18px, root.height - 68px - 34px - self.height);
+        y: root.height - 68px - 34px - self.height;
         width: parent.width;
         text: root.checking ? @tr("Checking…") : root.action;
         enabled: root.enabled && !root.checking;
