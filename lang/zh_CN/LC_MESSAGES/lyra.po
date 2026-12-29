@@ -505,23 +505,11 @@ msgstr[0] "加密 {n} 个项目"
 msgid "Show in Explorer"
 msgstr "在资源管理器中显示"
 
-msgid "Decrypt {}"
-msgstr "解密 {}"
-
 msgid "The contents are extracted into a new folder. Existing files are not overwritten."
 msgstr "内容将解压到新文件夹。现有文件不会被覆盖。"
 
-msgid "Enter the password used to encrypt this package. The contents go into a new folder, so nothing is overwritten."
-msgstr "输入加密此包时使用的密码。内容会放入新文件夹，因此不会覆盖任何文件。"
-
 msgid "Open folder"
 msgstr "打开文件夹"
-
-msgid "Encrypt {}"
-msgstr "加密 {}"
-
-msgid "All items are packed into one .lyra file. If you lose the password or key, the files can't be recovered."
-msgstr "所有项目都会打包成一个 .lyra 文件。如果丢失密码或密钥，文件将无法恢复。"
 
 msgid "Encrypt"
 msgstr "加密"
@@ -574,37 +562,8 @@ msgstr "正在读取您的密钥"
 msgid "Locking with your keys"
 msgstr "正在用您的密钥锁定"
 
-msgid "Encrypted"
-msgstr "已加密"
-
-msgid "{0} ({1}, {n} item)\nin {2}"
-msgid_plural "{0} ({1}, {n} items)\nin {2}"
-msgstr[0] "{0}（{1}，{n} 个项目）\n位于 {2}"
-
-msgid "Decrypted"
-msgstr "已解密"
-
-msgid "{n} file extracted to\n{}"
-msgid_plural "{n} files extracted to\n{}"
-msgstr[0] "{n} 个文件已解压到\n{}"
-
-msgid "Wrong password"
-msgstr "密码错误"
-
 msgid "No matching key"
 msgstr "没有匹配的密钥"
-
-msgid "This package is damaged"
-msgstr "此加密包已损坏"
-
-msgid "Not a Lyra package"
-msgstr "不是 Lyra 加密包"
-
-msgid "Couldn't finish"
-msgstr "无法完成"
-
-msgid "The package is unchanged. Try again with the right password."
-msgstr "加密包未被更改。请使用正确的密码重试。"
 
 msgid "No key on this computer can open this package. If the package was locked with a key from another computer, import that key on the Transfer page in Keys."
 msgstr "此电脑上没有密钥可以打开此加密包。如果此加密包是使用另一台电脑上的密钥锁定的，请在“密钥”的“传输”页面导入该密钥。"
@@ -710,10 +669,6 @@ msgstr "完成"
 
 msgid "Try again"
 msgstr "重试"
-
-msgid "{n} more in the list"
-msgid_plural "{n} more in the list"
-msgstr[0] "列表中还有 {n} 个"
 
 msgid "Drop or click to add more"
 msgstr "拖放或点按以添加更多"
@@ -1121,9 +1076,6 @@ msgstr "添加…"
 msgid "Clear all"
 msgstr "全部清除"
 
-msgid "Staged"
-msgstr "已暂存"
-
 msgid "Change…"
 msgstr "更改…"
 
@@ -1304,15 +1256,6 @@ msgstr "有新版本可用。已安装的版本是 {}。"
 msgid "Download Lyra {}"
 msgstr "下载 Lyra {}"
 
-msgid "Lyra is in early development. Keep separate backups of important files. Lost or damaged packages cannot be recovered."
-msgstr "Lyra 处于早期开发阶段。请另行备份重要文件。丢失或损坏的加密包无法恢复。"
-
-msgid "Learn more…"
-msgstr "了解更多…"
-
-msgid "Version"
-msgstr "版本"
-
 msgid "Package format"
 msgstr "加密包格式"
 
@@ -1399,12 +1342,6 @@ msgstr "您"
 
 msgid "Create a key in Keys"
 msgstr "在“密钥”中创建密钥"
-
-msgid "Show the files when done"
-msgstr "完成后显示文件"
-
-msgid "Show the package when done"
-msgstr "完成后显示加密包"
 
 msgid "Package name"
 msgstr "加密包名称"
@@ -1622,6 +1559,9 @@ msgstr "{} 是下载的文件，但无法将以下文件标记为来自互联网
 msgid "Cancelled. The extracted files were deleted."
 msgstr "已取消。解压出的文件已删除。"
 
+msgid "Cancelled."
+msgstr "已取消。"
+
 msgid "Some files could not be marked"
 msgstr "部分文件无法标记"
 
@@ -1630,6 +1570,18 @@ msgstr "取消并删除"
 
 msgid "Keep files"
 msgstr "保留文件"
+
+msgid "Close Lyra?"
+msgstr "关闭 Lyra？"
+
+msgid "Lyra is still working. If you close Lyra now, the package in progress is cancelled and its unfinished files are deleted. Packages that are already done are kept."
+msgstr "Lyra 仍在处理中。如果现在关闭 Lyra，正在处理的加密包将被取消，其未完成的文件将被删除。已完成的加密包会保留。"
+
+msgid "Cancel & Close"
+msgstr "取消并关闭"
+
+msgid "Keep working"
+msgstr "继续处理"
 
 msgid "{n} package still requires a password."
 msgid_plural "{n} packages still require a password."

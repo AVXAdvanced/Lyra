@@ -43,7 +43,7 @@ Lyra chooses the operation based on what you've added. `.lyra` files are decrypt
 Safeguards:
 
 - Packages are streamed, so a 50 GB folder does not need 50 GB of memory.
-- Lyra will not leave partial or incomplete output behind. A package is written to a hidden temp file and only renamed into place once it's complete. Extraction goes into a staging folder that's only renamed after the whole package has been verified.
+- Lyra will not leave partial or incomplete output behind. A package is written to a hidden temp file and only renamed into place once it's complete. Extraction goes into a hidden folder only you can open, and the files are only moved into place after the whole package has been verified. If you close Lyra meanwhile, it asks first and deletes what isn't finished; after a crash or a power cut it does so the next time it starts.
 - Files with the same name as the target package will not be overwritten. If `photos.lyra` already exists, the suggested name will change to `photos 2`, then `photos 3`, and so on. The same goes for extraction folders: if `photos` already exists, the contents go into `photos 2`.
 - Packages attempting to write outside of their folder are stopped and rejected (see [Security](#security)).
 
@@ -279,6 +279,8 @@ Right-to-left languages such as Arabic and Hebrew aren't available yet, because 
 | Last update check | `~/Library/Application Support/lyra/updates.json` | `%APPDATA%\lyra\updates.json` | `~/.config/lyra/updates.json` |
 | Key list | `~/Library/Application Support/lyra/keys.json` | `%LOCALAPPDATA%\lyra\keys.json` | `~/.local/share/lyra/keys.json` |
 
+While a package is being opened, a file in the folder `unfinished`, next to the key list, says where its temporary folder is, so Lyra can delete it if it's ended before it's done.
+
 The key list holds names, public keys and contacts. It contains no secret keys, which are kept in the credential store, but it's still readable only by you.
 
 The settings file is plain `key=value` text and safe to edit by hand while Lyra is closed. Unknown keys are ignored, and invalid values fall back to the defaults.
@@ -350,7 +352,7 @@ What Lyra checks for:
 - **Key files** are encrypted with age's scrypt passphrase mode. A generated passphrase has 120 random bits, so the file is safe to carry over untrusted routes as long as the passphrase travels separately.
 - **Secret keys** are only read from the credential store when they're used, never written to disk in readable form, and wiped from memory after use where possible.
 - **Passwords in memory**: the password fields are cleared as soon as you submit, and the password is passed around as a secret type rather than a plain string.
-- **Slow guessing**: age tunes the scrypt cost so that deriving the key takes about a second on the machine making the package. This makes brute-force attempts expensive.
+- **Slow guessing**: the scrypt cost is chosen so that deriving the key takes about a second on the machine making the package, and never below a fixed minimum (2^18, 256 MiB of memory). This makes brute-force attempts expensive. Packages asking for more than 4 GiB are refused, so opening one can't use up your memory.
 - **Updates** are signed. Every release Lyra offers comes with a manifest (`lyra-update.json`) listing its version, how it's offered and the size and SHA-256 of the archive Lyra updates itself from, signed with an Ed25519 release key that only the developer holds. Lyra has the public halves of a main and a backup release key built in, and never offers a release whose manifest isn't signed by one of them, so someone who took over the GitHub account or repository still couldn't get an update installed. Before installing, Lyra fetches the manifest again, checks the download's size and checksum against it, only unpacks plain files and folders inside `Lyra.app`, checks the new app's identifier and version, and refuses anything that isn't newer than the installed version. On Windows the download is the program itself, and on Linux only plain files in one folder are unpacked. The new version then has to start and name its version. The old app is only replaced once all of that passes, by renaming, and is put back if the new one can't be moved into place, or, if you choose to, when it doesn't start. Only the version that was just replaced can come back that way, never an older one. The disk image isn't listed in the manifest, so a download you install by hand isn't covered by this signature.
 
 > [!WARNING]
@@ -517,12 +519,13 @@ fn main() -> Result<(), lyra::LyraError> {
 | `decrypt_package` | Extracts a package into a new folder. Returns a `DecryptReport` with file and folder counts, plus any files that couldn't be marked as downloaded. |
 | `encrypt_paths_with`, `decrypt_package_with` | The same, with a `Lock` / `Unlock`: a password, or keys (`Lock::Keys(vec![public_key])`, `Unlock::Keys(vec![secret_key])`). |
 | `decrypt_package_asking` | Like `decrypt_package_with`, but asks a callback whether to keep files that couldn't be marked as downloaded, before anything is put in place. |
+| `decrypt_package_watched` | Like `decrypt_package_asking`, for programs that can be closed meanwhile: it can be cancelled from another thread, and says which temporary folder it uses. `discard_unfinished` deletes that folder if the program was ended before it could. |
 | `package_kind` | Reads only the header and says whether a package needs a password or a key. |
 | `check_unlock` | Finds out whether a password or key opens a package, without extracting it. |
 | `SecretKey`, `PublicKey` | Generate keys, get fingerprints, and convert to and from recovery and public key text. |
 | `keys::export_key`, `keys::import_key` | Key files, encrypted with a passphrase. `keys::generate_passphrase` makes one. |
 | `release` | Signed update manifests: signing them, checking them and the public release keys. |
-| `EncryptOptions` | `overwrite` replaces an existing output file. `scrypt_work_factor` overrides the scrypt cost. |
+| `EncryptOptions` | `overwrite` replaces an existing output file. `scrypt_work_factor` overrides the scrypt cost. `cancel` stops it from another thread. |
 | `LyraError` | All error cases. Messages are written to be shown directly to users. |
 | `EXTENSION` | `"lyra"` |
 
@@ -540,6 +543,7 @@ src/
 ├── unpack.rs        decrypting: .lyra → age → tar → files, with safety checks
 ├── format.rs        the 5-byte header
 ├── keys.rs          keys, fingerprints, key files and generated passphrases
+├── strength.rs      how hard passwords are to guess: the cost of scrypt
 ├── progress.rs      byte counting for progress callbacks
 ├── error.rs         error types
 ├── release.rs       signed update manifests and the release public keys
@@ -558,6 +562,7 @@ src/
     ├── notes.rs     release notes: Markdown into blocks the Updates page shows
     ├── build_info.rs  the commit, compiler and libraries of this build
     ├── i18n.rs      translations for text made in Rust
+    ├── quitting.rs  stopping and cleaning up when Lyra quits during a job
     ├── dev.rs       development options (roundtrip tests)
     └── tour.rs      screenshot tour (debug builds only)
 ui/                  Slint files for every screen, plus the theme and fonts

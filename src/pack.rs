@@ -2,8 +2,10 @@
 
 use std::collections::HashSet;
 use std::fs::{self, File};
-use std::io::{BufWriter, Write};
+use std::io::{BufWriter, Read, Write};
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
+use std::sync::atomic::AtomicBool;
 use std::time::UNIX_EPOCH;
 
 use age::secrecy::{ExposeSecret, SecretString};
@@ -11,15 +13,19 @@ use age::secrecy::{ExposeSecret, SecretString};
 use crate::Lock;
 use crate::error::{LyraError, Result};
 use crate::format;
-use crate::progress::{TrackedReader, Tracker};
+use crate::progress::{TrackedReader, Tracker, is_set};
+use crate::strength;
 
 #[derive(Debug, Clone, Default)]
 pub struct EncryptOptions {
     /// Replace `output` if it already exists.
     pub overwrite: bool,
-    /// scrypt work factor (log2 N). `None` lets age pick one that takes ~1s on this
+    /// scrypt work factor (log2 N). `None` picks one that takes ~1s on this
     /// machine, which is what you want in production. Tests set it low for speed.
     pub scrypt_work_factor: Option<u8>,
+    /// Set this to true to stop from another thread. The result is then
+    /// [`LyraError::Cancelled`], and nothing is left behind.
+    pub cancel: Option<Arc<AtomicBool>>,
 }
 
 #[derive(Debug, Default, PartialEq, Eq)]
@@ -132,17 +138,29 @@ pub fn encrypt_paths_with(
     options: &EncryptOptions,
     progress: &mut dyn FnMut(u64, u64),
 ) -> Result<EncryptReport> {
+    let cancel = options.cancel.as_deref();
+    match encrypt(inputs, output, lock, options, cancel, progress) {
+        // whichever way it failed
+        Err(_) if is_set(cancel) => Err(LyraError::Cancelled),
+        result => result,
+    }
+}
+
+fn encrypt(
+    inputs: &[PathBuf],
+    output: &Path,
+    lock: Lock,
+    options: &EncryptOptions,
+    cancel: Option<&AtomicBool>,
+    progress: &mut dyn FnMut(u64, u64),
+) -> Result<EncryptReport> {
     let mut recipients: Vec<Box<dyn age::Recipient>> = Vec::new();
     let version = match lock {
         Lock::Password(passphrase) => {
             if passphrase.expose_secret().is_empty() {
                 return Err(LyraError::EmptyPassphrase);
             }
-            let mut recipient = age::scrypt::Recipient::new(passphrase);
-            if let Some(log_n) = options.scrypt_work_factor {
-                recipient.set_work_factor(log_n);
-            }
-            recipients.push(Box::new(recipient));
+            recipients.push(Box::new(strength::recipient(passphrase, options.scrypt_work_factor)));
             format::VERSION_PASSWORD
         }
         Lock::Keys(keys) => {
@@ -171,7 +189,7 @@ pub fn encrypt_paths_with(
             Kind::Dir => 0,
         })
         .sum();
-    let mut tracker = Tracker::new(total, progress);
+    let mut tracker = Tracker::new(total, cancel, progress);
 
     let out_dir = match output.parent() {
         Some(p) if !p.as_os_str().is_empty() => p,
@@ -190,6 +208,9 @@ pub fn encrypt_paths_with(
 
     let mut tar = tar::Builder::new(age_out);
     for entry in &plan {
+        if is_set(cancel) {
+            return Err(LyraError::Cancelled);
+        }
         // the file is opened first, so its details are the opened file's own
         let file = match entry.kind {
             Kind::File { id, .. } => Some(open_planned(&entry.source, id)?),
@@ -221,8 +242,13 @@ pub fn encrypt_paths_with(
                 header.set_entry_type(tar::EntryType::Regular);
                 header.set_mode(file_mode(&meta));
                 header.set_size(size);
-                let reader = TrackedReader::new(std::io::Read::take(file, size), &mut tracker);
-                tar.append_data(&mut header, &entry.name, reader)?;
+                let mut reader = TrackedReader::new(file.take(size), &mut tracker);
+                tar.append_data(&mut header, &entry.name, &mut reader)?;
+                // It got shorter while it was read. tar doesn't check, and
+                // nothing after this file could be read from the package.
+                if reader.into_inner().limit() != 0 {
+                    return Err(LyraError::InputChanged(entry.source.clone()));
+                }
                 report.files += 1;
                 report.bytes += size;
             }

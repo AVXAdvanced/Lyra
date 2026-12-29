@@ -220,6 +220,9 @@ export component AppWindow inherits Window {
 
     // Links and special files that were left out of a new package.
     in-out property <bool> skipped-open;
+    // asked before closing the window while a package is being made or opened
+    in-out property <bool> quit-open;
+    callback quit-confirmed();
     in property <string> skipped-files;
 
     // ---- updates ----
@@ -406,7 +409,7 @@ export component AppWindow inherits Window {
     // ---- macOS menu bar ----
     // A dialog that's waiting for input; menu items that change the page wait
     // for it. The options windows only show settings, so they just close.
-    out property <bool> dialog-open: root.kd-open || root.confirm-open || root.install-open || root.unmarked-open || root.skipped-open;
+    out property <bool> dialog-open: root.kd-open || root.confirm-open || root.install-open || root.unmarked-open || root.skipped-open || root.quit-open;
 
     function go(tab: int, settings-page: int) {
         root.update-options-open = false;
@@ -801,7 +804,7 @@ export component AppWindow inherits Window {
 
     // An important update: a red banner beside the wordmark, until it's
     // installed. Clicking it opens Updates.
-    important-banner := Rectangle {
+    Rectangle {
         property <length> right-edge: build-tag.visible ? build-tag.x - 16px : root.width - 30px;
         x: wordmark.x + wordmark.width + 18px;
         y: wordmark.y + (wordmark.height - self.height) / 2;
@@ -1017,6 +1020,7 @@ export component AppWindow inherits Window {
         height: root.height;
         // the kind stays set while the dialog fades out, so its text doesn't change
         open: root.confirm-open;
+        covered: root.quit-open;
         single: root.confirm-kind == 8 || root.confirm-kind == 12 || (root.confirm-kind == 16 && !root.notice-by-keys);
         // Going ahead is highlighted unless it's usually the wrong move:
         // hand-editing the settings file, turning on tools meant for
@@ -1159,6 +1163,7 @@ export component AppWindow inherits Window {
         width: root.width;
         height: root.height;
         open: root.unmarked-open;
+        covered: root.quit-open;
         must-answer: true;
         heading: @tr("Some files could not be marked");
         heading-color: Theme.brick;
@@ -1174,6 +1179,7 @@ export component AppWindow inherits Window {
         width: root.width;
         height: root.height;
         open: root.skipped-open;
+        covered: root.quit-open;
         single: true;
         heading: @tr("Some items were not included");
         heading-color: Theme.amber;
@@ -1182,7 +1188,7 @@ export component AppWindow inherits Window {
         cancel => { root.skipped-open = false; }
     }
 
-    // Installing an update: above everything else, since Lyra restarts at
+    // Installing an update: above the other dialogs, since Lyra restarts at
     // the end of it.
     UpdateProgress {
         width: root.width;
@@ -1198,5 +1204,23 @@ export component AppWindow inherits Window {
         cancel => { root.install-cancel(); }
         close => { root.install-close(); }
         download => { root.install-download(); }
+    }
+
+    // above everything else, as the window can be closed at any time
+    Confirm {
+        width: root.width;
+        height: root.height;
+        open: root.quit-open;
+        cancel-default: true;
+        heading: @tr("Close Lyra?");
+        heading-color: Theme.amber;
+        message: @tr("Lyra is still working. If you close Lyra now, the package in progress is cancelled and its unfinished files are deleted. Packages that are already done are kept.");
+        action: @tr("Cancel & Close");
+        cancel-text: @tr("Keep working");
+        confirm => {
+            root.quit-open = false;
+            root.quit-confirmed();
+        }
+        cancel => { root.quit-open = false; }
     }
 }

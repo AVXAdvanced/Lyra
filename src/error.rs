@@ -42,6 +42,9 @@ pub enum LyraError {
     #[error("cancelled; the extracted files were deleted")]
     Declined,
 
+    #[error("cancelled before it was finished")]
+    Cancelled,
+
     #[error("this package is locked with a key, not a password")]
     NeedsKey,
 

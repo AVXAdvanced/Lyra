@@ -5,6 +5,8 @@
 | Last update check | `~/Library/Application Support/lyra/updates.json` | `%APPDATA%\lyra\updates.json` | `~/.config/lyra/updates.json` |
 | Key list | `~/Library/Application Support/lyra/keys.json` | `%LOCALAPPDATA%\lyra\keys.json` | `~/.local/share/lyra/keys.json` |
 
+While a package is being opened, a file in the folder `unfinished`, next to the key list, says where its temporary folder is, so Lyra can delete it if it's ended before it's done.
+
 The key list holds names, public keys and contacts. It contains no secret keys, which are kept in the credential store, but it's still readable only by you.
 
 The settings file is plain `key=value` text and safe to edit by hand while Lyra is closed. Unknown keys are ignored, and invalid values fall back to the defaults.

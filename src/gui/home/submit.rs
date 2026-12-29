@@ -3,12 +3,13 @@
 
 use super::jobs::{Job, Opening, Outcome, Pack, SealedPack, Unlocker};
 use super::*;
+use crate::gui::quitting::{self, Running, Unfinished};
 
 /// How many files a message lists before "and N more".
 const FILES_SHOWN: usize = 200;
 
 /// How many packages a password is tried on at once. Each try derives a key
-/// with scrypt, which takes about 256 MiB of memory.
+/// with scrypt, which usually takes between 256 MiB and 1 GiB of memory.
 const PASSWORD_TRIES_AT_ONCE: usize = 2;
 
 /// How a job that leaves nothing to do ends on Home: the strings light up the
@@ -287,6 +288,8 @@ impl App {
         self.show_items();
 
         let weak = self.ui.clone();
+        // from here on, so quitting can't miss it
+        let running = Running::start();
         thread::spawn(move || {
             let mut last = Instant::now() - Duration::from_secs(1);
             let mut on_progress = move |done: u64, total: u64| {
@@ -298,7 +301,9 @@ impl App {
                 let p = if total == 0 { 1.0 } else { done as f32 / total as f32 };
                 let _ = weak.upgrade_in_event_loop(move |ui| ui.set_progress(p.min(1.0)));
             };
-            let outcome = job.run(&mut on_progress, &mut ask_unmarked);
+            let records = Unfinished::folder().filter(|_| !tour_active());
+            let outcome = job.run(&running.cancel, records.as_deref(), &mut on_progress, &mut ask_unmarked);
+            drop(running);
             let _ = slint::invoke_from_event_loop(move || with_app(|app| app.finish(outcome)));
         });
     }
@@ -316,6 +321,8 @@ impl App {
     /// files together first. That it went wrong is said at once.
     fn finish(&self, outcome: Outcome) {
         let ui = self.ui();
+        // there's nothing left to ask about
+        ui.set_quit_open(false);
         let ended = self.ended(outcome);
         if ended.done.is_empty() || ui.get_reduce_motion() || ui.get_tab() != 0 {
             return self.settle(ended);
@@ -521,7 +528,13 @@ pub(in crate::gui) fn ask_unmarked(package: &Path, files: &[PathBuf]) -> bool {
             ui.set_unmarked_open(true);
         })
     });
-    answered.recv().unwrap_or(false)
+    // nobody answers anymore once Lyra is quitting
+    loop {
+        match answered.recv_timeout(Duration::from_millis(100)) {
+            Err(mpsc::RecvTimeoutError::Timeout) if !quitting::stopping() => {}
+            answer => return answer.unwrap_or(false),
+        }
+    }
 }
 
 /// One file per line. The names can come from whoever made the package.

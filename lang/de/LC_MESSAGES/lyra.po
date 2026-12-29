@@ -512,23 +512,11 @@ msgstr[1] "{n} Objekte verschlüsseln"
 msgid "Show in Explorer"
 msgstr "Im Explorer zeigen"
 
-msgid "Decrypt {}"
-msgstr "{} entschlüsseln"
-
 msgid "The contents are extracted into a new folder. Existing files are not overwritten."
 msgstr "Der Inhalt wird in einen neuen Ordner entpackt. Vorhandene Dateien werden nicht überschrieben."
 
-msgid "Enter the password used to encrypt this package. The contents go into a new folder, so nothing is overwritten."
-msgstr "Gib das Passwort ein, mit dem dieses Paket verschlüsselt wurde. Der Inhalt kommt in einen neuen Ordner, es wird also nichts überschrieben."
-
 msgid "Open folder"
 msgstr "Ordner öffnen"
-
-msgid "Encrypt {}"
-msgstr "{} verschlüsseln"
-
-msgid "All items are packed into one .lyra file. If you lose the password or key, the files can't be recovered."
-msgstr "Alle Objekte werden in eine .lyra-Datei gepackt. Wenn du das Passwort oder den Schlüssel verlierst, lassen sich die Dateien nicht wiederherstellen."
 
 msgid "Encrypt"
 msgstr "Verschlüsseln"
@@ -584,39 +572,8 @@ msgstr "Ihre Schlüssel werden gelesen"
 msgid "Locking with your keys"
 msgstr "Mit Ihren Schlüsseln verschließen"
 
-msgid "Encrypted"
-msgstr "Verschlüsselt"
-
-msgid "{0} ({1}, {n} item)\nin {2}"
-msgid_plural "{0} ({1}, {n} items)\nin {2}"
-msgstr[0] "{0} ({1}, {n} Objekt)\nin {2}"
-msgstr[1] "{0} ({1}, {n} Objekte)\nin {2}"
-
-msgid "Decrypted"
-msgstr "Entschlüsselt"
-
-msgid "{n} file extracted to\n{}"
-msgid_plural "{n} files extracted to\n{}"
-msgstr[0] "{n} Datei entpackt nach\n{}"
-msgstr[1] "{n} Dateien entpackt nach\n{}"
-
-msgid "Wrong password"
-msgstr "Falsches Passwort"
-
 msgid "No matching key"
 msgstr "Kein passender Schlüssel"
-
-msgid "This package is damaged"
-msgstr "Dieses Paket ist beschädigt"
-
-msgid "Not a Lyra package"
-msgstr "Kein Lyra-Paket"
-
-msgid "Couldn't finish"
-msgstr "Konnte nicht abgeschlossen werden"
-
-msgid "The package is unchanged. Try again with the right password."
-msgstr "Das Paket ist unverändert. Versuche es mit dem richtigen Passwort erneut."
 
 msgid "No key on this computer can open this package. If the package was locked with a key from another computer, import that key on the Transfer page in Keys."
 msgstr "Kein Schlüssel auf diesem Computer kann dieses Paket öffnen. Wenn das Paket mit einem Schlüssel von einem anderen Computer verschlossen wurde, importieren Sie diesen Schlüssel unter „Schlüssel“ auf der Seite „Übertragen“."
@@ -722,11 +679,6 @@ msgstr "Fertig"
 
 msgid "Try again"
 msgstr "Erneut versuchen"
-
-msgid "{n} more in the list"
-msgid_plural "{n} more in the list"
-msgstr[0] "{n} weiteres in der Liste"
-msgstr[1] "{n} weitere in der Liste"
 
 msgid "Drop or click to add more"
 msgstr "Ablegen oder klicken, um mehr hinzuzufügen"
@@ -1136,9 +1088,6 @@ msgstr "Hinzufügen…"
 msgid "Clear all"
 msgstr "Leeren"
 
-msgid "Staged"
-msgstr "Vorgemerkt"
-
 msgid "Change…"
 msgstr "Ändern…"
 
@@ -1319,15 +1268,6 @@ msgstr "Eine neue Version ist verfügbar. Installiert ist Version {}."
 msgid "Download Lyra {}"
 msgstr "Lyra {} herunterladen"
 
-msgid "Lyra is in early development. Keep separate backups of important files. Lost or damaged packages cannot be recovered."
-msgstr "Lyra befindet sich in einer frühen Entwicklungsphase. Bewahren Sie separate Sicherungen wichtiger Dateien auf. Verlorene oder beschädigte Pakete können nicht wiederhergestellt werden."
-
-msgid "Learn more…"
-msgstr "Mehr erfahren…"
-
-msgid "Version"
-msgstr "Version"
-
 msgid "Package format"
 msgstr "Paketformat"
 
@@ -1414,12 +1354,6 @@ msgstr "Sie"
 
 msgid "Create a key in Keys"
 msgstr "Schlüssel unter „Schlüssel“ erstellen"
-
-msgid "Show the files when done"
-msgstr "Dateien danach zeigen"
-
-msgid "Show the package when done"
-msgstr "Paket danach zeigen"
 
 msgid "Package name"
 msgstr "Paketname"
@@ -1637,6 +1571,9 @@ msgstr "{} wurde heruntergeladen, aber die folgenden Dateien konnten nicht als a
 msgid "Cancelled. The extracted files were deleted."
 msgstr "Abgebrochen. Die entpackten Dateien wurden gelöscht."
 
+msgid "Cancelled."
+msgstr "Abgebrochen."
+
 msgid "Some files could not be marked"
 msgstr "Einige Dateien konnten nicht markiert werden"
 
@@ -1645,6 +1582,18 @@ msgstr "Abbrechen & löschen"
 
 msgid "Keep files"
 msgstr "Dateien behalten"
+
+msgid "Close Lyra?"
+msgstr "Lyra schließen?"
+
+msgid "Lyra is still working. If you close Lyra now, the package in progress is cancelled and its unfinished files are deleted. Packages that are already done are kept."
+msgstr "Lyra arbeitet noch. Wenn Sie Lyra jetzt schließen, wird das aktuelle Paket abgebrochen und seine unfertigen Dateien werden gelöscht. Bereits fertige Pakete bleiben erhalten."
+
+msgid "Cancel & Close"
+msgstr "Abbrechen & schließen"
+
+msgid "Keep working"
+msgstr "Weiterarbeiten"
 
 msgid "{n} package still requires a password."
 msgid_plural "{n} packages still require a password."

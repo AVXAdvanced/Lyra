@@ -425,36 +425,6 @@ export component TranslationBadge inherits Rectangle {
     }
 }
 
-// A small round ✕ for the corner of a dialog.
-export component CloseButton inherits Rectangle {
-    callback clicked();
-
-    width: 28px;
-    height: 28px;
-    border-radius: self.width / 2;
-    background: touch.has-hover ? Theme.neutral : transparent;
-    animate background { duration: 120ms; }
-    accessible-role: button;
-    accessible-label: @tr("Close");
-    accessible-action-default => { root.clicked(); }
-
-    Path {
-        width: root.width;
-        height: root.height;
-        viewbox-width: 28;
-        viewbox-height: 28;
-        commands: "M 9.5 9.5 L 18.5 18.5 M 18.5 9.5 L 9.5 18.5";
-        stroke: touch.has-hover ? Theme.bone : Theme.bone-dim;
-        stroke-width: 1.6px;
-        fill: transparent;
-    }
-
-    touch := TouchArea {
-        mouse-cursor: pointer;
-        clicked => { root.clicked(); }
-    }
-}
-
 // The logo with a version number after it, in the same style. The number is
 // drawn by src/gui/wordmark.rs at the logo's scale; the sizes here are in the
 // logo's own pixels. Give it a height; the width follows.
