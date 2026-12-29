@@ -3,9 +3,9 @@
 use std::fs;
 use std::path::PathBuf;
 
-/// Slider bounds in the UI (`ui/settings.slint`), inclusive.
-pub const MIN_PASSWORD_RANGE: (i32, i32) = (4, 32);
-const DEFAULT_MIN_PASSWORD: i32 = 8;
+/// Fewest characters in a password for a new package or key file, unless the
+/// limit is turned off. The note in `ui/settings.slint` mentions the number.
+pub const MIN_PASSWORD: usize = 8;
 
 #[derive(Debug, Clone)]
 pub struct Settings {
@@ -15,8 +15,8 @@ pub struct Settings {
     pub reveal_after: bool,
     pub save_on_desktop: bool,
     pub extract_on_desktop: bool,
-    /// Minimum characters for a new package's password.
-    pub min_password: i32,
+    /// Refuse passwords shorter than [`MIN_PASSWORD`].
+    pub password_limit: bool,
     /// Look for updates without being asked: at startup, while Lyra is open
     /// and when the Updates page is opened.
     pub update_checks: bool,
@@ -47,7 +47,7 @@ impl Default for Settings {
             reveal_after: true,
             save_on_desktop: false,
             extract_on_desktop: false,
-            min_password: DEFAULT_MIN_PASSWORD,
+            password_limit: true,
             update_checks: true,
             update_prereleases: false,
             keep_history: true,
@@ -62,6 +62,11 @@ impl Default for Settings {
 }
 
 impl Settings {
+    /// Whether a password for a new package or key file is below the limit.
+    pub fn password_too_short(&self, password: &str) -> bool {
+        self.password_limit && password.chars().count() < MIN_PASSWORD
+    }
+
     /// How long history entries are kept, in days. `None` is forever.
     pub fn history_days(&self) -> Option<i64> {
         match self.history_keep {
@@ -100,9 +105,8 @@ impl Settings {
                 "reveal_after" => s.reveal_after = value,
                 "save_on_desktop" => s.save_on_desktop = value,
                 "extract_on_desktop" => s.extract_on_desktop = value,
-                "min_password" => {
-                    s.min_password = raw.parse().unwrap_or(DEFAULT_MIN_PASSWORD).clamp(MIN_PASSWORD_RANGE.0, MIN_PASSWORD_RANGE.1)
-                }
+                // older files have `min_password`, a length, which is ignored
+                "password_limit" => s.password_limit = raw != "false",
                 // older files: 0 off, 1 on opening Updates (the default then), 2 at startup
                 "update_checks" => s.update_checks = !matches!(raw, "false" | "0"),
                 "update_prereleases" => s.update_prereleases = value,
@@ -139,7 +143,7 @@ impl Settings {
             _ => "system",
         };
         let text = format!(
-            "theme={theme}\naccent={}\nreduce_motion={}\nplayable_strings={}\nclear_after={}\nreveal_after={}\nsave_on_desktop={}\nextract_on_desktop={}\nmin_password={}\nupdate_checks={}\nupdate_prereleases={}\nhistory={}\nhistory_names={}\nhistory_keep={}\ndev_options={}\nlanguage={}\n",
+            "theme={theme}\naccent={}\nreduce_motion={}\nplayable_strings={}\nclear_after={}\nreveal_after={}\nsave_on_desktop={}\nextract_on_desktop={}\npassword_limit={}\nupdate_checks={}\nupdate_prereleases={}\nhistory={}\nhistory_names={}\nhistory_keep={}\ndev_options={}\nlanguage={}\n",
             self.accent,
             self.reduce_motion,
             self.playable_strings,
@@ -147,7 +151,7 @@ impl Settings {
             self.reveal_after,
             self.save_on_desktop,
             self.extract_on_desktop,
-            self.min_password,
+            self.password_limit,
             self.update_checks,
             self.update_prereleases,
             self.keep_history,
@@ -180,5 +184,18 @@ mod tests {
         ] {
             assert_eq!(Settings::parse(text).update_checks, on, "{text:?}");
         }
+    }
+
+    #[test]
+    fn password_limit_is_on_unless_turned_off() {
+        // a length chosen in an older version doesn't carry over
+        for text in ["", "min_password=4", "min_password=32", "password_limit=true", "password_limit=?"] {
+            let s = Settings::parse(text);
+            assert!(s.password_too_short("1234567"), "{text:?}");
+            assert!(!s.password_too_short("12345678"), "{text:?}");
+            // characters, not bytes
+            assert!(s.password_too_short("ééééééé"), "{text:?}");
+        }
+        assert!(!Settings::parse("password_limit=false").password_too_short("1"));
     }
 }

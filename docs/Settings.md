@@ -6,7 +6,7 @@ Changes are saved immediately. Buttons with a small arrow open a page on GitHub 
 | --- | --- | --- |
 | Language | Match the system | See [Translations](Translations.md). |
 | Clear the list when finished | On | Takes items off the list once they've been encrypted or decrypted. |
-| Minimum password length | 8 | For new packages, from 4 to 32. |
+| Minimum password length | On | Passwords for new packages and key files must have at least 8 characters. Turning it off asks first. |
 | Keep a history | On | See [History](History.md). |
 | Remember file names | On | Turning it off also removes names already saved. |
 | Keep entries for | Forever | 30 days, a year, or forever. |

@@ -561,10 +561,10 @@ msgstr "Créez d’abord une clé dans Clés, ou verrouillez le paquet avec un m
 msgid "Select at least one key."
 msgstr "Sélectionnez au moins une clé."
 
-msgid "Use at least {n} character. The minimum length can be changed in Settings under General."
-msgid_plural "Use at least {n} characters. The minimum length can be changed in Settings under General."
-msgstr[0] "Utilisez au moins {n} caractère. La longueur minimale peut être modifiée dans Réglages, sous Général."
-msgstr[1] "Utilisez au moins {n} caractères. La longueur minimale peut être modifiée dans Réglages, sous Général."
+msgid "Use at least {n} character."
+msgid_plural "Use at least {n} characters."
+msgstr[0] "Utilisez au moins {n} caractère."
+msgstr[1] "Utilisez au moins {n} caractères."
 
 msgid "Enter a package name."
 msgstr "Saisissez un nom de paquet."
@@ -775,6 +775,18 @@ msgstr "Désactiver l’historique ?"
 
 msgid "Turn on development options?"
 msgstr "Activer les options de développement ?"
+
+msgid "Allow short passwords?"
+msgstr "Autoriser les mots de passe courts ?"
+
+msgid "Short passwords are easy to guess. Anyone with a copy of a package or key file can try as many passwords as they like, and nothing can stop them. Existing packages and key files are not affected."
+msgstr "Les mots de passe courts sont faciles à deviner. Toute personne disposant d’une copie d’un paquet ou d’un fichier de clé peut essayer autant de mots de passe qu’elle le souhaite, et rien ne peut l’en empêcher. Les paquets et fichiers de clé existants ne sont pas concernés."
+
+msgid "Go back"
+msgstr "Retour"
+
+msgid "Allow"
+msgstr "Autoriser"
 
 msgid "Run the roundtrip tests?"
 msgstr "Lancer les tests aller-retour ?"
@@ -1139,13 +1151,11 @@ msgstr "Retire les éléments préparés après le chiffrement ou le déchiffrem
 msgid "Minimum password length"
 msgstr "Longueur minimale du mot de passe"
 
-msgid "Applies to new packages only. Longer passwords are more difficult to guess."
-msgstr "S’applique uniquement aux nouveaux paquets. Les mots de passe plus longs sont plus difficiles à deviner."
+msgid "Passwords for new packages and key files must have at least 8 characters."
+msgstr "Les mots de passe des nouveaux paquets et fichiers de clé doivent comporter au moins 8 caractères."
 
-msgid "{n} character"
-msgid_plural "{n} characters"
-msgstr[0] "{n} caractère"
-msgstr[1] "{n} caractères"
+msgid "Off. Passwords for new packages and key files can be any length."
+msgstr "Désactivé. Les mots de passe des nouveaux paquets et fichiers de clé peuvent être de n’importe quelle longueur."
 
 msgid "Keep a history"
 msgstr "Conserver un historique"
@@ -1722,8 +1732,8 @@ msgid_plural "Creating {n} packages"
 msgstr[0] "Création de {n} paquet"
 msgstr[1] "Création de {n} paquets"
 
-msgid "Drop files anywhere in the window to add them."
-msgstr "Déposez des fichiers n’importe où dans la fenêtre pour les ajouter."
+msgid "Drop files here to add them"
+msgstr "Déposez des fichiers ici pour les ajouter"
 
 msgid "Drag files between groups to move them."
 msgstr "Faites glisser des fichiers entre les groupes pour les déplacer."

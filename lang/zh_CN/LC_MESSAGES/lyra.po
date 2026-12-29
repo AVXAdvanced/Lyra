@@ -552,9 +552,9 @@ msgstr "请先在“密钥”中创建密钥，或使用密码锁定此加密包
 msgid "Select at least one key."
 msgstr "请至少选择一个密钥。"
 
-msgid "Use at least {n} character. The minimum length can be changed in Settings under General."
-msgid_plural "Use at least {n} characters. The minimum length can be changed in Settings under General."
-msgstr[0] "请至少使用 {n} 个字符。可在“设置”的“通用”中更改最小长度。"
+msgid "Use at least {n} character."
+msgid_plural "Use at least {n} characters."
+msgstr[0] "请至少使用 {n} 个字符。"
 
 msgid "Enter a package name."
 msgstr "请输入加密包名称。"
@@ -762,6 +762,18 @@ msgstr "关闭历史记录？"
 
 msgid "Turn on development options?"
 msgstr "开启开发选项？"
+
+msgid "Allow short passwords?"
+msgstr "允许使用短密码？"
+
+msgid "Short passwords are easy to guess. Anyone with a copy of a package or key file can try as many passwords as they like, and nothing can stop them. Existing packages and key files are not affected."
+msgstr "短密码很容易被猜出。任何拥有加密包或密钥文件副本的人都可以无限次尝试密码，而且无法阻止。现有的加密包和密钥文件不受影响。"
+
+msgid "Go back"
+msgstr "返回"
+
+msgid "Allow"
+msgstr "允许"
 
 msgid "Run the roundtrip tests?"
 msgstr "运行往返测试？"
@@ -1124,12 +1136,11 @@ msgstr "加密或解密后移除暂存的项目。"
 msgid "Minimum password length"
 msgstr "最短密码长度"
 
-msgid "Applies to new packages only. Longer passwords are more difficult to guess."
-msgstr "仅适用于新的加密包。密码越长，越难猜测。"
+msgid "Passwords for new packages and key files must have at least 8 characters."
+msgstr "新加密包和密钥文件的密码必须至少包含 8 个字符。"
 
-msgid "{n} character"
-msgid_plural "{n} characters"
-msgstr[0] "{n} 个字符"
+msgid "Off. Passwords for new packages and key files can be any length."
+msgstr "已关闭。新加密包和密钥文件的密码可以是任意长度。"
 
 msgid "Keep a history"
 msgstr "保留历史记录"
@@ -1696,8 +1707,8 @@ msgid "Creating {n} package"
 msgid_plural "Creating {n} packages"
 msgstr[0] "正在创建 {n} 个加密包"
 
-msgid "Drop files anywhere in the window to add them."
-msgstr "将文件拖放到窗口中的任意位置即可添加。"
+msgid "Drop files here to add them"
+msgstr "将文件拖放到此处以添加"
 
 msgid "Drag files between groups to move them."
 msgstr "在组之间拖动文件即可移动。"

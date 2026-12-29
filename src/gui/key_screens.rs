@@ -390,12 +390,15 @@ impl super::App {
         let own = ui.get_kd_mode() == 1;
         let passphrase = if own {
             let pass = ui.get_kd_secret();
-            let min = self.state.borrow().settings.min_password.max(0) as usize;
-            if pass.chars().count() < min {
+            if pass.is_empty() {
+                self.dialog_error(&tr!("Enter a password."));
+                return true;
+            }
+            if self.state.borrow().settings.password_too_short(&pass) {
                 self.dialog_error(&trn!(
                     "Use at least {n} character. Key files are often copied to other devices, so a strong password is important.",
                     "Use at least {n} characters. Key files are often copied to other devices, so a strong password is important.",
-                    min
+                    super::settings::MIN_PASSWORD
                 ));
                 return true;
             }

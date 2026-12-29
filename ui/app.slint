@@ -108,7 +108,7 @@ export component AppWindow inherits Window {
     in-out property <bool> reveal-after: true;
     in-out property <bool> save-on-desktop;
     in-out property <bool> extract-on-desktop;
-    in-out property <int> min-password: 8;
+    in-out property <bool> password-limit: true;
     in-out property <bool> keep-history: true;
     in-out property <bool> history-names: true;
     in-out property <int> history-keep: 2;
@@ -676,7 +676,11 @@ export component AppWindow inherits Window {
         reduce-motion <=> root.reduce-motion;
         playable <=> root.playable-strings;
         clear-after <=> root.clear-after;
-        min-password <=> root.min-password;
+        password-limit <=> root.password-limit;
+        password-limit-off-requested => {
+            root.confirm-kind = 17;
+            root.confirm-open = true;
+        }
         update-state: root.update-state;
         update-version: root.update-version;
         update-version-image: root.update-version-image;
@@ -1017,17 +1021,18 @@ export component AppWindow inherits Window {
         // Going ahead is highlighted unless it's usually the wrong move:
         // hand-editing the settings file, turning on tools meant for
         // development, deleting a key (packages locked to it may never open
-        // again), or following a link nobody has verified.
-        cancel-default: root.confirm-kind == 1 || root.confirm-kind == 5 || root.confirm-kind == 9 || root.confirm-kind == 13;
+        // again), following a link nobody has verified, or allowing short
+        // passwords.
+        cancel-default: root.confirm-kind == 1 || root.confirm-kind == 5 || root.confirm-kind == 9 || root.confirm-kind == 13 || root.confirm-kind == 17;
         details: root.confirm-kind == 7 ? root.github-link
             : root.confirm-kind == 13 ? root.note-link
             : root.confirm-kind == 16 ? root.notice-details
             : "";
         heading-color: root.confirm-kind == 8 ? (root.notice-passed ? Theme.verdigris : Theme.brick)
             : root.confirm-kind == 11 || root.confirm-kind == 16 || (root.confirm-kind == 12 && root.blocked-problem == 3) ? Theme.brick
-            : root.confirm-kind == 12 || root.confirm-kind == 14 ? Theme.amber
+            : root.confirm-kind == 12 || root.confirm-kind == 14 || root.confirm-kind == 17 ? Theme.amber
             : Theme.bone;
-        cancel-text: root.confirm-kind == 11 ? @tr("Later") : root.confirm-kind == 16 ? @tr("Close") : @tr("Cancel");
+        cancel-text: root.confirm-kind == 11 ? @tr("Later") : root.confirm-kind == 16 ? @tr("Close") : root.confirm-kind == 17 ? @tr("Go back") : @tr("Cancel");
         heading: root.confirm-kind == 1 ? @tr("Open the settings file?")
             : root.confirm-kind == 2 ? @tr("Clear your history?")
             : root.confirm-kind == 3 ? @tr("Turn off history?")
@@ -1042,6 +1047,7 @@ export component AppWindow inherits Window {
             : root.confirm-kind == 13 ? @tr("Open this link?")
             : root.confirm-kind == 14 ? @tr("Try to install Lyra {} again?", root.update-version)
             : root.confirm-kind == 15 ? @tr("Update to Lyra {}?", root.update-version)
+            : root.confirm-kind == 17 ? @tr("Allow short passwords?")
             : root.confirm-kind >= 9 ? root.ask-heading
             : @tr("Start a new history?");
         message: root.confirm-kind == 1 ? @tr("Lyra reads this text file at startup and overwrites the file whenever a setting changes. Close Lyra before editing the file. Invalid values are reset to their defaults.")
@@ -1061,6 +1067,7 @@ export component AppWindow inherits Window {
             : root.confirm-kind == 15 ? root.update-effect
             : root.confirm-kind == 14 && root.update-failure == 2 ? @tr("This version closed before it finished starting last time, and the previous version of Lyra was restored. The same may happen again.") + "\n\n" + root.update-effect
             : root.confirm-kind == 14 ? @tr("The last attempt to install this update was not successful. The same may happen again.") + "\n\n" + root.update-effect
+            : root.confirm-kind == 17 ? @tr("Short passwords are easy to guess. Anyone with a copy of a package or key file can try as many passwords as they like, and nothing can stop them. Existing packages and key files are not affected.")
             : root.confirm-kind >= 9 ? root.ask-message
             : @tr("The existing list cannot be read. The list and its key will be deleted, and a new list will be created. Your packages are not affected.");
         action: root.confirm-kind == 1 ? @tr("Show file")
@@ -1075,6 +1082,7 @@ export component AppWindow inherits Window {
             : root.confirm-kind == 14 ? @tr("Install anyway")
             : root.confirm-kind == 15 ? @tr("Update now")
             : root.confirm-kind == 16 ? @tr("Open Keys")
+            : root.confirm-kind == 17 ? @tr("Allow")
             : @tr("Start over");
         action-external: root.confirm-kind == 7 || root.confirm-kind == 13
             || (root.confirm-kind == 11 && !root.update-installable);
@@ -1105,6 +1113,9 @@ export component AppWindow inherits Window {
                 // where a key is imported
                 root.keys-page = 2;
                 root.tab = 2;
+            } else if root.confirm-kind == 17 {
+                root.password-limit = false;
+                root.settings-changed();
             } else if root.confirm-kind >= 9 {
                 root.ask-confirmed();
             }

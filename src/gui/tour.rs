@@ -417,6 +417,12 @@ pub fn start_if_requested() {
         })),
         (500, Box::new(snap("15c5-confirm-start-over", &dir))),
         (100, Box::new(|ui| ui.set_confirm_open(false))),
+        (300, Box::new(|ui| {
+            ui.set_confirm_kind(17);
+            ui.set_confirm_open(true);
+        })),
+        (500, Box::new(snap("15c5b-confirm-short-passwords", &dir))),
+        (100, Box::new(|ui| ui.set_confirm_open(false))),
         (300, Box::new(|ui| ui.invoke_ask_page(WebPage::License))),
         (500, Box::new(snap("15c6-confirm-license", &dir))),
         (100, Box::new(|ui| ui.set_confirm_open(false))),

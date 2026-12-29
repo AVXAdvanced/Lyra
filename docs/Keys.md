@@ -30,7 +30,7 @@ In the form on Home, choose **Keys** under **Lock with**. Your default key is se
 
 A key can be backed up or moved to another computer in two ways:
 
-- **Key file** (`.lyrakey`): the key, encrypted with a passphrase. By default Lyra generates the passphrase (24 random characters, such as `K3F9-2QXA-7MLD-0PRT-WB4E-HN6C`) and only shows it on screen. You can also choose your own password, which has to meet the minimum password length. On the other computer, open **Keys → Transfer → Import a key file** and type the passphrase. Capitals, spaces and look-alike characters (O and 0, I and 1) don't matter when typing a generated passphrase.
+- **Key file** (`.lyrakey`): the key, encrypted with a passphrase. By default Lyra generates the passphrase (24 random characters, such as `K3F9-2QXA-7MLD-0PRT-WB4E-HN6C`) and only shows it on screen. You can also choose your own password, which has to be at least 8 characters unless the limit is turned off in Settings. On the other computer, open **Keys → Transfer → Import a key file** and type the passphrase. Capitals, spaces and look-alike characters (O and 0, I and 1) don't matter when typing a generated passphrase.
 - **Recovery key**: the secret key as text (`AGE-SECRET-KEY-PQ-1…`), to write on paper. Enter it with **Keys → Transfer → Enter a recovery key**.
 
 > [!TIP]

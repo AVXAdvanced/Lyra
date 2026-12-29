@@ -552,9 +552,9 @@ msgstr "先に「鍵」で鍵を作成するか、パスワードでパッケー
 msgid "Select at least one key."
 msgstr "鍵を1つ以上選択してください。"
 
-msgid "Use at least {n} character. The minimum length can be changed in Settings under General."
-msgid_plural "Use at least {n} characters. The minimum length can be changed in Settings under General."
-msgstr[0] "{n}文字以上にしてください。最小文字数は「設定」の「一般」で変更できます。"
+msgid "Use at least {n} character."
+msgid_plural "Use at least {n} characters."
+msgstr[0] "{n}文字以上にしてください。"
 
 msgid "Enter a package name."
 msgstr "パッケージ名を入力してください。"
@@ -762,6 +762,18 @@ msgstr "履歴をオフにしますか？"
 
 msgid "Turn on development options?"
 msgstr "開発オプションをオンにしますか？"
+
+msgid "Allow short passwords?"
+msgstr "短いパスワードを許可しますか？"
+
+msgid "Short passwords are easy to guess. Anyone with a copy of a package or key file can try as many passwords as they like, and nothing can stop them. Existing packages and key files are not affected."
+msgstr "短いパスワードは簡単に推測されます。パッケージや鍵ファイルのコピーを持つ人は、パスワードを何度でも試すことができ、それを防ぐ方法はありません。既存のパッケージと鍵ファイルには影響しません。"
+
+msgid "Go back"
+msgstr "戻る"
+
+msgid "Allow"
+msgstr "許可"
 
 msgid "Run the roundtrip tests?"
 msgstr "往復テストを実行しますか？"
@@ -1124,12 +1136,11 @@ msgstr "暗号化または復号の後、準備した項目を削除します。
 msgid "Minimum password length"
 msgstr "パスワードの最小文字数"
 
-msgid "Applies to new packages only. Longer passwords are more difficult to guess."
-msgstr "新しいパッケージにのみ適用されます。長いパスワードほど推測されにくくなります。"
+msgid "Passwords for new packages and key files must have at least 8 characters."
+msgstr "新しいパッケージと鍵ファイルのパスワードは8文字以上にする必要があります。"
 
-msgid "{n} character"
-msgid_plural "{n} characters"
-msgstr[0] "{n}文字"
+msgid "Off. Passwords for new packages and key files can be any length."
+msgstr "オフ。新しいパッケージと鍵ファイルのパスワードの長さに制限はありません。"
 
 msgid "Keep a history"
 msgstr "履歴を残す"
@@ -1696,8 +1707,8 @@ msgid "Creating {n} package"
 msgid_plural "Creating {n} packages"
 msgstr[0] "{n}個のパッケージを作成中"
 
-msgid "Drop files anywhere in the window to add them."
-msgstr "ウインドウ内の任意の場所にファイルをドロップすると追加できます。"
+msgid "Drop files here to add them"
+msgstr "ここにファイルをドロップして追加"
 
 msgid "Drag files between groups to move them."
 msgstr "グループ間でファイルをドラッグすると移動できます。"

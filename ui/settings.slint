@@ -1,6 +1,6 @@
 import { Theme, Page } from "theme.slint";
 import { Flags } from "flags.slint";
-import { GrayButton, InkButton, LogoVersion, Segmented, Slider, Switch, TranslationBadge, WarningTriangle } from "widgets.slint";
+import { GrayButton, InkButton, LogoVersion, Segmented, Switch, TranslationBadge, WarningTriangle } from "widgets.slint";
 import { LanguageRow, Library, NoteBlock } from "types.slint";
 
 // One block of release notes: a heading, paragraph, list item, quote, code
@@ -285,7 +285,7 @@ export component SettingsPage inherits Rectangle {
     // the language in use, e.g. "English, matching the system"
     in property <string> language-name;
     in-out property <bool> clear-after;
-    in-out property <int> min-password;
+    in-out property <bool> password-limit;
     in-out property <bool> keep-history;
     in-out property <bool> history-names;
     in-out property <int> history-keep;
@@ -345,6 +345,8 @@ export component SettingsPage inherits Rectangle {
     callback changed();
     // switching history off erases it, so it's confirmed first
     callback history-off-requested();
+    // allowing short passwords is confirmed first
+    callback password-limit-off-requested();
     callback open-source();
     callback open-license();
     // the README on GitHub, from the warning on About
@@ -479,26 +481,19 @@ export component SettingsPage inherits Rectangle {
 
                 Row {
                     label: @tr("Minimum password length");
-                    note: @tr("Applies to new packages only. Longer passwords are more difficult to guess.");
+                    note: root.password-limit ? @tr("Passwords for new packages and key files must have at least 8 characters.")
+                        : @tr("Off. Passwords for new packages and key files can be any length.");
 
-                    HorizontalLayout {
-                        spacing: 14px;
-
-                        Text {
-                            width: 96px;
-                            text: @tr("{n} character" | "{n} characters" % root.min-password);
-                            font-size: 13px;
-                            color: Theme.bone;
-                            horizontal-alignment: right;
-                            vertical-alignment: center;
-                        }
-
-                        Slider {
-                            width: 180px;
-                            minimum: 4;
-                            maximum: 32;
-                            value <=> root.min-password;
-                            changed => { root.changed(); }
+                    Switch {
+                        checked <=> root.password-limit;
+                        toggled => {
+                            if root.password-limit {
+                                root.changed();
+                            } else {
+                                // stay on until the user confirms
+                                root.password-limit = true;
+                                root.password-limit-off-requested();
+                            }
                         }
                     }
                 }

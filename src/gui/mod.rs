@@ -35,7 +35,7 @@ use slint::{ComponentHandle, Model, ModelRc, SharedString, VecModel};
 use history::{OpenError, Record, Store};
 use i18n::{tr, trc, trn};
 use keys::{Keyring, Secrets};
-use settings::Settings;
+use settings::{MIN_PASSWORD, Settings};
 use updates::{Blocked, Failure, Found, Problem, Release, Trigger};
 
 slint::include_modules!();
@@ -225,7 +225,7 @@ pub fn run() -> Result<(), slint::PlatformError> {
     ui.set_reveal_after(settings.reveal_after);
     ui.set_save_on_desktop(settings.save_on_desktop);
     ui.set_extract_on_desktop(settings.extract_on_desktop);
-    ui.set_min_password(settings.min_password);
+    ui.set_password_limit(settings.password_limit);
     ui.set_update_checks(settings.update_checks);
     ui.set_update_prereleases(settings.update_prereleases);
     ui.set_keep_history(settings.keep_history);
@@ -825,7 +825,7 @@ impl App {
         st.settings.reveal_after = ui.get_reveal_after();
         st.settings.save_on_desktop = ui.get_save_on_desktop();
         st.settings.extract_on_desktop = ui.get_extract_on_desktop();
-        st.settings.min_password = ui.get_min_password();
+        st.settings.password_limit = ui.get_password_limit();
         st.settings.update_checks = ui.get_update_checks();
         st.settings.update_prereleases = ui.get_update_prereleases();
         st.settings.dev_options = ui.get_dev_options();

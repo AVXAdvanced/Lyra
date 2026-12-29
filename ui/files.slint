@@ -1,6 +1,7 @@
 import { Theme, Stave } from "theme.slint";
 import { StagedItem, ListRow } from "types.slint";
 import { GrayButton, QuietButton } from "widgets.slint";
+import { Clearing } from "strings.slint";
 
 // The short type label in front of a name; filled for packages, so they stand
 // apart from what gets encrypted.
@@ -36,6 +37,59 @@ component Glow inherits Rectangle {
         y: i * root.height / root.slices;
         height: root.height / root.slices;
         background: @linear-gradient(90deg, self.shade 0%, self.shade 78%, root.tone.with-alpha(0) 100%);
+    }
+}
+
+// A free row that's one large button: anywhere between its two strings adds
+// files. Its label sits in the middle and moves with the string.
+component AddField inherits Rectangle {
+    in property <string> text;
+    in property <color> tone: Theme.bone-dim;
+    // what the button does, when the label says something else
+    in property <string> purpose: root.text;
+    in property <length> font-size: 15px;
+    // kept free on either side of the label
+    in property <length> side: 24px;
+    in property <length> sway;
+    in property <angle> lean;
+    in property <bool> reduce-motion;
+    callback clicked();
+
+    accessible-role: button;
+    accessible-label: root.purpose;
+    accessible-description: root.purpose == root.text ? "" : root.text;
+    accessible-action-default => { root.clicked(); }
+
+    // always lit a little, so that it's seen to be a button
+    property <float> glow: touch.pressed ? 0.26 : touch.has-hover ? 0.17 : 0.06;
+    animate glow { duration: root.reduce-motion ? 0ms : 110ms; }
+
+    Glow {
+        y: root.sway;
+        height: root.height;
+        tone: Theme.accent;
+        strength: root.glow;
+    }
+
+    label := Text {
+        x: root.side;
+        y: 4px + root.sway;
+        width: root.width - 2 * root.side;
+        height: 36px;
+        text: root.text;
+        font-size: root.font-size;
+        color: touch.has-hover && root.tone == Theme.bone-dim ? Theme.bone : root.tone;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+        wrap: word-wrap;
+        overflow: elide;
+        transform-rotation: root.lean;
+        transform-origin: { x: self.width / 2, y: self.height / 2 };
+    }
+
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
     }
 }
 
@@ -133,7 +187,8 @@ component GroupName inherits Rectangle {
 }
 
 // The files on Home, each on a string of its own (see Strings): above them
-// what they come to, below them a line that says what else can be done.
+// what they come to, below them a row that adds more, and in the space that's
+// left the drop screen's headline.
 export component FileList inherits Rectangle {
     in property <[StagedItem]> items;
     in property <[ListRow]> rows;
@@ -259,6 +314,16 @@ export component FileList inherits Rectangle {
         if root.any-selected: QuietButton {
             text: @tr("Remove");
             clicked => { root.remove-selected(); }
+        }
+
+        if !root.any-selected && root.several: QuietButton {
+            text: @tr("Merge all");
+            clicked => { root.merge-all(); }
+        }
+
+        if !root.any-selected && !root.decrypting && root.group-count == 1 && root.can-split: QuietButton {
+            text: @tr("Split all");
+            clicked => { root.split-all(); }
         }
 
         if !root.any-selected: QuietButton {
@@ -532,13 +597,97 @@ export component FileList inherits Rectangle {
         }
     }
 
-    // ---- the line below them ----
+    // ---- the space below them ----
+    // free rows below the one that adds files
+    property <int> free: Math.round((tail.lowest - tail.y) / Stave.pitch);
+    // how the last job went takes the place of the invitation to drop files
+    property <bool> told: root.result != "" && !root.drag-over;
+    property <color> told-color: root.result-bad ? Theme.brick : Theme.verdigris;
+
+    // The drop screen's headline, in the middle of whatever is free. As files
+    // fill the list it shrinks, until it's a line on the bottommost string.
+    offer := Rectangle {
+        property <bool> roomy: root.free > 2;
+        // on a string of its own, so it moves with it
+        property <bool> single: root.free == 1;
+        property <int> place: root.rows.length + 1;
+        property <length> size: self.roomy ? Math.clamp(root.width / 19, 28px, 38px) : self.single ? 18px : 24px;
+        animate size { duration: root.reduce-motion ? 0ms : 280ms; easing: ease-out; }
+        property <length> middle: tail.y + Stave.pitch + root.free * Stave.pitch / 2;
+        animate middle { duration: root.reduce-motion ? 0ms : 280ms; easing: ease-out; }
+        property <length> block: headline.height + (subline.text == "" ? 0px : 28px) + (root.told && root.can-reveal && self.roomy ? 52px : 0px);
+
+        opacity: tail.opacity;
+        visible: tail.visible && root.free > 0;
+
+        if !offer.single: Clearing {
+            property <length> w: Math.min(root.width, Math.max(headline.shown-width, subline.preferred-width) + 200px);
+            x: (root.width - self.w) / 2;
+            y: headline.y;
+            width: self.w;
+            height: offer.block;
+            feather: offer.roomy ? 30px : 14px;
+        }
+
+        headline := Text {
+            property <length> room: offer.roomy ? root.width * 0.8
+                : root.width - 2 * (reveal.visible ? reveal.width + 32px : 24px);
+            // as large as fits on one line, down to a size at which two lines
+            // read better
+            property <float> squeeze: Math.clamp((self.room - 8px) / Math.max(1px, measure.preferred-width), 0.5, 1);
+            out property <length> shown-width: Math.min(self.room, measure.preferred-width * self.squeeze);
+
+            x: (root.width - self.width) / 2;
+            y: offer.middle - offer.block / 2 + (offer.single ? root.lift(offer.place, root.width / 2) : 0px);
+            width: self.room;
+            height: Math.min(self.preferred-height, root.free * Stave.pitch);
+            text: measure.text;
+            font-family: Theme.serif;
+            font-size: Math.max(13px, offer.size * self.squeeze);
+            color: root.drag-over ? Theme.accent : root.told ? root.told-color : Theme.bone;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+            wrap: word-wrap;
+            overflow: elide;
+            transform-rotation: offer.single ? root.tilt(offer.place, root.width / 2) : 0deg;
+            transform-origin: { x: self.width / 2, y: self.height / 2 };
+            accessible-role: text;
+            accessible-label: self.text;
+        }
+
+        measure := Text {
+            visible: false;
+            text: root.drag-over ? @tr("Release to add") : root.told ? root.result : @tr("Drop files here to add them");
+            font-family: Theme.serif;
+            font-size: offer.size;
+        }
+
+        // how files become packages of their own, while there's room to say it
+        subline := Text {
+            y: headline.y + headline.height + 6px;
+            width: root.width;
+            text: !offer.roomy || root.drag-over || root.told || root.decrypting ? ""
+                : root.several ? @tr("Drag files between groups to move them.")
+                : root.can-split ? @tr("Drag a file below the others to create a separate package.")
+                : "";
+            font-size: 14px;
+            color: Theme.bone-dim;
+            horizontal-alignment: center;
+            overflow: elide;
+        }
+    }
+
     // On the next free string, or above the tab bar once there's none left.
     tail := Rectangle {
-        // the last string that's well clear of the tab bar with its line
+        // the last string that's well clear of the tab bar with its row
         out property <length> lowest: Stave.top + Math.floor((root.height - 68px - 20px - Stave.pitch - Stave.top) / Stave.pitch) * Stave.pitch;
         property <length> next: Stave.top + root.rows-height + root.list-y;
         property <bool> pinned: self.next > self.lowest + 1px;
+        // the last free row: it also says what the headline would
+        property <bool> last: root.free < 1;
+        property <bool> telling: self.last && root.told;
+        // macOS picks files and folders in one window
+        property <bool> halves: Platform.os != OperatingSystemType.macos && !(self.telling && root.can-reveal);
 
         x: 0px;
         y: Math.min(self.next, self.lowest);
@@ -551,74 +700,46 @@ export component FileList inherits Rectangle {
         // how far its string is from where it belongs; above the tab bar it
         // has none of its own
         pure function off(x: length) -> length {
-            return (tail.pinned ? 0px : root.lift(root.rows.length, x)) + 6px;
+            return tail.pinned ? 0px : root.lift(root.rows.length, x);
         }
 
-        adding := HorizontalLayout {
-            x: 18px;
-            y: tail.off(self.x + self.width / 2);
-            width: self.preferred-width;
-            height: 36px;
-            spacing: 2px;
-
-            QuietButton {
-                text: @tr("Add…");
-                clicked => { root.browse(false); }
-            }
-
-            // macOS picks files and folders in one window
-            if Platform.os != OperatingSystemType.macos: QuietButton {
-                text: @tr("Add folder…");
-                clicked => { root.browse(true); }
-            }
+        AddField {
+            x: 0px;
+            width: tail.halves ? parent.width / 2 : parent.width;
+            text: !tail.last ? @tr("Add…")
+                : root.drag-over ? @tr("Release to add")
+                : root.told ? root.result
+                : @tr("Drop or click to add more");
+            purpose: @tr("Add…");
+            tone: tail.last && root.drag-over ? Theme.accent : tail.telling ? root.told-color : Theme.bone-dim;
+            font-size: tail.telling ? 13px : 15px;
+            side: tail.telling && root.can-reveal ? reveal.width + 32px : 24px;
+            sway: tail.off(self.width / 2);
+            lean: tail.pinned ? 0deg : root.tilt(root.rows.length, self.width / 2);
+            reduce-motion: root.reduce-motion;
+            clicked => { root.browse(false); }
         }
 
-        hint := Text {
-            property <length> middle: Math.min(self.width, self.preferred-width) / 2;
-            x: adding.x + adding.width + 6px;
-            y: tail.off(self.x + self.middle);
-            width: more.x - self.x - 12px;
-            height: 36px;
-            text: root.drag-over ? @tr("Release to add")
-                : root.result != "" ? root.result
-                : root.decrypting ? @tr("Drop files anywhere in the window to add them.")
-                : root.several ? @tr("Drag files between groups to move them.")
-                : root.can-split ? @tr("Drag a file below the others to create a separate package.")
-                : @tr("Drop files anywhere in the window to add them.");
-            font-size: 13px;
-            color: root.drag-over ? Theme.accent
-                : root.result != "" ? (root.result-bad ? Theme.brick : Theme.verdigris) : Theme.bone-dim;
-            wrap: word-wrap;
-            overflow: elide;
-            vertical-alignment: center;
-            transform-rotation: tail.pinned ? 0deg : root.tilt(root.rows.length, self.x + self.middle);
-            transform-origin: { x: self.middle, y: self.height / 2 };
-            accessible-role: text;
-            accessible-label: self.text;
+        if tail.halves: AddField {
+            x: parent.width / 2;
+            width: parent.width / 2;
+            text: @tr("Add folder…");
+            sway: tail.off(self.x + self.width / 2);
+            lean: tail.pinned ? 0deg : root.tilt(root.rows.length, self.x + self.width / 2);
+            reduce-motion: root.reduce-motion;
+            clicked => { root.browse(true); }
         }
+    }
 
-        more := HorizontalLayout {
-            // a filled button lines up with the texts by its edge
-            property <bool> filled: root.can-reveal && root.result != "";
-            x: parent.width - self.width - (self.filled ? 20px : 8px);
-            y: tail.off(self.x + self.width / 2);
-            width: self.preferred-width;
-            height: 36px;
-
-            if more.filled: GrayButton {
-                text: root.reveal-label;
-                clicked => { root.reveal-result(); }
-            }
-
-            if root.several && root.result == "": QuietButton {
-                text: @tr("Merge all");
-                clicked => { root.merge-all(); }
-            }
-
-            if !root.decrypting && root.group-count == 1 && root.can-split && root.result == "": QuietButton {
-                text: @tr("Split all");
-                clicked => { root.split-all(); }
-            }
-        }
+    // Below what it's about, or beside it when there's only a row or two.
+    reveal := GrayButton {
+        x: offer.roomy ? (parent.width - self.width) / 2 : parent.width - self.width - 20px;
+        y: offer.roomy ? headline.y + headline.height + 16px
+            : (root.free > 0 ? offer.middle : tail.y + Stave.pitch / 2) - self.height / 2;
+        width: self.preferred-width;
+        opacity: tail.opacity;
+        visible: root.told && root.can-reveal && tail.visible;
+        text: root.reveal-label;
+        clicked => { root.reveal-result(); }
     }
 }

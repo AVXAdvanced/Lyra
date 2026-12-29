@@ -23,7 +23,7 @@ New packages are saved next to the first item unless you've told Lyra to use the
 > [!IMPORTANT]
 > There's no way to recover a forgotten password. If you lose it, the contents of the package are gone.
 
-Passwords for new packages have to be at least 8 characters by default. You can change the minimum anywhere from 4 to 32 in **Settings → General**. The minimum only applies when encrypting, so you can always open an old package that used a shorter password.
+Passwords for new packages have to be at least 8 characters. You can turn this limit off in **Settings → General**, but short passwords are easy to guess. The minimum only applies when encrypting, so you can always open an old package that used a shorter password.
 
 ### What doesn't get included
 

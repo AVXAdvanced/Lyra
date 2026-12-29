@@ -106,16 +106,8 @@ impl App {
             if password.is_empty() {
                 return Err((Field::Password, tr!("Enter a password.")));
             }
-            let min = guard.settings.min_password.max(0) as usize;
-            if password.chars().count() < min {
-                return Err((
-                    Field::Password,
-                    trn!(
-                        "Use at least {n} character. The minimum length can be changed in Settings under General.",
-                        "Use at least {n} characters. The minimum length can be changed in Settings under General.",
-                        min
-                    ),
-                ));
+            if guard.settings.password_too_short(&password) {
+                return Err((Field::Password, trn!("Use at least {n} character.", "Use at least {n} characters.", MIN_PASSWORD)));
             }
             if password != ui.get_confirm() {
                 return Err((Field::Confirm, tr!("The passwords do not match.")));

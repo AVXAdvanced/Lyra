@@ -570,11 +570,11 @@ msgstr "Сначала создайте ключ в разделе «Ключи�
 msgid "Select at least one key."
 msgstr "Выберите не менее одного ключа."
 
-msgid "Use at least {n} character. The minimum length can be changed in Settings under General."
-msgid_plural "Use at least {n} characters. The minimum length can be changed in Settings under General."
-msgstr[0] "Используйте не менее {n} символа. Минимальную длину можно изменить в «Настройках», в разделе «Общие»."
-msgstr[1] "Используйте не менее {n} символов. Минимальную длину можно изменить в «Настройках», в разделе «Общие»."
-msgstr[2] "Используйте не менее {n} символов. Минимальную длину можно изменить в «Настройках», в разделе «Общие»."
+msgid "Use at least {n} character."
+msgid_plural "Use at least {n} characters."
+msgstr[0] "Используйте не менее {n} символа."
+msgstr[1] "Используйте не менее {n} символов."
+msgstr[2] "Используйте не менее {n} символов."
 
 msgid "Enter a package name."
 msgstr "Введите имя пакета."
@@ -788,6 +788,18 @@ msgstr "Выключить историю?"
 
 msgid "Turn on development options?"
 msgstr "Включить параметры разработчика?"
+
+msgid "Allow short passwords?"
+msgstr "Разрешить короткие пароли?"
+
+msgid "Short passwords are easy to guess. Anyone with a copy of a package or key file can try as many passwords as they like, and nothing can stop them. Existing packages and key files are not affected."
+msgstr "Короткие пароли легко подобрать. Любой, у кого есть копия пакета или файла ключа, может перебирать пароли сколько угодно, и помешать этому невозможно. Существующие пакеты и файлы ключей не затрагиваются."
+
+msgid "Go back"
+msgstr "Назад"
+
+msgid "Allow"
+msgstr "Разрешить"
 
 msgid "Run the roundtrip tests?"
 msgstr "Запустить сквозные тесты?"
@@ -1154,14 +1166,11 @@ msgstr "Удаляет подготовленные объекты из спис
 msgid "Minimum password length"
 msgstr "Минимальная длина пароля"
 
-msgid "Applies to new packages only. Longer passwords are more difficult to guess."
-msgstr "Применяется только к новым пакетам. Более длинные пароли сложнее подобрать."
+msgid "Passwords for new packages and key files must have at least 8 characters."
+msgstr "Пароли для новых пакетов и файлов ключей должны содержать не менее 8 символов."
 
-msgid "{n} character"
-msgid_plural "{n} characters"
-msgstr[0] "{n} символ"
-msgstr[1] "{n} символа"
-msgstr[2] "{n} символов"
+msgid "Off. Passwords for new packages and key files can be any length."
+msgstr "Выключено. Пароли для новых пакетов и файлов ключей могут быть любой длины."
 
 msgid "Keep a history"
 msgstr "Вести историю"
@@ -1748,8 +1757,8 @@ msgstr[0] "Создание {n} пакета"
 msgstr[1] "Создание {n} пакетов"
 msgstr[2] "Создание {n} пакетов"
 
-msgid "Drop files anywhere in the window to add them."
-msgstr "Перетащите файлы в любое место окна, чтобы добавить их."
+msgid "Drop files here to add them"
+msgstr "Перетащите файлы сюда, чтобы добавить их"
 
 msgid "Drag files between groups to move them."
 msgstr "Перетаскивайте файлы между группами, чтобы переместить их."
