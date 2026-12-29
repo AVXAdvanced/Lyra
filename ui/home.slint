@@ -42,6 +42,7 @@ export component Home inherits Rectangle {
     in-out property <string> confirm;
     in property <bool> needs-password;
     in property <string> pkg-status;
+    in property <string> blocked;
     in property <[LockChoice]> lock-choices;
     in property <string> lock-note;
     in property <string> action;
@@ -174,7 +175,6 @@ export component Home inherits Rectangle {
             items: root.items;
             scroll: -files.list-y;
             form-x: root.list-w - 6px;
-            form-end: form.bottom;
             list-end: root.staged ? files.end : root.height;
             pointer-in: zone.has-hover && (root.empty || root.working || zone.mouse-x < root.list-w);
             pointer-x: zone.mouse-x;
@@ -354,6 +354,7 @@ export component Home inherits Rectangle {
                 opacity: self.presence * root.arrived * Math.clamp(1 - root.handover * 2.2, 0, 1);
                 visible: self.opacity > 0.01;
                 enabled: !root.working;
+                active: root.active;
                 decrypting: root.decrypting;
                 mixed: root.mixed;
                 encrypt-label: root.encrypt-label;
@@ -366,6 +367,7 @@ export component Home inherits Rectangle {
                 confirm <=> root.confirm;
                 needs-password: root.needs-password;
                 pkg-status: root.pkg-status;
+                blocked: root.blocked;
                 lock-choices: root.lock-choices;
                 lock-note: root.lock-note;
                 action: root.action;

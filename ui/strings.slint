@@ -276,10 +276,8 @@ export component Strings inherits Rectangle {
     in property <[StagedItem]> items;
     in property <length> scroll;
 
-    // the form: next to it the strings end at `form-x`, and from `form-end`
-    // down they run through below it
+    // the form: while it's there, every string ends at `form-x`
     in property <length> form-x: root.width;
-    in property <length> form-end;
     // a long list ends here, and the strings with it
     in property <length> list-end: root.height;
 
@@ -314,8 +312,6 @@ export component Strings inherits Rectangle {
     // whole window.
     property <float> beside: root.staged && !root.working ? 1 : 0;
     animate beside { duration: root.reduce-motion ? 0ms : 360ms; easing: ease-in-out; }
-    property <length> form-bottom: root.form-end;
-    animate form-bottom { duration: root.reduce-motion ? 0ms : 200ms; easing: ease-out; }
 
     // rows scrolled past, and the part of the next one that is
     property <int> first: Math.floor(root.scroll / Stave.pitch);
@@ -516,7 +512,7 @@ export component Strings inherits Rectangle {
         fade: self.presence * Math.clamp((root.list-end + 14px - self.y0) / 14px, 0, 1);
 
         end: (root.form-x - root.x0) / (root.x1 - root.x0);
-        hidden: root.beside * Math.clamp((root.form-bottom + 44px - self.y0) / 24px, 0, 1);
+        hidden: root.beside;
 
         lit: root.working ? self.done : 0;
         // the ones without a file only echo the others

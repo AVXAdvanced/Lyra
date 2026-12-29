@@ -70,6 +70,7 @@ export component AppWindow inherits Window {
     in-out property <int> lock-mode;
     in property <bool> needs-password: true;
     in property <string> pkg-status;
+    in property <string> blocked;
     in property <string> form-action;
     in property <bool> checking;
     // which field a problem belongs to (Problem in form.slint)
@@ -197,12 +198,16 @@ export component AppWindow inherits Window {
     // 7 open GitHub in the browser, 8 a notice (roundtrip result, key
     // messages), 9 delete a key, 10 remove a contact,
     // 11 an important update is waiting, 12 a release that can't be installed,
-    // 13 open a link from the release notes
+    // 13 open a link from the release notes, 14 install an update again that
+    // failed, 15 install an update, 16 something on Home went wrong
     in-out property <int> confirm-kind;
     in-out property <bool> confirm-open;
     in property <string> notice-heading;
     in property <string> notice-message;
     in property <bool> notice-passed;
+    // for kind 16: the files it's about, and whether another key would help
+    in property <string> notice-details;
+    in property <bool> notice-by-keys;
     // heading and text for kinds 9 and 10, which name the key or contact
     in property <string> ask-heading;
     in property <string> ask-message;
@@ -401,7 +406,7 @@ export component AppWindow inherits Window {
     // ---- macOS menu bar ----
     // A dialog that's waiting for input; menu items that change the page wait
     // for it. The options windows only show settings, so they just close.
-    property <bool> dialog-open: root.kd-open || root.confirm-open || root.install-open || root.unmarked-open || root.skipped-open;
+    out property <bool> dialog-open: root.kd-open || root.confirm-open || root.install-open || root.unmarked-open || root.skipped-open;
 
     function go(tab: int, settings-page: int) {
         root.update-options-open = false;
@@ -542,6 +547,7 @@ export component AppWindow inherits Window {
         confirm <=> root.confirm;
         needs-password: root.needs-password;
         pkg-status: root.pkg-status;
+        blocked: root.blocked;
         lock-choices: root.lock-choices;
         lock-note: root.lock-note;
         action: root.form-action;
@@ -1007,7 +1013,7 @@ export component AppWindow inherits Window {
         height: root.height;
         // the kind stays set while the dialog fades out, so its text doesn't change
         open: root.confirm-open;
-        single: root.confirm-kind == 8 || root.confirm-kind == 12;
+        single: root.confirm-kind == 8 || root.confirm-kind == 12 || (root.confirm-kind == 16 && !root.notice-by-keys);
         // Going ahead is highlighted unless it's usually the wrong move:
         // hand-editing the settings file, turning on tools meant for
         // development, deleting a key (packages locked to it may never open
@@ -1015,19 +1021,20 @@ export component AppWindow inherits Window {
         cancel-default: root.confirm-kind == 1 || root.confirm-kind == 5 || root.confirm-kind == 9 || root.confirm-kind == 13;
         details: root.confirm-kind == 7 ? root.github-link
             : root.confirm-kind == 13 ? root.note-link
+            : root.confirm-kind == 16 ? root.notice-details
             : "";
         heading-color: root.confirm-kind == 8 ? (root.notice-passed ? Theme.verdigris : Theme.brick)
-            : root.confirm-kind == 11 || (root.confirm-kind == 12 && root.blocked-problem == 3) ? Theme.brick
+            : root.confirm-kind == 11 || root.confirm-kind == 16 || (root.confirm-kind == 12 && root.blocked-problem == 3) ? Theme.brick
             : root.confirm-kind == 12 || root.confirm-kind == 14 ? Theme.amber
             : Theme.bone;
-        cancel-text: root.confirm-kind == 11 ? @tr("Later") : @tr("Cancel");
+        cancel-text: root.confirm-kind == 11 ? @tr("Later") : root.confirm-kind == 16 ? @tr("Close") : @tr("Cancel");
         heading: root.confirm-kind == 1 ? @tr("Open the settings file?")
             : root.confirm-kind == 2 ? @tr("Clear your history?")
             : root.confirm-kind == 3 ? @tr("Turn off history?")
             : root.confirm-kind == 5 ? @tr("Turn on development options?")
             : root.confirm-kind == 6 ? @tr("Run the roundtrip tests?")
             : root.confirm-kind == 7 ? @tr("Open GitHub?")
-            : root.confirm-kind == 8 ? root.notice-heading
+            : root.confirm-kind == 8 || root.confirm-kind == 16 ? root.notice-heading
             : root.confirm-kind == 11 ? @tr("Important update")
             : root.confirm-kind == 12 && root.blocked-problem == 3 ? @tr("Do not install Lyra {}", root.blocked-version)
             : root.confirm-kind == 12 && root.blocked-problem == 4 ? @tr("Lyra {} is not compatible", root.blocked-version)
@@ -1043,7 +1050,7 @@ export component AppWindow inherits Window {
             : root.confirm-kind == 5 ? @tr("These tools are intended for testing Lyra during development and are not required for normal use. Some of them quit or restart Lyra.")
             : root.confirm-kind == 6 ? @tr("Lyra will quit, run tests/roundtrip.rs with cargo, and reopen with the results. Staged files and unsaved changes will be lost. The tests take longer if Lyra has to be rebuilt.")
             : root.confirm-kind == 7 ? @tr("Lyra's GitHub page will open in your web browser.")
-            : root.confirm-kind == 8 ? root.notice-message
+            : root.confirm-kind == 8 || root.confirm-kind == 16 ? root.notice-message
             : root.confirm-kind == 11 ? @tr("Update to Lyra {} as soon as possible. This message appears each time Lyra starts until the update is installed.", root.available-version)
                 + (root.update-installable ? "\n\n" + root.update-effect : "")
             : root.confirm-kind == 12 && root.blocked-problem == 3 ? @tr("This update cannot be installed because the signature does not match the Lyra signing key. The release may not come from the developer of Lyra. Do not download or install this version manually. The installed version of Lyra is not affected.")
@@ -1067,6 +1074,7 @@ export component AppWindow inherits Window {
             : root.confirm-kind == 11 ? (root.update-installable ? @tr("Update now") : @tr("Download"))
             : root.confirm-kind == 14 ? @tr("Install anyway")
             : root.confirm-kind == 15 ? @tr("Update now")
+            : root.confirm-kind == 16 ? @tr("Open Keys")
             : @tr("Start over");
         action-external: root.confirm-kind == 7 || root.confirm-kind == 13
             || (root.confirm-kind == 11 && !root.update-installable);
@@ -1093,11 +1101,20 @@ export component AppWindow inherits Window {
                 root.download-update();
             } else if root.confirm-kind == 13 {
                 root.open-note-link(root.note-link);
+            } else if root.confirm-kind == 16 {
+                // where a key is imported
+                root.keys-page = 2;
+                root.tab = 2;
             } else if root.confirm-kind >= 9 {
                 root.ask-confirmed();
             }
         }
-        cancel => { root.confirm-open = false; }
+        cancel => {
+            root.confirm-open = false;
+            if root.confirm-kind == 16 && root.tab == 0 && root.phase == Phase.staged {
+                home.focus-form();
+            }
+        }
     }
 
     KeyDialog {

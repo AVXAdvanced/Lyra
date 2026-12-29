@@ -1683,8 +1683,8 @@ msgid "Decrypt {n} package"
 msgid_plural "Decrypt {n} packages"
 msgstr[0] "{n}パッケージを復号"
 
-msgid "This package cannot be opened: {}"
-msgstr "このパッケージは開けません：{}"
+msgid "Open Keys"
+msgstr "「鍵」を開く"
 
 msgid "The password is tried on every locked package. Each package is extracted into a new folder."
 msgstr "パスワードは、ロックされたすべてのパッケージで試されます。各パッケージは新しいフォルダに展開されます。"

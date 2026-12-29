@@ -26,7 +26,8 @@ export component Confirm inherits Rectangle {
     callback confirm();
     callback cancel();
 
-    visible: self.opacity > 0.01;
+    // from the start: something invisible can't keep the keyboard
+    visible: root.open || self.opacity > 0.01;
     opacity: root.open ? 1 : 0;
     animate opacity { duration: 180ms; }
 

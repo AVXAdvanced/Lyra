@@ -1733,8 +1733,8 @@ msgstr[0] "Расшифровать {n} пакет"
 msgstr[1] "Расшифровать {n} пакета"
 msgstr[2] "Расшифровать {n} пакетов"
 
-msgid "This package cannot be opened: {}"
-msgstr "Этот пакет нельзя открыть: {}"
+msgid "Open Keys"
+msgstr "Открыть «Ключи»"
 
 msgid "The password is tried on every locked package. Each package is extracted into a new folder."
 msgstr "Пароль проверяется на каждом запертом пакете. Каждый пакет извлекается в новую папку."

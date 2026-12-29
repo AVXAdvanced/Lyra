@@ -89,6 +89,8 @@ component Input inherits Rectangle {
     // takes focus whenever this changes, and when it's created after that
     in property <bool> autofocus;
     in property <int> focus-token;
+    // not while a dialog has the keyboard
+    in property <bool> may-focus: true;
     out property <bool> focused: input.has-focus;
     callback accepted();
     callback edited(string);
@@ -98,12 +100,12 @@ component Input inherits Rectangle {
     }
 
     init => {
-        if root.autofocus && root.focus-token > 0 {
+        if root.autofocus && root.may-focus && root.focus-token > 0 {
             input.focus();
         }
     }
     changed focus-token => {
-        if root.autofocus {
+        if root.autofocus && root.may-focus {
             input.focus();
         }
     }
@@ -153,6 +155,8 @@ component Input inherits Rectangle {
 export component LockForm inherits Rectangle {
     // nothing changes while a job runs
     in property <bool> enabled: true;
+    // in view, with no dialog over it
+    in property <bool> active: true;
     in property <bool> decrypting;
     // both files and packages are staged: the two labels to choose between
     in property <bool> mixed;
@@ -168,6 +172,9 @@ export component LockForm inherits Rectangle {
     in property <bool> needs-password;
     // decrypting: what to know about the packages
     in property <string> pkg-status;
+    // decrypting: none of the packages can be opened, said in the heading;
+    // a pop-up says why
+    in property <string> blocked;
     in property <[LockChoice]> lock-choices;
     in property <string> lock-note;
     in property <string> action;
@@ -189,8 +196,7 @@ export component LockForm inherits Rectangle {
     callback go-keys();
     callback focus-form();
 
-    // where it ends
-    out property <length> bottom: go.y + go.height;
+    property <string> headline: root.decrypting && root.blocked != "" ? root.blocked : root.failure;
 
     property <bool> wants-password: root.decrypting ? root.needs-password : root.lock-mode == 0;
     property <int> focus-token;
@@ -220,10 +226,10 @@ export component LockForm inherits Rectangle {
         y: Stave.top - 60px;
         width: parent.width;
         height: 59px;
-        text: root.failure != "" ? root.failure : root.decrypting ? @tr("Decrypt") : @tr("Encrypt");
+        text: root.headline != "" ? root.headline : root.decrypting ? @tr("Decrypt") : @tr("Encrypt");
         font-family: Theme.serif;
         font-size: 28px;
-        color: root.failure != "" ? Theme.brick : Theme.bone;
+        color: root.headline != "" ? Theme.brick : Theme.bone;
         animate color { duration: root.reduce-motion ? 0ms : 240ms; }
         overflow: elide;
         vertical-alignment: center;
@@ -243,7 +249,7 @@ export component LockForm inherits Rectangle {
         x: -8px;
         y: Stave.top;
         width: parent.width + 16px;
-        height: go.y - self.y - 8px;
+        height: note.y - self.y - 8px;
         content-height: fields.preferred-height;
         interactive: self.content-height > self.height;
 
@@ -339,6 +345,7 @@ export component LockForm inherits Rectangle {
                         reveal: root.show-password;
                         autofocus: true;
                         focus-token: root.focus-token;
+                        may-focus: root.active;
                         enabled: root.enabled && !root.checking;
                         edited => {
                             password-row.pluck(0.2);
@@ -433,28 +440,13 @@ export component LockForm inherits Rectangle {
                 }
             }
 
-            VerticalLayout {
+            if root.error != "" && (root.error-field == Problem.general || root.error-field == Problem.keys): VerticalLayout {
                 padding-top: 14px;
-                spacing: 10px;
 
-                if root.error != "" && (root.error-field == Problem.general || root.error-field == Problem.keys): Text {
+                Text {
                     text: root.error;
                     font-size: 13px;
                     color: Theme.brick;
-                    wrap: word-wrap;
-                }
-
-                if root.decrypting && root.pkg-status != "": Text {
-                    text: root.pkg-status;
-                    font-size: 13px;
-                    color: Theme.bone-dim;
-                    wrap: word-wrap;
-                }
-
-                if !root.decrypting: Text {
-                    text: @tr("If the password or key is lost, the files cannot be recovered.");
-                    font-size: 13px;
-                    color: Theme.bone-dim;
                     wrap: word-wrap;
                 }
             }
@@ -462,9 +454,20 @@ export component LockForm inherits Rectangle {
     }
     property <int> confirm-token;
 
-    // right after the fields, and above the tab bar's fade when they're long
+    // what to know before going ahead, right above the button
+    note := Text {
+        y: go.y - self.height - (self.text == "" ? 0px : 12px);
+        width: parent.width;
+        height: self.text == "" ? 0px : self.preferred-height;
+        text: root.decrypting ? root.pkg-status : @tr("If the password or key is lost, the files cannot be recovered.");
+        font-size: 13px;
+        color: Theme.bone-dim;
+        wrap: word-wrap;
+    }
+
+    // always at the bottom, just above the tab bar's fade
     go := InkButton {
-        y: Math.min(Stave.top + fields.preferred-height + 18px, root.height - 68px - 34px - self.height);
+        y: root.height - 68px - 34px - self.height;
         width: parent.width;
         text: root.checking ? @tr("Checking…") : root.action;
         enabled: root.enabled && !root.checking;

@@ -1683,8 +1683,8 @@ msgid "Decrypt {n} package"
 msgid_plural "Decrypt {n} packages"
 msgstr[0] "解密 {n} 个加密包"
 
-msgid "This package cannot be opened: {}"
-msgstr "无法打开此加密包：{}"
+msgid "Open Keys"
+msgstr "打开“密钥”"
 
 msgid "The password is tried on every locked package. Each package is extracted into a new folder."
 msgstr "将使用此密码尝试打开每个已锁定的加密包。每个加密包将解压到新文件夹。"

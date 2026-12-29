@@ -25,6 +25,8 @@ pub(super) enum Field {
     Password = 2,
     Confirm = 3,
     Keys = 4,
+    /// None: the keys can't be read, which a pop-up says.
+    KeyStore = 5,
 }
 
 pub(super) struct Entry {
@@ -38,9 +40,21 @@ pub(super) struct Entry {
     selected: bool,
     /// `None` while a folder's size is still being computed.
     size: Option<u64>,
+    /// A pop-up has said that it can't be opened.
+    told: bool,
     /// Its place among those added or moved with it, which land on their
     /// strings one after another.
     turn: i32,
+}
+
+/// Something the form can't put right, said in a pop-up so it isn't missed.
+pub(super) struct Popup {
+    heading: String,
+    message: String,
+    /// The files it's about, one per line, when there are several.
+    details: String,
+    /// Another key would help: offers to open Keys.
+    by_keys: bool,
 }
 
 /// Whether a staged package can be opened.
@@ -61,6 +75,11 @@ enum PackageStatus {
 }
 
 impl PackageStatus {
+    /// Nothing the form asks for opens it.
+    fn blocked(&self) -> bool {
+        matches!(self, Self::NoKey(_) | Self::Bad(_))
+    }
+
     fn ready(&self) -> bool {
         matches!(self, Self::Unlocked(_) | Self::KeyUnchecked | Self::MyKey)
     }
@@ -126,6 +145,8 @@ pub(super) struct Home {
     /// times that.
     ending: Option<Ended>,
     ending_timer: slint::Timer,
+    /// Pop-ups still to be shown, one after another.
+    popups: std::collections::VecDeque<Popup>,
 }
 
 impl Home {
@@ -349,6 +370,7 @@ impl App {
                     path,
                     selected: false,
                     size: (!is_dir).then_some(meta.len()),
+                    told: false,
                     turn: added,
                 });
                 added += 1;
@@ -366,6 +388,7 @@ impl App {
             ui.invoke_pluck(0.5 + 0.05 * added.min(10) as f32);
             self.check_keys();
             ui.invoke_focus_form();
+            self.tell_blocked();
         }
     }
 
@@ -736,6 +759,7 @@ impl App {
         ui.set_encrypt_label(encrypt_label.clone().into());
         ui.set_decrypt_label(trn!("Decrypt {n} package", "Decrypt {n} packages", packages).into());
         ui.set_checking(home.checking);
+        ui.set_blocked(SharedString::new());
 
         if !decrypt {
             if !home.name_typed {
@@ -749,12 +773,17 @@ impl App {
         let statuses: Vec<&PackageStatus> = chosen.iter().filter_map(|e| e.package.as_ref()).collect();
         let locked = statuses.iter().filter(|s| matches!(s, PackageStatus::Locked)).count();
         ui.set_needs_password(locked > 0);
+        if statuses.iter().all(|s| s.blocked()) {
+            let by_keys = statuses.iter().all(|s| matches!(s, PackageStatus::NoKey(_)));
+            ui.set_blocked(if by_keys { tr!("No matching key") } else { tr!("Cannot be opened") }.into());
+            ui.set_pkg_status(SharedString::new());
+            ui.set_form_action(tr!("Decrypt").into());
+            return;
+        }
         let note = match statuses.as_slice() {
             [PackageStatus::Locked | PackageStatus::Unlocked(_)] => {
                 tr!("The contents are extracted into a new folder. Existing files are not overwritten.")
             }
-            [PackageStatus::Bad(why)] => tr!("This package cannot be opened: {}", why),
-            [PackageStatus::NoKey(why)] => why.clone(),
             [_] => tr!("This package is locked with a key. Lyra uses the matching key on this computer, and no password is required."),
             _ if locked > 0 => {
                 tr!("The password is tried on every locked package. Each package is extracted into a new folder.")
@@ -784,8 +813,65 @@ impl App {
         }
     }
 
+    /// Shows a pop-up, once no other dialog is open: one never takes the
+    /// place of another that's about to be clicked.
+    fn pop_up(&self, popup: Popup) {
+        self.state.borrow_mut().home.popups.push_back(popup);
+        self.next_popup();
+    }
+
+    fn next_popup(&self) {
+        let ui = self.ui();
+        if self.state.borrow().home.popups.is_empty() {
+            return;
+        }
+        if ui.get_dialog_open() {
+            return slint::Timer::single_shot(Duration::from_millis(250), || with_app(|app| app.next_popup()));
+        }
+        let Some(popup) = self.state.borrow_mut().home.popups.pop_front() else { return };
+        ui.set_notice_heading(popup.heading.into());
+        ui.set_notice_message(popup.message.into());
+        ui.set_notice_details(popup.details.into());
+        ui.set_notice_by_keys(popup.by_keys);
+        ui.set_confirm_kind(16);
+        ui.set_confirm_open(true);
+    }
+
+    /// Says which packages can't be opened, each only once, when it's known
+    /// for all of them.
+    fn tell_blocked(&self) {
+        let mut st = self.state.borrow_mut();
+        let packages = st.home.entries.iter().filter(|e| e.package.is_some()).count();
+        let checking = |e: &Entry| matches!(e.package, Some(PackageStatus::KeyUnchecked));
+        if packages > 1 && st.home.entries.iter().any(checking) {
+            return;
+        }
+        let mut found = Vec::new();
+        for e in &mut st.home.entries {
+            if let Some(status) = e.package.as_ref().filter(|s| s.blocked() && !e.told) {
+                found.push((file_name(&e.path), status));
+                e.told = true;
+            }
+        }
+        if found.is_empty() {
+            return;
+        }
+        let popup = blocked_popup(&found, packages == 1);
+        drop(st);
+        self.pop_up(popup);
+    }
+
     fn refuse(&self, (field, message): Refusal) {
         let ui = self.ui();
+        if field == Field::KeyStore {
+            ui.invoke_refused();
+            return self.pop_up(Popup {
+                heading: tr!("Keys unavailable"),
+                message,
+                details: String::new(),
+                by_keys: true,
+            });
+        }
         ui.set_error_field(field as i32);
         ui.set_form_error(message.into());
         ui.invoke_refused();
@@ -819,10 +905,18 @@ impl App {
     /// which packages can be opened.
     pub(super) fn keys_changed(&self) {
         self.load_lock_targets(true);
+        let mut key_locked = false;
         for e in &mut self.state.borrow_mut().home.entries {
-            if let Some(status @ PackageStatus::NoKey(_)) = &mut e.package {
+            if let Some(status @ (PackageStatus::NoKey(_) | PackageStatus::KeyUnchecked)) = &mut e.package {
                 *status = PackageStatus::KeyUnchecked;
+                e.told = false;
+                key_locked = true;
             }
+        }
+        // what was wrong with the keys may not be any more
+        let ui = self.ui();
+        if ui.get_error_field() == Field::Keys as i32 || (ui.get_failed() && key_locked) {
+            self.clear_error();
         }
         self.show_items();
         self.show_form();
@@ -952,6 +1046,7 @@ impl App {
         self.set_statuses(statuses);
         self.show_items();
         self.show_form();
+        self.tell_blocked();
     }
 
     /// Ids of packages taken off the list in the meantime are passed over.
@@ -1022,6 +1117,42 @@ where
     }
 }
 
+/// What to say about packages that can't be opened. `alone` when it's the only
+/// package there is, which needn't be named.
+fn blocked_popup(packages: &[(String, &PackageStatus)], alone: bool) -> Popup {
+    let by_keys = packages.iter().all(|(_, s)| matches!(s, PackageStatus::NoKey(_)));
+    // the same for all of them when the keys can't be read
+    let unavailable = packages.iter().find_map(|(_, s)| match s {
+        PackageStatus::NoKey(why) if by_keys && *why != no_key_text() => Some(why.clone()),
+        _ => None,
+    });
+    if let Some(message) = unavailable {
+        return Popup { heading: tr!("Keys unavailable"), message, details: String::new(), by_keys };
+    }
+    let heading = if by_keys { tr!("No matching key") } else { tr!("Cannot be opened") };
+    if let ([(_, PackageStatus::NoKey(why) | PackageStatus::Bad(why))], true) = (packages, alone) {
+        return Popup { heading, message: why.clone(), details: String::new(), by_keys };
+    }
+    let lines: Vec<String> = packages
+        .iter()
+        .map(|(name, s)| match s {
+            PackageStatus::Bad(why) => format!("{name}: {why}"),
+            _ => format!("{name}: {}", s.label(false).0),
+        })
+        .collect();
+    let text =
+        trn!("{n} could not be opened:\n{}", "{n} could not be opened:\n{}", packages.len(), lines.join("\n"));
+    Popup::with_list(heading, &text, by_keys)
+}
+
+impl Popup {
+    /// From a text whose first line introduces a list.
+    fn with_list(heading: String, text: &str, by_keys: bool) -> Self {
+        let (message, details) = text.split_once('\n').unwrap_or((text, ""));
+        Self { heading, message: message.into(), details: details.into(), by_keys }
+    }
+}
+
 fn no_key_text() -> String {
     tr!("No key on this computer can open this package. If the package was locked with a key from another computer, import that key on the Transfer page in Keys.")
 }
@@ -1030,8 +1161,33 @@ fn no_key_text() -> String {
 mod tests {
     use super::*;
 
+    #[test]
+    fn says_why_packages_cannot_be_opened() {
+        let text = |statuses: &[PackageStatus], alone| {
+            let named: Vec<_> = statuses.iter().enumerate().map(|(i, s)| (format!("{i}.lyra"), s)).collect();
+            let p = blocked_popup(&named, alone);
+            (p.heading, p.message, p.details, p.by_keys)
+        };
+        let (no_key, bad) = (|| PackageStatus::NoKey(no_key_text()), || PackageStatus::Bad("damaged".into()));
+        let unavailable = || PackageStatus::NoKey("denied".into());
+        let expect = |a: &str, b: &str, c: &str, d| (a.to_string(), b.to_string(), c.to_string(), d);
+        assert_eq!(text(&[bad()], true), expect("Cannot be opened", "damaged", "", false));
+        assert_eq!(text(&[no_key()], true), expect("No matching key", &no_key_text(), "", true));
+        assert_eq!(text(&[unavailable(), unavailable()], false), expect("Keys unavailable", "denied", "", true));
+        // named when there are others
+        assert_eq!(
+            text(&[bad()], false),
+            expect("Cannot be opened", "1 could not be opened:", "0.lyra: damaged", false)
+        );
+        // no key would open them all
+        assert_eq!(
+            text(&[bad(), no_key()], false),
+            expect("Cannot be opened", "2 could not be opened:", "0.lyra: damaged\n1.lyra: No matching key", false)
+        );
+    }
+
     pub(super) fn file(path: &str) -> Entry {
-        Entry { id: 0, path: path.into(), is_dir: false, package: None, group: 0, selected: false, size: None, turn: 0 }
+        Entry { id: 0, path: path.into(), is_dir: false, package: None, group: 0, selected: false, size: None, told: false, turn: 0 }
     }
 
     /// Entries 0 to n - 1 in one group.
