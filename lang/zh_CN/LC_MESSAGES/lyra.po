@@ -1559,6 +1559,9 @@ msgstr "{} 是下载的文件，但无法将以下文件标记为来自互联网
 msgid "Cancelled. The extracted files were deleted."
 msgstr "已取消。解压出的文件已删除。"
 
+msgid "Cancelled."
+msgstr "已取消。"
+
 msgid "Some files could not be marked"
 msgstr "部分文件无法标记"
 
@@ -1567,6 +1570,18 @@ msgstr "取消并删除"
 
 msgid "Keep files"
 msgstr "保留文件"
+
+msgid "Quit Lyra?"
+msgstr "退出 Lyra？"
+
+msgid "Lyra is still working. If you quit now, the package in progress is cancelled and its unfinished files are deleted. Packages that are already done are kept."
+msgstr "Lyra 仍在处理中。如果现在退出，正在处理的加密包将被取消，其未完成的文件将被删除。已完成的加密包会保留。"
+
+msgid "Quit"
+msgstr "退出"
+
+msgid "Keep working"
+msgstr "继续处理"
 
 msgid "{n} package still requires a password."
 msgid_plural "{n} packages still require a password."

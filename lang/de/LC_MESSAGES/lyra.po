@@ -1571,6 +1571,9 @@ msgstr "{} wurde heruntergeladen, aber die folgenden Dateien konnten nicht als a
 msgid "Cancelled. The extracted files were deleted."
 msgstr "Abgebrochen. Die entpackten Dateien wurden gelöscht."
 
+msgid "Cancelled."
+msgstr "Abgebrochen."
+
 msgid "Some files could not be marked"
 msgstr "Einige Dateien konnten nicht markiert werden"
 
@@ -1579,6 +1582,18 @@ msgstr "Abbrechen & löschen"
 
 msgid "Keep files"
 msgstr "Dateien behalten"
+
+msgid "Quit Lyra?"
+msgstr "Lyra beenden?"
+
+msgid "Lyra is still working. If you quit now, the package in progress is cancelled and its unfinished files are deleted. Packages that are already done are kept."
+msgstr "Lyra arbeitet noch. Wenn Sie jetzt beenden, wird das aktuelle Paket abgebrochen und seine unfertigen Dateien werden gelöscht. Bereits fertige Pakete bleiben erhalten."
+
+msgid "Quit"
+msgstr "Beenden"
+
+msgid "Keep working"
+msgstr "Weiterarbeiten"
 
 msgid "{n} package still requires a password."
 msgid_plural "{n} packages still require a password."

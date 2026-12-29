@@ -30,6 +30,7 @@ use sha2::{Digest, Sha256};
 use zeroize::Zeroizing;
 
 use crate::error::{LyraError, Result, classify_read_error};
+use crate::strength;
 
 /// File extension for exported secret keys (without the dot).
 pub const KEY_FILE_EXTENSION: &str = "lyrakey";
@@ -197,7 +198,7 @@ struct KeyFileBody {
 
 /// Encrypts a key into the contents of a `.lyrakey` file.
 ///
-/// `work_factor` is the scrypt cost (log2 N); `None` lets age pick one that
+/// `work_factor` is the scrypt cost (log2 N); `None` picks one that
 /// takes about a second. Only tests should lower it.
 pub fn export_key(bundle: &KeyBundle, passphrase: SecretString, work_factor: Option<u8>) -> Result<Vec<u8>> {
     if passphrase.expose_secret().is_empty() {
@@ -213,10 +214,7 @@ pub fn export_key(bundle: &KeyBundle, passphrase: SecretString, work_factor: Opt
         .map_err(|e| LyraError::Crypto(e.to_string()))?,
     );
 
-    let mut recipient = age::scrypt::Recipient::new(passphrase);
-    if let Some(log_n) = work_factor {
-        recipient.set_work_factor(log_n);
-    }
+    let recipient = strength::recipient(passphrase, work_factor);
     let mut out = Vec::new();
     out.extend_from_slice(KEY_MAGIC);
     out.push(KEY_VERSION);
@@ -253,7 +251,7 @@ fn open_key_file(payload: &[u8], passphrase: SecretString) -> Result<KeyBundle> 
     if !decryptor.is_scrypt() {
         return Err(LyraError::Corrupted);
     }
-    let identity = age::scrypt::Identity::new(passphrase);
+    let identity = strength::identity(passphrase);
     let mut reader = decryptor.decrypt(iter::once(&identity as _))?;
     let mut body = Zeroizing::new(Vec::new());
     reader.read_to_end(&mut body).map_err(classify_read_error)?;

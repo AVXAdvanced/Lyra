@@ -29,12 +29,13 @@ fn main() -> Result<(), lyra::LyraError> {
 | `decrypt_package` | Extracts a package into a new folder. Returns a `DecryptReport` with file and folder counts, plus any files that couldn't be marked as downloaded. |
 | `encrypt_paths_with`, `decrypt_package_with` | The same, with a `Lock` / `Unlock`: a password, or keys (`Lock::Keys(vec![public_key])`, `Unlock::Keys(vec![secret_key])`). |
 | `decrypt_package_asking` | Like `decrypt_package_with`, but asks a callback whether to keep files that couldn't be marked as downloaded, before anything is put in place. |
+| `decrypt_package_watched` | Like `decrypt_package_asking`, for programs that can be closed meanwhile: it can be cancelled from another thread, and says which temporary folder it uses. `discard_unfinished` deletes that folder if the program was ended before it could. |
 | `package_kind` | Reads only the header and says whether a package needs a password or a key. |
 | `check_unlock` | Finds out whether a password or key opens a package, without extracting it. |
 | `SecretKey`, `PublicKey` | Generate keys, get fingerprints, and convert to and from recovery and public key text. |
 | `keys::export_key`, `keys::import_key` | Key files, encrypted with a passphrase. `keys::generate_passphrase` makes one. |
 | `release` | Signed update manifests: signing them, checking them and the public release keys. |
-| `EncryptOptions` | `overwrite` replaces an existing output file. `scrypt_work_factor` overrides the scrypt cost. |
+| `EncryptOptions` | `overwrite` replaces an existing output file. `scrypt_work_factor` overrides the scrypt cost. `cancel` stops it from another thread. |
 | `LyraError` | All error cases. Messages are written to be shown directly to users. |
 | `EXTENSION` | `"lyra"` |
 

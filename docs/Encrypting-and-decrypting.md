@@ -47,6 +47,6 @@ If some files can't be marked, Lyra lists them and asks before putting anything 
 ## While it runs
 
 - Packages are streamed, so a 50 GB folder does not need 50 GB of memory.
-- Lyra will not leave partial or incomplete output behind. A package is written to a hidden temp file and only renamed into place once it's complete. Extraction goes into a staging folder that's only renamed after the whole package has been verified.
+- Lyra will not leave partial or incomplete output behind. A package is written to a hidden temp file and only renamed into place once it's complete. Extraction goes into a hidden folder only you can open, and the files are only moved into place after the whole package has been verified. If you quit meanwhile, Lyra asks first and deletes what isn't finished; after a crash or a power cut it does so the next time it starts.
 - Files with the same name as the target package will not be overwritten. If `photos.lyra` already exists, the suggested name will change to `photos 2`, then `photos 3`, and so on. The same goes for extraction folders: if `photos` already exists, the contents go into `photos 2`.
 - Packages attempting to write outside of their folder are stopped and rejected (see [Security](Security.md)).

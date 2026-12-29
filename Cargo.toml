@@ -16,6 +16,8 @@ flate2 = "1.1.11"
 getrandom = "0.4.3"
 keyring = "4.2.0"
 rfd = "0.18.0"
+# timing how strong to make a password (src/strength.rs); already used by age
+scrypt = { version = "0.12.0", default-features = false }
 serde = { version = "1.0.229", features = ["derive"] }
 serde_json = "1.0.154"
 # release notes are Markdown (src/gui/notes.rs); already part of Slint's dependency tree

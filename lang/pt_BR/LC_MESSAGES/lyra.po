@@ -1571,6 +1571,9 @@ msgstr "{} foi baixado, mas não foi possível marcar os seguintes arquivos como
 msgid "Cancelled. The extracted files were deleted."
 msgstr "Cancelado. Os arquivos extraídos foram apagados."
 
+msgid "Cancelled."
+msgstr "Cancelado."
+
 msgid "Some files could not be marked"
 msgstr "Não foi possível marcar alguns arquivos"
 
@@ -1579,6 +1582,18 @@ msgstr "Cancelar e apagar"
 
 msgid "Keep files"
 msgstr "Manter arquivos"
+
+msgid "Quit Lyra?"
+msgstr "Fechar o Lyra?"
+
+msgid "Lyra is still working. If you quit now, the package in progress is cancelled and its unfinished files are deleted. Packages that are already done are kept."
+msgstr "O Lyra ainda está trabalhando. Se você fechar agora, o pacote em andamento será cancelado e os arquivos incompletos dele serão apagados. Os pacotes já concluídos são mantidos."
+
+msgid "Quit"
+msgstr "Fechar"
+
+msgid "Keep working"
+msgstr "Continuar"
 
 msgid "{n} package still requires a password."
 msgid_plural "{n} packages still require a password."

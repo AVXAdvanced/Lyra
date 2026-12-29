@@ -5,7 +5,10 @@
 use std::collections::HashMap;
 use std::ops::Range;
 
+use lyra::Watch;
+
 use super::*;
+use crate::gui::quitting::Unfinished;
 
 /// Which part of a job an entry is: the progress, from 0 to 1, at which it
 /// starts and is done.
@@ -96,9 +99,13 @@ impl Job {
     }
 
     /// `keep_unmarked` is asked about files that couldn't be marked as
-    /// downloaded: which package they're from, and which they are.
+    /// downloaded: which package they're from, and which they are. Setting
+    /// `cancel` ends the job, and the temporary folders of a decryption are
+    /// noted in `records` meanwhile, if there's such a folder.
     pub(super) fn run(
         self,
+        cancel: &Arc<AtomicBool>,
+        records: Option<&Path>,
         progress: &mut dyn FnMut(u64, u64),
         keep_unmarked: &mut dyn FnMut(&Path, &[PathBuf]) -> bool,
     ) -> Outcome {
@@ -107,12 +114,15 @@ impl Job {
                 let n = packs.len() as u64;
                 let (mut done, mut failed) = (Vec::new(), Vec::new());
                 for (k, pack) in packs.into_iter().enumerate() {
+                    if cancel.load(Ordering::Relaxed) {
+                        break;
+                    }
                     // each package is an equal share of the progress
                     let mut each = |d: u64, t: u64| {
                         let part = d.saturating_mul(1000).checked_div(t).unwrap_or(1000);
                         progress(k as u64 * 1000 + part, n * 1000);
                     };
-                    let options = EncryptOptions::default();
+                    let options = EncryptOptions { cancel: Some(cancel.clone()), ..Default::default() };
                     match lyra::encrypt_paths_with(&pack.inputs, &pack.output, copy_lock(&lock), &options, &mut each) {
                         Ok(r) => {
                             done.push(SealedPack {
@@ -136,7 +146,13 @@ impl Job {
                 let mut my_keys: Option<Vec<lyra::SecretKey>> = None;
                 let (mut done, mut failed) = (Vec::new(), Vec::new());
                 let mut before = 0;
+                let mut record = records.and_then(|folder| {
+                    Unfinished::start(folder).inspect_err(|e| eprintln!("lyra: could not record this job: {e}")).ok()
+                });
                 for (o, size) in packages.into_iter().zip(sizes) {
+                    if cancel.load(Ordering::Relaxed) {
+                        break;
+                    }
                     let unlock = match o.unlock {
                         Unlocker::Password(p) => Unlock::Password(p),
                         Unlocker::MyKeys(secrets, ids) => {
@@ -157,7 +173,13 @@ impl Job {
                     };
                     let mut each = |d: u64, _: u64| progress(before + d, total);
                     let mut keep = |files: &[PathBuf]| keep_unmarked(&o.package, files);
-                    match lyra::decrypt_package_asking(&o.package, &o.dest, unlock, &mut each, &mut keep) {
+                    let mut staging = |folder: &Path| {
+                        if let Some(Err(e)) = record.as_mut().map(|r| r.add(folder)) {
+                            eprintln!("lyra: could not record {}: {e}", folder.display());
+                        }
+                    };
+                    let watch = Watch { keep_unmarked: &mut keep, staging: &mut staging, cancel };
+                    match lyra::decrypt_package_watched(&o.package, &o.dest, unlock, &mut each, watch) {
                         Ok(r) => done.push((o.id, o.dest, r.files)),
                         Err(e) => failed.push((o.package, e)),
                     }
@@ -255,7 +277,7 @@ mod tests {
         std::os::unix::fs::symlink("real.txt", folder.join("link.txt")).unwrap();
         let pack = Pack { ids: vec![1], inputs: vec![folder], output: dir.path().join("out.lyra") };
         let job = Job::Encrypt { packs: vec![pack], lock: password() };
-        let Outcome::Sealed { done, failed } = job.run(&mut |_, _| {}, &mut |_, _| false) else { panic!() };
+        let Outcome::Sealed { done, failed } = job.run(&Arc::default(), None, &mut |_, _| {}, &mut |_, _| false) else { panic!() };
         assert!(failed.is_empty());
         assert_eq!(done[0].files, 1);
         assert_eq!(done[0].skipped.len(), 1);

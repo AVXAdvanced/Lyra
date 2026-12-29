@@ -5,6 +5,7 @@ src/
 ├── unpack.rs        decrypting: .lyra → age → tar → files, with safety checks
 ├── format.rs        the 5-byte header
 ├── keys.rs          keys, fingerprints, key files and generated passphrases
+├── strength.rs      how hard passwords are to guess: the cost of scrypt
 ├── progress.rs      byte counting for progress callbacks
 ├── error.rs         error types
 ├── release.rs       signed update manifests and the release public keys
@@ -23,6 +24,7 @@ src/
     ├── notes.rs     release notes: Markdown into blocks the Updates page shows
     ├── build_info.rs  the commit, compiler and libraries of this build
     ├── i18n.rs      translations for text made in Rust
+    ├── quitting.rs  stopping and cleaning up when Lyra quits during a job
     ├── dev.rs       development options (roundtrip tests)
     └── tour.rs      screenshot tour (debug builds only)
 ui/                  Slint files for every screen, plus the theme and fonts

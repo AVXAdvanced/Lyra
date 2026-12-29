@@ -1583,6 +1583,9 @@ msgstr "Пакет {} был скачан, но следующие файлы н
 msgid "Cancelled. The extracted files were deleted."
 msgstr "Отменено. Извлечённые файлы удалены."
 
+msgid "Cancelled."
+msgstr "Отменено."
+
 msgid "Some files could not be marked"
 msgstr "Не удалось пометить некоторые файлы"
 
@@ -1591,6 +1594,18 @@ msgstr "Удалить файлы"
 
 msgid "Keep files"
 msgstr "Оставить файлы"
+
+msgid "Quit Lyra?"
+msgstr "Закрыть Lyra?"
+
+msgid "Lyra is still working. If you quit now, the package in progress is cancelled and its unfinished files are deleted. Packages that are already done are kept."
+msgstr "Lyra ещё работает. Если закрыть её сейчас, обработка текущего пакета будет отменена, а его незавершённые файлы удалены. Уже готовые пакеты сохранятся."
+
+msgid "Quit"
+msgstr "Закрыть"
+
+msgid "Keep working"
+msgstr "Продолжить работу"
 
 msgid "{n} package still requires a password."
 msgid_plural "{n} packages still require a password."

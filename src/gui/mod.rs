@@ -10,6 +10,7 @@ mod install;
 mod key_screens;
 mod keys;
 mod notes;
+mod quitting;
 mod rollback;
 mod settings;
 mod updates;
@@ -30,7 +31,7 @@ use chrono::{DateTime, Datelike, Local, TimeZone, Weekday};
 use lyra::release::Importance;
 use lyra::{EXTENSION, EncryptOptions, Lock, LyraError, PackageKind, PublicKey, SecretString, Unlock};
 use slint::winit_030::{EventResult, WinitWindowAccessor, winit::event::WindowEvent};
-use slint::{ComponentHandle, Model, ModelRc, SharedString, VecModel};
+use slint::{CloseRequestResponse, ComponentHandle, Model, ModelRc, SharedString, VecModel};
 
 use history::{OpenError, Record, Store};
 use i18n::{tr, trc, trn};
@@ -394,6 +395,20 @@ pub fn run() -> Result<(), slint::PlatformError> {
         app.check_updates(CheckReason::Auto(Trigger::Opened));
     }
 
+    ui.window().on_close_requested(|| {
+        let mut response = CloseRequestResponse::HideWindow;
+        with_app(|app| response = app.close_requested());
+        response
+    });
+    ui.on_quit_confirmed(|| {
+        let _ = slint::quit_event_loop();
+    });
+    #[cfg(target_os = "macos")]
+    quitting::stop_job_at_exit();
+    if let Some(records) = quitting::Unfinished::folder().filter(|_| !tour_active()) {
+        thread::spawn(move || quitting::clean_up(&records));
+    }
+
     // Slint has no OS-level file drop yet, so listen to winit directly.
     ui.window().on_winit_window_event(|_window, event| {
         match event {
@@ -426,12 +441,24 @@ pub fn run() -> Result<(), slint::PlatformError> {
     first_run.window_ready();
     let result = ui.run();
     first_run.finish(result.is_ok());
+    quitting::stop_job();
     result
 }
 
 impl App {
     fn ui(&self) -> AppWindow {
         self.ui.upgrade().expect("UI outlives the app state")
+    }
+
+    /// Whether the window may close. Not without asking while a package is
+    /// being made or opened, but closing it again counts as the answer.
+    fn close_requested(&self) -> CloseRequestResponse {
+        let ui = self.ui();
+        if ui.get_phase() != Phase::Working || ui.get_quit_open() || tour_active() {
+            return CloseRequestResponse::HideWindow;
+        }
+        ui.set_quit_open(true);
+        CloseRequestResponse::KeepWindowShown
     }
 
     /// Looks for a newer release in the background. Automatic checks only
@@ -1182,6 +1209,7 @@ fn error_text(e: &LyraError) -> String {
             tr!("The package contains an unsafe item and was rejected: {}", entry)
         }
         LyraError::Declined => tr!("Cancelled. The extracted files were deleted."),
+        LyraError::Cancelled => tr!("Cancelled."),
         LyraError::NeedsKey => tr!("This package is locked with a key, not a password."),
         LyraError::NeedsPassword => tr!("This package is locked with a password, not a key."),
         LyraError::NoMatchingKey => tr!("None of your keys can open this package."),
@@ -1207,12 +1235,20 @@ fn human_bytes(n: u64) -> String {
     if i == 0 { format!("{n} B") } else { format!("{v:.1} {}", UNITS[i]) }
 }
 
+/// Explorer, by its full path. By name alone, a program called explorer.exe in
+/// Lyra's own folder would be started instead, and that can be Downloads.
+#[cfg(target_os = "windows")]
+fn explorer() -> PathBuf {
+    let windows = std::env::var_os("SystemRoot").map(PathBuf::from).filter(|p| p.is_absolute());
+    windows.unwrap_or_else(|| PathBuf::from(r"C:\Windows")).join("explorer.exe")
+}
+
 fn reveal_in_file_manager(path: &Path) {
     use std::process::Command;
     #[cfg(target_os = "macos")]
     let _ = Command::new("open").arg("-R").arg(path).spawn();
     #[cfg(target_os = "windows")]
-    let _ = Command::new("explorer").arg(format!("/select,{}", path.display())).spawn();
+    let _ = Command::new(explorer()).arg(format!("/select,{}", path.display())).spawn();
     #[cfg(all(unix, not(target_os = "macos")))]
     let _ = Command::new("xdg-open").arg(parent_of(path)).spawn();
 }
@@ -1248,7 +1284,7 @@ fn open_url(url: &str) {
     // Not `cmd /C start`: cmd would treat `&`, `|` and `^` in the URL or path
     // (e.g. a user folder named "Tom & Jerry") as commands.
     #[cfg(target_os = "windows")]
-    let _ = Command::new("explorer").arg(url).spawn();
+    let _ = Command::new(explorer()).arg(url).spawn();
     #[cfg(all(unix, not(target_os = "macos")))]
     let _ = Command::new("xdg-open").arg(url).spawn();
 }

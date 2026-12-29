@@ -1,9 +1,12 @@
 use std::fs;
+use std::io::Write;
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 
 use lyra::{EncryptOptions, LyraError, SecretString, decrypt_package, encrypt_paths};
 
-/// Low scrypt cost so tests run fast. Production uses age's ~1s default.
+/// Low scrypt cost so tests run fast. Production uses a cost that takes ~1s.
 fn opts() -> EncryptOptions {
     EncryptOptions { scrypt_work_factor: Some(4), ..Default::default() }
 }
@@ -187,7 +190,6 @@ fn symlinks_are_skipped_when_packing() {
 fn malicious_symlink_entry_is_rejected_on_unpack() {
     // Hand-craft a validly encrypted package whose tar contains a symlink,
     // as an attacker who knows the password could.
-    use std::io::Write;
     let t = tempfile::tempdir().unwrap();
     let mut tar_bytes = Vec::new();
     {
@@ -238,4 +240,177 @@ fn check_unlock_tries_a_password_without_extracting() {
     assert!(matches!(lyra::check_unlock(&pkg, &lyra::Unlock::Keys(vec![])), Err(LyraError::NeedsPassword)));
     // nothing was written next to it
     assert_eq!(fs::read_dir(t.path()).unwrap().count(), 2);
+}
+
+/// Makes a package by hand from a tar archive, with any contents.
+fn craft(pkg: &Path, cost: u8, fill: impl FnOnce(&mut tar::Builder<Vec<u8>>)) {
+    let mut tar = tar::Builder::new(Vec::new());
+    fill(&mut tar);
+    let mut file = fs::File::create(pkg).unwrap();
+    file.write_all(b"LYRA\x01").unwrap();
+    let mut recipient = age::scrypt::Recipient::new(pw("pw"));
+    recipient.set_work_factor(cost);
+    let mut out = age::Encryptor::with_recipients(std::iter::once(&recipient as _)).unwrap().wrap_output(file).unwrap();
+    out.write_all(&tar.into_inner().unwrap()).unwrap();
+    out.finish().unwrap();
+}
+
+#[cfg(unix)]
+fn entry(tar: &mut tar::Builder<Vec<u8>>, kind: tar::EntryType, name: &str, mode: u32, data: &[u8]) {
+    let mut header = tar::Header::new_gnu();
+    header.set_entry_type(kind);
+    header.set_mode(mode);
+    header.set_size(data.len() as u64);
+    tar.append_data(&mut header, name, data).unwrap();
+}
+
+/// tar would pack what's left of it and say nothing, and the package couldn't
+/// be opened.
+#[test]
+fn a_file_that_shrinks_while_it_is_packed_is_an_error() {
+    let t = tempfile::tempdir().unwrap();
+    let dir = t.path().join("docs");
+    fs::create_dir(&dir).unwrap();
+    let log = dir.join("a.log");
+    fs::write(&log, vec![7; 4 << 20]).unwrap();
+    fs::write(dir.join("important.txt"), b"keep me").unwrap();
+    let pkg = t.path().join("p.lyra");
+
+    let mut cut = false;
+    let result = encrypt_paths(&[dir], &pkg, pw("pw"), &opts(), &mut |done, _| {
+        if done > 1 << 20 && !cut {
+            cut = true;
+            fs::OpenOptions::new().write(true).open(&log).unwrap().set_len(2 << 20).unwrap();
+        }
+    });
+    assert!(cut);
+    assert!(matches!(result, Err(LyraError::InputChanged(p)) if p.ends_with("a.log")));
+    assert!(!pkg.exists());
+    assert_no_staging_dirs(t.path());
+}
+
+#[test]
+fn cancelling_leaves_nothing_behind() {
+    let t = tempfile::tempdir().unwrap();
+    let src = t.path().join("big.bin");
+    fs::write(&src, vec![1; 4 << 20]).unwrap();
+    let pkg = t.path().join("p.lyra");
+
+    let cancel = Arc::new(AtomicBool::new(false));
+    let options = EncryptOptions { cancel: Some(cancel.clone()), ..opts() };
+    let mut stop = |done: u64, _: u64| {
+        if done > 1 << 20 {
+            cancel.store(true, Ordering::Relaxed);
+        }
+    };
+    let result = encrypt_paths(std::slice::from_ref(&src), &pkg, pw("pw"), &options, &mut stop);
+    assert!(matches!(result, Err(LyraError::Cancelled)), "{result:?}");
+    assert!(!pkg.exists());
+    assert_no_staging_dirs(t.path());
+
+    enc(&[src], &pkg, "pw").unwrap();
+    cancel.store(false, Ordering::Relaxed);
+    let out = t.path().join("out");
+    let mut noted = None;
+    let watch = lyra::Watch {
+        keep_unmarked: &mut |_| true,
+        staging: &mut |dir| {
+            assert_eq!(fs::read_dir(dir).unwrap().count(), 0, "noted before there's anything in it");
+            noted = Some(dir.to_path_buf());
+        },
+        cancel: &cancel,
+    };
+    let unlock = lyra::Unlock::Password(pw("pw"));
+    let result = lyra::decrypt_package_watched(&pkg, &out, unlock, &mut stop, watch);
+    assert!(matches!(result, Err(LyraError::Cancelled)), "{result:?}");
+    assert!(!out.exists());
+    assert!(!noted.unwrap().exists());
+    assert_no_staging_dirs(t.path());
+}
+
+/// The cost age picks depends on how busy the computer is at that moment.
+#[test]
+fn passwords_are_never_weaker_than_the_minimum() {
+    let t = tempfile::tempdir().unwrap();
+    let src = t.path().join("note.txt");
+    fs::write(&src, b"hello").unwrap();
+    let pkg = t.path().join("note.lyra");
+    encrypt_paths(&[src], &pkg, pw("pw"), &EncryptOptions::default(), &mut noop).unwrap();
+
+    let bytes = fs::read(&pkg).unwrap();
+    let header = String::from_utf8_lossy(&bytes[5..200]).into_owned();
+    let stanza = header.lines().find(|l| l.starts_with("-> scrypt ")).unwrap();
+    let cost: u8 = stanza.rsplit(' ').next().unwrap().parse().unwrap();
+    assert!((18..=22).contains(&cost), "{cost}");
+}
+
+/// The memory it takes is up to whoever made the package. This one would take
+/// 8 GiB if it were tried; it's refused before that. Making one takes as much,
+/// so the number in the header is changed instead.
+#[test]
+fn a_package_that_takes_too_much_memory_is_refused() {
+    let t = tempfile::tempdir().unwrap();
+    let pkg = t.path().join("p.lyra");
+    craft(&pkg, 10, |_| {});
+    let bytes = fs::read(&pkg).unwrap();
+    let end = bytes.iter().enumerate().filter(|(_, b)| **b == b'\n').nth(1).unwrap().0;
+    assert_eq!(&bytes[end - 2..end], b"10");
+    let changed = |cost: &[u8]| [&bytes[..end - 2], cost, &bytes[end..]].concat();
+
+    fs::write(&pkg, changed(b"23")).unwrap();
+    assert!(matches!(dec(&pkg, &t.path().join("out"), "pw"), Err(LyraError::Crypto(_))));
+    // below the limit it's tried, and only then found to be wrong
+    fs::write(&pkg, changed(b"11")).unwrap();
+    assert!(matches!(dec(&pkg, &t.path().join("out"), "pw"), Err(LyraError::WrongPassphrase)));
+}
+
+#[cfg(unix)]
+#[test]
+fn a_package_cannot_make_files_everyone_can_change() {
+    use std::os::unix::fs::PermissionsExt;
+    let t = tempfile::tempdir().unwrap();
+    let pkg = t.path().join("p.lyra");
+    craft(&pkg, 2, |tar| {
+        entry(tar, tar::EntryType::Directory, "tools/", 0o777, b"");
+        entry(tar, tar::EntryType::Regular, "tools/run", 0o6777, b"#!/bin/sh\n");
+        entry(tar, tar::EntryType::Regular, "tools/private", 0o600, b"");
+    });
+    let out = t.path().join("out");
+    dec(&pkg, &out, "pw").unwrap();
+
+    // what the system gives a new folder
+    let usual = t.path().join("usual");
+    fs::create_dir(&usual).unwrap();
+    let mode = |p: &Path| fs::metadata(p).unwrap().permissions().mode() & 0o7777;
+    let usual = mode(&usual) & 0o777;
+    assert_eq!(mode(&out) & 0o777, usual);
+    assert_eq!(mode(&out.join("tools")) & 0o777, usual);
+    assert_eq!(mode(&out.join("tools/run")), usual);
+    assert_eq!(mode(&out.join("tools/private")), 0o600);
+}
+
+/// While it's extracted, nobody else can look inside; a package can't stop its
+/// own files from being deleted either.
+#[cfg(unix)]
+#[test]
+fn unfinished_files_are_private_and_always_deleted() {
+    use std::os::unix::fs::PermissionsExt;
+    let t = tempfile::tempdir().unwrap();
+    let pkg = t.path().join("p.lyra");
+    craft(&pkg, 2, |tar| {
+        entry(tar, tar::EntryType::Regular, "d/secret.txt", 0o400, b"secret");
+        entry(tar, tar::EntryType::Directory, "d/", 0o555, b"");
+        entry(tar, tar::EntryType::Symlink, "link", 0o777, b"");
+    });
+    let mut mode = 0;
+    let watch = lyra::Watch {
+        keep_unmarked: &mut |_| true,
+        staging: &mut |dir| mode = fs::metadata(dir).unwrap().permissions().mode() & 0o777,
+        cancel: &AtomicBool::new(false),
+    };
+    let unlock = lyra::Unlock::Password(pw("pw"));
+    let result = lyra::decrypt_package_watched(&pkg, &t.path().join("out"), unlock, &mut noop, watch);
+    assert!(matches!(result, Err(LyraError::UnsafeEntry(_))), "{result:?}");
+    assert_eq!(mode, 0o700);
+    assert_no_staging_dirs(t.path());
 }

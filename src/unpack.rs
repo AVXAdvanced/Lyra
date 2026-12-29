@@ -4,6 +4,7 @@ use std::fs::{self, File};
 use std::io::{self, BufRead, BufReader};
 use std::iter;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::AtomicBool;
 
 use age::secrecy::SecretString;
 
@@ -11,7 +12,13 @@ use crate::Unlock;
 use crate::downloaded;
 use crate::error::{LyraError, Result, classify_read_error};
 use crate::format;
-use crate::progress::{TrackedReader, Tracker};
+use crate::progress::{TrackedReader, Tracker, is_set};
+use crate::strength;
+
+/// What the folders that packages are extracted in are called, until they're done.
+const STAGING_PREFIX: &str = ".lyra-";
+/// Updates have folders of their own (`src/gui/install.rs`), which hold an app.
+const UPDATE_PREFIX: &str = ".lyra-update-";
 
 #[derive(Debug, Default, PartialEq, Eq)]
 pub struct DecryptReport {
@@ -63,13 +70,104 @@ pub fn decrypt_package_asking(
     progress: &mut dyn FnMut(u64, u64),
     keep_unmarked: &mut dyn FnMut(&[PathBuf]) -> bool,
 ) -> Result<DecryptReport> {
+    let watch = Watch { keep_unmarked, staging: &mut |_| {}, cancel: &AtomicBool::new(false) };
+    decrypt_package_watched(package, dest_dir, unlock, progress, watch)
+}
+
+/// What [`decrypt_package_watched`] asks and tells while it's working.
+pub struct Watch<'a> {
+    /// See [`decrypt_package_asking`].
+    pub keep_unmarked: &'a mut dyn FnMut(&[PathBuf]) -> bool,
+    /// Called with the temporary folder, while it's still empty. It's gone
+    /// again by the time the call returns, unless the program is ended
+    /// before that: then [`discard_unfinished`] removes it.
+    pub staging: &'a mut dyn FnMut(&Path),
+    /// Set this to true to stop from another thread. The result is then
+    /// [`LyraError::Cancelled`], and nothing is left behind.
+    pub cancel: &'a AtomicBool,
+}
+
+/// Like [`decrypt_package_asking`], for programs that can be closed meanwhile.
+pub fn decrypt_package_watched(
+    package: &Path,
+    dest_dir: &Path,
+    unlock: Unlock,
+    progress: &mut dyn FnMut(u64, u64),
+    watch: Watch,
+) -> Result<DecryptReport> {
+    let cancel = watch.cancel;
+    match decrypt(package, dest_dir, unlock, progress, watch) {
+        // whichever way it failed
+        Err(_) if is_set(Some(cancel)) => Err(LyraError::Cancelled),
+        result => result,
+    }
+}
+
+/// The temporary folder a package is extracted in; deleted when dropped. Only
+/// this user can look inside, so the files can't be seen (or changed) by
+/// anyone else before they're complete.
+struct Staging(PathBuf);
+
+impl Staging {
+    fn create(parent: &Path) -> io::Result<Self> {
+        let mut builder = tempfile::Builder::new();
+        builder.prefix(STAGING_PREFIX);
+        #[cfg(unix)]
+        builder.permissions(std::os::unix::fs::PermissionsExt::from_mode(0o700));
+        Ok(Self(builder.tempdir_in(parent)?.keep()))
+    }
+}
+
+impl Drop for Staging {
+    fn drop(&mut self) {
+        // tempfile's own clean-up stops at folders a package made read-only
+        let _ = downloaded::delete_tree(&self.0);
+    }
+}
+
+/// Deletes the temporary folder of an extraction that was cut short, as given
+/// to [`Watch::staging`]. Not an error if it's gone already. Anything that
+/// can't be such a folder is refused.
+pub fn discard_unfinished(staging: &Path) -> io::Result<()> {
+    let name = staging.file_name().and_then(|n| n.to_str()).unwrap_or_default();
+    if !name.starts_with(STAGING_PREFIX) || name.starts_with(UPDATE_PREFIX) {
+        return Err(io::ErrorKind::InvalidInput.into());
+    }
+    match fs::symlink_metadata(staging) {
+        Ok(meta) if meta.is_dir() => downloaded::delete_tree(staging),
+        Ok(_) => Err(io::ErrorKind::NotADirectory.into()),
+        Err(e) if e.kind() == io::ErrorKind::NotFound => Ok(()),
+        Err(e) => Err(e),
+    }
+}
+
+/// The permissions new files don't get on this system (the umask), going by
+/// `folder`, which was just made.
+#[cfg(unix)]
+fn withheld(folder: &Path) -> io::Result<u32> {
+    use std::os::unix::fs::PermissionsExt;
+    Ok(!fs::metadata(folder)?.permissions().mode() & 0o777)
+}
+
+#[cfg(not(unix))]
+fn withheld(_folder: &Path) -> io::Result<u32> {
+    Ok(0)
+}
+
+fn decrypt(
+    package: &Path,
+    dest_dir: &Path,
+    unlock: Unlock,
+    progress: &mut dyn FnMut(u64, u64),
+    watch: Watch,
+) -> Result<DecryptReport> {
     if dest_dir.exists() {
         return Err(LyraError::OutputExists(dest_dir.to_path_buf()));
     }
 
     let file = File::open(package)?;
     let total = file.metadata()?.len();
-    let mut tracker = Tracker::new(total, progress);
+    let mut tracker = Tracker::new(total, Some(watch.cancel), progress);
     let input = BufReader::new(TrackedReader::new(file, &mut tracker));
 
     let plaintext = unlock_stream(input, &unlock)?;
@@ -78,14 +176,25 @@ pub fn decrypt_package_asking(
         Some(p) if !p.as_os_str().is_empty() => p,
         _ => Path::new("."),
     };
-    let staging = tempfile::Builder::new().prefix(".lyra-").tempdir_in(parent)?;
+    let staging = Staging::create(parent)?;
+    (watch.staging)(&staging.0);
+    // What becomes `dest_dir`: a folder with the usual permissions, inside the
+    // private one.
+    let contents = staging.0.join("files");
+    fs::create_dir(&contents)?;
 
     let mut archive = tar::Archive::new(plaintext);
     archive.set_preserve_permissions(false);
     archive.set_overwrite(false);
+    // The permissions are up to whoever made the package. Like tar and unzip,
+    // don't let them make files that anyone on this computer can change.
+    archive.set_mask(withheld(&contents)?);
     let mut report = DecryptReport::default();
 
     for entry in archive.entries().map_err(classify_read_error)? {
+        if is_set(Some(watch.cancel)) {
+            return Err(LyraError::Cancelled);
+        }
         let mut entry = entry.map_err(classify_read_error)?;
         let name = entry.path().map_err(classify_read_error)?.display().to_string();
 
@@ -99,7 +208,7 @@ pub fn decrypt_package_asking(
         }
         // `unpack_in` refuses `..` components (returns false). It drops the root
         // of an absolute path, so that lands inside the staging folder too.
-        if !entry.unpack_in(staging.path()).map_err(classify_read_error)? {
+        if !entry.unpack_in(&contents).map_err(classify_read_error)? {
             return Err(LyraError::UnsafeEntry(name));
         }
     }
@@ -109,15 +218,13 @@ pub fn decrypt_package_asking(
     let mut rest = archive.into_inner();
     io::copy(&mut rest, &mut io::sink()).map_err(classify_read_error)?;
 
-    report.unmarked = downloaded::propagate(package, staging.path());
-    if !report.unmarked.is_empty() && !keep_unmarked(&report.unmarked) {
-        downloaded::delete_tree(&staging.keep())?;
+    report.unmarked = downloaded::propagate(package, &contents);
+    if !report.unmarked.is_empty() && !(watch.keep_unmarked)(&report.unmarked) {
+        downloaded::delete_tree(&staging.0)?;
         return Err(LyraError::Declined);
     }
 
-    let staged = staging.keep();
-    if let Err(e) = fs::rename(&staged, dest_dir) {
-        let _ = downloaded::delete_tree(&staged);
+    if let Err(e) = fs::rename(&contents, dest_dir) {
         return Err(if dest_dir.exists() {
             LyraError::OutputExists(dest_dir.to_path_buf())
         } else {
@@ -150,7 +257,7 @@ fn unlock_stream<R: BufRead>(mut input: R, unlock: &Unlock) -> Result<age::strea
     }
     match (version, unlock) {
         (format::VERSION_PASSWORD, Unlock::Password(passphrase)) => {
-            let identity = age::scrypt::Identity::new(passphrase.clone());
+            let identity = strength::identity(passphrase.clone());
             Ok(decryptor.decrypt(iter::once(&identity as _))?)
         }
         (format::VERSION_PASSWORD, Unlock::Keys(_)) => Err(LyraError::NeedsPassword),

@@ -23,6 +23,8 @@ export component Confirm inherits Rectangle {
     // Going ahead is the safe choice, so Escape picks it too, and a click
     // outside the panel does nothing.
     in property <bool> must-answer;
+    // a dialog is open on top; the keyboard goes back here when it closes
+    in property <bool> covered;
     callback confirm();
     callback cancel();
 
@@ -33,6 +35,12 @@ export component Confirm inherits Rectangle {
 
     changed open => {
         if self.open {
+            keys.focus();
+        }
+    }
+
+    changed covered => {
+        if self.open && !self.covered {
             keys.focus();
         }
     }
