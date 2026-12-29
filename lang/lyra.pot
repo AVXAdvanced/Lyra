@@ -1238,15 +1238,15 @@ msgid "Lyra does not encrypt symbolic links or special files. The following item
 msgstr ""
 
 #: ui/app.slint:1215
-msgid "Quit Lyra?"
+msgid "Close Lyra?"
 msgstr ""
 
 #: ui/app.slint:1217
-msgid "Lyra is still working. If you quit now, the package in progress is cancelled and its unfinished files are deleted. Packages that are already done are kept."
+msgid "Lyra is still working. If you close Lyra now, the package in progress is cancelled and its unfinished files are deleted. Packages that are already done are kept."
 msgstr ""
 
 #: ui/app.slint:1218
-msgid "Quit"
+msgid "Cancel & Close"
 msgstr ""
 
 #: ui/app.slint:1219

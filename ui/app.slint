@@ -1212,10 +1212,10 @@ export component AppWindow inherits Window {
         height: root.height;
         open: root.quit-open;
         cancel-default: true;
-        heading: @tr("Quit Lyra?");
+        heading: @tr("Close Lyra?");
         heading-color: Theme.amber;
-        message: @tr("Lyra is still working. If you quit now, the package in progress is cancelled and its unfinished files are deleted. Packages that are already done are kept.");
-        action: @tr("Quit");
+        message: @tr("Lyra is still working. If you close Lyra now, the package in progress is cancelled and its unfinished files are deleted. Packages that are already done are kept.");
+        action: @tr("Cancel & Close");
         cancel-text: @tr("Keep working");
         confirm => {
             root.quit-open = false;

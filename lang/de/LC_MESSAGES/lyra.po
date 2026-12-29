@@ -1583,14 +1583,14 @@ msgstr "Abbrechen & löschen"
 msgid "Keep files"
 msgstr "Dateien behalten"
 
-msgid "Quit Lyra?"
-msgstr "Lyra beenden?"
+msgid "Close Lyra?"
+msgstr "Lyra schließen?"
 
-msgid "Lyra is still working. If you quit now, the package in progress is cancelled and its unfinished files are deleted. Packages that are already done are kept."
-msgstr "Lyra arbeitet noch. Wenn Sie jetzt beenden, wird das aktuelle Paket abgebrochen und seine unfertigen Dateien werden gelöscht. Bereits fertige Pakete bleiben erhalten."
+msgid "Lyra is still working. If you close Lyra now, the package in progress is cancelled and its unfinished files are deleted. Packages that are already done are kept."
+msgstr "Lyra arbeitet noch. Wenn Sie Lyra jetzt schließen, wird das aktuelle Paket abgebrochen und seine unfertigen Dateien werden gelöscht. Bereits fertige Pakete bleiben erhalten."
 
-msgid "Quit"
-msgstr "Beenden"
+msgid "Cancel & Close"
+msgstr "Abbrechen & schließen"
 
 msgid "Keep working"
 msgstr "Weiterarbeiten"

@@ -1571,14 +1571,14 @@ msgstr "キャンセルして削除"
 msgid "Keep files"
 msgstr "ファイルを残す"
 
-msgid "Quit Lyra?"
+msgid "Close Lyra?"
 msgstr "Lyraを終了しますか？"
 
-msgid "Lyra is still working. If you quit now, the package in progress is cancelled and its unfinished files are deleted. Packages that are already done are kept."
+msgid "Lyra is still working. If you close Lyra now, the package in progress is cancelled and its unfinished files are deleted. Packages that are already done are kept."
 msgstr "Lyraはまだ処理中です。今終了すると、処理中のパッケージはキャンセルされ、未完了のファイルは削除されます。完了したパッケージはそのまま残ります。"
 
-msgid "Quit"
-msgstr "終了"
+msgid "Cancel & Close"
+msgstr "中止して終了"
 
 msgid "Keep working"
 msgstr "処理を続ける"

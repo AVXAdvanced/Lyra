@@ -1571,14 +1571,14 @@ msgstr "取消并删除"
 msgid "Keep files"
 msgstr "保留文件"
 
-msgid "Quit Lyra?"
-msgstr "退出 Lyra？"
+msgid "Close Lyra?"
+msgstr "关闭 Lyra？"
 
-msgid "Lyra is still working. If you quit now, the package in progress is cancelled and its unfinished files are deleted. Packages that are already done are kept."
-msgstr "Lyra 仍在处理中。如果现在退出，正在处理的加密包将被取消，其未完成的文件将被删除。已完成的加密包会保留。"
+msgid "Lyra is still working. If you close Lyra now, the package in progress is cancelled and its unfinished files are deleted. Packages that are already done are kept."
+msgstr "Lyra 仍在处理中。如果现在关闭 Lyra，正在处理的加密包将被取消，其未完成的文件将被删除。已完成的加密包会保留。"
 
-msgid "Quit"
-msgstr "退出"
+msgid "Cancel & Close"
+msgstr "取消并关闭"
 
 msgid "Keep working"
 msgstr "继续处理"

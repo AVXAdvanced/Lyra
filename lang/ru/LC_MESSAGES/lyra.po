@@ -1595,17 +1595,17 @@ msgstr "Удалить файлы"
 msgid "Keep files"
 msgstr "Оставить файлы"
 
-msgid "Quit Lyra?"
+msgid "Close Lyra?"
 msgstr "Закрыть Lyra?"
 
-msgid "Lyra is still working. If you quit now, the package in progress is cancelled and its unfinished files are deleted. Packages that are already done are kept."
+msgid "Lyra is still working. If you close Lyra now, the package in progress is cancelled and its unfinished files are deleted. Packages that are already done are kept."
 msgstr "Lyra ещё работает. Если закрыть её сейчас, обработка текущего пакета будет отменена, а его незавершённые файлы удалены. Уже готовые пакеты сохранятся."
 
-msgid "Quit"
+msgid "Cancel & Close"
 msgstr "Закрыть"
 
 msgid "Keep working"
-msgstr "Продолжить работу"
+msgstr "Продолжить"
 
 msgid "{n} package still requires a password."
 msgid_plural "{n} packages still require a password."
