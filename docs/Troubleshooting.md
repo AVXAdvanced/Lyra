@@ -1,12 +1,12 @@
 ## Messages
 
-If an operation fails, the strings go slack, the ones under the files it failed with turn red, and one of the error messages below will be displayed in the form. The list is kept in memory, so you can try again without re-adding every file or re-creating your groups. If a package can't be opened at all, because it's damaged or none of your keys fits, the form is replaced by the reason.
+If an operation fails, the strings go slack, the ones under the files it failed with turn red, and one of the error messages below will be displayed in a pop-up, or below the password if that's what is wrong. The same pop-up appears when you add a package that can't be opened. The list is kept in memory, so you can try again without re-adding every file or re-creating your groups.
 
 | Message | What it means |
 | --- | --- |
 | Incorrect password. | The password you entered isn't the one the package was locked with. The package has not been decrypted or edited. |
 | No key on this computer can open this package. | The package is locked with a key that isn't stored on this computer. Import the key it was locked with under **Keys → Transfer**, or ask the sender to lock it for your public key. |
-| Keys unavailable | Lyra couldn't read your keys from the system credential store. The error message in the form says why. See [Credential store problems](#credential-store-problems). |
+| Keys unavailable | Lyra couldn't read your keys from the system credential store. The pop-up says why. See [Credential store problems](#credential-store-problems). |
 | The package is damaged or has been tampered with. | The file was edited, cut short or corrupted after it was made. It cannot be decrypted. |
 | This is not a Lyra package. | The file doesn't start with Lyra's header, so it either belongs to a different program or is damaged at the very beginning. |
 | This package uses format version N, which this version of Lyra cannot open. | The package was created by a newer version of Lyra. Check the "Updates" page under "Settings" or the "Releases" section on AVXAdvanced/Lyra. |

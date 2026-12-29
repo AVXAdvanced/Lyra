@@ -43,8 +43,6 @@ export component Home inherits Rectangle {
     in property <bool> needs-password;
     in property <string> pkg-status;
     in property <string> blocked;
-    in property <string> blocked-why;
-    in property <bool> blocked-by-keys;
     in property <[LockChoice]> lock-choices;
     in property <string> lock-note;
     in property <string> action;
@@ -87,7 +85,7 @@ export component Home inherits Rectangle {
     callback encrypt-group(int);
     callback drag-items(int, length);
     callback drop-items(int);
-    callback go-keys(int);
+    callback go-keys();
 
     property <bool> empty: root.phase == Phase.idle;
     property <bool> working: root.phase == Phase.working;
@@ -356,6 +354,7 @@ export component Home inherits Rectangle {
                 opacity: self.presence * root.arrived * Math.clamp(1 - root.handover * 2.2, 0, 1);
                 visible: self.opacity > 0.01;
                 enabled: !root.working;
+                active: root.active;
                 decrypting: root.decrypting;
                 mixed: root.mixed;
                 encrypt-label: root.encrypt-label;
@@ -369,8 +368,6 @@ export component Home inherits Rectangle {
                 needs-password: root.needs-password;
                 pkg-status: root.pkg-status;
                 blocked: root.blocked;
-                blocked-why: root.blocked-why;
-                blocked-by-keys: root.blocked-by-keys;
                 lock-choices: root.lock-choices;
                 lock-note: root.lock-note;
                 action: root.action;
@@ -387,7 +384,7 @@ export component Home inherits Rectangle {
                 lock-toggled(i) => { root.lock-toggled(i); }
                 edited => { root.edited(); }
                 submit => { root.submit(); }
-                go-keys(page) => { root.go-keys(page); }
+                go-keys => { root.go-keys(); }
                 focus-form => { root.focus-form(); }
             }
         }

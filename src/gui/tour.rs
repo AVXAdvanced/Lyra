@@ -746,6 +746,8 @@ fn home_packages(steps: &mut Vec<Step>, dir: &Path, samples: &[PathBuf]) {
     wait(steps);
     steps.push((400, snap(dir, "h27-ringing")));
     steps.push((2600, snap(dir, "h27-one-failed")));
+    steps.push((100, Box::new(|ui| ui.set_confirm_open(false))));
+    steps.push((400, snap(dir, "h27-one-failed-closed")));
     steps.push((100, Box::new(|ui| ui.invoke_mode_changed(false))));
     steps.push((900, snap(dir, "h28-the-file-left")));
 }
@@ -804,7 +806,10 @@ fn home_blocked(steps: &mut Vec<Step>, dir: &Path, samples: &[PathBuf]) {
     let damaged = make_package(dir, "damaged", &samples[4..5]);
     let whole = fs::read(&damaged).expect("read the tour's package");
     fs::write(&damaged, &whole[..whole.len() / 2]).expect("damage the tour's package");
-    let clear = |_: &AppWindow| with_app(|app| app.clear());
+    let clear = |ui: &AppWindow| {
+        ui.set_confirm_open(false);
+        with_app(|app| app.clear());
+    };
 
     steps.push((400, stage(std::slice::from_ref(&not_one))));
     steps.push((1400, snap(dir, "h40-not-a-package")));
@@ -814,16 +819,39 @@ fn home_blocked(steps: &mut Vec<Step>, dir: &Path, samples: &[PathBuf]) {
     steps.push((100, Box::new(submit)));
     wait(steps);
     steps.push((2600, snap(dir, "h41-damaged")));
+    // it has the keyboard, not the password behind it
+    steps.push((100, Box::new(|ui| key(ui, Key::Escape.into()))));
+    steps.push((400, Box::new(|ui| {
+        assert!(!ui.get_confirm_open(), "Escape didn't close the pop-up");
+        assert!(ui.get_phase() == Phase::Staged, "Escape cleared the list instead");
+        key(ui, 'c'.into());
+    })));
+    steps.push((100, Box::new(|ui| assert_eq!(ui.get_password(), "c", "the password didn't get the keyboard back"))));
     steps.push((100, Box::new(clear)));
     steps.push((400, stage(std::slice::from_ref(&foreign))));
     steps.push((900, Box::new(submit)));
     wait(steps);
     steps.push((2600, snap(dir, "h42-no-matching-key")));
+    // Escape closes it, Enter in the form brings it back, and Enter in it
+    // goes to where a key is imported
+    steps.push((100, Box::new(|ui| key(ui, Key::Escape.into()))));
+    steps.push((400, Box::new(|ui| assert!(!ui.get_confirm_open(), "Escape didn't close the pop-up"))));
+    steps.push((100, snap(dir, "h42b-closed")));
+    steps.push((100, Box::new(|ui| key(ui, Key::Return.into()))));
+    steps.push((400, Box::new(|ui| {
+        assert!(ui.get_confirm_open(), "the pop-up didn't come back");
+        key(ui, Key::Return.into());
+    })));
+    steps.push((700, Box::new(|ui| assert_eq!((ui.get_confirm_open(), ui.get_tab(), ui.get_keys_page()), (false, 2, 2), "Keys didn't open"))));
+    steps.push((100, snap(dir, "h42c-open-keys")));
     steps.push((100, Box::new(clear)));
     steps.push((400, stage(&[not_one, foreign])));
     steps.push((1800, snap(dir, "h43-none-can-be-opened")));
     steps.push((100, stage(&samples[..1])));
     steps.push((900, snap(dir, "h44-with-a-file")));
+    steps.push((100, Box::new(|ui| ui.set_confirm_open(false))));
+    steps.push((400, snap(dir, "h44b-closed")));
+    steps.push((100, Box::new(submit)));
     steps.push((100, Box::new(|ui| ui.window().set_size(slint::LogicalSize::new(920.0, 580.0)))));
     steps.push((900, snap(dir, "h45-small")));
     steps.push((100, Box::new(|ui| ui.window().set_size(slint::LogicalSize::new(1040.0, 680.0)))));

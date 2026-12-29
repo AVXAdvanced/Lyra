@@ -28,6 +28,7 @@ pub(super) struct Ended {
     /// What to say about it, and what went wrong.
     text: String,
     problem: Option<Refusal>,
+    popup: Option<Popup>,
     /// What it made, or the first of them, for "Show in Finder".
     output: Option<PathBuf>,
     /// Links and special files left out of the packages.
@@ -42,9 +43,13 @@ impl App {
         if ui.get_phase() != Phase::Staged || self.state.borrow().home.checking {
             return;
         }
-        // the form already says why, and Enter doesn't change that
+        // trying changes nothing, so it only says why once more
         if !ui.get_blocked().is_empty() {
-            return ui.invoke_refused();
+            ui.invoke_refused();
+            for e in &mut self.state.borrow_mut().home.entries {
+                e.told = false;
+            }
+            return self.tell_blocked();
         }
         self.clear_error();
         let decrypt = self.state.borrow().home.decrypt;
@@ -224,6 +229,7 @@ impl App {
             ));
         }
         self.ui().invoke_focus_form();
+        self.tell_blocked();
     }
 
     /// Decrypts every package that can be opened; `password` is for the only
@@ -245,7 +251,7 @@ impl App {
                 }
                 (Some(PackageStatus::KeyUnchecked | PackageStatus::MyKey), _) => match &guard.keys {
                     Ok(ring) => Unlocker::MyKeys(ring.secrets.clone(), ring.key_ids()),
-                    Err(e) => return Err((Field::Stuck, tr!("Your keys are currently unavailable. {}", e))),
+                    Err(e) => return Err((Field::KeyStore, tr!("Your keys are currently unavailable. {}", e))),
                 },
                 _ => continue,
             };
@@ -259,7 +265,7 @@ impl App {
             return Err(if locked > 0 {
                 (Field::Password, tr!("Enter a password."))
             } else {
-                (Field::Stuck, tr!("None of these packages can be opened."))
+                (Field::General, tr!("None of these packages can be opened."))
             });
         }
         let caption = match packages.as_slice() {
@@ -389,7 +395,7 @@ impl App {
             }
             Outcome::Problem(detail) => {
                 ended.text = tr!("Keys unavailable");
-                ended.problem = Some((Field::Stuck, detail));
+                ended.problem = Some((Field::KeyStore, detail));
                 return ended;
             }
         };
@@ -399,16 +405,25 @@ impl App {
         for (path, _) in failed.iter().filter(|(_, e)| matches!(e, LyraError::NoMatchingKey)) {
             if let Some(e) = st.home.entries.iter_mut().find(|e| e.path == *path) {
                 e.package = Some(PackageStatus::NoKey(no_key_text()));
+                // the pop-up below does
+                e.told = true;
             }
         }
         drop(st);
 
         let nothing_done = ended.done.is_empty();
-        ended.problem = match failed.as_slice() {
-            [] => None,
-            [(_, LyraError::WrongPassphrase)] if nothing_done => Some((Field::Password, tr!("Incorrect password."))),
-            [(_, LyraError::NoMatchingKey)] if nothing_done => Some((Field::Stuck, no_key_text())),
-            [(_, e)] if nothing_done => Some((Field::Stuck, error_text(e))),
+        let heading = if decrypted { tr!("Decryption failed") } else { tr!("Encryption failed") };
+        let by_keys = !failed.is_empty() && failed.iter().all(|(_, e)| matches!(e, LyraError::NoMatchingKey));
+        match failed.as_slice() {
+            [] => {}
+            [(_, LyraError::WrongPassphrase)] if nothing_done => {
+                ended.problem = Some((Field::Password, tr!("Incorrect password.")));
+            }
+            [(_, e)] if nothing_done => {
+                let (heading, message) =
+                    if by_keys { (tr!("No matching key"), no_key_text()) } else { (heading, error_text(e)) };
+                ended.popup = Some(Popup { heading, message, details: String::new(), by_keys });
+            }
             many => {
                 let lines: Vec<String> =
                     many.iter().map(|(p, e)| format!("{}: {}", file_name(p), error_text(e))).collect();
@@ -418,9 +433,9 @@ impl App {
                 } else {
                     trn!("{n} could not be created:\n{}", "{n} could not be created:\n{}", many.len(), lines)
                 };
-                Some((Field::Stuck, text))
+                ended.popup = Some(Popup::with_list(heading, &text, by_keys));
             }
-        };
+        }
         ended
     }
 
@@ -428,7 +443,7 @@ impl App {
     /// leaves the list; what wasn't stays for a retry.
     fn settle(&self, ended: Ended) {
         let ui = self.ui();
-        let Ended { done, text, output, problem, skipped } = ended;
+        let Ended { done, text, output, problem, popup, skipped } = ended;
         let mut st = self.state.borrow_mut();
         let settings = st.settings.clone();
         let shares = std::mem::take(&mut st.home.shares);
@@ -467,6 +482,11 @@ impl App {
         if ui.get_phase() == Phase::Staged && ui.get_tab() == 0 {
             ui.invoke_focus_form();
         }
+        if let Some(popup) = popup {
+            self.pop_up(popup);
+        }
+        // found while a password was tried, just before this job
+        self.tell_blocked();
     }
 
     fn record_package(&self, made: &SealedPack) {
