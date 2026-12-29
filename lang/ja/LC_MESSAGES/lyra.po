@@ -505,23 +505,11 @@ msgstr[0] "{n}項目を暗号化"
 msgid "Show in Explorer"
 msgstr "エクスプローラーに表示"
 
-msgid "Decrypt {}"
-msgstr "{}を復号"
-
 msgid "The contents are extracted into a new folder. Existing files are not overwritten."
 msgstr "内容は新しいフォルダに展開されます。既存のファイルは上書きされません。"
 
-msgid "Enter the password used to encrypt this package. The contents go into a new folder, so nothing is overwritten."
-msgstr "このパッケージの暗号化に使ったパスワードを入力してください。内容は新しいフォルダに入るため、何も上書きされません。"
-
 msgid "Open folder"
 msgstr "フォルダを開く"
-
-msgid "Encrypt {}"
-msgstr "{}を暗号化"
-
-msgid "All items are packed into one .lyra file. If you lose the password or key, the files can't be recovered."
-msgstr "すべての項目が1つの.lyraファイルにまとめられます。パスワードや鍵をなくすと、ファイルは復元できません。"
 
 msgid "Encrypt"
 msgstr "暗号化"
@@ -574,37 +562,8 @@ msgstr "鍵を読み込み中"
 msgid "Locking with your keys"
 msgstr "鍵でロック中"
 
-msgid "Encrypted"
-msgstr "暗号化しました"
-
-msgid "{0} ({1}, {n} item)\nin {2}"
-msgid_plural "{0} ({1}, {n} items)\nin {2}"
-msgstr[0] "{0}（{1}、{n}項目）\n{2}内"
-
-msgid "Decrypted"
-msgstr "復号しました"
-
-msgid "{n} file extracted to\n{}"
-msgid_plural "{n} files extracted to\n{}"
-msgstr[0] "{n}個のファイルを展開しました：\n{}"
-
-msgid "Wrong password"
-msgstr "パスワードが違います"
-
 msgid "No matching key"
 msgstr "一致する鍵がありません"
-
-msgid "This package is damaged"
-msgstr "このパッケージは破損しています"
-
-msgid "Not a Lyra package"
-msgstr "Lyraのパッケージではありません"
-
-msgid "Couldn't finish"
-msgstr "完了できませんでした"
-
-msgid "The package is unchanged. Try again with the right password."
-msgstr "パッケージは変更されていません。正しいパスワードでもう一度お試しください。"
 
 msgid "No key on this computer can open this package. If the package was locked with a key from another computer, import that key on the Transfer page in Keys."
 msgstr "このコンピュータの鍵ではこのパッケージを開けません。別のコンピュータの鍵でロックされている場合は、「鍵」の「転送」ページでその鍵を読み込んでください。"
@@ -710,10 +669,6 @@ msgstr "完了"
 
 msgid "Try again"
 msgstr "再試行"
-
-msgid "{n} more in the list"
-msgid_plural "{n} more in the list"
-msgstr[0] "ほか{n}件"
 
 msgid "Drop or click to add more"
 msgstr "ドロップまたはクリックして追加"
@@ -1121,9 +1076,6 @@ msgstr "追加…"
 msgid "Clear all"
 msgstr "クリア"
 
-msgid "Staged"
-msgstr "準備中"
-
 msgid "Change…"
 msgstr "変更…"
 
@@ -1304,15 +1256,6 @@ msgstr "新しいバージョンがあります。インストール済みのバ
 msgid "Download Lyra {}"
 msgstr "Lyra {}をダウンロード"
 
-msgid "Lyra is in early development. Keep separate backups of important files. Lost or damaged packages cannot be recovered."
-msgstr "Lyraは開発の初期段階にあります。重要なファイルは別途バックアップしてください。失われたパッケージや破損したパッケージは復元できません。"
-
-msgid "Learn more…"
-msgstr "詳しく見る…"
-
-msgid "Version"
-msgstr "バージョン"
-
 msgid "Package format"
 msgstr "パッケージ形式"
 
@@ -1399,12 +1342,6 @@ msgstr "自分"
 
 msgid "Create a key in Keys"
 msgstr "「鍵」で鍵を作成"
-
-msgid "Show the files when done"
-msgstr "完了後にファイルを表示"
-
-msgid "Show the package when done"
-msgstr "完了後にパッケージを表示"
 
 msgid "Package name"
 msgstr "パッケージ名"

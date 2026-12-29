@@ -14,6 +14,7 @@ use super::*;
 use jobs::Share;
 use names::*;
 use submit::Ended;
+#[cfg(debug_assertions)] // for the debug tour
 pub(super) use submit::ask_unmarked;
 
 /// Which field of the form a problem belongs to; matches `Problem` in

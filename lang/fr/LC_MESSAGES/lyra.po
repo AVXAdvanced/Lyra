@@ -512,23 +512,11 @@ msgstr[1] "Chiffrer {n} éléments"
 msgid "Show in Explorer"
 msgstr "Afficher dans l’Explorateur"
 
-msgid "Decrypt {}"
-msgstr "Déchiffrer {}"
-
 msgid "The contents are extracted into a new folder. Existing files are not overwritten."
 msgstr "Le contenu est extrait dans un nouveau dossier. Les fichiers existants ne sont pas écrasés."
 
-msgid "Enter the password used to encrypt this package. The contents go into a new folder, so nothing is overwritten."
-msgstr "Saisissez le mot de passe utilisé pour chiffrer ce paquet. Le contenu est placé dans un nouveau dossier, rien n’est donc écrasé."
-
 msgid "Open folder"
 msgstr "Ouvrir le dossier"
-
-msgid "Encrypt {}"
-msgstr "Chiffrer {}"
-
-msgid "All items are packed into one .lyra file. If you lose the password or key, the files can't be recovered."
-msgstr "Tous les éléments sont regroupés dans un seul fichier .lyra. Si vous perdez le mot de passe ou la clé, les fichiers sont irrécupérables."
 
 msgid "Encrypt"
 msgstr "Chiffrer"
@@ -584,39 +572,8 @@ msgstr "Lecture de vos clés"
 msgid "Locking with your keys"
 msgstr "Verrouillage avec vos clés"
 
-msgid "Encrypted"
-msgstr "Chiffré"
-
-msgid "{0} ({1}, {n} item)\nin {2}"
-msgid_plural "{0} ({1}, {n} items)\nin {2}"
-msgstr[0] "{0} ({1}, {n} élément)\ndans {2}"
-msgstr[1] "{0} ({1}, {n} éléments)\ndans {2}"
-
-msgid "Decrypted"
-msgstr "Déchiffré"
-
-msgid "{n} file extracted to\n{}"
-msgid_plural "{n} files extracted to\n{}"
-msgstr[0] "{n} fichier extrait dans\n{}"
-msgstr[1] "{n} fichiers extraits dans\n{}"
-
-msgid "Wrong password"
-msgstr "Mot de passe incorrect"
-
 msgid "No matching key"
 msgstr "Aucune clé correspondante"
-
-msgid "This package is damaged"
-msgstr "Ce paquet est endommagé"
-
-msgid "Not a Lyra package"
-msgstr "Pas un paquet Lyra"
-
-msgid "Couldn't finish"
-msgstr "Impossible de terminer"
-
-msgid "The package is unchanged. Try again with the right password."
-msgstr "Le paquet n’a pas été modifié. Réessayez avec le bon mot de passe."
 
 msgid "No key on this computer can open this package. If the package was locked with a key from another computer, import that key on the Transfer page in Keys."
 msgstr "Aucune clé de cet ordinateur ne peut ouvrir ce paquet. Si le paquet a été verrouillé avec une clé d’un autre ordinateur, importez cette clé depuis la page Transfert de Clés."
@@ -722,11 +679,6 @@ msgstr "Terminé"
 
 msgid "Try again"
 msgstr "Réessayer"
-
-msgid "{n} more in the list"
-msgid_plural "{n} more in the list"
-msgstr[0] "{n} de plus dans la liste"
-msgstr[1] "{n} de plus dans la liste"
 
 msgid "Drop or click to add more"
 msgstr "Déposez ou cliquez pour en ajouter"
@@ -1136,9 +1088,6 @@ msgstr "Ajouter…"
 msgid "Clear all"
 msgstr "Tout retirer"
 
-msgid "Staged"
-msgstr "Préparés"
-
 msgid "Change…"
 msgstr "Modifier…"
 
@@ -1319,15 +1268,6 @@ msgstr "Une nouvelle version est disponible. La version installée est {}."
 msgid "Download Lyra {}"
 msgstr "Télécharger Lyra {}"
 
-msgid "Lyra is in early development. Keep separate backups of important files. Lost or damaged packages cannot be recovered."
-msgstr "Lyra en est à un stade précoce de développement. Conservez des sauvegardes séparées des fichiers importants. Les paquets perdus ou endommagés ne peuvent pas être récupérés."
-
-msgid "Learn more…"
-msgstr "En savoir plus…"
-
-msgid "Version"
-msgstr "Version"
-
 msgid "Package format"
 msgstr "Format de paquet"
 
@@ -1414,12 +1354,6 @@ msgstr "Vous"
 
 msgid "Create a key in Keys"
 msgstr "Créer une clé dans Clés"
-
-msgid "Show the files when done"
-msgstr "Afficher les fichiers une fois terminé"
-
-msgid "Show the package when done"
-msgstr "Afficher le paquet une fois terminé"
 
 msgid "Package name"
 msgstr "Nom du paquet"

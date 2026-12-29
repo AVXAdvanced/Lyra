@@ -61,89 +61,89 @@ msgstr ""
 msgid "The history file could not be deleted ({})."
 msgstr ""
 
-#: src/gui/home.rs:1157
+#: src/gui/home.rs:1158
 msgid "No key on this computer can open this package. If the package was locked with a key from another computer, import that key on the Transfer page in Keys."
 msgstr ""
 
-#: src/gui/home.rs:275
+#: src/gui/home.rs:276
 msgid "Choose files to stage"
 msgstr ""
 
-#: src/gui/home.rs:687 src/gui/home.rs:717
+#: src/gui/home.rs:688 src/gui/home.rs:718
 msgid "measuring…"
 msgstr ""
 
-#: src/gui/home.rs:688 src/gui/home.rs:718
+#: src/gui/home.rs:689 src/gui/home.rs:719
 msgid "{n} item, {}"
 msgid_plural "{n} items, {}"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/gui/home.rs:756
+#: src/gui/home.rs:757
 msgid "Encrypt {n} group"
 msgid_plural "Encrypt {n} groups"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/gui/home.rs:757
+#: src/gui/home.rs:758
 msgid "Encrypt {n} item"
 msgid_plural "Encrypt {n} items"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/gui/home.rs:760
+#: src/gui/home.rs:761
 msgid "Decrypt {n} package"
 msgid_plural "Decrypt {n} packages"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/gui/home.rs:785 src/gui/home.rs:791
+#: src/gui/home.rs:786 src/gui/home.rs:792
 msgid "The contents are extracted into a new folder. Existing files are not overwritten."
 msgstr ""
 
-#: src/gui/home.rs:787
+#: src/gui/home.rs:788
 msgid "This package is locked with a key. Lyra uses the matching key on this computer, and no password is required."
 msgstr ""
 
-#: src/gui/home.rs:789
+#: src/gui/home.rs:790
 msgid "The password is tried on every locked package. Each package is extracted into a new folder."
 msgstr ""
 
-#: src/gui/home.rs:798
+#: src/gui/home.rs:799
 msgid "Decrypt {0} of {1}"
 msgstr ""
 
-#: src/gui/home.rs:90
+#: src/gui/home.rs:91
 msgid "Password required"
 msgstr ""
 
-#: src/gui/home.rs:91
+#: src/gui/home.rs:92
 msgid "Unlocked"
 msgstr ""
 
-#: src/gui/home.rs:92
+#: src/gui/home.rs:93
 msgid "Opens with your key"
 msgstr ""
 
-#: src/gui/home.rs:94
+#: src/gui/home.rs:95
 msgid "Locked with a key"
 msgstr ""
 
-#: src/gui/home.rs:97 src/gui/home.rs:778 src/gui/home.rs:1132
+#: src/gui/home.rs:98 src/gui/home.rs:779 src/gui/home.rs:1133
 msgid "Cannot be opened"
 msgstr ""
 
-#: src/gui/home.rs:979
+#: src/gui/home.rs:980
 msgid "Only this person can open the package. You will not be able to open the package yourself."
 msgstr ""
 
-#: src/gui/home.rs:980
+#: src/gui/home.rs:981
 msgid "Only this {n} person can open the package. You will not be able to open the package yourself."
 msgid_plural "Only these {n} people can open the package. You will not be able to open the package yourself."
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/gui/home.rs:985
+#: src/gui/home.rs:986
 msgid "You and {n} other person can open the package."
 msgid_plural "You and {n} other people can open the package."
 msgstr[0] ""
@@ -220,7 +220,7 @@ msgid_plural "{n} packages still require a password."
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/gui/home/submit.rs:246 src/gui/home.rs:1042
+#: src/gui/home/submit.rs:246 src/gui/home.rs:1043
 msgid "Your keys are currently unavailable. {}"
 msgstr ""
 
@@ -272,15 +272,15 @@ msgid_plural "Extracted {n} packages into {}"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/gui/home/submit.rs:389 src/gui/home.rs:869 src/gui/home.rs:1130
+#: src/gui/home/submit.rs:389 src/gui/home.rs:870 src/gui/home.rs:1131
 msgid "Keys unavailable"
 msgstr ""
 
-#: src/gui/home/submit.rs:416 src/gui/home.rs:96 src/gui/home.rs:778 src/gui/home.rs:1132
+#: src/gui/home/submit.rs:416 src/gui/home.rs:97 src/gui/home.rs:779 src/gui/home.rs:1133
 msgid "No matching key"
 msgstr ""
 
-#: src/gui/home/submit.rs:424 src/gui/home.rs:1144
+#: src/gui/home/submit.rs:424 src/gui/home.rs:1145
 msgid ""
 "{n} could not be opened:\n"
 "{}"
@@ -1021,7 +1021,7 @@ msgstr ""
 msgid "Later"
 msgstr ""
 
-#: ui/app.slint:1035 ui/confirm.slint:231 ui/confirm.slint:390 ui/widgets.slint:438
+#: ui/app.slint:1035 ui/confirm.slint:231 ui/confirm.slint:390
 msgid "Close"
 msgstr ""
 
@@ -1497,7 +1497,7 @@ msgstr ""
 msgid "Hide"
 msgstr ""
 
-#: ui/form.slint:229 ui/history.slint:187 src/gui/home.rs:780 src/gui/home.rs:796
+#: ui/form.slint:229 ui/history.slint:187 src/gui/home.rs:781 src/gui/home.rs:797
 msgid "Decrypt"
 msgstr ""
 
@@ -1553,7 +1553,7 @@ msgstr ""
 msgid "If the password or key is lost, the files cannot be recovered."
 msgstr ""
 
-#: ui/form.slint:472 ui/settings.slint:798 ui/settings.slint:937 src/gui/home.rs:95
+#: ui/form.slint:472 ui/settings.slint:798 ui/settings.slint:937 src/gui/home.rs:96
 msgid "Checking…"
 msgstr ""
 
@@ -2419,7 +2419,7 @@ msgstr ""
 msgid "Download Lyra {}"
 msgstr ""
 
-#: ui/settings.slint:880 ui/widgets.slint:472
+#: ui/settings.slint:880 ui/widgets.slint:442
 msgid "Lyra {}"
 msgstr ""
 

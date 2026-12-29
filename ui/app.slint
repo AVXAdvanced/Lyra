@@ -801,7 +801,7 @@ export component AppWindow inherits Window {
 
     // An important update: a red banner beside the wordmark, until it's
     // installed. Clicking it opens Updates.
-    important-banner := Rectangle {
+    Rectangle {
         property <length> right-edge: build-tag.visible ? build-tag.x - 16px : root.width - 30px;
         x: wordmark.x + wordmark.width + 18px;
         y: wordmark.y + (wordmark.height - self.height) / 2;
