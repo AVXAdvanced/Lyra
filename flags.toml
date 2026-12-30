@@ -4,7 +4,7 @@
 updates = true
 
 # Marks an unstable build (beta, internal test): uses the logo and icons in assets/*_unstable.*.
-unstable = true
+unstable = false
 
 # Enables development options: the switch in General and the Development page.
-dev_options = true
+dev_options = false
