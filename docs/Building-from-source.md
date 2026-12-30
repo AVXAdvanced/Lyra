@@ -79,11 +79,10 @@ cargo run --example render_icon -- assets/lyra_mac.svg assets/lyra_mac.png
 cargo run --example render_icon -- assets/lyra_win_lin.svg assets/lyra_win_lin.ico
 ```
 
-`lyra_logo.png` is the full logo. **About** and **Updates** show it with a version number that Lyra draws in the same style (`src/gui/wordmark.rs`), from a smaller copy, `lyra_logo_small.png` (240 pixels wide). After changing the logo, render and resize it again:
+`lyra_logo.png` is the full logo. **About** and **Updates** show it with a version number that Lyra draws in the same style (`src/gui/wordmark.rs`). They draw it from `lyra_logo.svg`, so it's sharp at any size. After changing the logo, render the PNG again:
 
 ```bash
 cargo run --example render_icon -- assets/lyra_logo.svg assets/lyra_logo.png
-sips -Z 240 assets/lyra_logo.png --out assets/lyra_logo_small.png
 ```
 
 After changing the macOS icon, also copy the `Lyra.icns` that `scripts/macos-bundle.sh` makes from it (in `Lyra.app/Contents/Resources`) to `assets/lyra_mac.icns`. Only a Mac can make one, so that copy is what other systems use.
