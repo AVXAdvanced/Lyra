@@ -12,7 +12,7 @@ pub enum LyraError {
     #[error("input not found: {}", .0.display())]
     InputNotFound(PathBuf),
 
-    #[error("two inputs are both named {0:?}; rename one or put them in a folder")]
+    #[error("two inputs are both named {0:?}; rename one or put it in a folder")]
     DuplicateName(String),
 
     #[error("{} changed while it was being encrypted; try again", .0.display())]

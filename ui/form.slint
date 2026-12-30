@@ -261,7 +261,7 @@ export component LockForm inherits Rectangle {
             alignment: start;
 
             if root.several: Text {
-                text: @tr("Each group becomes a separate package with the name shown in the list. All packages are locked with the same method.");
+                text: @tr("Each group becomes its own package, named as in the list. They are all locked the same way.");
                 font-size: 13px;
                 color: Theme.bone-dim;
                 wrap: word-wrap;
@@ -402,7 +402,7 @@ export component LockForm inherits Rectangle {
                 spacing: 4px;
 
                 Text {
-                    text: @tr("People who can open the package");
+                    text: @tr("Who can open the package");
                     font-size: 13px;
                     color: Theme.bone-dim;
                 }
@@ -459,7 +459,7 @@ export component LockForm inherits Rectangle {
         y: go.y - self.height - (self.text == "" ? 0px : 12px);
         width: parent.width;
         height: self.text == "" ? 0px : self.preferred-height;
-        text: root.decrypting ? root.pkg-status : @tr("If the password or key is lost, the files cannot be recovered.");
+        text: root.decrypting ? root.pkg-status : @tr("If you lose the password or key, the files cannot be recovered.");
         font-size: 13px;
         color: Theme.bone-dim;
         wrap: word-wrap;

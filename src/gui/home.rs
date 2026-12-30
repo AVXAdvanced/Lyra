@@ -273,7 +273,7 @@ pub(super) fn connect(ui: &AppWindow) {
 }
 
 fn browse(folders: bool) {
-    let dialog = rfd::FileDialog::new().set_title(tr!("Choose files to stage"));
+    let dialog = rfd::FileDialog::new().set_title(tr!("Choose files"));
     #[cfg(target_os = "macos")]
     let picked = if folders { dialog.pick_folders() } else { dialog.pick_files_or_folders() };
     #[cfg(not(target_os = "macos"))]
@@ -783,13 +783,13 @@ impl App {
         }
         let note = match statuses.as_slice() {
             [PackageStatus::Locked | PackageStatus::Unlocked(_)] => {
-                tr!("The contents are extracted into a new folder. Existing files are not overwritten.")
+                tr!("The contents go into a new folder, so nothing is overwritten.")
             }
-            [_] => tr!("This package is locked with a key. Lyra uses the matching key on this computer, and no password is required."),
+            [_] => tr!("This package is locked with a key, so no password is needed."),
             _ if locked > 0 => {
-                tr!("The password is tried on every locked package. Each package is extracted into a new folder.")
+                tr!("The password is tried on every locked package. Each one gets its own folder.")
             }
-            _ => tr!("The contents are extracted into a new folder. Existing files are not overwritten."),
+            _ => tr!("The contents go into a new folder, so nothing is overwritten."),
         };
         ui.set_pkg_status(note.into());
         let ready = statuses.iter().filter(|s| s.ready()).count();
@@ -977,12 +977,7 @@ impl App {
         let others = targets.iter().filter(|t| t.checked && !t.mine).count();
         let note = match (mine, others) {
             (_, 0) => String::new(),
-            (0, 1) => tr!("Only this person can open the package. You will not be able to open the package yourself."),
-            (0, n) => trn!(
-                "Only this {n} person can open the package. You will not be able to open the package yourself.",
-                "Only these {n} people can open the package. You will not be able to open the package yourself.",
-                n
-            ),
+            (0, _) => tr!("You will not be able to open this package yourself."),
             (_, n) => trn!("You and {n} other person can open the package.", "You and {n} other people can open the package.", n),
         };
         drop(st);
@@ -1039,10 +1034,7 @@ impl App {
                     (id, status)
                 })
                 .collect(),
-            Err(e) => {
-                let why = tr!("Your keys are currently unavailable. {}", e);
-                asked.into_iter().map(|id| (id, PackageStatus::NoKey(why.clone()))).collect()
-            }
+            Err(e) => asked.into_iter().map(|id| (id, PackageStatus::NoKey(e.clone()))).collect(),
         };
         self.set_statuses(statuses);
         self.show_items();
@@ -1155,7 +1147,7 @@ impl Popup {
 }
 
 fn no_key_text() -> String {
-    tr!("No key on this computer can open this package. If the package was locked with a key from another computer, import that key on the Transfer page in Keys.")
+    tr!("None of your keys can open this package. If it was locked with a key from another computer, import that key under Keys › Transfer.")
 }
 
 #[cfg(test)]

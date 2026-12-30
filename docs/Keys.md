@@ -42,5 +42,5 @@ Send someone your public key with **Copy** or **Save…** (a `.lyrapub` file). T
 
 ## A package won't open
 
-- **No key on this computer can open this package**: import the key it was locked with under **Keys → Transfer**, or ask the sender to lock it for your public key.
+- **None of your keys can open this package**: import the key it was locked with under **Keys → Transfer**, or ask the sender to lock it for your public key.
 - **Keys unavailable**: Lyra couldn't read the credential store. See [Troubleshooting](Troubleshooting.md#credential-store-problems).

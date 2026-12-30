@@ -148,3 +148,17 @@ export struct LanguageRow {
     // e.g. "96% translated"; empty when it's complete
     note: string,
 }
+
+// Development: a screen, menu or message that opens in a window of its own
+// (src/gui/show.rs).
+export struct DevScreen {
+    // what LYRA_SHOW calls it, e.g. "wrong-password"
+    name: string,
+    // e.g. "Wrong password"
+    label: string,
+}
+
+export struct DevScreenGroup {
+    title: string,
+    screens: [DevScreen],
+}

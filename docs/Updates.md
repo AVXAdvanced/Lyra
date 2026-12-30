@@ -50,7 +50,7 @@ If there's a newer version that Lyra can't offer, it's shown above the newest on
 | Reason | What it means |
 | --- | --- |
 | The signature file or the update information is missing (amber) | The release may still be uploading. Check again later. |
-| Not compatible with this operating system (amber) | The release has no download for your system. The next one that does is offered as usual. |
+| Not available for your operating system (amber) | The release has no download for your system. The next one that does is offered as usual. |
 | The signature does not match (red) | The release may not come from Lyra's developer. **Do not download or install that version manually.** Lyra also warns you once about each such version, and the dot on the tabs is red. |
 
 ## Why you can trust an update

@@ -12,11 +12,17 @@ use slint::{ComponentHandle, Model};
 use super::i18n::{tr, trn};
 use super::{AppWindow, Phase, Theme, WebPage, with_app};
 
-type Step = (u64, Box<dyn FnOnce(&AppWindow)>);
+pub type Step = (u64, Box<dyn FnOnce(&AppWindow)>);
 
 /// Where the running tour, whichever it is, keeps its files.
 fn folder() -> Option<PathBuf> {
-    ["LYRA_TOUR", "LYRA_TOUR_HOME", "LYRA_TOUR_GROUPS"].iter().find_map(std::env::var_os).map(PathBuf::from)
+    show_folder()
+        .or_else(|| ["LYRA_TOUR", "LYRA_TOUR_HOME", "LYRA_TOUR_GROUPS"].iter().find_map(std::env::var_os).map(PathBuf::from))
+}
+
+/// The same for a single screen (show.rs), if one is asked for.
+pub fn show_folder() -> Option<PathBuf> {
+    std::env::var_os("LYRA_SHOW").map(|_| std::env::temp_dir().join("lyra-show"))
 }
 
 /// The tour's throwaway history key: one per run, so reopening works.
@@ -106,7 +112,7 @@ pub fn start_if_requested() {
             with_app(|app| {
                 app.history_opened(Err(super::history::OpenError::NoKeychain {
                     reason: super::i18n::tr!(
-                        "Lyra was not granted access to {}, which stores the key for your history.",
+                        "Lyra was not given access to {}, which stores the key for your history.",
                         super::history::key_store()
                     ),
                     detail: "Couldn't access platform secure storage: User interaction is not allowed. (-25308)".into(),
@@ -333,7 +339,7 @@ pub fn start_if_requested() {
         (600, Box::new(snap("15b7-installing", &dir))),
         (100, Box::new(|ui| {
             ui.set_install_step(5);
-            ui.set_install_error(tr!("The update was not installed because the download does not match the signed release.").into());
+            ui.set_install_error(tr!("The download does not match the signed release.").into());
             ui.set_install_fallback(true);
         })),
         (500, Box::new(snap("15b8-install-failed", &dir))),
@@ -539,7 +545,7 @@ fn wait(steps: &mut Vec<Step>) {
     steps.push((100, Box::new(|_| WAITING.set(true))));
 }
 
-fn run_steps(mut steps: Vec<Step>) {
+pub fn run_steps(mut steps: Vec<Step>) {
     if steps.is_empty() {
         return;
     }
@@ -587,12 +593,12 @@ fn snap(dir: &Path, name: &str) -> Box<dyn FnOnce(&AppWindow)> {
     Box::new(move |ui| save_snapshot(ui, &path))
 }
 
-fn stage(paths: &[PathBuf]) -> Box<dyn FnOnce(&AppWindow)> {
+pub fn stage(paths: &[PathBuf]) -> Box<dyn FnOnce(&AppWindow)> {
     let paths = paths.to_vec();
     Box::new(move |_| with_app(|app| app.stage(paths)))
 }
 
-fn passwords(ui: &AppWindow) {
+pub fn passwords(ui: &AppWindow) {
     ui.set_password("correct horse".into());
     ui.set_confirm("correct horse".into());
 }
@@ -864,7 +870,7 @@ fn home_blocked(steps: &mut Vec<Step>, dir: &Path, samples: &[PathBuf]) {
 }
 
 /// A package locked with "correct horse".
-fn make_package(dir: &Path, name: &str, inputs: &[PathBuf]) -> PathBuf {
+pub fn make_package(dir: &Path, name: &str, inputs: &[PathBuf]) -> PathBuf {
     let package = dir.join("samples").join(format!("{name}.lyra"));
     let password = lyra::Lock::Password("correct horse".to_string().into());
     lyra::encrypt_paths_with(inputs, &package, password, &Default::default(), &mut |_, _| {})
@@ -969,7 +975,7 @@ fn key(ui: &AppWindow, text: slint::SharedString) {
     ui.window().dispatch_event(WindowEvent::KeyReleased { text });
 }
 
-fn make_samples(dir: &Path) -> std::io::Result<Vec<PathBuf>> {
+pub fn make_samples(dir: &Path) -> std::io::Result<Vec<PathBuf>> {
     let root = dir.join("samples");
     let _ = fs::remove_dir_all(&root);
     fs::create_dir_all(root.join("Holiday photos/2026"))?;
@@ -996,7 +1002,7 @@ fn make_samples(dir: &Path) -> std::io::Result<Vec<PathBuf>> {
 static WRITING: std::sync::Mutex<Vec<std::thread::JoinHandle<()>>> = std::sync::Mutex::new(Vec::new());
 
 /// Written in the background, so the next one of a film isn't held up.
-fn save_snapshot(ui: &AppWindow, path: &Path) {
+pub fn save_snapshot(ui: &AppWindow, path: &Path) {
     let Ok(buf) = ui.window().take_snapshot() else {
         eprintln!("snapshot failed: {}", path.display());
         return;
@@ -1006,7 +1012,7 @@ fn save_snapshot(ui: &AppWindow, path: &Path) {
 }
 
 /// The end of a tour, once every snapshot is there.
-fn finish() {
+pub fn finish() {
     for writing in WRITING.lock().unwrap().drain(..) {
         let _ = writing.join();
     }

@@ -378,7 +378,7 @@ export component HistoryPage inherits Rectangle {
             if root.entries.length == 0: Notice {
                 padding-top: 72px;
                 heading: @tr("No matches");
-                body: @tr("No history entries match \u{201c}{}\u{201d}.", root.query);
+                body: @tr("Nothing in your history matches \u{201c}{}\u{201d}.", root.query);
             }
 
             Text {
@@ -405,10 +405,10 @@ export component HistoryPage inherits Rectangle {
             : root.state == 4 ? @tr("History could not be read")
             : @tr("No packages yet");
         body: root.state == 0 ? ""
-            : root.state == 2 ? @tr("Turn on history in Settings to keep a list of the packages you create.")
-            : root.state == 3 ? @tr("{} New packages will not be recorded until this issue is resolved. Encryption and decryption are not affected.", root.error)
-            : root.state == 4 ? @tr("The history key is missing or the file is damaged. Starting over deletes the old list. Your packages are not affected.")
-            : @tr("Encrypted packages appear here. The list is encrypted and can only be read on this computer.");
+            : root.state == 2 ? @tr("Turn it on in Settings to keep a list of the packages you create.")
+            : root.state == 3 ? @tr("{} Until this is fixed, new packages are not recorded. Encrypting and decrypting still work.", root.error)
+            : root.state == 4 ? @tr("The key is missing or the file is damaged. Starting over deletes the old list, but not your packages.")
+            : @tr("Packages you create are listed here. The list is encrypted and can only be read on this computer.");
         detail: root.state == 3 ? root.error-detail : "";
         tone: root.state == 4 ? Theme.brick : Theme.bone;
 

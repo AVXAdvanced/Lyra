@@ -58,6 +58,18 @@ LYRA_TOUR=./tour cargo run
 
 Screenshots are saved as `.bmp` files in `./tour`. The tour creates its own sample files and uses a temporary history key, so your real history and keychain are not touched.
 
+## Opening a single screen
+
+Debug builds can also open one screen, menu or message with sample data and leave it open:
+
+```bash
+LYRA_SHOW=list cargo run            # prints every name
+LYRA_SHOW=encrypting cargo run
+LYRA_SHOW=encrypting:99 cargo run   # at another percentage
+```
+
+The same screens have buttons under **Open a screen** on the **Development** page in Settings; each opens in a second Lyra window. Jobs in progress are only pretended. Your real settings, history and keys are not touched. With `LYRA_SHOW_SAVE=<file.bmp>`, Lyra saves a screenshot and quits.
+
 ## Icons and logo
 
 The icons are in `assets/`: `lyra_mac.svg` is the macOS app icon, drawn on its own rounded tile as macOS expects, and `lyra_win_lin.svg` is the icon on Windows and Linux, used for the window and for the Windows executable. macOS needs a PNG and the Windows executable an ICO, so after changing an SVG, render it again:

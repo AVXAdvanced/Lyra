@@ -17,6 +17,8 @@ mod updates;
 mod wordmark;
 #[cfg(debug_assertions)]
 mod tour;
+#[cfg(debug_assertions)]
+mod show;
 
 use std::cell::RefCell;
 use std::fs;
@@ -182,6 +184,9 @@ fn with_app(f: impl FnOnce(&Rc<App>)) {
 }
 
 pub fn run() -> Result<(), slint::PlatformError> {
+    #[cfg(debug_assertions)]
+    show::check_name();
+
     // Started by "Run roundtrip tests": run them before the window opens.
     let roundtrip = dev::requested().then(dev::run_roundtrip);
 
@@ -373,6 +378,8 @@ pub fn run() -> Result<(), slint::PlatformError> {
             app.set_language(setting);
         })
     });
+    #[cfg(debug_assertions)]
+    show::connect(&ui);
     ui.on_run_roundtrip(|| {
         with_app(|app| app.save_settings());
         match dev::relaunch_for_roundtrip() {
@@ -436,6 +443,7 @@ pub fn run() -> Result<(), slint::PlatformError> {
         tour::start_if_requested();
         tour::start_home_if_requested();
         tour::start_groups_if_requested();
+        show::start_if_requested();
     }
 
     first_run.window_ready();
@@ -605,7 +613,6 @@ impl App {
             None => 0,
         };
         let last = match st.update_record.checked_at {
-            _ if state == 1 => tr!("checking now…"),
             0 => tr!("never"),
             at => last_checked_text(at, Local::now()),
         };
@@ -682,7 +689,7 @@ impl App {
         ui.set_install_open(true);
         // restarting would cut short a package being sealed or opened
         if ui.get_phase() == Phase::Working {
-            self.install_failed(tr!("Lyra is currently encrypting or decrypting. Try again when the operation is complete."), false);
+            self.install_failed(tr!("Lyra is still encrypting or decrypting. Try again when it has finished."), false);
             return;
         }
         let cancel = Arc::new(AtomicBool::new(false));
@@ -708,12 +715,12 @@ impl App {
             return; // keeps saying "Cancelling…"
         }
         let (index, detail) = match step {
-            install::Step::Preparing => (0, tr!("Verifying the release signature…")),
+            install::Step::Preparing => (0, tr!("Checking the signature…")),
             install::Step::Downloading { done, total } => {
                 ui.set_install_progress(if total == 0 { 0.0 } else { done as f32 / total as f32 });
                 (1, tr!("{0} of {1}", human_bytes(done), human_bytes(total)))
             }
-            install::Step::Verifying => (2, tr!("Verifying the download…")),
+            install::Step::Verifying => (2, tr!("Checking the download…")),
             install::Step::Installing => (3, tr!("Replacing the previous version…")),
         };
         ui.set_install_step(index);
@@ -725,11 +732,12 @@ impl App {
             Ok(installed) => {
                 let ui = self.ui();
                 ui.set_install_step(4);
-                ui.set_install_detail(tr!("Lyra will reopen shortly.").into());
+                ui.set_install_detail(SharedString::new());
                 self.save_settings();
                 if let Err(e) = install::relaunch(&installed) {
                     eprintln!("lyra: could not relaunch after updating: {e}");
-                    self.install_failed(tr!("Lyra was updated. Quit and reopen Lyra to use the new version."), false);
+                    self.install_failed(tr!("The update is installed. Quit Lyra and open it again to use it."), false);
+                    ui.set_install_step(6);
                     return;
                 }
                 // long enough to read "Restarting"
@@ -742,7 +750,7 @@ impl App {
                 self.ui().set_install_open(false);
             }
             Err(install::Error::NotWritable) => self.install_went_wrong(
-                tr!("Lyra cannot be updated automatically in the current installation folder. Download the update and install the new version manually."),
+                tr!("Lyra cannot update itself in the folder it is installed in. Download the update and install it yourself."),
             ),
             Err(install::Error::Failed(e)) => self.install_went_wrong(e),
         }
@@ -929,8 +937,8 @@ impl App {
             .collect();
         let system_note = match (i18n::system_language(), sys_locale::get_locale()) {
             (Some(code), _) => tr!("Your system language is {}.", i18n::name_of(code)),
-            (None, Some(locale)) => tr!("Lyra is not available in your system language ({}). English is used instead.", locale),
-            (None, None) => tr!("Your system language could not be determined. English is used instead."),
+            (None, Some(locale)) => tr!("Lyra is not available in your system language ({}), so English is used.", locale),
+            (None, None) => tr!("Your system language could not be determined, so English is used."),
         };
         let name = i18n::name_of(current);
         ui.set_language_name(if follow { tr!("{}, matching the system", name) } else { name.to_string() }.into());
@@ -1124,7 +1132,7 @@ fn open_keyring() -> Result<Keyring, String> {
         return Keyring::open(path, Secrets::memory());
     }
     let path = Keyring::default_path()
-        .ok_or_else(|| tr!("No folder for storing the key list is available on this system."))?;
+        .ok_or_else(|| tr!("Lyra could not find a folder for the key list."))?;
     Keyring::open(path, Secrets::System)
 }
 
@@ -1192,14 +1200,14 @@ fn error_text(e: &LyraError) -> String {
         LyraError::NoInputs => tr!("There is nothing to encrypt."),
         LyraError::InputNotFound(p) => tr!("{} could not be found.", display_path(p)),
         LyraError::DuplicateName(name) => {
-            tr!("Two items are named \u{201c}{}\u{201d}. Rename one of them, or place them in a folder.", name)
+            tr!("Two items are named \u{201c}{}\u{201d}. Rename one, or put it in a folder.", name)
         }
-        LyraError::InputChanged(p) => tr!("{} was modified during encryption. Try again.", display_path(p)),
+        LyraError::InputChanged(p) => tr!("{} changed while it was being encrypted. Try again.", display_path(p)),
         LyraError::OutputExists(p) => tr!("{} already exists.", display_path(p)),
         LyraError::EmptyPassphrase => tr!("The password cannot be empty."),
         LyraError::NotAPackage => tr!("This is not a Lyra package."),
         LyraError::UnsupportedVersion(v) => {
-            tr!("This package uses format version {}, which this version of Lyra cannot open.", v)
+            tr!("This package was created by a newer version of Lyra (format {}). Update Lyra to open it.", v)
         }
         LyraError::WrongPassphrase => tr!("Incorrect password."),
         LyraError::Corrupted => tr!("The package is damaged or has been tampered with."),
@@ -1213,14 +1221,14 @@ fn error_text(e: &LyraError) -> String {
         LyraError::NeedsKey => tr!("This package is locked with a key, not a password."),
         LyraError::NeedsPassword => tr!("This package is locked with a password, not a key."),
         LyraError::NoMatchingKey => tr!("None of your keys can open this package."),
-        LyraError::NoRecipients => tr!("Select at least one key to lock the package with."),
+        LyraError::NoRecipients => tr!("Select at least one key."),
         LyraError::InvalidKey => tr!("This is not a valid key."),
         LyraError::NotAKeyFile => tr!("This is not a Lyra key file."),
         LyraError::UnsupportedKeyFile(v) => {
-            tr!("This key file uses version {}, which this version of Lyra cannot open.", v)
+            tr!("This key file was created by a newer version of Lyra (format {}). Update Lyra to open it.", v)
         }
         LyraError::Crypto(detail) => tr!("Encryption error: {}", detail),
-        LyraError::Io(err) => tr!("Input/output error: {}", err),
+        LyraError::Io(err) => tr!("File error: {}", err),
     }
 }
 
@@ -1391,10 +1399,10 @@ fn mock_updates(ui: &AppWindow) -> Option<Found> {
     (latest.is_some() || blocked.is_some()).then_some(Found { latest, blocked, complete: true })
 }
 
-/// The debug tour runs offline: no automatic update checks.
+/// The debug tour, or a single screen of it (show.rs), runs offline: no automatic update checks.
 fn tour_active() -> bool {
     cfg!(debug_assertions)
-        && ["LYRA_TOUR", "LYRA_TOUR_HOME", "LYRA_TOUR_GROUPS"].iter().any(|name| std::env::var_os(name).is_some())
+        && ["LYRA_TOUR", "LYRA_TOUR_HOME", "LYRA_TOUR_GROUPS", "LYRA_SHOW"].iter().any(|name| std::env::var_os(name).is_some())
 }
 
 /// "Today, 14:02", "Yesterday, 09:15", "Monday, 18:40", "3 Mar", "3 Mar 2025".

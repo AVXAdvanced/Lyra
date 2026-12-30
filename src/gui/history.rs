@@ -106,7 +106,7 @@ impl Store {
     /// time, both the key and an empty history are created.
     pub fn open() -> Result<Self, OpenError> {
         let path = Self::default_path().ok_or_else(|| OpenError::NoKeychain {
-            reason: tr!("No folder for storing the history is available on this system."),
+            reason: tr!("Lyra could not find a folder for the history."),
             detail: String::new(),
         })?;
         let entry = keychain_entry(KEYCHAIN_ACCOUNT)?;
@@ -298,7 +298,7 @@ fn keychain_error(e: keyring::Error) -> OpenError {
     let e = keychain_cause(&e);
     let reason = match e {
         keyring::Error::NoStorageAccess(_) => {
-            tr!("Lyra was not granted access to {}, which stores the key for your history.", key_store())
+            tr!("Lyra was not given access to {}, which stores the key for your history.", key_store())
         }
         keyring::Error::PlatformFailure(_) => {
             tr!("Lyra could not open {}, which stores the key for your history.", key_store())
@@ -314,7 +314,7 @@ fn delete_key() -> Result<(), String> {
         let entry = keyring::Entry::new(KEYCHAIN_SERVICE, account).map_err(|e| keychain_cause(&e).to_string())?;
         match entry.delete_credential() {
             Ok(()) | Err(keyring::Error::NoEntry) => {}
-            Err(e) => return Err(tr!("The history key could not be removed from the keychain ({}).", e)),
+            Err(e) => return Err(format!("could not remove the history key from the keychain: {e}")),
         }
     }
     Ok(())
@@ -324,7 +324,7 @@ fn remove_file(path: &Path) -> Result<(), String> {
     match fs::remove_file(path) {
         Ok(()) => Ok(()),
         Err(e) if e.kind() == io::ErrorKind::NotFound => Ok(()),
-        Err(e) => Err(tr!("The history file could not be deleted ({}).", e)),
+        Err(e) => Err(format!("could not delete the history file: {e}")),
     }
 }
 

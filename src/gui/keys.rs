@@ -101,7 +101,7 @@ impl Secrets {
         };
         SecretKey::from_recovery(&text)
             .map(Some)
-            .map_err(|_| tr!("A key in {} is damaged and cannot be used.", key_store()))
+            .map_err(|_| tr!("A key in this computer's keychain is damaged and cannot be used."))
     }
 
     /// Every key in `ids` that's still there.
@@ -137,7 +137,7 @@ fn keychain_error(e: keyring::Error) -> String {
     let e = keychain_cause(&e);
     match e {
         keyring::Error::NoStorageAccess(_) => {
-            tr!("Lyra was not granted access to {0}, which stores your keys ({1}).", key_store(), e)
+            tr!("Lyra was not given access to {0}, which stores your keys ({1}).", key_store(), e)
         }
         _ => tr!("Lyra could not use {0}, which stores your keys ({1}).", key_store(), e),
     }

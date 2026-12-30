@@ -121,7 +121,7 @@ impl App {
             [one] => tr!("Encrypting {}", describe_counts(&one.inputs)),
             many => trn!("Creating {n} package", "Creating {n} packages", many.len()),
         };
-        let prep = if with_keys { tr!("Locking with your keys") } else { tr!("Deriving key from password") };
+        let prep = if with_keys { tr!("Preparing") } else { tr!("Deriving key from password") };
         self.start(Job::Encrypt { packs, lock }, caption, prep);
         Ok(())
     }
@@ -214,8 +214,8 @@ impl App {
                     tr!("Incorrect password.")
                 } else {
                     trn!(
-                        "{n} package still requires a password.",
-                        "{n} packages still require a password.",
+                        "{n} package still needs a password.",
+                        "{n} packages still need a password.",
                         locked
                     )
                 },
@@ -244,7 +244,7 @@ impl App {
                 }
                 (Some(PackageStatus::KeyUnchecked | PackageStatus::MyKey), _) => match &guard.keys {
                     Ok(ring) => Unlocker::MyKeys(ring.secrets.clone(), ring.key_ids()),
-                    Err(e) => return Err((Field::KeyStore, tr!("Your keys are currently unavailable. {}", e))),
+                    Err(e) => return Err((Field::KeyStore, e.clone())),
                 },
                 _ => continue,
             };
@@ -516,7 +516,7 @@ impl App {
 /// Asks whether to keep extracted files that couldn't be marked as downloaded.
 /// Runs on the worker thread and waits for the answer.
 pub(in crate::gui) fn ask_unmarked(package: &Path, files: &[PathBuf]) -> bool {
-    let message = tr!("{} was downloaded, but the following files could not be marked as coming from the internet. Your system may open these files without the usual warning. Keep these files only if you trust the creator of the package.", file_name(package));
+    let message = tr!("{} was downloaded, but these files could not be marked as coming from the internet. Your system may open them without the usual warning. Only keep them if you trust whoever made the package.", file_name(package));
     let list = file_list(files);
     let (answer, answered) = mpsc::channel();
     let _ = slint::invoke_from_event_loop(move || {

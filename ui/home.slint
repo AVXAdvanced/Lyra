@@ -148,11 +148,13 @@ export component Home inherits Rectangle {
     zone := TouchArea {
         width: root.width;
         height: root.height;
-        mouse-cursor: root.empty ? MouseCursor.pointer : MouseCursor.default;
+        // once a job is done there's no button for it: a click anywhere adds more
+        property <bool> browses: root.empty && welcome.told;
+        mouse-cursor: self.browses ? MouseCursor.pointer : MouseCursor.default;
         clicked => {
-            if root.empty {
+            if self.browses {
                 root.browse(false);
-            } else if !root.working && self.mouse-x < root.list-w {
+            } else if !root.empty && !root.working && self.mouse-x < root.list-w {
                 // past the last file: lets go of the selection
                 scope.focus();
                 root.deselect();
@@ -186,9 +188,10 @@ export component Home inherits Rectangle {
         welcome := Rectangle {
             property <bool> told: root.result != "" && !root.drag-over;
             property <bool> revealable: self.told && root.can-reveal;
+            property <bool> inviting: !self.told && !root.drag-over;
             y: root.middle - 52px;
             width: root.width;
-            height: self.revealable ? 162px : 104px;
+            height: self.revealable ? 162px : self.inviting ? 144px : 104px;
             opacity: root.empty ? 1 : 0;
             visible: self.opacity > 0.01;
             animate opacity { duration: root.reduce-motion ? 0ms : root.empty ? 360ms : 140ms; }
@@ -206,9 +209,9 @@ export component Home inherits Rectangle {
             }
 
             headline := Text {
-                // as large as fits on one line, down to a size at which two
+                // shrinks to fit on one line, down to a size at which two
                 // lines read better
-                property <length> full-size: Math.clamp(root.width / 14, 44px, 64px);
+                property <length> full-size: 64px;
                 // the strings are only cleared away fully in the middle
                 property <length> room: root.width * 0.68;
                 property <float> squeeze: Math.clamp((self.room - 8px) / Math.max(1px, measure.preferred-width), 0.47, 1);
@@ -232,7 +235,7 @@ export component Home inherits Rectangle {
 
             measure := Text {
                 visible: false;
-                text: root.drag-over ? @tr("Release to add") : root.result != "" ? root.result : @tr("Drop files to encrypt");
+                text: root.drag-over ? @tr("Release to add") : root.result != "" ? root.result : @tr("Drop files or folders here");
                 font-family: Theme.serif;
                 font-size: headline.full-size;
             }
@@ -241,9 +244,21 @@ export component Home inherits Rectangle {
                 y: 82px;
                 width: parent.width;
                 horizontal-alignment: center;
-                text: root.drag-over ? @tr("No files are written until you confirm") : @tr("Click to browse, or drop a .lyra file to decrypt.");
-                font-size: 14px;
+                text: welcome.told ? @tr("Drop or click to add more") : "";
+                font-size: 16px;
                 color: Theme.bone-dim;
+            }
+
+            if welcome.inviting: GrayButton {
+                x: (parent.width - self.width) / 2;
+                y: 100px;
+                width: Math.max(220px, self.preferred-width);
+                text: @tr("Browse…");
+                clicked => {
+                    if root.empty {
+                        root.browse(false);
+                    }
+                }
             }
 
             if welcome.revealable: GrayButton {
@@ -395,9 +410,10 @@ export component Home inherits Rectangle {
             // the key comes first, and there's nothing to count until then
             property <bool> counting: root.progress > 0.002;
 
-            x: form.x;
+            // in the middle of the space right of the list
+            x: root.list-w + 33px;
             y: root.middle - 92px;
-            width: form.width;
+            width: root.form-w - 66px;
             height: 172px;
             property <float> presence: self.shown ? 1 : 0;
             animate presence { duration: root.reduce-motion ? 0ms : 180ms; }
@@ -417,22 +433,22 @@ export component Home inherits Rectangle {
                 font-family: Theme.serif;
                 font-size: 34px;
                 color: Theme.bone;
+                horizontal-alignment: center;
                 vertical-alignment: center;
                 wrap: word-wrap;
                 opacity: parent.counting ? 0 : 1;
                 animate opacity { duration: root.reduce-motion ? 0ms : 120ms; }
             }
 
-            // from the left, so that it stands still while it counts
             Text {
-                x: -4px;
                 y: 0px;
-                width: parent.width + 4px;
+                width: parent.width;
                 height: 124px;
                 text: @tr("{}%", Math.round(root.done * 100));
                 font-family: Theme.serif;
                 font-size: 128px;
                 color: Theme.bone;
+                horizontal-alignment: center;
                 vertical-alignment: center;
                 opacity: parent.counting ? 1 : 0;
                 animate opacity { duration: root.reduce-motion ? 0ms : 160ms; delay: root.reduce-motion ? 0ms : 100ms; }
@@ -449,6 +465,7 @@ export component Home inherits Rectangle {
                 text: root.work-caption;
                 font-size: 14px;
                 color: Theme.bone-dim;
+                horizontal-alignment: center;
                 overflow: elide;
                 opacity: parent.counting ? 1 : 0;
                 animate opacity { duration: root.reduce-motion ? 0ms : 160ms; delay: root.reduce-motion ? 0ms : 100ms; }

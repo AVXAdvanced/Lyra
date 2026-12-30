@@ -227,8 +227,8 @@ export component TranslationInfo inherits Rectangle {
                 }
 
                 Text {
-                    text: root.lang.checked ? @tr("This translation into {} has been reviewed by a fluent speaker. Please report any remaining errors on GitHub.", root.lang.name)
-                        : @tr("This translation into {} was generated with AI and has not yet been reviewed by a fluent speaker. Some wording may be unnatural or incorrect. Switch to English to see the original text.", root.lang.name);
+                    text: root.lang.checked ? @tr("A fluent speaker has reviewed this translation into {}. If you still find a mistake, report it on GitHub.", root.lang.name)
+                        : @tr("This translation into {} was made with AI, and no fluent speaker has reviewed it yet. Some of it may sound odd or be wrong. If something is unclear, switch to English.", root.lang.name);
                     font-size: 13px;
                     color: Theme.bone-dim;
                     wrap: word-wrap;
@@ -254,7 +254,8 @@ export component TranslationInfo inherits Rectangle {
 export component UpdateProgress inherits Rectangle {
     in property <bool> open;
     in property <string> version;
-    // 0 preparing, 1 downloading, 2 verifying, 3 installing, 4 restarting, 5 failed
+    // 0 preparing, 1 downloading, 2 verifying, 3 installing, 4 restarting,
+    // 5 failed, 6 installed but could not restart
     in property <int> step;
     in property <float> progress;
     in property <string> detail;
@@ -266,7 +267,7 @@ export component UpdateProgress inherits Rectangle {
     callback close();
     callback download();
 
-    property <bool> failed: root.step == 5;
+    property <bool> failed: root.step >= 5;
     property <bool> can-cancel: root.step <= 2;
 
     visible: self.opacity > 0.01;
@@ -323,7 +324,8 @@ export component UpdateProgress inherits Rectangle {
                 spacing: 12px;
 
                 Text {
-                    text: root.failed ? @tr("Update not installed")
+                    text: root.step == 6 ? @tr("Lyra could not restart")
+                        : root.failed ? @tr("Update not installed")
                         : root.step == 4 ? @tr("Restarting Lyra")
                         : @tr("Updating to Lyra {}", root.version);
                     font-family: Theme.serif;

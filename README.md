@@ -104,14 +104,14 @@ If an operation fails, the strings go slack, the ones under the files it failed 
 | Message | What it means |
 | --- | --- |
 | Incorrect password. | The password you entered isn't the one the package was locked with. The package has not been decrypted or edited. |
-| No key on this computer can open this package. | The package is locked with a key that isn't stored on this computer. Import the key it was locked with. |
+| None of your keys can open this package. | The package is locked with a key that isn't stored on this computer. Import the key it was locked with. |
 | Keys unavailable | Lyra couldn't read your keys from the system credential store. The pop-up says why. |
 | The package is damaged or has been tampered with. | The file was edited, cut short or corrupted after it was made. It cannot be decrypted. |
 | This is not a Lyra package. | The file doesn't start with Lyra's header, so it either belongs to a different program or is damaged at the very beginning. |
-| This package uses format version N, which this version of Lyra cannot open. | The package was created by a newer version of Lyra. Check the "Updates" page under "Settings" or the "Releases" section on AVXAdvanced/Lyra. |
+| This package was created by a newer version of Lyra (format N). Update Lyra to open it. | Check the "Updates" page under "Settings" or the "Releases" section on AVXAdvanced/Lyra. |
 | The package contains an unsafe item and was rejected: … | The package contains a symlink, hard link or device, or a path with `..`, any of which could be used to write outside the destination folder. The package may accidentally or intentionally harm your computer and cannot be decrypted. |
-| Two items are named "…". | Two items in a package have the same name. Rename one or put them in a folder. |
-| … was modified during encryption. | A file was replaced by another file or a link after encryption started. Try again. |
+| Two items are named "…". | Two items in a package have the same name. Rename one or put it in a folder. |
+| … changed while it was being encrypted. | A file was replaced by another file or a link after encryption started. Try again. |
 | … already exists. | Something with that name is already in the destination folder, or appeared there while Lyra was working. Remove it, or choose a different name or folder. |
 
 In all of the above cases, atomic processing will ensure that no corrupted or incomplete files are left on your computer.
@@ -240,7 +240,7 @@ Some releases are marked:
 Only releases signed by Lyra's developer are offered at all; see [Security](#security). If there's a newer version that Lyra can't offer, it's shown above the newest one it can, with the reason. Click it for more:
 
 - **The signature file is missing** or **the update information is missing** (amber): the release may still be uploading. Check again later.
-- **Not compatible with this operating system** (amber): the release has no download for your system. The next one that does is offered as usual.
+- **Not available for your operating system** (amber): the release has no download for your system. The next one that does is offered as usual.
 - **The signature does not match** (red): the release may not come from Lyra's developer. Do not download or install that version manually. Lyra also warns you once about each such version, and the dot on the tabs is red.
 
 A release that is signed, but made in a way your version of Lyra is too old to understand, is offered as a **Manual** one.
@@ -465,6 +465,18 @@ LYRA_TOUR=./tour cargo run
 ```
 
 Screenshots are saved as `.bmp` files in `./tour`. The tour creates its own sample files and uses a temporary history key, so your real history and keychain are not touched.
+
+### Opening a single screen
+
+Debug builds can also open one screen, menu or message with sample data and leave it open:
+
+```bash
+LYRA_SHOW=list cargo run            # prints every name
+LYRA_SHOW=encrypting cargo run
+LYRA_SHOW=encrypting:99 cargo run   # at another percentage
+```
+
+The same screens have buttons under **Open a screen** on the **Development** page in Settings; each opens in a second Lyra window. Jobs in progress are only pretended. Your real settings, history and keys are not touched. With `LYRA_SHOW_SAVE=<file.bmp>`, Lyra saves a screenshot and quits.
 
 ## Tests
 

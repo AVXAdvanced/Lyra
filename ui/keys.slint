@@ -254,7 +254,7 @@ export component KeyDialog inherits Rectangle {
                     }
 
                     Text {
-                        text: @tr("Write down the passphrase or store it in a password manager, separately from the key file. The passphrase is required to import the key on another computer.");
+                        text: @tr("You need this passphrase to import the key on another computer. Write it down or save it in a password manager, away from the key file.");
                         font-size: 12px;
                         color: Theme.bone-dim;
                         wrap: word-wrap;
@@ -316,7 +316,7 @@ export component KeyDialog inherits Rectangle {
                         warn := Text {
                             x: 12px;
                             width: parent.width - 24px;
-                            text: @tr("Anyone with this recovery key can open every package locked with this key. Write the recovery key on paper and store it securely. Do not photograph the recovery key or include it in a message.");
+                            text: @tr("Anyone who has this recovery key can open every package locked with it. Write it on paper and keep it somewhere safe. Do not photograph it or send it in a message.");
                             font-size: 12px;
                             color: Theme.bone;
                             wrap: word-wrap;
@@ -348,7 +348,7 @@ export component KeyDialog inherits Rectangle {
                     spacing: 12px;
 
                     Text {
-                        text: root.fingerprint != "" ? @tr("Fingerprint  {}", root.fingerprint) : @tr("Paste a key that starts with age1pq1, or open a .lyrapub file.");
+                        text: root.fingerprint != "" ? @tr("Fingerprint  {}", root.fingerprint) : @tr("Public keys start with age1pq1.");
                         font-family: root.fingerprint != "" ? Theme.mono : "";
                         font-size: 12px;
                         color: root.fingerprint != "" ? Theme.bone : Theme.bone-dim;
@@ -364,7 +364,7 @@ export component KeyDialog inherits Rectangle {
                 }
 
                 if root.kind == 8 && root.fingerprint != "": Text {
-                    text: @tr("Verify the fingerprint with the contact in person or by phone before using this key.");
+                    text: @tr("Before you use this key, compare the fingerprint with your contact in person or by phone.");
                     font-size: 12px;
                     color: Theme.bone-dim;
                     wrap: word-wrap;
@@ -378,7 +378,7 @@ export component KeyDialog inherits Rectangle {
                 }
 
                 DialogButtons {
-                    action: root.busy ? @tr("Processing…") : root.action;
+                    action: root.busy ? @tr("Working…") : root.action;
                     // kind 6 shows a recovery key once: there's nothing to cancel
                     single: root.kind == 6;
                     enabled: !root.busy;
@@ -544,8 +544,8 @@ component KeyItem inherits VerticalLayout {
 
         Text {
             text: root.key.backed-up
-                ? @tr("Share your public key so that others can lock packages that only you can open. The secret key remains in the keychain of this computer.")
-                : @tr("This key exists only on this computer. If the computer is lost, packages locked only with this key cannot be opened. Export a key file or write down the recovery key.");
+                ? @tr("Give people your public key so they can lock packages only you can open. The secret key stays in this computer's keychain.")
+                : @tr("This key is only on this computer. If you lose the computer, you can no longer open packages locked only with it. Export a key file or write down the recovery key.");
             font-size: 12px;
             color: root.key.backed-up ? Theme.bone-dim : Theme.bone;
             wrap: word-wrap;
@@ -672,7 +672,7 @@ component ContactItem inherits VerticalLayout {
         spacing: 10px;
 
         Text {
-            text: @tr("{} can open packages that you lock for this contact. Include one of your own keys to be able to open these packages yourself.", root.contact.name);
+            text: @tr("{} can open the packages you lock with this key. To open them yourself too, also select one of your own keys.", root.contact.name);
             font-size: 12px;
             color: Theme.bone-dim;
             wrap: word-wrap;
@@ -778,6 +778,8 @@ export component KeysPage inherits Rectangle {
     if root.state == 0 && root.page == 1 && root.contacts.length > 0: InkButton {
         x: root.col-x + root.col-w - self.width;
         y: Page.title-y + (Page.title-h - 36px) / 2;
+        // outside a layout it would fill the page
+        width: self.preferred-width;
         text: @tr("Add contact");
         clicked => { root.add-contact(); }
     }
@@ -827,8 +829,8 @@ export component KeysPage inherits Rectangle {
             Text {
                 height: 56px;
                 text: root.page == 0
-                    ? @tr("Secret keys are stored in the keychain of this computer. Only public keys are shown here.")
-                    : @tr("Contacts are the public keys of other people. Packages can be locked for contacts, but contact keys cannot open packages.");
+                    ? @tr("Your secret keys are in this computer's keychain. Only the public keys are shown here.")
+                    : @tr("Contacts are other people's public keys. You can lock packages for them, but not open packages with them.");
                 font-size: 12px;
                 color: Theme.bone-faint;
                 horizontal-alignment: center;
@@ -847,9 +849,9 @@ export component KeysPage inherits Rectangle {
         heading: root.state == 1 ? @tr("Your keys could not be read")
             : root.page == 0 ? @tr("No keys yet")
             : @tr("No contacts yet");
-        body: root.state == 1 ? @tr("Lyra will not modify the key list until the list can be read. Your secret keys are still in the keychain.")
-            : root.page == 0 ? @tr("Packages can be locked with a key instead of a password. No password has to be entered to open them or shared with recipients. The secret key remains in the keychain of this computer.")
-            : @tr("Add a contact's public key to lock packages for that contact. Contacts can provide a .lyrapub file or a public key copied from Lyra.");
+        body: root.state == 1 ? @tr("Lyra will not change the key list until it can read it again. Your secret keys are still in the keychain.")
+            : root.page == 0 ? @tr("Use a key instead of a password to lock packages. There is no password to type or share. The secret key stays in this computer's keychain.")
+            : @tr("Add someone's public key to lock packages for them. They can send it to you as a .lyrapub file or as text.");
         detail: root.state == 1 ? root.error : "";
         tone: root.state == 1 ? Theme.brick : Theme.bone;
 
@@ -901,7 +903,7 @@ export component KeysPage inherits Rectangle {
 
             Row {
                 label: @tr("Export a key file");
-                note: root.keys.length == 0 ? @tr("You do not have a key yet.") : @tr("Saves a key as a .lyrakey file protected by a passphrase.");
+                note: root.keys.length == 0 ? @tr("You do not have a key yet.") : @tr("Saves a key as a .lyrakey file, locked with a passphrase.");
 
                 GrayButton {
                     text: @tr("Export…");
@@ -912,7 +914,7 @@ export component KeysPage inherits Rectangle {
 
             Row {
                 label: @tr("Import a key file");
-                note: @tr("Opens a .lyrakey file exported from Lyra on another computer.");
+                note: @tr("Opens a .lyrakey file from another computer.");
 
                 GrayButton {
                     text: @tr("Import…");
@@ -922,7 +924,7 @@ export component KeysPage inherits Rectangle {
 
             Row {
                 label: @tr("Enter a recovery key");
-                note: @tr("Restores a key from a recovery key that was written down.");
+                note: @tr("Restores a key from the recovery key you wrote down.");
 
                 GrayButton {
                     text: @tr("Enter…");
@@ -983,20 +985,20 @@ export component KeysPage inherits Rectangle {
                     spacing: 6px;
 
                     Text {
-                        text: @tr("Transferring a key securely");
+                        text: @tr("Moving a key safely");
                         font-size: 13px;
                         color: Theme.bone;
                     }
 
                     Text {
-                        text: @tr("A key file cannot be opened without its passphrase. Transfer the file and the passphrase separately. For example, copy the file using a USB drive or cloud storage, and enter the passphrase on the other computer yourself. Never send both in the same message.");
+                        text: @tr("A key file is useless without its passphrase, so keep the two apart. Copy the file with a USB drive or cloud storage, and type the passphrase on the other computer yourself. Never send both in the same message.");
                         font-size: 12px;
                         color: Theme.bone-dim;
                         wrap: word-wrap;
                     }
 
                     Text {
-                        text: @tr("Public keys are not secret. To confirm that a key belongs to the other person, verify the fingerprint in person or by phone.");
+                        text: @tr("Public keys are not secret. To be sure one belongs to the right person, compare fingerprints in person or by phone.");
                         font-size: 12px;
                         color: Theme.bone-dim;
                         wrap: word-wrap;

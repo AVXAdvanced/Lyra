@@ -55,7 +55,7 @@ pub(super) fn check_name(name: &str) -> Result<(), String> {
         return Err(tr!("Enter a package name."));
     }
     if name.contains(['/', '\\']) || name.starts_with('.') {
-        return Err(tr!("Names cannot contain slashes or start with a period."));
+        return Err(tr!("Names cannot contain slashes or start with a dot."));
     }
     Ok(())
 }

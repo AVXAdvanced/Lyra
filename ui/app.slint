@@ -5,9 +5,9 @@ import "fonts/IBMPlexMono-Medium.ttf";
 
 import { Theme, Page } from "theme.slint";
 import { Flags } from "flags.slint";
-import { Phase, WebPage, StagedItem, HistoryEntry, HistoryItem, KeyRow, ContactRow, LockChoice, LanguageRow, Library, NoteBlock, NoteRow, NoteCell, ListRow } from "types.slint";
+import { DevScreen, DevScreenGroup, Phase, WebPage, StagedItem, HistoryEntry, HistoryItem, KeyRow, ContactRow, LockChoice, LanguageRow, Library, NoteBlock, NoteRow, NoteCell, ListRow } from "types.slint";
 import { Home } from "home.slint";
-import { SettingsPage, UpdateOptions, LanguageOptions, VersionDetails } from "settings.slint";
+import { SettingsPage, UpdateOptions, LanguageOptions, VersionDetails, DevScreens } from "settings.slint";
 import { OptionsWindow } from "options.slint";
 import { HistoryPage } from "history.slint";
 import { KeysPage, KeyDialog } from "keys.slint";
@@ -15,7 +15,7 @@ import { TabBar } from "tabs.slint";
 import { Confirm, TranslationInfo, UpdateProgress } from "confirm.slint";
 import { RecoveryWindow } from "recovery.slint";
 
-export { Phase, WebPage, StagedItem, HistoryEntry, HistoryItem, KeyRow, ContactRow, LockChoice, LanguageRow, Library, NoteBlock, NoteRow, NoteCell, ListRow, Theme, Flags, RecoveryWindow }
+export { DevScreen, DevScreenGroup, Phase, WebPage, StagedItem, HistoryEntry, HistoryItem, KeyRow, ContactRow, LockChoice, LanguageRow, Library, NoteBlock, NoteRow, NoteCell, ListRow, Theme, Flags, RecoveryWindow }
 
 export component AppWindow inherits Window {
     title: "Lyra";
@@ -118,6 +118,10 @@ export component AppWindow inherits Window {
     in-out property <bool> update-prereleases;
     in-out property <bool> dev-options;
     in property <bool> roundtrip-available;
+    // the screens Development can open; none outside debug builds
+    in property <[DevScreenGroup]> dev-screens;
+    in-out property <bool> dev-screens-open;
+    callback open-screen(string);
     in property <string> version;
     // the version drawn like the logo, to go right after it
     in property <image> version-image;
@@ -134,7 +138,7 @@ export component AppWindow inherits Window {
     in-out property <int> build-copy-state;
     in-out property <bool> version-details-open;
     callback copy-build-info();
-    property <string> build-note: (root.build-commit != "" ? root.build-commit + " · " + root.build-date : @tr("Built without Git, so the commit is unknown"))
+    property <string> build-note: (root.build-commit != "" ? root.build-commit + " · " + root.build-date : @tr("Built without Git, commit unknown"))
         + (root.build-development ? " · " + @tr("Development build") : "");
     in property <string> config-path;
 
@@ -276,7 +280,8 @@ export component AppWindow inherits Window {
     // ---- installing an update ----
     in-out property <bool> install-open;
     in property <string> install-version;
-    // 0 preparing, 1 downloading, 2 verifying, 3 installing, 4 restarting, 5 failed
+    // 0 preparing, 1 downloading, 2 verifying, 3 installing, 4 restarting,
+    // 5 failed, 6 installed but could not restart
     in property <int> install-step;
     in property <float> install-progress;
     in property <string> install-detail;
@@ -333,7 +338,7 @@ export component AppWindow inherits Window {
         }
     }
     // what installing does, at the end of every message that leads to it
-    property <string> update-effect: @tr("Lyra will download and install the update, and then restart. Staged files and unsaved changes will be lost.");
+    property <string> update-effect: @tr("Lyra downloads and installs the update, then restarts. This clears the list on Home.");
     callback mock-update-changed();
     callback history-shown();
     callback history-search(string);
@@ -415,6 +420,7 @@ export component AppWindow inherits Window {
         root.update-options-open = false;
         root.language-options-open = false;
         root.version-details-open = false;
+        root.dev-screens-open = false;
         root.translation-info-open = false;
         if settings-page >= 0 {
             root.settings-page = settings-page;
@@ -716,6 +722,8 @@ export component AppWindow inherits Window {
         config-path: root.config-path;
         dev-options <=> root.dev-options;
         roundtrip-available: root.roundtrip-available;
+        screens-available: root.dev-screens.length > 0;
+        screens-requested => { root.dev-screens-open = true; }
         mock-update <=> root.mock-update;
         mock-importance <=> root.mock-importance;
         mock-unstable <=> root.mock-unstable;
@@ -978,6 +986,19 @@ export component AppWindow inherits Window {
     OptionsWindow {
         width: root.width;
         height: root.height;
+        open: root.dev-screens-open;
+        heading: "Open a screen";
+        close => { root.dev-screens-open = false; }
+
+        DevScreens {
+            groups: root.dev-screens;
+            choose(name) => { root.open-screen(name); }
+        }
+    }
+
+    OptionsWindow {
+        width: root.width;
+        height: root.height;
         open: root.version-details-open;
         logo-version: root.version;
         logo-picture: root.version-image;
@@ -1036,7 +1057,7 @@ export component AppWindow inherits Window {
             : root.confirm-kind == 11 || root.confirm-kind == 16 || (root.confirm-kind == 12 && root.blocked-problem == 3) ? Theme.brick
             : root.confirm-kind == 12 || root.confirm-kind == 14 || root.confirm-kind == 17 ? Theme.amber
             : Theme.bone;
-        cancel-text: root.confirm-kind == 11 ? @tr("Later") : root.confirm-kind == 16 ? @tr("Close") : root.confirm-kind == 17 ? @tr("Go back") : @tr("Cancel");
+        cancel-text: root.confirm-kind == 11 ? @tr("Later") : root.confirm-kind == 16 ? @tr("Close") : @tr("Cancel");
         heading: root.confirm-kind == 1 ? @tr("Open the settings file?")
             : root.confirm-kind == 2 ? @tr("Clear your history?")
             : root.confirm-kind == 3 ? @tr("Turn off history?")
@@ -1046,7 +1067,6 @@ export component AppWindow inherits Window {
             : root.confirm-kind == 8 || root.confirm-kind == 16 ? root.notice-heading
             : root.confirm-kind == 11 ? @tr("Important update")
             : root.confirm-kind == 12 && root.blocked-problem == 3 ? @tr("Do not install Lyra {}", root.blocked-version)
-            : root.confirm-kind == 12 && root.blocked-problem == 4 ? @tr("Lyra {} is not compatible", root.blocked-version)
             : root.confirm-kind == 12 ? @tr("Lyra {} cannot be installed", root.blocked-version)
             : root.confirm-kind == 13 ? @tr("Open this link?")
             : root.confirm-kind == 14 ? @tr("Try to install Lyra {} again?", root.update-version)
@@ -1054,26 +1074,26 @@ export component AppWindow inherits Window {
             : root.confirm-kind == 17 ? @tr("Allow short passwords?")
             : root.confirm-kind >= 9 ? root.ask-heading
             : @tr("Start a new history?");
-        message: root.confirm-kind == 1 ? @tr("Lyra reads this text file at startup and overwrites the file whenever a setting changes. Close Lyra before editing the file. Invalid values are reset to their defaults.")
-            : root.confirm-kind == 2 ? @tr("All entries will be removed from the list. The packages are not moved or deleted and can still be decrypted.")
-            : root.confirm-kind == 3 ? @tr("The list and its key will be deleted, and new packages will no longer be recorded. Your packages are not affected.")
-            : root.confirm-kind == 5 ? @tr("These tools are intended for testing Lyra during development and are not required for normal use. Some of them quit or restart Lyra.")
-            : root.confirm-kind == 6 ? @tr("Lyra will quit, run tests/roundtrip.rs with cargo, and reopen with the results. Staged files and unsaved changes will be lost. The tests take longer if Lyra has to be rebuilt.")
-            : root.confirm-kind == 7 ? @tr("Lyra's GitHub page will open in your web browser.")
+        message: root.confirm-kind == 1 ? @tr("Close Lyra before you edit this file. Lyra overwrites it whenever a setting changes. Invalid values go back to their defaults.")
+            : root.confirm-kind == 2 ? @tr("This empties the list. Your packages stay where they are.")
+            : root.confirm-kind == 3 ? @tr("This deletes the list and its key, and new packages are no longer recorded. Your packages stay where they are.")
+            : root.confirm-kind == 5 ? @tr("These tools are for testing Lyra during development. Some of them quit or restart it.")
+            : root.confirm-kind == 6 ? @tr("Lyra quits, runs tests/roundtrip.rs with cargo and reopens with the results. This clears the list on Home. It takes longer if Lyra has to be rebuilt first.")
+            : root.confirm-kind == 7 ? @tr("This page opens in your browser:")
             : root.confirm-kind == 8 || root.confirm-kind == 16 ? root.notice-message
-            : root.confirm-kind == 11 ? @tr("Update to Lyra {} as soon as possible. This message appears each time Lyra starts until the update is installed.", root.available-version)
+            : root.confirm-kind == 11 ? @tr("Update to Lyra {} as soon as possible. Until then, this message appears each time Lyra starts.", root.available-version)
                 + (root.update-installable ? "\n\n" + root.update-effect : "")
-            : root.confirm-kind == 12 && root.blocked-problem == 3 ? @tr("This update cannot be installed because the signature does not match the Lyra signing key. The release may not come from the developer of Lyra. Do not download or install this version manually. The installed version of Lyra is not affected.")
-            : root.confirm-kind == 12 && root.blocked-problem == 2 ? @tr("This update cannot be installed because the signature file is missing. The release may still be uploading. Check again later.")
-            : root.confirm-kind == 12 && root.blocked-problem == 4 ? @tr("This release does not include a version of Lyra for this operating system. The next compatible update will be offered as usual. The installed version of Lyra is not affected.")
-            : root.confirm-kind == 12 ? @tr("This update cannot be installed because the update information is missing or incomplete. The release may still be uploading. Check again later.")
-            : root.confirm-kind == 13 ? @tr("This link will open in your web browser. Lyra does not verify links in release notes. Open the link only if you trust the address below.")
+            : root.confirm-kind == 12 && root.blocked-problem == 3 ? @tr("The signature does not match Lyra's signing key, so this version may not come from Lyra's developer. Do not download it yourself either. Your installed version is not affected.")
+            : root.confirm-kind == 12 && root.blocked-problem == 2 ? @tr("The signature file is missing. The release may still be uploading. Check again later.")
+            : root.confirm-kind == 12 && root.blocked-problem == 4 ? @tr("It is not available for your operating system. Lyra will offer you the next version that is.")
+            : root.confirm-kind == 12 ? @tr("The update information is missing or incomplete. The release may still be uploading. Check again later.")
+            : root.confirm-kind == 13 ? @tr("Lyra does not check the links in release notes. Only open this one if you trust the address:")
             : root.confirm-kind == 15 ? root.update-effect
-            : root.confirm-kind == 14 && root.update-failure == 2 ? @tr("This version closed before it finished starting last time, and the previous version of Lyra was restored. The same may happen again.") + "\n\n" + root.update-effect
-            : root.confirm-kind == 14 ? @tr("The last attempt to install this update was not successful. The same may happen again.") + "\n\n" + root.update-effect
-            : root.confirm-kind == 17 ? @tr("Short passwords are easy to guess. Anyone with a copy of a package or key file can try as many passwords as they like, and nothing can stop them. Existing packages and key files are not affected.")
+            : root.confirm-kind == 14 && root.update-failure == 2 ? @tr("Last time, this version closed while starting, and the previous one was restored. The same may happen again.") + "\n\n" + root.update-effect
+            : root.confirm-kind == 14 ? @tr("This update could not be installed last time. The same may happen again.") + "\n\n" + root.update-effect
+            : root.confirm-kind == 17 ? @tr("Short passwords are easy to guess, and anyone who has a copy of a package or key file can try as many as they like. This only affects new packages and key files.")
             : root.confirm-kind >= 9 ? root.ask-message
-            : @tr("The existing list cannot be read. The list and its key will be deleted, and a new list will be created. Your packages are not affected.");
+            : @tr("The old list cannot be read. It is deleted with its key, and a new one is started. Your packages stay where they are.");
         action: root.confirm-kind == 1 ? @tr("Show file")
             : root.confirm-kind == 2 ? @tr("Clear history")
             : root.confirm-kind == 3 ? @tr("Turn off")
@@ -1183,7 +1203,7 @@ export component AppWindow inherits Window {
         single: true;
         heading: @tr("Some items were not included");
         heading-color: Theme.amber;
-        message: @tr("Lyra does not encrypt symbolic links or special files. The following items are missing from the package:");
+        message: @tr("Lyra does not encrypt symbolic links or special files. These are missing from the package:");
         details: root.skipped-files;
         cancel => { root.skipped-open = false; }
     }
@@ -1214,7 +1234,7 @@ export component AppWindow inherits Window {
         cancel-default: true;
         heading: @tr("Close Lyra?");
         heading-color: Theme.amber;
-        message: @tr("Lyra is still working. If you close Lyra now, the package in progress is cancelled and its unfinished files are deleted. Packages that are already done are kept.");
+        message: @tr("Lyra is still working. If you close it now, the package in progress is cancelled and its unfinished files are deleted. Finished packages are kept.");
         action: @tr("Cancel & Close");
         cancel-text: @tr("Keep working");
         confirm => {

@@ -94,7 +94,7 @@ mod enabled {
     /// Runs the roundtrip tests and saves the full output to a log file.
     pub fn run_roundtrip() -> RoundtripResult {
         let Some(checkout) = checkout() else {
-            return RoundtripResult { passed: false, summary: tr!("Requires the source code from which Lyra was built.") };
+            return RoundtripResult { passed: false, summary: tr!("Needs the source code Lyra was built from.") };
         };
         // `cargo run` sets CARGO; otherwise rely on PATH.
         let cargo = std::env::var_os("CARGO").unwrap_or_else(|| "cargo".into());

@@ -5,14 +5,14 @@ If an operation fails, the strings go slack, the ones under the files it failed 
 | Message | What it means |
 | --- | --- |
 | Incorrect password. | The password you entered isn't the one the package was locked with. The package has not been decrypted or edited. |
-| No key on this computer can open this package. | The package is locked with a key that isn't stored on this computer. Import the key it was locked with under **Keys → Transfer**, or ask the sender to lock it for your public key. |
+| None of your keys can open this package. | The package is locked with a key that isn't stored on this computer. Import the key it was locked with under **Keys → Transfer**, or ask the sender to lock it for your public key. |
 | Keys unavailable | Lyra couldn't read your keys from the system credential store. The pop-up says why. See [Credential store problems](#credential-store-problems). |
 | The package is damaged or has been tampered with. | The file was edited, cut short or corrupted after it was made. It cannot be decrypted. |
 | This is not a Lyra package. | The file doesn't start with Lyra's header, so it either belongs to a different program or is damaged at the very beginning. |
-| This package uses format version N, which this version of Lyra cannot open. | The package was created by a newer version of Lyra. Check the "Updates" page under "Settings" or the "Releases" section on AVXAdvanced/Lyra. |
+| This package was created by a newer version of Lyra (format N). Update Lyra to open it. | Check the "Updates" page under "Settings" or the "Releases" section on AVXAdvanced/Lyra. |
 | The package contains an unsafe item and was rejected: … | The package contains a symlink, hard link or device, or a path with `..`, any of which could be used to write outside the destination folder. The package may accidentally or intentionally harm your computer and cannot be decrypted. |
-| Two items are named "…". | Two items in a package have the same name. Rename one or put them in a folder. |
-| … was modified during encryption. | A file was replaced by another file or a link after encryption started. Try again. |
+| Two items are named "…". | Two items in a package have the same name. Rename one or put it in a folder. |
+| … changed while it was being encrypted. | A file was replaced by another file or a link after encryption started. Try again. |
 | … already exists. | Something with that name is already in the destination folder, or appeared there while Lyra was working. Remove it, or choose a different name or folder. |
 
 In all of the above cases, atomic processing will ensure that no corrupted or incomplete files are left on your computer.
