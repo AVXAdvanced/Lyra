@@ -8,6 +8,8 @@ export global Theme {
     // 0 follows the system, 1 light, 2 dark
     in-out property <int> mode: 0;
     in-out property <int> accent-index: 0;
+    // Settings > Appearance > Motion, for the widgets used on every page
+    in-out property <bool> reduce-motion;
 
     out property <bool> dark: self.mode == 2 || (self.mode == 0 && Palette.color-scheme != ColorScheme.light);
 

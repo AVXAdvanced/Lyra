@@ -1,6 +1,6 @@
 import { Theme, Page } from "theme.slint";
 import { Flags } from "flags.slint";
-import { GrayButton, InkButton, LogoVersion, Segmented, Switch, TranslationBadge, WarningTriangle } from "widgets.slint";
+import { GrayButton, InkButton, LogoVersion, PressFace, Segmented, Switch, TranslationBadge, WarningTriangle } from "widgets.slint";
 import { DevScreenGroup, LanguageRow, Library, NoteBlock } from "types.slint";
 
 // One block of release notes: a heading, paragraph, list item, quote, code
@@ -1189,7 +1189,7 @@ export component UpdateOptions inherits VerticalLayout {
             : @tr("Only when you click Check now.");
 
         Switch {
-            enabled: Flags.auto-updates;
+            locked: !Flags.auto-updates;
             checked <=> root.update-checks;
             toggled => { root.changed(); }
         }
@@ -1200,7 +1200,7 @@ export component UpdateOptions inherits VerticalLayout {
         note: @tr("Also offers test versions, which may have more bugs.");
 
         Switch {
-            enabled: Flags.allow-prerelease;
+            locked: !Flags.allow-prerelease;
             checked <=> root.prereleases;
             toggled => { root.prereleases-changed(); }
         }
@@ -1360,6 +1360,17 @@ component LanguageItem inherits Rectangle {
     callback choose();
     callback about();
 
+    // Clicking the badge opens a window over it, where the pointer isn't
+    // noticed leaving, so the tooltip goes at once and stays away until the
+    // badge is pointed at again.
+    property <bool> tip-dismissed;
+    property <bool> badge-hovered: badge.hovered;
+    changed badge-hovered => {
+        if !self.badge-hovered {
+            root.tip-dismissed = false;
+        }
+    }
+
     height: 73px;
 
     // the whole row picks the language; the badge above it has its own click
@@ -1368,19 +1379,28 @@ component LanguageItem inherits Rectangle {
         height: 72px;
         enabled: !root.in-use;
         mouse-cursor: root.in-use ? MouseCursor.default : MouseCursor.pointer;
-        clicked => { root.choose(); }
+        clicked => {
+            face.tap();
+            root.choose();
+        }
     }
 
-    Rectangle {
-        y: 4px;
-        height: 64px;
-        border-radius: 8px;
-        background: root.in-use ? Theme.accent
-            : row-touch.has-hover ? Theme.neutral.with-alpha(0.6) : Theme.neutral.with-alpha(0);
-        animate background { duration: 160ms; }
-    }
+    face := PressFace {
+        y: 0px;
+        width: root.width;
+        height: 72px;
+        pressed: row-touch.pressed;
+        most: 20px;
 
-    VerticalLayout {
+        Rectangle {
+            y: 4px;
+            height: 64px;
+            border-radius: 8px;
+            background: root.in-use ? Theme.accent
+                : row-touch.has-hover ? Theme.neutral.with-alpha(0.6) : Theme.neutral.with-alpha(0);
+            animate background { duration: 160ms; }
+        }
+
         HorizontalLayout {
             height: 72px;
             padding-left: 14px;
@@ -1392,7 +1412,10 @@ component LanguageItem inherits Rectangle {
                 badge := TranslationBadge {
                     checked: root.lang.checked;
                     on-accent: root.in-use;
-                    clicked => { root.about(); }
+                    clicked => {
+                        root.tip-dismissed = true;
+                        root.about();
+                    }
                 }
             }
 
@@ -1427,17 +1450,18 @@ component LanguageItem inherits Rectangle {
                 }
             }
         }
+    }
 
-        Rectangle {
-            height: 1px;
-            background: Theme.rule;
-        }
+    Rectangle {
+        y: 72px;
+        height: 1px;
+        background: Theme.rule;
     }
 
     // Tooltip beside the badge, over the name; like the update badge's, it
     // waits a moment before showing.
     Rectangle {
-        property <bool> up: badge.hovered;
+        property <bool> up: badge.hovered && !root.tip-dismissed;
         x: 14px + 22px + 10px + (self.up ? 0px : -4px);
         y: (72px - self.height) / 2;
         width: tip.preferred-width + 28px;

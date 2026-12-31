@@ -1,6 +1,42 @@
 import { Theme } from "theme.slint";
 import { Flags } from "flags.slint";
 
+// What's drawn of something that can be pressed: it shrinks at once while held
+// and springs back when let go. The TouchArea belongs beside it rather than in
+// it, so that a press at the very edge doesn't slip off as it shrinks.
+export component PressFace inherits Rectangle {
+    in property <bool> pressed;
+    in property <float> least: 0.96;
+    // a wide one loses no more than this, or it would seem to jump
+    in property <length> most: 12px;
+
+    // Call when clicked: a tap can be over before anything was drawn.
+    public function tap() {
+        hold.running = true;
+    }
+
+    property <bool> down: (root.pressed || hold.running) && !Theme.reduce-motion;
+    property <float> small: Math.max(root.least, 1 - root.most / Math.max(root.most, root.width));
+    property <float> size: 1;
+    states [
+        held when root.down: {
+            size: root.small;
+            in { animate size { duration: 80ms; easing: ease-out; } }
+            out { animate size { duration: 320ms; easing: cubic-bezier(0.3, 2.2, 0.5, 1); } }
+        }
+    ]
+    transform-scale: root.size;
+    transform-origin: { x: root.width / 2, y: root.height / 2 };
+
+    hold := Timer {
+        interval: 90ms;
+        running: false;
+        triggered => { self.running = false; }
+    }
+
+    @children
+}
+
 // Every button in Lyra: the shape and lettering of the tab bar's, filled with
 // the action colour, or with grey for everything that isn't the main thing to
 // do. Buttons fill whatever holds them; in a row they share its width.
@@ -32,12 +68,6 @@ export component InkButton inherits Rectangle {
     preferred-width: root.equal ? 44px
         : Theme.fit-text ? Math.min(label.preferred-width + root.arrow + root.margins, 280px) : label.preferred-width + root.arrow + root.margins;
     horizontal-stretch: 1;
-    border-radius: 5px;
-    background: root.quiet && (!root.enabled || !touch.has-hover) ? root.base.with-alpha(0)
-        : !root.enabled ? Theme.neutral.with-alpha(0.45)
-        : touch.pressed ? root.base.darker(0.15)
-        : touch.has-hover ? root.base.brighter(0.1) : root.base;
-    animate background { duration: root.enabled && touch.has-hover ? 120ms : root.fade; }
     accessible-role: button;
     accessible-label: root.text;
     accessible-enabled: root.enabled;
@@ -47,37 +77,52 @@ export component InkButton inherits Rectangle {
         }
     }
 
-    // label and arrow centred together
-    label := Text {
-        width: Math.min(self.preferred-width, root.width - root.arrow - 12px);
-        x: (root.width - self.width - root.arrow) / 2;
-        overflow: elide;
-        text: root.text;
-        font-family: Theme.serif;
-        font-size: 19px;
-        letter-spacing: 0.4px;
-        color: root.enabled ? root.label-color : Theme.bone-faint;
-        animate color { duration: root.fade; }
-        vertical-alignment: center;
-    }
+    face := PressFace {
+        width: root.width;
+        height: root.height;
+        pressed: touch.pressed;
+        border-radius: 5px;
+        background: root.quiet && (!root.enabled || !touch.has-hover) ? root.base.with-alpha(0)
+            : !root.enabled ? Theme.neutral.with-alpha(0.45)
+            : touch.pressed ? root.base.darker(0.15)
+            : touch.has-hover ? root.base.brighter(0.1) : root.base;
+        animate background { duration: root.enabled && touch.has-hover ? 120ms : root.fade; }
 
-    if root.external: Path {
-        x: label.x + label.width + 7px;
-        y: (root.height - self.height) / 2;
-        width: 9px;
-        height: 9px;
-        viewbox-width: 9;
-        viewbox-height: 9;
-        commands: "M 1 8 L 8 1 M 3 1 L 8 1 L 8 6";
-        stroke: label.color;
-        stroke-width: 1.4px;
-        fill: transparent;
+        // label and arrow centred together
+        label := Text {
+            width: Math.min(self.preferred-width, root.width - root.arrow - 12px);
+            x: (root.width - self.width - root.arrow) / 2;
+            overflow: elide;
+            text: root.text;
+            font-family: Theme.serif;
+            font-size: 19px;
+            letter-spacing: 0.4px;
+            color: root.enabled ? root.label-color : Theme.bone-faint;
+            animate color { duration: root.fade; }
+            vertical-alignment: center;
+        }
+
+        if root.external: Path {
+            x: label.x + label.width + 7px;
+            y: (root.height - self.height) / 2;
+            width: 9px;
+            height: 9px;
+            viewbox-width: 9;
+            viewbox-height: 9;
+            commands: "M 1 8 L 8 1 M 3 1 L 8 1 L 8 6";
+            stroke: label.color;
+            stroke-width: 1.4px;
+            fill: transparent;
+        }
     }
 
     touch := TouchArea {
         enabled: root.enabled;
         mouse-cursor: root.enabled ? MouseCursor.pointer : MouseCursor.default;
-        clicked => { root.clicked(); }
+        clicked => {
+            face.tap();
+            root.clicked();
+        }
     }
 }
 
@@ -240,7 +285,8 @@ export component Field inherits Rectangle {
 }
 
 // Segmented control: a grey button split into cells; the selection, in the
-// action colour, slides between them.
+// action colour, springs between them, going slightly past where it stops.
+// At either end it can't leave the control, so it squashes against the edge.
 export component Segmented inherits Rectangle {
     in property <[string]> options;
     in-out property <int> selected;
@@ -265,12 +311,14 @@ export component Segmented inherits Rectangle {
     background: Theme.neutral;
 
     Rectangle {
-        x: root.cell * root.selected;
-        width: root.cell;
+        // in cells, so that it keeps up when the control is resized
+        property <float> at: root.selected;
+        animate at { duration: Theme.reduce-motion ? 0ms : 320ms; easing: cubic-bezier(0.3, 1.35, 0.5, 1); }
+        x: Math.max(0px, root.cell * self.at);
+        width: Math.min(root.width, root.cell * (self.at + 1)) - self.x;
         height: root.height;
         background: Theme.accent;
         border-radius: 5px;
-        animate x { duration: 200ms; easing: ease-out; }
     }
 
     for opt[i] in root.options: Rectangle {
@@ -278,24 +326,32 @@ export component Segmented inherits Rectangle {
         width: root.cell;
         height: root.height;
 
-        Text {
-            x: 6px;
-            width: parent.width - 12px;
+        face := PressFace {
+            width: parent.width;
             height: parent.height;
-            overflow: elide;
-            text: opt;
-            font-family: Theme.serif;
-            font-size: 19px * root.shrink;
-            letter-spacing: 0.4px;
-            color: i == root.selected ? Theme.on-accent : Theme.bone;
-            horizontal-alignment: center;
-            vertical-alignment: center;
+            pressed: touch.pressed;
+            least: 0.92;
+
+            Text {
+                x: 6px;
+                width: parent.width - 12px;
+                height: parent.height;
+                overflow: elide;
+                text: opt;
+                font-family: Theme.serif;
+                font-size: 19px * root.shrink;
+                letter-spacing: 0.4px;
+                color: i == root.selected ? Theme.on-accent : Theme.bone;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+            }
         }
 
-        TouchArea {
+        touch := TouchArea {
             enabled: root.enabled;
             mouse-cursor: root.enabled ? MouseCursor.pointer : MouseCursor.default;
             clicked => {
+                face.tap();
                 root.selected = i;
                 root.changed(i);
             }
@@ -303,33 +359,50 @@ export component Segmented inherits Rectangle {
     }
 }
 
-// On/off switch.
+// On/off switch: a small Segmented with two unlabelled cells. The selection
+// is in the action colour only while on, so the state doesn't rest on its
+// position alone.
 export component Switch inherits Rectangle {
     in-out property <bool> checked;
     in property <bool> enabled: true;
+    // this build doesn't allow changing it (flags.toml), whatever the other
+    // settings: the knob goes dull, and its side still tells on from off.
+    // Not darker than the track, or the empty half looks like the knob.
+    in property <bool> locked;
     callback toggled();
 
-    width: 48px;
+    width: 60px;
     height: 26px;
-    border-radius: 13px;
-    opacity: root.enabled ? 1 : 0.4;
-    background: root.checked ? Theme.accent : Theme.neutral;
-    animate background { duration: 160ms; }
+    opacity: root.enabled || root.locked ? 1 : 0.4;
 
-    Rectangle {
-        x: root.checked ? 25px : 3px;
-        y: 3px;
-        width: 20px;
-        height: 20px;
-        border-radius: 10px;
-        background: root.checked ? Theme.on-accent : Theme.bone-dim;
-        animate x { duration: 180ms; easing: ease-out; }
+    face := PressFace {
+        width: root.width;
+        height: root.height;
+        border-radius: 4px;
+        background: Theme.neutral;
+        pressed: touch.pressed;
+        least: 0.9;
+
+        Rectangle {
+            // 0 off .. 1 on, and slightly past either while it springs
+            property <float> at: root.checked ? 1 : 0;
+            // a stronger spring than Segmented's, as it has less far to go
+            animate at { duration: Theme.reduce-motion ? 0ms : 320ms; easing: cubic-bezier(0.3, 1.6, 0.5, 1); }
+            x: Math.max(0px, root.width / 2 * self.at);
+            width: Math.min(root.width, root.width / 2 * (self.at + 1)) - self.x;
+            height: root.height;
+            border-radius: face.border-radius;
+            background: root.locked ? Theme.bone-faint.mix(Theme.neutral, 0.7)
+                : root.checked ? Theme.accent : Theme.bone-dim;
+            animate background { duration: Theme.reduce-motion ? 0ms : 200ms; }
+        }
     }
 
-    TouchArea {
-        enabled: root.enabled;
-        mouse-cursor: pointer;
+    touch := TouchArea {
+        enabled: root.enabled && !root.locked;
+        mouse-cursor: self.enabled ? MouseCursor.pointer : MouseCursor.default;
         clicked => {
+            face.tap();
             root.checked = !root.checked;
             root.toggled();
         }
@@ -369,13 +442,15 @@ export component TranslationBadge inherits Rectangle {
 
     property <float> scale: touch.pressed ? 0.9 : 1;
     animate scale { duration: 90ms; }
+    // slightly smaller than its box, to look the same size as the "i"
+    property <float> seal: root.scale * 0.92;
 
     // seal: a circle with twelve scallops, like a cut paper rosette
     if root.checked: Path {
         x: (root.width - self.width) / 2;
         y: (root.height - self.height) / 2;
-        width: root.width * root.scale;
-        height: root.height * root.scale;
+        width: root.width * root.seal;
+        height: root.height * root.seal;
         viewbox-width: 20;
         viewbox-height: 20;
         commands: "M 10.00 1.45 Q 12.85 -0.63 14.27 2.60 Q 17.78 2.22 17.40 5.72 Q 20.63 7.15 18.55 10.00 Q 20.63 12.85 17.40 14.27 Q 17.78 17.78 14.28 17.40 Q 12.85 20.63 10.00 18.55 Q 7.15 20.63 5.73 17.40 Q 2.22 17.78 2.60 14.28 Q -0.63 12.85 1.45 10.00 Q -0.63 7.15 2.60 5.73 Q 2.22 2.22 5.73 2.60 Q 7.15 -0.63 10.00 1.45 Z";
@@ -386,13 +461,13 @@ export component TranslationBadge inherits Rectangle {
     if root.checked: Path {
         x: (root.width - self.width) / 2;
         y: (root.height - self.height) / 2;
-        width: root.width * root.scale;
-        height: root.height * root.scale;
+        width: root.width * root.seal;
+        height: root.height * root.seal;
         viewbox-width: 20;
         viewbox-height: 20;
         commands: "M 6.4 10.2 L 8.9 12.7 L 13.8 7.6";
         stroke: root.on-accent ? Theme.accent : Theme.on-accent;
-        stroke-width: 1.8px;
+        stroke-width: 1.7px;
         fill: transparent;
     }
 

@@ -18,9 +18,9 @@ use objc2_app_kit::{
 use objc2_core_foundation::{CFArray, CFData, CFRetained, CGFloat, CGPoint, CGRect, CGSize};
 use objc2_core_graphics::CGColor;
 use objc2_core_text::{CTFont, CTFontDescriptor, CTFontManagerCreateFontDescriptorsFromData, CTFontUIFontType};
-use objc2_foundation::{NSArray, NSObjectNSKeyValueCoding, NSObjectProtocol, NSSet, NSString};
+use objc2_foundation::{NSArray, NSNumber, NSObjectNSKeyValueCoding, NSObjectProtocol, NSSet, NSString};
 use objc2_quartz_core::{
-    CABasicAnimation, CACurrentMediaTime, CALayer, CAMediaTiming, CAMediaTimingFunction, CATextLayer, CATransaction,
+    CABasicAnimation, CACurrentMediaTime, CAKeyframeAnimation, CALayer, CAMediaTiming, CAMediaTimingFunction, CATextLayer, CATransaction,
     kCAAlignmentCenter, kCAFillModeBackwards, kCATruncationEnd,
 };
 use slint::winit_030::WinitWindowAccessor;
@@ -53,7 +53,7 @@ struct Motion(f64, f64, [f32; 4]);
 
 const LINEAR: [f32; 4] = [0.0, 0.0, 1.0, 1.0];
 const SLIDE: [f32; 4] = [0.2, 0.9, 0.25, 1.0];
-const HOP: [f32; 4] = [0.3, 1.15, 0.5, 1.0];
+const HOP: [f32; 4] = [0.3, 1.35, 0.5, 1.0];
 const POP: [f32; 4] = [0.3, 1.5, 0.5, 1.0];
 const NONE: Motion = Motion(0.0, 0.0, LINEAR);
 
@@ -280,10 +280,7 @@ impl Bar {
         ];
         for (level, row, selected, dot, fill, active) in rows {
             if let Some(tab) = usize::try_from(selected).ok().and_then(|i| row.tabs.get(i)) {
-                let (x, width) = (tab.x, tab.width);
-                change(&row.selector, &["position", "bounds"], motion(moving, 0.26, 0.0, HOP), || {
-                    row.selector.setFrame(rect(x, PAD, width, HEIGHT - PAD * 2.0));
-                });
+                hop(&row.selector, (tab.x, tab.width), (PAD, row.width - PAD), if moving { 0.32 } else { 0.0 });
             }
             change(&row.selector, &["backgroundColor"], motion(animated, 0.2, 0.0, LINEAR), || {
                 row.selector.setBackgroundColor(Some(fill));
@@ -335,6 +332,67 @@ impl Bar {
 /// animated; as in tabs.slint, a new width applies at once.
 fn place(layer: &CALayer, x: CGFloat, width: CGFloat, motion: Motion) {
     change(layer, &["position"], motion, || layer.setFrame(rect(x, 0.0, width, HEIGHT)));
+}
+
+/// Springs a selector to `to`, an x and a width, squashing it against the
+/// outer `edges` of the tabs. Core Animation can't squash by itself, so it gets
+/// every frame of the way.
+fn hop(selector: &CALayer, to: (CGFloat, CGFloat), edges: (CGFloat, CGFloat), seconds: f64) {
+    let target = rect(to.0, PAD, to.1, HEIGHT - PAD * 2.0);
+    let before = selector.frame();
+    if before == target {
+        // keeps the hop it's in
+        return;
+    }
+    // SAFETY: only read from
+    let from = unsafe { selector.presentationLayer() }.map_or(before, |on_screen| on_screen.frame());
+    still(|| selector.setFrame(target));
+    let keys = ["position.x", "bounds.size.width"].map(NSString::from_str);
+    if seconds == 0.0 {
+        keys.iter().for_each(|key| selector.removeAnimationForKey(key));
+        return;
+    }
+    let frames = hop_frames((from.origin.x, from.size.width), to, edges);
+    let middles = frames.iter().map(|(x, width)| x + width / 2.0).collect();
+    let widths = frames.iter().map(|(_, width)| *width).collect();
+    for (key, values) in keys.iter().zip::<[Vec<CGFloat>; 2]>([middles, widths]) {
+        let values: Vec<Retained<AnyObject>> = values.into_iter().map(|v| NSNumber::new_f64(v).into()).collect();
+        let animation = CAKeyframeAnimation::animationWithKeyPath(Some(key));
+        // SAFETY: both properties are numbers
+        unsafe { animation.setValues(Some(&NSArray::from_retained_slice(&values))) };
+        animation.setDuration(seconds);
+        selector.addAnimation_forKey(&animation, Some(key));
+    }
+}
+
+/// The x and width of a selector at even steps of a hop: `Selector` in
+/// tabs.slint, with the same least width.
+fn hop_frames(from: (CGFloat, CGFloat), to: (CGFloat, CGFloat), edges: (CGFloat, CGFloat)) -> Vec<(CGFloat, CGFloat)> {
+    const STEPS: u32 = 32;
+    (0..=STEPS)
+        .map(|step| {
+            let t = ease(HOP, CGFloat::from(step) / CGFloat::from(STEPS));
+            let at = from.0 + (to.0 - from.0) * t;
+            let span = from.1 + (to.1 - from.1) * t;
+            let least = span * 0.6;
+            let x = at.min(edges.1 - least).max(edges.0);
+            (x, ((at + span).min(edges.1) - x).max(least))
+        })
+        .collect()
+}
+
+/// How far along a `cubic-bezier` curve is once `time` of it (0 to 1) is over.
+fn ease([a, b, c, d]: [f32; 4], time: CGFloat) -> CGFloat {
+    let along = |p: f32, q: f32, t: CGFloat| {
+        let (p, q, u) = (CGFloat::from(p), CGFloat::from(q), 1.0 - t);
+        3.0 * u * u * t * p + 3.0 * u * t * t * q + t * t * t
+    };
+    let (mut low, mut high) = (0.0, 1.0);
+    for _ in 0..30 {
+        let middle = (low + high) / 2.0;
+        if along(a, c, middle) < time { low = middle } else { high = middle }
+    }
+    along(b, d, high)
 }
 
 /// Runs `set` without Core Animation's own animations.
@@ -569,6 +627,40 @@ mod tests {
     fn even_tabs_share_a_width_when_they_fit() {
         assert_eq!(tab_widths(&[40.0, 50.0], 400.0, true), [74.0, 74.0]);
         assert_eq!(tab_widths(&[40.0, 50.0], 400.0, false), [66.0, 76.0]);
+    }
+
+    #[test]
+    fn a_hop_to_either_end_squashes_inside_the_edges() {
+        let edges = (2.0, 302.0);
+        let (first, last) = ((2.0, 75.0), (227.0, 75.0));
+        for (from, to) in [(first, last), (last, first)] {
+            let frames = hop_frames(from, to, edges);
+            let near = |a: (CGFloat, CGFloat), b: (CGFloat, CGFloat)| (a.0 - b.0).abs() < 0.01 && (a.1 - b.1).abs() < 0.01;
+            assert!(near(frames[0], from) && near(*frames.last().unwrap(), to), "{frames:?}");
+            assert!(frames.iter().all(|(x, w)| *x >= 2.0 - 0.001 && x + w <= 302.001), "{frames:?}");
+            let narrowest = frames.iter().map(|f| f.1).fold(CGFloat::MAX, CGFloat::min);
+            assert!((60.0..72.0).contains(&narrowest), "{narrowest}");
+        }
+    }
+
+    #[test]
+    fn a_hop_to_a_middle_tab_overshoots_unsquashed() {
+        let frames = hop_frames((2.0, 75.0), (152.0, 75.0), (2.0, 302.0));
+        assert!(frames.iter().any(|(x, _)| *x > 154.0));
+        assert!(frames.iter().all(|(_, w)| (w - 75.0).abs() < 0.01));
+    }
+
+    #[test]
+    fn a_hop_animates_the_layer_only_when_it_moves() {
+        let layer = CALayer::new();
+        let keys = || layer.animationKeys().map_or(0, |keys| keys.len());
+        hop(&layer, (2.0, 75.0), (2.0, 302.0), 0.0);
+        assert_eq!(keys(), 0);
+        hop(&layer, (227.0, 75.0), (2.0, 302.0), 0.32);
+        assert_eq!(keys(), 2);
+        assert_eq!(layer.frame(), rect(227.0, PAD, 75.0, HEIGHT - PAD * 2.0));
+        hop(&layer, (2.0, 75.0), (2.0, 302.0), 0.0);
+        assert_eq!(keys(), 0);
     }
 
     #[test]

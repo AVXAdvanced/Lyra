@@ -1,4 +1,5 @@
 import { Theme } from "theme.slint";
+import { PressFace } from "widgets.slint";
 
 component TabLabel inherits Text {
     font-family: Theme.serif;
@@ -18,24 +19,31 @@ component Tab inherits Rectangle {
     in property <bool> reduce-motion;
     callback clicked();
 
-    // dim, colourless preview of the selector while hovering another tab
-    Rectangle {
-        y: root.inset;
+    face := PressFace {
         width: root.width;
-        height: root.height - root.inset * 2;
-        border-radius: 5px;
-        background: Theme.bone.with-alpha(touch.has-hover && !root.active ? 0.07 : 0);
-        animate background { duration: 140ms; }
-    }
+        height: root.height;
+        pressed: touch.pressed;
+        least: 0.92;
 
-    TabLabel {
-        // in a translation, as wide as the tab allows and then "…"
-        width: Theme.fit-text ? root.width - 10px : self.preferred-width;
-        horizontal-alignment: center;
-        overflow: Theme.fit-text ? TextOverflow.elide : TextOverflow.clip;
-        text: root.text;
-        color: root.active ? root.active-color : touch.has-hover ? Theme.bone : Theme.bone-dim;
-        animate color { duration: 160ms; }
+        // dim, colourless preview of the selector while hovering another tab
+        Rectangle {
+            y: root.inset;
+            width: root.width;
+            height: root.height - root.inset * 2;
+            border-radius: 5px;
+            background: Theme.bone.with-alpha(touch.has-hover && !root.active ? 0.07 : 0);
+            animate background { duration: 140ms; }
+        }
+
+        TabLabel {
+            // in a translation, as wide as the tab allows and then "…"
+            width: Theme.fit-text ? root.width - 10px : self.preferred-width;
+            horizontal-alignment: center;
+            overflow: Theme.fit-text ? TextOverflow.elide : TextOverflow.clip;
+            text: root.text;
+            color: root.active ? root.active-color : touch.has-hover ? Theme.bone : Theme.bone-dim;
+            animate color { duration: 160ms; }
+        }
     }
 
     Rectangle {
@@ -57,8 +65,35 @@ component Tab inherits Rectangle {
 
     touch := TouchArea {
         mouse-cursor: pointer;
-        clicked => { root.clicked(); }
+        clicked => {
+            face.tap();
+            root.clicked();
+        }
     }
+}
+
+// The filled block behind the open tab. Like Segmented's, it springs slightly
+// past where it stops, and squashes against the first and last tab's outer
+// edge rather than leaving the tabs.
+component Selector inherits Rectangle {
+    // where the open tab is, and how wide
+    in property <length> start;
+    in property <length> size;
+    // the outer edges of the tabs
+    in property <length> from;
+    in property <length> to;
+    in property <bool> reduce-motion;
+
+    property <length> at: root.start;
+    property <length> span: root.size;
+    animate at, span { duration: root.reduce-motion ? 0ms : 320ms; easing: cubic-bezier(0.3, 1.35, 0.5, 1); }
+    // never squashed to less than this, even when a page with fewer tabs
+    // leaves it far outside them
+    property <length> least: root.span * 0.6;
+
+    x: Math.clamp(root.at, root.from, Math.max(root.from, root.to - root.least));
+    width: Math.max(root.least, Math.min(root.at + root.span, root.to) - self.x);
+    border-radius: 5px;
 }
 
 // How wide each tab of a box is, and where it starts. In English they all
@@ -175,7 +210,6 @@ export component TabBar inherits Rectangle {
     // side margin of the split boxes, matching their gap to the bottom edge
     property <length> edge: (root.height - root.box-h) / 2;
     property <duration> slide: root.reduce-motion ? 0ms : 420ms;
-    property <duration> hop: root.reduce-motion ? 0ms : 260ms;
 
     // 0 centred .. 1 split. The boxes' x is computed from these rather than
     // animated directly, so when the bar's own width changes with the window's
@@ -203,14 +237,15 @@ export component TabBar inherits Rectangle {
         border-color: root.split ? Theme.rule : Theme.rule.with-alpha(0);
         animate background, border-color { duration: 280ms; }
 
-        Rectangle {
-            x: root.pad + main-sizes.start(root.current);
+        Selector {
+            start: root.pad + main-sizes.start(root.current);
+            size: main-sizes.size(root.current);
+            from: root.pad;
+            to: root.pad + main-sizes.total;
             y: root.pad;
-            width: main-sizes.size(root.current);
             height: parent.height - root.pad * 2;
-            border-radius: 5px;
+            reduce-motion: root.reduce-motion;
             background: Theme.accent;
-            animate x, width { duration: root.hop; easing: cubic-bezier(0.3, 1.15, 0.5, 1); }
             animate background { duration: 200ms; }
         }
 
@@ -238,14 +273,15 @@ export component TabBar inherits Rectangle {
         visible: self.opacity > 0.01;
         animate opacity { duration: 240ms; delay: root.split ? 120ms : 0ms; }
 
-        Rectangle {
-            x: root.pad + sub-sizes.start(root.shown-sub);
+        Selector {
+            start: root.pad + sub-sizes.start(root.shown-sub);
+            size: sub-sizes.size(root.shown-sub);
+            from: root.pad;
+            to: root.pad + sub-sizes.total;
             y: root.pad;
-            width: sub-sizes.size(root.shown-sub);
             height: parent.height - root.pad * 2;
-            border-radius: 5px;
+            reduce-motion: root.reduce-motion;
             background: Theme.neutral;
-            animate x, width { duration: root.hop; easing: cubic-bezier(0.3, 1.15, 0.5, 1); }
         }
 
         for s[i] in root.shown-subs: Tab {

@@ -102,7 +102,7 @@ export component AppWindow inherits Window {
         : 0;
 
     // ---- settings ----
-    in-out property <bool> reduce-motion;
+    in-out property <bool> reduce-motion <=> Theme.reduce-motion;
     in-out property <bool> playable-strings: true;
     in-out property <bool> clear-after: true;
     in-out property <bool> reveal-after: true;
@@ -414,6 +414,8 @@ export component AppWindow inherits Window {
     // ---- macOS menu bar ----
     // A dialog that's waiting for input; menu items that change the page wait
     // for it. The options windows only show settings, so they just close.
+    // one of the large panels (options.slint)
+    property <bool> panel-open: root.update-options-open || root.language-options-open || root.version-details-open || root.dev-screens-open || root.translation-info-open;
     out property <bool> dialog-open: root.kd-open || root.confirm-open || root.install-open || root.unmarked-open || root.skipped-open || root.quit-open;
 
     function go(tab: int, settings-page: int) {
@@ -430,7 +432,8 @@ export component AppWindow inherits Window {
 
     // ---- Touch Bar ----
     // The tab bar again, for the Touch Bar (src/gui/touchbar.rs), which is
-    // always dark. A dialog that's waiting for input holds it up too.
+    // always dark. A dialog that's waiting for input holds it up too, and so
+    // does a large panel, which covers the page like one.
     out property <TouchBarNav> touch-bar: {
         tabs: bar.tabs,
         current: root.tab,
@@ -443,7 +446,7 @@ export component AppWindow inherits Window {
         serif: Theme.serif-covers-language,
         fit: Theme.fit-text,
         reduce-motion: root.reduce-motion,
-        enabled: !root.dialog-open,
+        enabled: !root.dialog-open && !root.panel-open,
     };
     callback touch-bar-changed();
     changed touch-bar => { root.touch-bar-changed(); }
