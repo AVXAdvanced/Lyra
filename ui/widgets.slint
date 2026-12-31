@@ -286,7 +286,8 @@ export component Field inherits Rectangle {
 
 // Segmented control: a grey button split into cells; the selection, in the
 // action colour, springs between them, going slightly past where it stops.
-// At either end it can't leave the control, so it squashes against the edge.
+// At either end it can't go further, so it squashes against the edge. It stands
+// out past the grey by `lip` while the control can be used.
 export component Segmented inherits Rectangle {
     in property <[string]> options;
     in-out property <int> selected;
@@ -314,11 +315,14 @@ export component Segmented inherits Rectangle {
         // in cells, so that it keeps up when the control is resized
         property <float> at: root.selected;
         animate at { duration: Theme.reduce-motion ? 0ms : 320ms; easing: cubic-bezier(0.3, 1.35, 0.5, 1); }
-        x: Math.max(0px, root.cell * self.at);
-        width: Math.min(root.width, root.cell * (self.at + 1)) - self.x;
-        height: root.height;
+        property <length> lip: root.enabled ? 1px : 0px;
+        animate lip { duration: Theme.reduce-motion ? 0ms : 200ms; easing: ease-out; }
+        x: Math.max(0px, root.cell * self.at) - self.lip;
+        y: -self.lip;
+        width: Math.min(root.width, root.cell * (self.at + 1)) + self.lip - self.x;
+        height: root.height + self.lip * 2;
         background: Theme.accent;
-        border-radius: 5px;
+        border-radius: 5px + self.lip / 2;
     }
 
     for opt[i] in root.options: Rectangle {
@@ -361,7 +365,7 @@ export component Segmented inherits Rectangle {
 
 // On/off switch: a small Segmented with two unlabelled cells. The selection
 // is in the action colour only while on, so the state doesn't rest on its
-// position alone.
+// position alone. Like Segmented's, it's larger than the track unless disabled.
 export component Switch inherits Rectangle {
     in-out property <bool> checked;
     in property <bool> enabled: true;
@@ -371,8 +375,10 @@ export component Switch inherits Rectangle {
     in property <bool> locked;
     callback toggled();
 
-    width: 60px;
-    height: 26px;
+    width: 56px;
+    height: 23px;
+    // the knob is longer than half the track, so its two places overlap
+    property <length> knob: 34px;
     opacity: root.enabled || root.locked ? 1 : 0.4;
 
     face := PressFace {
@@ -388,10 +394,13 @@ export component Switch inherits Rectangle {
             property <float> at: root.checked ? 1 : 0;
             // a stronger spring than Segmented's, as it has less far to go
             animate at { duration: Theme.reduce-motion ? 0ms : 320ms; easing: cubic-bezier(0.3, 1.6, 0.5, 1); }
-            x: Math.max(0px, root.width / 2 * self.at);
-            width: Math.min(root.width, root.width / 2 * (self.at + 1)) - self.x;
-            height: root.height;
-            border-radius: face.border-radius;
+            property <length> lip: touch.enabled ? 1px : 0px;
+            animate lip { duration: Theme.reduce-motion ? 0ms : 200ms; easing: ease-out; }
+            x: Math.max(0px, (root.width - root.knob) * self.at) - self.lip;
+            y: -self.lip;
+            width: Math.min(root.width, (root.width - root.knob) * self.at + root.knob) + self.lip - self.x;
+            height: root.height + self.lip * 2;
+            border-radius: face.border-radius + self.lip / 2;
             background: root.locked ? Theme.bone-faint.mix(Theme.neutral, 0.7)
                 : root.checked ? Theme.accent : Theme.bone-dim;
             animate background { duration: Theme.reduce-motion ? 0ms : 200ms; }
@@ -511,6 +520,13 @@ export component LogoVersion inherits Rectangle {
     // Fades the pictures one by one. `opacity` on the whole would draw them
     // through a layer, which Slint moves to whole pixels: they'd shift a bit.
     in property <float> fade: 1;
+    // for one that can be clicked: held down, it shrinks like a button
+    in property <bool> pressed;
+
+    // Call when clicked, as with PressFace.
+    public function tap() {
+        face.tap();
+    }
 
     property <length> px: root.height / 1443;
     property <bool> drawn: root.picture.height > 0;
@@ -519,23 +535,29 @@ export component LogoVersion inherits Rectangle {
     accessible-role: image;
     accessible-label: @tr("Lyra {}", root.version);
 
-    logo := Image {
-        // the picture has an empty border; start at the logo itself, in line
-        // with the text around it
-        x: -52 * root.px;
-        y: 0px;
-        width: 2400 * root.px;
+    face := PressFace {
+        width: root.width;
         height: root.height;
-        source: root.unstable ? @image-url("../assets/lyra_logo_unstable.svg") : @image-url("../assets/lyra_logo.svg");
-        opacity: root.fade;
-    }
+        pressed: root.pressed;
 
-    number := Image {
-        x: 2468 * root.px;
-        y: 0px;
-        width: root.drawn ? root.height * root.picture.width / root.picture.height : 0px;
-        height: root.height;
-        source: root.picture;
-        opacity: root.fade;
+        logo := Image {
+            // the picture has an empty border; start at the logo itself, in line
+            // with the text around it
+            x: -52 * root.px;
+            y: 0px;
+            width: 2400 * root.px;
+            height: root.height;
+            source: root.unstable ? @image-url("../assets/lyra_logo_unstable.svg") : @image-url("../assets/lyra_logo.svg");
+            opacity: root.fade;
+        }
+
+        number := Image {
+            x: 2468 * root.px;
+            y: 0px;
+            width: root.drawn ? root.height * root.picture.width / root.picture.height : 0px;
+            height: root.height;
+            source: root.picture;
+            opacity: root.fade;
+        }
     }
 }

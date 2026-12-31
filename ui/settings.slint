@@ -431,12 +431,13 @@ export component SettingsPage inherits Rectangle {
                 // the installed version, as part of the logo: across from the
                 // title, with letters as large as the title's and on the same
                 // baseline. Clicking it opens the details.
-                if root.page == 4: LogoVersion {
+                if root.page == 4: installed := LogoVersion {
                     x: parent.width - self.width;
                     y: title.font-metrics.ascent - self.height * 1050 / 1443;
                     height: Page.logo-h;
                     version: root.version;
                     picture: root.version-image;
+                    pressed: logo-touch.pressed;
                     fade: logo-touch.pressed ? 0.7 : logo-touch.has-hover ? 0.85 : 1;
                     animate fade { duration: 120ms; }
                     accessible-role: button;
@@ -445,7 +446,10 @@ export component SettingsPage inherits Rectangle {
 
                     logo-touch := TouchArea {
                         mouse-cursor: MouseCursor.pointer;
-                        clicked => { root.version-details(); }
+                        clicked => {
+                            installed.tap();
+                            root.version-details();
+                        }
                     }
                 }
             }
@@ -686,21 +690,30 @@ export component SettingsPage inherits Rectangle {
                         for c[i] in Theme.accents: Rectangle {
                             width: 32px;
                             height: 32px;
-                            border-radius: 8px;
-                            border-width: 1.5px;
-                            border-color: i == Theme.accent-index ? Theme.bone : swatch.has-hover ? Theme.rule : transparent;
-                            animate border-color { duration: 140ms; }
 
-                            Rectangle {
-                                width: 22px;
-                                height: 22px;
-                                border-radius: 5px;
-                                background: c;
+                            face := PressFace {
+                                width: 32px;
+                                height: 32px;
+                                pressed: swatch.pressed;
+                                // so small that a button's 0.96 wouldn't show
+                                least: 0.88;
+                                border-radius: 8px;
+                                border-width: 1.5px;
+                                border-color: i == Theme.accent-index ? Theme.bone : swatch.has-hover ? Theme.rule : transparent;
+                                animate border-color { duration: 140ms; }
+
+                                Rectangle {
+                                    width: 22px;
+                                    height: 22px;
+                                    border-radius: 5px;
+                                    background: c;
+                                }
                             }
 
                             swatch := TouchArea {
                                 mouse-cursor: pointer;
                                 clicked => {
+                                    face.tap();
                                     Theme.accent-index = i;
                                     root.changed();
                                 }
