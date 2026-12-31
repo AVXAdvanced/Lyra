@@ -43,6 +43,16 @@ zeroize = "1.9.2"
 # copying the "downloaded from the internet" mark onto extracted files; already used by tar
 xattr = "1.7.0"
 
+[target.'cfg(target_os = "macos")'.dependencies]
+# the tabs on the Touch Bar (src/gui/touchbar.rs); all already part of Slint's dependency tree
+objc2 = "0.6.5"
+objc2-app-kit = { version = "0.3.2", default-features = false, features = ["std", "objc2-core-foundation", "objc2-quartz-core", "NSCustomTouchBarItem", "NSEvent", "NSLayoutConstraint", "NSResponder", "NSTouch", "NSTouchBar", "NSTouchBarItem", "NSView", "NSWindow"] }
+objc2-core-foundation = { version = "0.3.2", default-features = false, features = ["std", "CFArray", "CFCGTypes", "CFData"] }
+objc2-core-graphics = { version = "0.3.2", default-features = false, features = ["std", "CGColor"] }
+objc2-core-text = { version = "0.3.2", default-features = false, features = ["std", "CTFont", "CTFontDescriptor", "CTFontManager"] }
+objc2-foundation = { version = "0.3.2", default-features = false, features = ["std", "NSArray", "NSKeyValueCoding", "NSObject", "NSSet", "NSString"] }
+objc2-quartz-core = { version = "0.3.2", default-features = false, features = ["std", "objc2-core-foundation", "objc2-core-graphics", "CAAnimation", "CABase", "CALayer", "CAMediaTiming", "CAMediaTimingFunction", "CATextLayer", "CATransaction"] }
+
 [target.'cfg(target_os = "linux")'.dependencies]
 # Not used directly, already part of Slint. This has it load fontconfig when
 # Lyra starts instead of linking it, so building for Linux doesn't need a

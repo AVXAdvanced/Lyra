@@ -3,6 +3,24 @@ export enum Phase { idle, staged, working }
 // Lyra's pages on GitHub that something in the app leads to.
 export enum WebPage { source, license, readme, translations, history-help, releases, installed-release }
 
+// What the tab bar on the Touch Bar shows; see TabBar for most of it.
+export struct TouchBarNav {
+    tabs: [string],
+    current: int,
+    subs: [string],
+    sub: int,
+    dot: int,
+    sub-dot: int,
+    dot-color: color,
+    accent: color,
+    // the serif has the language's letters
+    serif: bool,
+    // a translation: every tab as wide as its label
+    fit: bool,
+    reduce-motion: bool,
+    enabled: bool,
+}
+
 export struct StagedItem {
     id: int,
     name: string,

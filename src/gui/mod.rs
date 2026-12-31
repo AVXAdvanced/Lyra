@@ -13,6 +13,8 @@ mod notes;
 mod quitting;
 mod rollback;
 mod settings;
+#[cfg(target_os = "macos")]
+mod touchbar;
 mod updates;
 mod wordmark;
 #[cfg(debug_assertions)]
@@ -419,6 +421,9 @@ pub fn run() -> Result<(), slint::PlatformError> {
     if let Some(records) = quitting::Unfinished::folder().filter(|_| !tour_active()) {
         thread::spawn(move || quitting::clean_up(&records));
     }
+
+    #[cfg(target_os = "macos")]
+    touchbar::connect(&ui);
 
     // Slint has no OS-level file drop yet, so listen to winit directly.
     ui.window().on_winit_window_event(|_window, event| {

@@ -18,6 +18,7 @@ src/
     ├── keys.rs      the key list and secret keys in the credential store
     ├── key_screens.rs  the Keys page and its dialogs
     ├── settings.rs  reading and writing settings.conf
+    ├── touchbar.rs  the tab bar on the Touch Bar (macOS)
     ├── updates.rs   GitHub release check
     ├── install.rs   installing an update and restarting into it
     ├── rollback.rs  watching a new version start, and going back if it doesn't

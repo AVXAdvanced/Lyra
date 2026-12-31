@@ -5,7 +5,7 @@ import "fonts/IBMPlexMono-Medium.ttf";
 
 import { Theme, Page } from "theme.slint";
 import { Flags } from "flags.slint";
-import { DevScreen, DevScreenGroup, Phase, WebPage, StagedItem, HistoryEntry, HistoryItem, KeyRow, ContactRow, LockChoice, LanguageRow, Library, NoteBlock, NoteRow, NoteCell, ListRow } from "types.slint";
+import { DevScreen, DevScreenGroup, Phase, WebPage, StagedItem, HistoryEntry, HistoryItem, KeyRow, ContactRow, LockChoice, LanguageRow, Library, NoteBlock, NoteRow, NoteCell, ListRow, TouchBarNav } from "types.slint";
 import { Home } from "home.slint";
 import { SettingsPage, UpdateOptions, LanguageOptions, VersionDetails, DevScreens } from "settings.slint";
 import { OptionsWindow } from "options.slint";
@@ -15,7 +15,7 @@ import { TabBar } from "tabs.slint";
 import { Confirm, TranslationInfo, UpdateProgress } from "confirm.slint";
 import { RecoveryWindow } from "recovery.slint";
 
-export { DevScreen, DevScreenGroup, Phase, WebPage, StagedItem, HistoryEntry, HistoryItem, KeyRow, ContactRow, LockChoice, LanguageRow, Library, NoteBlock, NoteRow, NoteCell, ListRow, Theme, Flags, RecoveryWindow }
+export { DevScreen, DevScreenGroup, Phase, WebPage, StagedItem, HistoryEntry, HistoryItem, KeyRow, ContactRow, LockChoice, LanguageRow, Library, NoteBlock, NoteRow, NoteCell, ListRow, TouchBarNav, Theme, Flags, RecoveryWindow }
 
 export component AppWindow inherits Window {
     title: "Lyra";
@@ -426,6 +426,35 @@ export component AppWindow inherits Window {
             root.settings-page = settings-page;
         }
         root.tab = tab;
+    }
+
+    // ---- Touch Bar ----
+    // The tab bar again, for the Touch Bar (src/gui/touchbar.rs), which is
+    // always dark. A dialog that's waiting for input holds it up too.
+    out property <TouchBarNav> touch-bar: {
+        tabs: bar.tabs,
+        current: root.tab,
+        subs: bar.subs,
+        sub: bar.sub,
+        dot: bar.dot,
+        sub-dot: bar.sub-dot,
+        dot-color: root.blocked-problem == 3 ? #e0664a : Theme.accents-dark[Theme.accent-index],
+        accent: Theme.accents-dark[Theme.accent-index],
+        serif: Theme.serif-covers-language,
+        fit: Theme.fit-text,
+        reduce-motion: root.reduce-motion,
+        enabled: !root.dialog-open,
+    };
+    callback touch-bar-changed();
+    changed touch-bar => { root.touch-bar-changed(); }
+
+    public function touch-bar-tab(i: int) {
+        root.go(i, -1);
+    }
+
+    public function touch-bar-sub(i: int) {
+        root.go(root.tab, -1);
+        bar.sub-clicked(i);
     }
 
     // Native on macOS only; elsewhere Slint would draw it inside the window.
@@ -897,7 +926,7 @@ export component AppWindow inherits Window {
             Theme.ink.with-alpha(0) 100%);
     }
 
-    TabBar {
+    bar := TabBar {
         // static over the moving strings: drawn once, redrawn only when it changes
         cache-rendering-hint: true;
         x: 0px;
