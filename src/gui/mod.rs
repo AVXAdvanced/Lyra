@@ -194,7 +194,7 @@ pub fn run() -> Result<(), slint::PlatformError> {
 
     // this may be the first run of an update, with the previous version
     // watching how it goes
-    let first_run = rollback::Run::start();
+    let Some(first_run) = rollback::Run::start() else { return Ok(()) };
 
     let ui = AppWindow::new()?;
     let flags = ui.global::<Flags>();

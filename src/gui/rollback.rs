@@ -14,29 +14,40 @@
 //!    whether to go back. That's two renames, after which the old version is
 //!    where it was. It remembers the version that failed, and warns
 //!    before installing it again.
+//! 4. If the new version does neither for [`PATIENCE`], it may be frozen, or
+//!    just slow: the old copy asks whether to go back or to keep waiting.
+//!
+//! The question can be closed, or cut off by a shutdown, with the new version
+//! still in place and nobody watching. So a new version that hasn't been
+//! confirmed and isn't being watched starts the old copy again, as in 1.
+//! It's being watched if it was started with [`WATCHED_ARG`] or
+//! [`WATCHING_FILE`] is locked. Watchers do both since [`WATCHES_AGAIN`].
 //!
 //! Nothing is ever undone without asking, and only the version that was
 //! just replaced can come back: this is no way to install an older one.
 //!
 //! Every version has to keep to this, since it's always the *previous* one
 //! that watches: the names of the files below, the fields of [`Pending`],
-//! [`SELF_TEST_ARG`] and writing [`OK_FILE`] can't change. And anything the
+//! [`SELF_TEST_ARG`], [`WATCHED_ARG`], the lock on [`WATCHING_FILE`] and
+//! writing [`OK_FILE`] can't change. And anything the
 //! old version couldn't cope with, such as moving the history or the keys to
 //! a new format, has to wait until [`is_settled`], when there's no going
 //! back anymore.
 
-use std::fs::{self, File};
+use std::cell::{Cell, RefCell};
+use std::fs::{self, File, TryLockError};
 use std::io::{self, Read};
 use std::path::{Component, Path, PathBuf};
 use std::process::{Child, Command, Stdio};
+use std::rc::Rc;
 use std::sync::OnceLock;
 use std::sync::atomic::{AtomicU8, Ordering};
 use std::sync::mpsc;
 use std::thread;
-use std::time::{Duration, SystemTime};
+use std::time::{Duration, Instant, SystemTime};
 
 use serde::{Deserialize, Serialize};
-use slint::ComponentHandle;
+use slint::{CloseRequestResponse, ComponentHandle};
 use slint::winit_030::{WinitWindowAccessor, winit::window::UserAttentionType};
 
 use super::i18n::{self, tr};
@@ -46,6 +57,10 @@ use super::{Flags, RecoveryWindow, Theme, build_info, updates};
 
 /// Starts Lyra as the watcher described above, instead of its window.
 const WATCH_ARG: &str = "--watch-update";
+/// Tells the new version that the watcher started it. Lyra otherwise ignores it.
+const WATCHED_ARG: &str = "--watched";
+/// The first version whose watcher passes [`WATCHED_ARG`] and holds the lock.
+const WATCHES_AGAIN: &str = "0.13.0";
 /// Makes Lyra print its name and version and quit. `install` runs a download
 /// with it before putting it in place: one that can't even do that (a
 /// missing system library, the wrong processor) never replaces anything.
@@ -68,6 +83,8 @@ const FAILED: &str = "failed";
 
 const PENDING_FILE: &str = "update.json";
 const OK_FILE: &str = "ok";
+/// Locked by the watcher for as long as it runs.
+const WATCHING_FILE: &str = "watching";
 /// Written after going back: what's left of the folder can go.
 const UNDONE_FILE: &str = "undone";
 
@@ -77,6 +94,13 @@ const SETTLE: Duration = Duration::from_secs(10);
 /// needs a moment to notice and exit (Windows can't delete a running program).
 const DELETE_AFTER: Duration = Duration::from_secs(3);
 const POLL: Duration = Duration::from_millis(200);
+/// How long the new version may take before the watcher asks about it. One
+/// that works is heard from after [`SETTLE`] and however long it takes to open.
+const PATIENCE: Duration = Duration::from_secs(30);
+/// The same after "Keep waiting".
+const MORE_PATIENCE: Duration = Duration::from_secs(60);
+/// How long a watcher may take to lock [`WATCHING_FILE`].
+const LOCK_TIMEOUT: Duration = Duration::from_secs(5);
 /// How long the watcher waits for the old Lyra to quit.
 const QUIT_TIMEOUT: Duration = Duration::from_secs(30);
 /// Leftover staging folders older than this are removed at startup. Newer
@@ -150,17 +174,22 @@ pub fn is_settled() -> bool {
 pub struct Run(());
 
 impl Run {
-    /// Also removes what earlier updates left behind.
-    pub fn start() -> Self {
+    /// Also removes what earlier updates left behind. `None` if a watcher is
+    /// about to open Lyra instead, and this process should quit.
+    pub fn start() -> Option<Self> {
         if install::supported()
             && let Some(app) = install::installed_app()
         {
             clean_up(&app, env!("CARGO_PKG_VERSION"));
             if let Some(staging) = unconfirmed(&app, env!("CARGO_PKG_VERSION")) {
+                let watched = std::env::args_os().skip(1).any(|arg| arg == WATCHED_ARG);
+                if needs_watcher(&staging, watched) && watch_again(&staging) {
+                    return None;
+                }
                 let _ = UPDATE.set(staging);
             }
         }
-        Self(())
+        Some(Self(()))
     }
 
     /// Call right before the event loop starts.
@@ -200,6 +229,41 @@ impl Drop for Run {
             STATE.store(FAILED_RUN, Ordering::Relaxed);
         }
     }
+}
+
+/// Whether nobody is watching this version, and its watcher would let it know.
+/// `watched` is whether it was started with [`WATCHED_ARG`].
+fn needs_watcher(staging: &Path, watched: bool) -> bool {
+    !watched
+        && Pending::load(staging).is_some_and(|p| !updates::is_newer(WATCHES_AGAIN, &p.from))
+        && !is_being_watched(staging)
+}
+
+/// Starts the watcher again. False if it doesn't get going: then this version
+/// just has to run without one, rather than not at all.
+fn watch_again(staging: &Path) -> bool {
+    let Ok(mut watcher) = spawn_watcher(staging) else { return false };
+    let start = Instant::now();
+    while start.elapsed() < LOCK_TIMEOUT * 2 {
+        if is_being_watched(staging) {
+            return true;
+        }
+        if !matches!(watcher.try_wait(), Ok(None)) {
+            return false;
+        }
+        thread::sleep(Duration::from_millis(50));
+    }
+    let _ = watcher.kill();
+    let _ = watcher.wait();
+    false
+}
+
+fn watching_file(staging: &Path) -> io::Result<File> {
+    File::options().write(true).create(true).truncate(false).open(staging.join(WATCHING_FILE))
+}
+
+fn is_being_watched(staging: &Path) -> bool {
+    watching_file(staging).is_ok_and(|file| matches!(file.try_lock(), Err(TryLockError::WouldBlock)))
 }
 
 /// Tells the watcher that this version works, once its window has been up.
@@ -277,11 +341,15 @@ fn clean_up(app: &Path, version: &str) {
 /// Starts the previous version in `staging` as the watcher. The caller quits
 /// right after.
 pub fn start_watcher(staging: &Path) -> io::Result<()> {
+    spawn_watcher(staging).map(drop)
+}
+
+fn spawn_watcher(staging: &Path) -> io::Result<Child> {
     let mut child = detached(Command::new(install::executable(&staging.join(OLD))).arg(WATCH_ARG)).stdin(Stdio::piped()).spawn()?;
     // Never closed: that happens when this process ends, which is how the
     // watcher knows.
     std::mem::forget(child.stdin.take());
-    Ok(())
+    Ok(child)
 }
 
 /// Out of reach of whatever ends this process, with no output to lose.
@@ -326,14 +394,37 @@ impl Watched {
     }
 }
 
+/// Locks [`WATCHING_FILE`] for this process. `None` if another watcher has it;
+/// one that's just quitting gets a moment to let go.
+fn lock(staging: &Path, timeout: Duration) -> Option<File> {
+    let file = watching_file(staging).ok()?;
+    let start = Instant::now();
+    loop {
+        match file.try_lock() {
+            Err(TryLockError::WouldBlock) if start.elapsed() < timeout => thread::sleep(Duration::from_millis(20)),
+            Err(TryLockError::WouldBlock) => return None,
+            // a disk that can't lock files: watch all the same
+            Ok(()) | Err(TryLockError::Error(_)) => return Some(file),
+        }
+    }
+}
+
 /// Runs the watcher.
 fn watch() -> Result<(), slint::PlatformError> {
     let Some(update) = Watched::from_this_process() else {
         eprintln!("lyra: there is no update to watch");
         return Ok(());
     };
+    let Some(lock) = lock(&update.staging, LOCK_TIMEOUT) else {
+        eprintln!("lyra: this update is already being watched");
+        return Ok(());
+    };
     wait_for_end(io::stdin(), QUIT_TIMEOUT);
-    if works(&update, launch(&update.app)) { Ok(()) } else { ask(update) }
+    let mut trial = Trial::new(launch(&update.app, true), update);
+    match trial.wait(PATIENCE) {
+        Status::Works => Ok(()),
+        status => ask(trial, status, lock),
+    }
 }
 
 /// Waits until the other end of `pipe` is gone.
@@ -346,40 +437,103 @@ fn wait_for_end(mut pipe: impl Read + Send + 'static, timeout: Duration) {
     let _ = wait.recv_timeout(timeout);
 }
 
-/// Starts Lyra at `app`, in a process that ends when it does.
-fn launch(app: &Path) -> io::Result<Child> {
+/// Starts Lyra at `app`, in a process that ends when it does. `watched` tells
+/// it that this is the watcher.
+fn launch(app: &Path, watched: bool) -> io::Result<Child> {
     #[cfg(target_os = "macos")]
     {
         // Through the system, so it's an app of its own. A new one (-n) even
         // though this process, too, is "Lyra"; -W waits for it.
-        detached(Command::new("/usr/bin/open").args(["-n", "-W"]).arg(app)).spawn()
+        let mut open = Command::new("/usr/bin/open");
+        open.args(["-n", "-W"]).arg(app);
+        if watched {
+            open.args(["--args", WATCHED_ARG]);
+        }
+        detached(&mut open).spawn()
     }
     #[cfg(not(target_os = "macos"))]
-    detached(&mut Command::new(app)).spawn()
+    detached(Command::new(app).args(watched.then_some(WATCHED_ARG))).spawn()
 }
 
-/// Waits for the new version to report that it works (true) or to end
-/// without having done so (false). However long that takes: it may be slow,
-/// or waiting for an answer about the keychain.
-fn works(update: &Watched, launched: io::Result<Child>) -> bool {
-    let Ok(mut child) = launched else { return false };
-    loop {
-        if update.is_ok() {
+/// How the new version is doing.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Status {
+    /// Not heard from yet: starting, waiting for an answer about the
+    /// keychain, or frozen. There's no telling which.
+    Silent,
+    /// It reported that it works.
+    Works,
+    /// It ended without having done so.
+    Ended,
+}
+
+/// The new version, while it has yet to show that it works.
+struct Trial {
+    update: Watched,
+    /// The app, or on macOS the `open` that waits for it. `None` once ended.
+    child: Option<Child>,
+}
+
+impl Trial {
+    fn new(launched: io::Result<Child>, update: Watched) -> Self {
+        Self { update, child: launched.ok() }
+    }
+
+    fn status(&mut self) -> Status {
+        if self.update.is_ok() {
             // `open` has nothing left to wait for; ending it leaves the app
             // alone. Elsewhere the child is the app itself.
             #[cfg(target_os = "macos")]
-            {
-                let _ = child.kill();
-                let _ = child.wait();
+            self.end_child();
+            return Status::Works;
+        }
+        let Some(child) = &mut self.child else { return Status::Ended };
+        if matches!(child.try_wait(), Ok(None)) || is_running(&self.update.app) {
+            return Status::Silent;
+        }
+        self.child = None;
+        // it may have written it just before
+        if self.update.is_ok() { Status::Works } else { Status::Ended }
+    }
+
+    /// Waits until it's clear how it went, for `patience` at most.
+    fn wait(&mut self, patience: Duration) -> Status {
+        let start = Instant::now();
+        loop {
+            let status = self.status();
+            if status != Status::Silent || start.elapsed() >= patience {
+                return status;
             }
-            return true;
+            thread::sleep(POLL);
         }
-        let ended = !matches!(child.try_wait(), Ok(None));
-        if ended && !is_running(&update.app) {
-            // it may have written it just before
-            return update.is_ok();
+    }
+
+    fn end_child(&mut self) {
+        if let Some(mut child) = self.child.take() {
+            let _ = child.kill();
+            let _ = child.wait();
         }
-        thread::sleep(POLL);
+    }
+
+    /// Ends the new version, whatever it's doing.
+    fn force_quit(&mut self) -> io::Result<()> {
+        #[cfg(target_os = "macos")]
+        for signal in ["-TERM", "-KILL"] {
+            let running = processes(&self.update.app);
+            if running.is_empty() {
+                break;
+            }
+            let _ = Command::new("/bin/kill").arg(signal).args(&running).stderr(Stdio::null()).status();
+            let start = Instant::now();
+            while is_running(&self.update.app) && start.elapsed() < Duration::from_secs(2) {
+                thread::sleep(Duration::from_millis(50));
+            }
+        }
+        if cfg!(target_os = "macos") && is_running(&self.update.app) {
+            return Err(io::ErrorKind::TimedOut.into());
+        }
+        self.end_child();
+        Ok(())
     }
 }
 
@@ -387,15 +541,26 @@ fn works(update: &Watched, launched: io::Result<Child>) -> bool {
 /// give up on waiting before the app has ended.
 #[cfg(target_os = "macos")]
 fn is_running(app: &Path) -> bool {
-    let program = install::executable(app);
-    // if there's no telling, `open` has to be right
-    let Ok(list) = Command::new("/bin/ps").args(["-axww", "-o", "comm="]).stdin(Stdio::null()).output() else { return false };
-    String::from_utf8_lossy(&list.stdout).lines().any(|line| Path::new(line.trim()) == program)
+    !processes(app).is_empty()
 }
 
 #[cfg(not(target_os = "macos"))]
 fn is_running(_app: &Path) -> bool {
     false
+}
+
+/// The process IDs of `app`. None if there's no telling: then `open` has to
+/// be right.
+#[cfg(target_os = "macos")]
+fn processes(app: &Path) -> Vec<String> {
+    let program = install::executable(app);
+    let Ok(list) = Command::new("/bin/ps").args(["-axww", "-o", "pid=,comm="]).stdin(Stdio::null()).output() else { return Vec::new() };
+    String::from_utf8_lossy(&list.stdout)
+        .lines()
+        .filter_map(|line| line.trim().split_once(' '))
+        .filter(|(_, path)| Path::new(path.trim()) == program)
+        .map(|(pid, _)| pid.to_string())
+        .collect()
 }
 
 /// Puts the previous version back in its place.
@@ -422,47 +587,14 @@ fn undo(update: &Watched) -> io::Result<()> {
     Ok(())
 }
 
-/// Asks whether to go back, and does.
-fn ask(update: Watched) -> Result<(), slint::PlatformError> {
-    let settings = Settings::load();
-    i18n::select(i18n::resolve(&settings.language));
-    let ui = RecoveryWindow::new()?;
-    ui.global::<Flags>().set_unstable(build_info::UNSTABLE);
-    let theme = ui.global::<Theme>();
-    theme.set_serif_covers_language(i18n::serif_covers_current());
-    theme.set_fit_text(i18n::current() != i18n::ENGLISH);
-    theme.set_mode(settings.theme_mode.clamp(0, 2));
-    ui.set_failed_version(update.pending.to.clone().into());
-    ui.set_previous_version(update.pending.from.clone().into());
-
-    let weak = ui.as_weak();
-    let watched = update.clone();
-    ui.on_restore(move || {
-        match undo(&watched) {
-            Ok(()) => {
-                updates::Record::did_not_start(&watched.pending.to);
-                if let Err(e) = launch(&watched.app) {
-                    eprintln!("lyra: could not open the previous version: {e}");
-                }
-                let _ = slint::quit_event_loop();
-            }
-            Err(e) => {
-                if let Some(ui) = weak.upgrade() {
-                    ui.set_error(tr!("The previous version could not be restored: {}", e).into());
-                }
-            }
-        }
-    });
-    ui.on_try_again(move || {
-        // the same again, from the start, in a new process
-        let watcher = install::executable(&update.staging.join(OLD));
-        if let Err(e) = detached(Command::new(watcher).arg(WATCH_ARG)).spawn() {
-            eprintln!("lyra: could not try again: {e}");
-        }
+/// Shows the question, in front: nobody opened this process, so its window
+/// would come up behind the others.
+fn show(ui: &RecoveryWindow) {
+    if let Err(e) = ui.show() {
+        eprintln!("lyra: could not ask about the update: {e}");
         let _ = slint::quit_event_loop();
-    });
-    // Nobody opened this process, so its window would come up behind the
-    // others.
+        return;
+    }
     let weak = ui.as_weak();
     slint::Timer::single_shot(Duration::from_millis(200), move || {
         if let Some(ui) = weak.upgrade() {
@@ -472,8 +604,113 @@ fn ask(update: Watched) -> Result<(), slint::PlatformError> {
             });
         }
     });
-    // closing the window changes nothing: both versions stay where they are
-    ui.run()
+}
+
+/// Asks whether to go back, and does. `status` is how the new version was
+/// doing last; the question follows as that changes, and goes away if it
+/// turns out to work.
+fn ask(trial: Trial, status: Status, lock: File) -> Result<(), slint::PlatformError> {
+    let settings = Settings::load();
+    i18n::select(i18n::resolve(&settings.language));
+    let ui = RecoveryWindow::new()?;
+    ui.global::<Flags>().set_unstable(build_info::UNSTABLE);
+    let theme = ui.global::<Theme>();
+    theme.set_serif_covers_language(i18n::serif_covers_current());
+    theme.set_fit_text(i18n::current() != i18n::ENGLISH);
+    theme.set_mode(settings.theme_mode.clamp(0, 2));
+    theme.set_reduce_motion(settings.reduce_motion);
+    ui.set_failed_version(trial.update.pending.to.clone().into());
+    ui.set_previous_version(trial.update.pending.from.clone().into());
+    ui.set_silent(status == Status::Silent);
+
+    let staging = trial.update.staging.clone();
+    let trial = Rc::new(RefCell::new(trial));
+    // since when it's been waiting without asking
+    let waiting: Rc<Cell<Option<Instant>>> = Rc::default();
+
+    let weak = ui.as_weak();
+    let restored = trial.clone();
+    ui.on_restore(move || {
+        let Some(ui) = weak.upgrade() else { return };
+        let mut trial = restored.borrow_mut();
+        // it came to at the last moment
+        if trial.status() == Status::Works {
+            let _ = slint::quit_event_loop();
+            return;
+        }
+        let result = trial.force_quit().and_then(|()| {
+            ui.set_silent(false);
+            undo(&trial.update)
+        });
+        match result {
+            Ok(()) => {
+                updates::Record::did_not_start(&trial.update.pending.to);
+                if let Err(e) = launch(&trial.update.app, false) {
+                    eprintln!("lyra: could not open the previous version: {e}");
+                }
+                let _ = slint::quit_event_loop();
+            }
+            Err(e) => ui.set_error(tr!("The previous version could not be restored: {}", e).into()),
+        }
+    });
+    let lock = Cell::new(Some(lock));
+    ui.on_try_again(move || {
+        // the same again, from the start, in a new process
+        drop(lock.take());
+        let watcher = install::executable(&staging.join(OLD));
+        if let Err(e) = detached(Command::new(watcher).arg(WATCH_ARG)).spawn() {
+            eprintln!("lyra: could not try again: {e}");
+        }
+        let _ = slint::quit_event_loop();
+    });
+    let weak = ui.as_weak();
+    let since = waiting.clone();
+    ui.on_keep_waiting(move || {
+        since.set(Some(Instant::now()));
+        if let Some(ui) = weak.upgrade() {
+            let _ = ui.hide();
+        }
+    });
+    let weak = ui.as_weak();
+    ui.window().on_close_requested(move || {
+        match weak.upgrade() {
+            // no answer is no reason to stop watching
+            Some(ui) if ui.get_silent() => ui.invoke_keep_waiting(),
+            // Both versions stay where they are. The new one has itself
+            // watched again the next time it's opened.
+            _ => {
+                let _ = slint::quit_event_loop();
+            }
+        }
+        CloseRequestResponse::HideWindow
+    });
+
+    let weak = ui.as_weak();
+    let timer = slint::Timer::default();
+    timer.start(slint::TimerMode::Repeated, POLL, move || {
+        let Some(ui) = weak.upgrade() else { return };
+        // busy going back
+        let Ok(mut trial) = trial.try_borrow_mut() else { return };
+        match trial.status() {
+            // also if it was opened by hand in the meantime
+            Status::Works => {
+                let _ = slint::quit_event_loop();
+            }
+            Status::Ended if ui.get_silent() => {
+                ui.set_silent(false);
+                waiting.set(None);
+                show(&ui);
+            }
+            Status::Silent if waiting.get().is_some_and(|since| since.elapsed() >= MORE_PATIENCE) => {
+                waiting.set(None);
+                show(&ui);
+            }
+            _ => {}
+        }
+    });
+    show(&ui);
+    // it goes on while the window is hidden
+    slint::run_event_loop_until_quit()
 }
 
 #[cfg(test)]
@@ -621,7 +858,7 @@ mod tests {
     fn tells_a_crash_from_a_working_version() {
         let run = |script: &str, f: &Fixture| {
             let child = Command::new("/bin/sh").args(["-c", script, "sh"]).arg(&f.update.staging).spawn();
-            works(&f.update, child)
+            Trial::new(child, f.update.clone()).wait(Duration::from_secs(20)) == Status::Works
         };
         assert!(!run("exit 1", &fixture()));
         assert!(!run("kill -SEGV $$", &fixture()));
@@ -629,7 +866,73 @@ mod tests {
         assert!(!run("exit 0", &fixture()));
         assert!(run("touch \"$1/ok\"", &fixture()));
         assert!(run("sleep 0.5; touch \"$1/ok\"; sleep 0.5", &fixture()));
-        assert!(!works(&fixture().update, Command::new("/nonexistent").spawn()));
+        let mut missing = Trial::new(Command::new("/nonexistent").spawn(), fixture().update);
+        assert_eq!(missing.wait(Duration::from_secs(20)), Status::Ended);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn notices_a_frozen_version_and_can_end_it() {
+        let f = fixture();
+        // a real program where the app's would be, as it's looked up by path
+        let program = install::executable(&f.update.app);
+        fs::remove_file(&program).unwrap();
+        fs::copy("/bin/sleep", &program).unwrap();
+        let child = Command::new(&program).arg("60").spawn().unwrap();
+        let pid = child.id().to_string();
+        // as frozen as it gets
+        assert!(Command::new("/bin/kill").args(["-STOP", &pid]).status().unwrap().success());
+
+        let mut trial = Trial::new(Ok(child), f.update.clone());
+        assert_eq!(trial.wait(Duration::from_millis(300)), Status::Silent);
+        // the child is this test's own, so it has to be waited for as well
+        #[cfg(target_os = "macos")]
+        {
+            assert_eq!(processes(&f.update.app), [pid.clone()]);
+            let mut child = trial.child.take().unwrap();
+            let waiting = thread::spawn(move || child.wait().unwrap());
+            trial.force_quit().unwrap();
+            assert!(!waiting.join().unwrap().success());
+        }
+        #[cfg(not(target_os = "macos"))]
+        trial.force_quit().unwrap();
+        assert_eq!(trial.status(), Status::Ended);
+        undo(&trial.update).unwrap();
+        assert_eq!(content(&f.update.app), "old");
+    }
+
+    #[test]
+    fn has_itself_watched_unless_it_already_is() {
+        let f = fixture();
+        let staging = &f.update.staging;
+        let from = |version: &str| Pending { from: version.into(), ..f.update.pending.clone() }.save(staging).unwrap();
+        // the fixture's 0.9.0 wouldn't say that it's watching: no telling
+        assert!(!needs_watcher(staging, false));
+        from("0.12.1");
+        assert!(!needs_watcher(staging, false));
+        for version in ["0.13.0", "0.13.1", "1.0.0"] {
+            from(version);
+            assert!(needs_watcher(staging, false), "{version}");
+            assert!(!needs_watcher(staging, true), "{version}");
+        }
+        let watching = lock(staging, Duration::ZERO).unwrap();
+        assert!(!needs_watcher(staging, false));
+        // one watcher at a time
+        assert!(lock(staging, Duration::from_millis(50)).is_none());
+        drop(watching);
+        assert!(needs_watcher(staging, false));
+        assert!(lock(staging, Duration::ZERO).is_some());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn runs_unwatched_if_the_watcher_does_not_start() {
+        let f = fixture();
+        let old = install::executable(&f.update.staging.join(OLD));
+        fs::write(&old, "#!/bin/sh\nexit 1\n").unwrap();
+        assert!(!watch_again(&f.update.staging));
+        fs::remove_file(&old).unwrap();
+        assert!(!watch_again(&f.update.staging));
     }
 
     #[cfg(unix)]

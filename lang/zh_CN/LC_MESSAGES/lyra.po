@@ -1368,6 +1368,18 @@ msgstr "新版本无法在此电脑上运行。"
 msgid "The previous version could not be restored: {}"
 msgstr "无法恢复先前的版本：{}"
 
+msgid "Lyra {} is taking longer than usual"
+msgstr "Lyra {} 的启动时间比平时长"
+
+msgid "It may still be starting, or waiting for you to answer a message from your computer. You can keep waiting, or close it and restore Lyra {}. Your packages, keys and settings are kept."
+msgstr "它可能仍在启动，或正在等待您回应电脑上的消息。您可以继续等待，也可以将其关闭并恢复 Lyra {}。您的加密包、密钥和设置都会保留。"
+
+msgid "If you close this window, Lyra asks again the next time you open it."
+msgstr "如果关闭此窗口，下次打开 Lyra 时会再次询问。"
+
+msgid "Keep waiting"
+msgstr "继续等待"
+
 msgid "Lyra {} did not start correctly"
 msgstr "Lyra {} 未能正常启动"
 
@@ -1672,8 +1684,8 @@ msgstr "此版本用于测试，可能存在错误。它不会收到任何更新
 msgid "Try to install Lyra {} again?"
 msgstr "要再次尝试安装 Lyra {} 吗？"
 
-msgid "Last time, this version closed while starting, and the previous one was restored. The same may happen again."
-msgstr "此版本上次在启动过程中关闭，因此恢复了先前的版本。这种情况可能会再次发生。"
+msgid "Last time, this version did not start correctly, and the previous one was restored. The same may happen again."
+msgstr "上次此版本未能正常启动，已恢复之前的版本。这种情况可能会再次发生。"
 
 msgid "This update could not be installed last time. The same may happen again."
 msgstr "上次未能安装此更新。这种情况可能会再次发生。"

@@ -3,15 +3,20 @@ import { Flags } from "flags.slint";
 import { DialogButtons } from "widgets.slint";
 
 // The only window of the previous version while it watches an update
-// (src/gui/rollback.rs): the new version ended before it finished starting.
-// Restoring is the highlighted choice. Closing the window changes nothing.
+// (src/gui/rollback.rs). Either the new version ended before it finished
+// starting: restoring is the highlighted choice, and closing the window
+// leaves it for the next time Lyra is opened. Or it's `silent`, frozen or just
+// slow: then waiting is highlighted, and what closing the window does.
 export component RecoveryWindow inherits Window {
+    // still running, but not heard from
+    in property <bool> silent;
     in property <string> failed-version;
     in property <string> previous-version;
     // why restoring didn't work
     in property <string> error;
     callback restore();
     callback try-again();
+    callback keep-waiting();
 
     title: "Lyra";
     icon: Flags.unstable ? @image-url("../assets/lyra_win_lin_unstable.svg") : @image-url("../assets/lyra_win_lin.svg");
@@ -23,7 +28,11 @@ export component RecoveryWindow inherits Window {
     keys := FocusScope {
         key-pressed(event) => {
             if event.text == Key.Return {
-                root.restore();
+                if root.silent {
+                    root.keep-waiting();
+                } else {
+                    root.restore();
+                }
                 return accept;
             }
             reject
@@ -36,15 +45,24 @@ export component RecoveryWindow inherits Window {
         spacing: 12px;
 
         Text {
-            text: @tr("Lyra {} did not start correctly", root.failed-version);
+            text: root.silent ? @tr("Lyra {} is taking longer than usual", root.failed-version)
+                : @tr("Lyra {} did not start correctly", root.failed-version);
             font-family: Theme.serif;
             font-size: 30px;
-            color: Theme.brick;
+            color: root.silent ? Theme.amber : Theme.brick;
             wrap: word-wrap;
         }
 
         Text {
-            text: @tr("Lyra {} is still on this computer and can be restored. Your packages, keys and settings are kept.", root.previous-version);
+            text: root.silent ? @tr("It may still be starting, or waiting for you to answer a message from your computer. You can keep waiting, or close it and restore Lyra {}. Your packages, keys and settings are kept.", root.previous-version)
+                : @tr("Lyra {} is still on this computer and can be restored. Your packages, keys and settings are kept.", root.previous-version);
+            font-size: 13px;
+            color: Theme.bone-dim;
+            wrap: word-wrap;
+        }
+
+        if !root.silent: Text {
+            text: @tr("If you close this window, Lyra asks again the next time you open it.");
             font-size: 13px;
             color: Theme.bone-dim;
             wrap: word-wrap;
@@ -60,9 +78,16 @@ export component RecoveryWindow inherits Window {
         DialogButtons {
             padding-top: 10px;
             action: @tr("Restore Lyra {}", root.previous-version);
-            cancel-text: @tr("Try again");
+            cancel-text: root.silent ? @tr("Keep waiting") : @tr("Try again");
+            cancel-default: root.silent;
             confirm => { root.restore(); }
-            cancel => { root.try-again(); }
+            cancel => {
+                if root.silent {
+                    root.keep-waiting();
+                } else {
+                    root.try-again();
+                }
+            }
         }
     }
 }

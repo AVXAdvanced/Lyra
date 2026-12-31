@@ -1121,7 +1121,7 @@ export component AppWindow inherits Window {
             : root.confirm-kind == 12 ? @tr("The update information is missing or incomplete. The release may still be uploading. Check again later.")
             : root.confirm-kind == 13 ? @tr("Lyra does not check the links in release notes. Only open this one if you trust the address:")
             : root.confirm-kind == 15 ? root.update-effect
-            : root.confirm-kind == 14 && root.update-failure == 2 ? @tr("Last time, this version closed while starting, and the previous one was restored. The same may happen again.") + "\n\n" + root.update-effect
+            : root.confirm-kind == 14 && root.update-failure == 2 ? @tr("Last time, this version did not start correctly, and the previous one was restored. The same may happen again.") + "\n\n" + root.update-effect
             : root.confirm-kind == 14 ? @tr("This update could not be installed last time. The same may happen again.") + "\n\n" + root.update-effect
             : root.confirm-kind == 17 ? @tr("Short passwords are easy to guess, and anyone who has a copy of a package or key file can try as many as they like. This only affects new packages and key files.")
             : root.confirm-kind >= 9 ? root.ask-message

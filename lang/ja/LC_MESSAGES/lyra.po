@@ -1368,6 +1368,18 @@ msgstr "新しいバージョンはこのコンピュータで動作しません
 msgid "The previous version could not be restored: {}"
 msgstr "以前のバージョンを復元できませんでした：{}"
 
+msgid "Lyra {} is taking longer than usual"
+msgstr "Lyra {}の起動に通常より時間がかかっています"
+
+msgid "It may still be starting, or waiting for you to answer a message from your computer. You can keep waiting, or close it and restore Lyra {}. Your packages, keys and settings are kept."
+msgstr "まだ起動中か、コンピュータのメッセージへの応答を待っている可能性があります。このまま待つか、終了してLyra {}を復元できます。パッケージ、鍵、設定はそのまま保持されます。"
+
+msgid "If you close this window, Lyra asks again the next time you open it."
+msgstr "このウインドウを閉じると、次にLyraを開いたときにもう一度確認します。"
+
+msgid "Keep waiting"
+msgstr "待つ"
+
 msgid "Lyra {} did not start correctly"
 msgstr "Lyra {}は正常に起動しませんでした"
 
@@ -1672,8 +1684,8 @@ msgstr "このビルドはテスト用で、不具合が含まれている可能
 msgid "Try to install Lyra {} again?"
 msgstr "Lyra {}のインストールを再試行しますか？"
 
-msgid "Last time, this version closed while starting, and the previous one was restored. The same may happen again."
-msgstr "前回、このバージョンは起動中に終了したため、以前のバージョンが復元されました。同じことが再び起こる可能性があります。"
+msgid "Last time, this version did not start correctly, and the previous one was restored. The same may happen again."
+msgstr "前回、このバージョンは正しく起動せず、以前のバージョンが復元されました。同じことが起こる可能性があります。"
 
 msgid "This update could not be installed last time. The same may happen again."
 msgstr "前回、このアップデートをインストールできませんでした。同じことが再び起こる可能性があります。"

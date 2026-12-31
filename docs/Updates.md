@@ -36,7 +36,11 @@ The previous version is only deleted once the new one has been running for about
 - **Restore** puts the previous version back where it was. Your packages, keys and settings are kept.
 - **Try again** opens the new version once more.
 
-This works from the second update on after installing a version that has it (0.10.0 or later), since it's always the older version that does the watching.
+If you close that window, or the computer shuts down, nothing changes for now. The next time you open Lyra, the previous version watches again and asks again if the new one still doesn't start.
+
+If the new version is running but hasn't answered after 30 seconds, it may be frozen, or just waiting for you, for example to allow access to the keychain. The previous version then asks whether to **keep waiting** (it asks again a minute later) or to **restore**, which force-quits the new version first. If the new version turns out to work, the window closes by itself.
+
+Going back works from the second update on after installing a version that has it (0.10.0 or later), since it's always the older version that does the watching. Asking again after the window was closed, and noticing a frozen version, need 0.13.0 or later in the same way.
 
 If an update failed, because it couldn't be installed or because you went back to the previous version, Lyra keeps offering it with an amber banner that says so, and warns you again before installing.
 

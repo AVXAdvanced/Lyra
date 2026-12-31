@@ -1378,6 +1378,18 @@ msgstr "Die neue Version läuft auf diesem Computer nicht."
 msgid "The previous version could not be restored: {}"
 msgstr "Die vorherige Version konnte nicht wiederhergestellt werden: {}"
 
+msgid "Lyra {} is taking longer than usual"
+msgstr "Lyra {} braucht zum Starten länger als sonst"
+
+msgid "It may still be starting, or waiting for you to answer a message from your computer. You can keep waiting, or close it and restore Lyra {}. Your packages, keys and settings are kept."
+msgstr "Vielleicht startet es noch oder wartet darauf, dass Sie eine Meldung Ihres Computers beantworten. Sie können weiter warten oder es beenden und Lyra {} wiederherstellen. Ihre Pakete, Schlüssel und Einstellungen bleiben erhalten."
+
+msgid "If you close this window, Lyra asks again the next time you open it."
+msgstr "Wenn Sie dieses Fenster schließen, fragt Lyra beim nächsten Öffnen erneut."
+
+msgid "Keep waiting"
+msgstr "Weiter warten"
+
 msgid "Lyra {} did not start correctly"
 msgstr "Lyra {} wurde nicht richtig gestartet"
 
@@ -1692,8 +1704,8 @@ msgstr "Diese Version ist zum Testen gedacht und kann Fehler enthalten. Sie erh�
 msgid "Try to install Lyra {} again?"
 msgstr "Erneut versuchen, Lyra {} zu installieren?"
 
-msgid "Last time, this version closed while starting, and the previous one was restored. The same may happen again."
-msgstr "Beim letzten Mal wurde diese Version schon beim Starten beendet, und die vorherige wurde wiederhergestellt. Das kann wieder passieren."
+msgid "Last time, this version did not start correctly, and the previous one was restored. The same may happen again."
+msgstr "Beim letzten Mal wurde diese Version nicht richtig gestartet, und die vorherige wurde wiederhergestellt. Das kann wieder passieren."
 
 msgid "This update could not be installed last time. The same may happen again."
 msgstr "Dieses Update ließ sich beim letzten Mal nicht installieren. Das kann wieder passieren."
