@@ -437,8 +437,8 @@ export component SettingsPage inherits Rectangle {
                     height: Page.logo-h;
                     version: root.version;
                     picture: root.version-image;
-                    opacity: logo-touch.pressed ? 0.7 : logo-touch.has-hover ? 0.85 : 1;
-                    animate opacity { duration: 120ms; }
+                    fade: logo-touch.pressed ? 0.7 : logo-touch.has-hover ? 0.85 : 1;
+                    animate fade { duration: 120ms; }
                     accessible-role: button;
                     accessible-description: @tr("Show version details");
                     accessible-action-default => { root.version-details(); }
@@ -1189,6 +1189,7 @@ export component UpdateOptions inherits VerticalLayout {
             : @tr("Only when you click Check now.");
 
         Switch {
+            enabled: Flags.auto-updates;
             checked <=> root.update-checks;
             toggled => { root.changed(); }
         }
@@ -1199,6 +1200,7 @@ export component UpdateOptions inherits VerticalLayout {
         note: @tr("Also offers test versions, which may have more bugs.");
 
         Switch {
+            enabled: Flags.allow-prerelease;
             checked <=> root.prereleases;
             toggled => { root.prereleases-changed(); }
         }

@@ -32,7 +32,7 @@ lang/                translations, one .po file per language (see lang/README.md
 Languages.md         every language Lyra may support, and its status
 assets/              app icons (SVG sources and their rendered files) and the disk image background
 scripts/             macOS app bundle for cargo run, the release disk image, and making a release
-flags.toml           switches fixed at build time: updates, unstable, dev_options
+flags.toml           switches fixed at build time: hardened, unstable, dev_options, disable_dirty, updates, auto_updates, allow_prerelease
 examples/render_icon.rs  renders the SVG icons for macOS and Windows
 examples/release.rs  release keys, and packing, signing and checking releases
 tests/roundtrip.rs   end-to-end encrypt/decrypt tests

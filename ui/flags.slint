@@ -1,6 +1,8 @@
 // flags.toml, for the interface. Set from Rust for each window when it's made.
 export global Flags {
     in property <bool> updates: true;
+    in property <bool> auto-updates: true;
+    in property <bool> allow-prerelease: true;
     in property <bool> unstable: false;
     in property <bool> dev-options: true;
 }

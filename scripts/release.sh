@@ -326,16 +326,25 @@ summary=$(
     echo "Flags (flags.toml)"
     echo
     tr -d '\r' <flags.toml | awk -F ' *= *' '
-        BEGIN { normal["updates"] = "true"; normal["unstable"] = "false"; normal["dev_options"] = "false" }
-        !/^#/ && NF {
-            note = !($1 in normal) ? "" : $2 == normal[$1] ? " (normal)" : " (abnormal)"
-            printf "  %-12s %s%s\n", $1, $2, note
+        BEGIN { normal["updates"] = "true"; normal["auto_updates"] = "true"; normal["allow_prerelease"] = "true"; normal["unstable"] = "false"; normal["dev_options"] = "false"; normal["disable_dirty"] = "false"; normal["hardened"] = "true" }
+        { sub(/ *#.*/, "") }
+        !/^\[/ && NF {
+            note = !($1 in normal) ? " (unknown) (abnormal)" : $2 == normal[$1] ? " (normal)" : " (abnormal)"
+            printf "  %-16s %s%s\n", $1, $2, note
         }'
 )
+# a new flag needs a normal value above, or nobody would notice a wrong one
+unknown=$(printf '%s\n' "$summary" | awk '/ \(unknown\) \(abnormal\)$/ { printf "%s%s", sep, $1; sep = ", " }')
+[ -z "$unknown" ] || refuse "no normal value in scripts/release.sh for these flags in flags.toml: $unknown"
 printf '\n%s\n\n' "$summary" >&2
 if [ -n "$dirty" ]; then
-    echo "WARNING: The source has uncommitted changes. This build will be marked" >&2
-    echo "$head-dirty. Commit the changes first to avoid this." >&2
+    if flag disable_dirty; then
+        echo "WARNING: The source has uncommitted changes, but this build will only say" >&2
+        echo "$head, because of disable_dirty in flags.toml." >&2
+    else
+        echo "WARNING: The source has uncommitted changes. This build will be marked" >&2
+        echo "$head-dirty. Commit the changes first to avoid this." >&2
+    fi
     echo >&2
 fi
 

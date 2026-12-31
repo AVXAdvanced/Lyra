@@ -1,10 +1,18 @@
-# Build flags, compiled into the app. Format: `name = true` or `name = false`.
+# What kind of Lyra is built. Each line is `name = true` or `name = false`; [headings] are only for reading.
 
-# Enables update checks, in-app installation and the Updates page.
-updates = true
+[build]
+hardened = true          # true is normal - sign the macOS app with the hardened runtime: no code injection, no debuggers
 
-# Marks an unstable build (beta, internal test): uses the logo and icons in assets/*_unstable.*.
-unstable = false
+[app.development]
+unstable = false         # false is normal - beta or internal test: the logo and icons in assets/*_unstable.*
 
-# Enables development options: the switch in General and the Development page.
-dev_options = false
+[app.debugging]
+dev_options = false      # false is normal - the Development options switch in General, and the Development page
+
+[app.information]
+disable_dirty = false    # false is normal - leaves "-dirty" off the commit, even if the build has uncommitted changes
+
+[app.updating]
+updates = true           # true is normal - update checks, in-app installation and the Updates page
+auto_updates = true      # true is normal - checks without being asked; false forces them off, Check now still works
+allow_prerelease = true  # true is normal - lets users include pre-releases; false forces that switch off

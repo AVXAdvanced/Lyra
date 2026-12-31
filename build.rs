@@ -34,7 +34,7 @@ fn main() {
     if flags.dev_options {
         println!("cargo:rustc-cfg=dev_options");
     }
-    build_identity();
+    build_identity(!flags.disable_dirty);
 
     // Strings without an explicit context share one entry between Slint and
     // Rust, rather than one per component.
@@ -50,8 +50,11 @@ fn main() {
 /// The switches in `flags.toml`.
 struct Flags {
     updates: bool,
+    auto_updates: bool,
+    allow_prerelease: bool,
     unstable: bool,
     dev_options: bool,
+    disable_dirty: bool,
 }
 
 impl Flags {
@@ -61,8 +64,11 @@ impl Flags {
         const FILE: &str = "flags.toml";
         println!("cargo:rerun-if-changed={FILE}");
         let text = fs::read_to_string(FILE).unwrap_or_else(|e| panic!("failed to read {FILE}: {e}"));
-        let (mut updates, mut unstable, mut dev_options) = (None, None, None);
-        for line in text.lines().filter(|l| !l.is_empty() && !l.starts_with('#')) {
+        let (mut updates, mut auto_updates, mut allow_prerelease) = (None, None, None);
+        let (mut unstable, mut dev_options, mut disable_dirty, mut hardened) = (None, None, None, None);
+        // comments may follow a flag; [headings] are only for reading
+        let lines = text.lines().map(|l| l.split('#').next().unwrap_or_default().trim_end());
+        for line in lines.filter(|l| !l.is_empty() && !l.starts_with('[')) {
             let (name, value) = match line.split_once(" = ") {
                 Some((name, "true")) => (name, true),
                 Some((name, "false")) => (name, false),
@@ -70,26 +76,38 @@ impl Flags {
             };
             let flag = match name {
                 "updates" => &mut updates,
+                "auto_updates" => &mut auto_updates,
+                "allow_prerelease" => &mut allow_prerelease,
                 "unstable" => &mut unstable,
                 "dev_options" => &mut dev_options,
+                "disable_dirty" => &mut disable_dirty,
+                "hardened" => &mut hardened,
                 _ => panic!("{FILE}: there is no flag called `{name}`"),
             };
             assert!(flag.replace(value).is_none(), "{FILE}: `{name}` is there twice");
         }
         let set = |flag: Option<bool>, name| flag.unwrap_or_else(|| panic!("{FILE}: `{name}` is missing"));
+        // only for scripts/macos-bundle.sh, which signs the app; checked here
+        // so a typo doesn't quietly turn it off
+        set(hardened, "hardened");
         Self {
             updates: set(updates, "updates"),
+            auto_updates: set(auto_updates, "auto_updates"),
+            allow_prerelease: set(allow_prerelease, "allow_prerelease"),
             unstable: set(unstable, "unstable"),
             dev_options: set(dev_options, "dev_options"),
+            disable_dirty: set(disable_dirty, "disable_dirty"),
         }
     }
 
     fn constants(&self) -> String {
         format!(
             "/// Lyra looks for new versions and can install them.\npub const UPDATES: bool = {};\n\
+             /// Lyra may look for them without being asked.\npub const AUTO_UPDATES: bool = {};\n\
+             /// Pre-releases can be included.\npub const ALLOW_PRERELEASE: bool = {};\n\
              /// An unstable build, with the orange logo and icons.\npub const UNSTABLE: bool = {};\n\
              /// Development options can be turned on.\npub const DEV_OPTIONS: bool = {};\n",
-            self.updates, self.unstable, self.dev_options
+            self.updates, self.auto_updates, self.allow_prerelease, self.unstable, self.dev_options
         )
     }
 }
@@ -168,7 +186,7 @@ END
 
 /// Passes on the commit and the compiler. Without Git, or outside Lyra's own
 /// repository (a source archive), the commit stays empty.
-fn build_identity() {
+fn build_identity(mark_dirty: bool) {
     // what a build is made from; other files can't make it differ
     const INPUTS: &[&str] = &["src", "ui", "lang", "assets", "build.rs", "flags.toml", "Cargo.toml", "Cargo.lock"];
 
@@ -187,7 +205,7 @@ fn build_identity() {
         }
         // Only for release builds: keeping it right means running this script,
         // and with it the Slint compiler, after every change to the source.
-        if env::var("PROFILE").as_deref() == Ok("release") {
+        if mark_dirty && env::var("PROFILE").as_deref() == Ok("release") {
             for input in INPUTS {
                 println!("cargo:rerun-if-changed={input}");
             }

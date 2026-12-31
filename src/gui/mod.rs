@@ -197,6 +197,8 @@ pub fn run() -> Result<(), slint::PlatformError> {
     let ui = AppWindow::new()?;
     let flags = ui.global::<Flags>();
     flags.set_updates(build_info::UPDATES);
+    flags.set_auto_updates(build_info::AUTO_UPDATES);
+    flags.set_allow_prerelease(build_info::ALLOW_PRERELEASE);
     flags.set_unstable(build_info::UNSTABLE);
     flags.set_dev_options(build_info::DEV_OPTIONS);
     // matches Lyra's window to its menu entry (scripts/linux/lyra.desktop)
@@ -232,8 +234,10 @@ pub fn run() -> Result<(), slint::PlatformError> {
     ui.set_save_on_desktop(settings.save_on_desktop);
     ui.set_extract_on_desktop(settings.extract_on_desktop);
     ui.set_password_limit(settings.password_limit);
-    ui.set_update_checks(settings.update_checks);
-    ui.set_update_prereleases(settings.update_prereleases);
+    let update_checks = settings.update_checks && build_info::AUTO_UPDATES;
+    ui.set_update_checks(update_checks);
+    let prereleases = settings.update_prereleases && build_info::ALLOW_PRERELEASE;
+    ui.set_update_prereleases(prereleases);
     ui.set_keep_history(settings.keep_history);
     ui.set_history_names(settings.history_names);
     ui.set_history_keep(settings.history_keep.clamp(0, 2));
@@ -241,10 +245,10 @@ pub fn run() -> Result<(), slint::PlatformError> {
     let keep_history = settings.keep_history;
     ui.set_dev_options(settings.dev_options);
     ui.set_roundtrip_available(dev::roundtrip_available());
-    let check_at_startup = settings.update_checks;
+    let check_at_startup = update_checks;
     // without updates, not even what an earlier Lyra found is shown
     let mut update_record = if build_info::UPDATES { updates::Record::load() } else { updates::Record::default() };
-    if !settings.update_prereleases {
+    if !prereleases {
         update_record.forget_prerelease();
     }
     let update = UpdateStatus::from_record(&update_record);
@@ -474,7 +478,7 @@ impl App {
     /// unless a check is already running, which then counts as asked for.
     /// Every check starts here, so without updates there are none.
     fn check_updates(&self, reason: CheckReason) {
-        if !build_info::UPDATES {
+        if !build_info::UPDATES || (!build_info::AUTO_UPDATES && reason != CheckReason::Manual) {
             return;
         }
         let prereleases = self.ui().get_update_prereleases();
@@ -861,8 +865,13 @@ impl App {
         st.settings.save_on_desktop = ui.get_save_on_desktop();
         st.settings.extract_on_desktop = ui.get_extract_on_desktop();
         st.settings.password_limit = ui.get_password_limit();
-        st.settings.update_checks = ui.get_update_checks();
-        st.settings.update_prereleases = ui.get_update_prereleases();
+        // forced off otherwise: keep the user's choice for a Lyra that allows it
+        if build_info::AUTO_UPDATES {
+            st.settings.update_checks = ui.get_update_checks();
+        }
+        if build_info::ALLOW_PRERELEASE {
+            st.settings.update_prereleases = ui.get_update_prereleases();
+        }
         st.settings.dev_options = ui.get_dev_options();
 
         let was_on = st.settings.keep_history;

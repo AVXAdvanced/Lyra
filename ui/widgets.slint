@@ -433,6 +433,9 @@ export component LogoVersion inherits Rectangle {
     in property <image> picture;
     // the orange logo; `picture` has to match
     in property <bool> unstable: Flags.unstable;
+    // Fades the pictures one by one. `opacity` on the whole would draw them
+    // through a layer, which Slint moves to whole pixels: they'd shift a bit.
+    in property <float> fade: 1;
 
     property <length> px: root.height / 1443;
     property <bool> drawn: root.picture.height > 0;
@@ -449,6 +452,7 @@ export component LogoVersion inherits Rectangle {
         width: 2400 * root.px;
         height: root.height;
         source: root.unstable ? @image-url("../assets/lyra_logo_unstable.svg") : @image-url("../assets/lyra_logo.svg");
+        opacity: root.fade;
     }
 
     number := Image {
@@ -457,5 +461,6 @@ export component LogoVersion inherits Rectangle {
         width: root.drawn ? root.height * root.picture.width / root.picture.height : 0px;
         height: root.height;
         source: root.picture;
+        opacity: root.fade;
     }
 }

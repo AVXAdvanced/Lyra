@@ -42,9 +42,13 @@ Dependencies are built with full optimisation even in debug builds, because scry
 
 `flags.toml` sets what kind of Lyra is built. The flags are compiled in, so nothing in the finished app can change them, and changing one takes a new build:
 
-- `updates`: with `false`, Lyra never checks for or installs updates, and the **Updates** page, the dot on the tabs and **Check for Updates…** in the menu are gone. Anyone using such a version has to download the next one themselves.
+- `hardened`: with `true`, the macOS app is signed with the hardened runtime, which keeps other programs from loading code into Lyra or attaching a debugger. This applies to `cargo run` as well as releases, so set it to `false` to debug the app. It has no effect on Windows and Linux.
 - `unstable`: for betas and internal test versions. With `true`, Lyra has the orange logo and icons (`assets/*_unstable.*`) everywhere: in the app, the macOS app and disk image, the Windows executable and the Linux download. Its releases are signed with `unstable` (see [Releases](Releasing.md)). It also shows the version and commit at the top right of the window, such as `0.12.0 (8e2940e)`, and a banner on the **About** page: amber, or red if `updates` is `false`, too. It changes nothing else; whether a release is offered only to people who include pre-releases still depends on its version number.
 - `dev_options`: with `false`, the **Development options** switch and the **Development** page are gone, also for anyone who had them turned on, and the code behind the roundtrip tests is left out. With `true` everything on the page works in debug and release builds alike, whatever `updates` says: a mock update brings the **Updates** page with it.
+- `disable_dirty`: a release build made with uncommitted changes normally says so after its commit, such as `8e2940e-dirty`. With `true` it never does, so the commit alone no longer tells whether the source was changed. `scripts/release.sh` still warns about it.
+- `updates`: with `false`, Lyra never checks for or installs updates, and the **Updates** page, the dot on the tabs and **Check for Updates…** in the menu are gone. Anyone using such a version has to download the next one themselves.
+- `auto_updates`: with `false`, Lyra only checks for updates when asked, and **Check automatically** is off and can't be turned on. The user's own choice is kept for a version that allows it. **Check now** still works. It makes no difference if `updates` is `false`.
+- `allow_prerelease`: with `false`, Lyra never offers or installs pre-releases, and **Include pre-releases** is off and can't be turned on. The user's own choice is kept here, too.
 
 `scripts/release.sh` lists them, and asks for confirmation, before it builds.
 

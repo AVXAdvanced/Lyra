@@ -16,6 +16,10 @@
 # assets/lyra_mac.icns: only a Mac can make one, so other systems use that.
 # With `unstable = true` in flags.toml it's lyra_mac_unstable instead, in the same way.
 #
+# With `hardened = true` in flags.toml the app is signed with macOS's hardened
+# runtime, which keeps other programs from loading code into Lyra or debugging
+# it. Turn it off to attach a debugger to the app.
+#
 # Prints the path of the bundle.
 set -eu
 
@@ -85,7 +89,16 @@ cat > "$app/Contents/Info.plist" <<EOF
 EOF
 
 # Seal the bundle with an ad-hoc signature so macOS sees one consistent app.
-if command -v codesign >/dev/null 2>&1; then
+if grep -q '^hardened = true' "$root/flags.toml"; then
+    if command -v codesign >/dev/null 2>&1; then
+        codesign --force --options runtime --sign - "$app" >&2
+    else
+        rcodesign sign --code-signature-flags runtime "$app" >&2
+    fi || {
+        echo "macos-bundle: couldn't sign $app with the hardened runtime" >&2
+        exit 1
+    }
+elif command -v codesign >/dev/null 2>&1; then
     codesign --force --sign - "$app" >/dev/null 2>&1 || true
 else
     rcodesign sign "$app" >/dev/null 2>&1 || {
