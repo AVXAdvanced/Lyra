@@ -12,10 +12,6 @@ Lyra packs files and folders into a single encrypted `.lyra` file, locked with a
 > due to a bug in Lyra cannot be recovered. Always back up your important files and keep Lyra up to date in this stage of development.
 
 > [!NOTE]
-> Lyra is compatible with macOS (Intel and Apple Silicon), Windows (64-bit) and Linux (64-bit, glibc 2.28 or later). Starting with version 0.10.0, downloads for
-> all three are published under "Releases", and Lyra updates itself on each of them.
-
-> [!NOTE]
 > Lyra's development is assisted using Generative AI. Lyra remains manually reviewed to maintain its quality. Generative AI helps Lyra progress faster and helps find security issues and/or bugs that would've been missed otherwise. Generative AI also helps create translations for other languages which makes Lyra more accessible. Lyra's encryption itself is created by the independent 'age' project.
 
 ## Contents
