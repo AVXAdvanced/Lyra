@@ -1306,23 +1306,58 @@ msgstr "Schlüssel unter „Schlüssel“ erstellen"
 msgid "Package name"
 msgstr "Paketname"
 
-msgid "Brass"
-msgstr "Messing"
+msgctxt "accent colour"
+msgid "Default"
+msgstr "Standard"
 
-msgid "Ember"
-msgstr "Glut"
+msgid "High contrast"
+msgstr "Hoher Kontrast"
 
-msgid "Rose"
-msgstr "Rose"
+msgid "Red"
+msgstr "Rot"
 
-msgid "Iris"
-msgstr "Iris"
+msgid "Orange"
+msgstr "Orange"
 
-msgid "Tide"
-msgstr "Flut"
+msgid "Yellow"
+msgstr "Gelb"
 
-msgid "Bone"
-msgstr "Elfenbein"
+msgid "Green"
+msgstr "Grün"
+
+msgid "Teal"
+msgstr "Petrol"
+
+msgid "Blue"
+msgstr "Blau"
+
+msgid "Indigo"
+msgstr "Indigo"
+
+msgid "Purple"
+msgstr "Lila"
+
+msgid "Pink"
+msgstr "Rosa"
+
+msgctxt "accent colour"
+msgid "Custom"
+msgstr "Eigene"
+
+msgid "Custom colour"
+msgstr "Eigene Farbe"
+
+msgid "Brightness"
+msgstr "Helligkeit"
+
+msgid "Hex code"
+msgstr "Hexcode"
+
+msgid "Enter a hex code such as #d6a54e."
+msgstr "Geben Sie einen Hexcode wie #d6a54e ein."
+
+msgid "Lyra adjusts very dark and very light colours so that text stays readable."
+msgstr "Lyra passt sehr dunkle und sehr helle Farben an, damit Text lesbar bleibt."
 
 msgid "Hide"
 msgstr "Ausblenden"

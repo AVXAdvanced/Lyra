@@ -172,7 +172,7 @@ impl super::App {
     }
 
     /// A short message at the bottom of the Keys page.
-    fn flash(&self, text: &str) {
+    pub(super) fn flash(&self, text: &str) {
         let ui = self.ui();
         ui.set_keys_flash(text.into());
         ui.set_keys_flash_shown(true);
@@ -212,6 +212,7 @@ impl super::App {
         ui.set_kd_note(note.into());
         ui.set_kd_action(action.into());
         ui.set_kd_name(SharedString::new());
+        ui.set_kd_name_hint(SharedString::new());
         ui.set_kd_secret(SharedString::new());
         ui.set_kd_confirm(SharedString::new());
         ui.set_kd_shown(SharedString::new());
@@ -288,16 +289,16 @@ impl super::App {
             &tr!("Choose a name you will recognise, such as the name of this computer. Anyone who gets your public key can see it."),
             &tr!("Create"),
         );
-        self.ui().set_kd_name(if n == 0 { tr!("My key") } else { tr!("Key {}", n + 1) }.into());
+        // used unless another name is typed
+        self.ui().set_kd_name_hint(if n == 0 { tr!("My key") } else { tr!("Key {}", n + 1) }.into());
     }
 
     /// Returns whether the dialog stays open.
     fn submit_new_key(&self) -> bool {
         let ui = self.ui();
-        let name = clean_name(&ui.get_kd_name());
+        let mut name = clean_name(&ui.get_kd_name());
         if name.is_empty() {
-            self.dialog_error(&tr!("Enter a name."));
-            return true;
+            name = clean_name(&ui.get_kd_name_hint());
         }
         let Some(secrets) = self.secrets() else { return false };
         ui.set_kd_busy(true);

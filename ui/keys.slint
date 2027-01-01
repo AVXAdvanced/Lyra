@@ -15,8 +15,9 @@ export component CheckRow inherits Rectangle {
 
     height: 38px;
     border-radius: 5px;
-    background: Theme.bone.with-alpha(touch.has-hover ? 0.04 : 0);
-    animate background { duration: 120ms; }
+    property <float> lit: touch.has-hover ? 0.04 : 0;
+    animate lit { duration: 120ms; }
+    background: Theme.bone.with-alpha(root.lit);
 
     Rectangle {
         x: 8px;
@@ -25,8 +26,9 @@ export component CheckRow inherits Rectangle {
         height: 14px;
         border-radius: root.radio ? 7px : 3px;
         border-width: 1px;
-        border-color: root.checked ? Theme.accent : Theme.bone-faint;
-        animate border-color { duration: 140ms; }
+        property <float> ticked: root.checked ? 1 : 0;
+        animate ticked { duration: 140ms; }
+        border-color: Theme.accent.mix(Theme.bone-faint, self.ticked);
 
         Rectangle {
             width: root.checked ? 6px : 0px;
@@ -141,6 +143,8 @@ export component KeyDialog inherits Rectangle {
     in property <string> note;
     in property <string> action;
     in-out property <string> name;
+    // the name a new key gets if none is typed
+    in property <string> name-hint;
     in-out property <string> secret;
     in-out property <string> confirm;
     // export: 0 generated passphrase, 1 the user's own password
@@ -281,6 +285,7 @@ export component KeyDialog inherits Rectangle {
                 if root.has-name: Field {
                     label: @tr("Name");
                     text <=> root.name;
+                    placeholder: root.name-hint;
                     autofocus: root.kind != 8;
                     focus-token: root.focus-token;
                     accepted => { root.submit(); }
@@ -457,8 +462,9 @@ component KeyItem inherits VerticalLayout {
     Rectangle {
         height: 68px;
         border-radius: 6px;
-        background: Theme.bone.with-alpha(head.has-hover || root.open ? 0.035 : 0);
-        animate background { duration: 120ms; }
+        property <float> lit: head.has-hover || root.open ? 0.035 : 0;
+        animate lit { duration: 120ms; }
+        background: Theme.bone.with-alpha(self.lit);
 
         head := TouchArea {
             mouse-cursor: pointer;
@@ -621,8 +627,9 @@ component ContactItem inherits VerticalLayout {
     Rectangle {
         height: 68px;
         border-radius: 6px;
-        background: Theme.bone.with-alpha(head.has-hover || root.open ? 0.035 : 0);
-        animate background { duration: 120ms; }
+        property <float> lit: head.has-hover || root.open ? 0.035 : 0;
+        animate lit { duration: 120ms; }
+        background: Theme.bone.with-alpha(self.lit);
 
         head := TouchArea {
             mouse-cursor: pointer;
@@ -1014,7 +1021,8 @@ export component KeysPage inherits Rectangle {
         y: root.height - self.height - 18px + (root.flash-shown ? 0px : 10px);
         width: flash-text.preferred-width + 28px;
         height: 32px;
-        border-radius: 16px;
+        // as on the buttons
+        border-radius: 5px;
         background: Theme.bone;
         opacity: root.flash-shown ? 1 : 0;
         visible: self.opacity > 0.01;

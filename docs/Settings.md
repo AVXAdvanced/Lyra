@@ -17,7 +17,7 @@ Changes are saved immediately. Buttons with a small arrow open a page on GitHub 
 | Setting | Default | |
 | --- | --- | --- |
 | Theme | System | System, light or dark. |
-| Accent colour | Brass | Brass, Ember, Rose, Iris, Tide or Bone. |
+| Accent colour | Default | *Default* is a plain bone without any colour. *High contrast* makes all of Lyra black and white, with stronger text and lines. Then Red, Orange, Yellow, Green, Teal, Blue, Indigo, Purple or Pink, or *Custom*: any colour, from a colour wheel or as a hex code. Lyra adjusts very dark and very light ones so that text stays readable. |
 | Motion | Animated | *Reduced* keeps the strings and files still. |
 | Playable strings | On | The background strings lean towards the pointer and glow around it. Move across them to pluck them. |
 

@@ -1296,23 +1296,58 @@ msgstr "「鍵」で鍵を作成"
 msgid "Package name"
 msgstr "パッケージ名"
 
-msgid "Brass"
-msgstr "真鍮"
+msgctxt "accent colour"
+msgid "Default"
+msgstr "デフォルト"
 
-msgid "Ember"
-msgstr "残り火"
+msgid "High contrast"
+msgstr "ハイコントラスト"
 
-msgid "Rose"
-msgstr "ローズ"
+msgid "Red"
+msgstr "レッド"
 
-msgid "Iris"
-msgstr "アイリス"
+msgid "Orange"
+msgstr "オレンジ"
 
-msgid "Tide"
-msgstr "潮"
+msgid "Yellow"
+msgstr "イエロー"
 
-msgid "Bone"
-msgstr "ボーン"
+msgid "Green"
+msgstr "グリーン"
+
+msgid "Teal"
+msgstr "ティール"
+
+msgid "Blue"
+msgstr "ブルー"
+
+msgid "Indigo"
+msgstr "インディゴ"
+
+msgid "Purple"
+msgstr "パープル"
+
+msgid "Pink"
+msgstr "ピンク"
+
+msgctxt "accent colour"
+msgid "Custom"
+msgstr "カスタム"
+
+msgid "Custom colour"
+msgstr "カスタムカラー"
+
+msgid "Brightness"
+msgstr "明るさ"
+
+msgid "Hex code"
+msgstr "16進カラーコード"
+
+msgid "Enter a hex code such as #d6a54e."
+msgstr "#d6a54e のような16進カラーコードを入力してください。"
+
+msgid "Lyra adjusts very dark and very light colours so that text stays readable."
+msgstr "文字が読みやすいように、非常に暗い色や明るい色は Lyra が調整します。"
 
 msgid "Hide"
 msgstr "隠す"

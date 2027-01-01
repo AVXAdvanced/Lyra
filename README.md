@@ -211,7 +211,7 @@ Changes are saved immediately. Buttons with a small arrow open a page on GitHub 
 | Setting | Default | |
 | --- | --- | --- |
 | Theme | System | System, light or dark. |
-| Accent colour | Brass | Brass, Ember, Rose, Iris, Tide or Bone. |
+| Accent colour | Default | *Default* is a plain bone without any colour. *High contrast* makes all of Lyra black and white, with stronger text and lines. Then Red, Orange, Yellow, Green, Teal, Blue, Indigo, Purple or Pink, or *Custom*: any colour, from a colour wheel or as a hex code. Lyra adjusts very dark and very light ones so that text stays readable. |
 | Motion | Animated | *Reduced* keeps the strings and files still. |
 | Playable strings | On | The background strings lean towards the pointer and glow around it. Move across them to pluck them. |
 
@@ -289,7 +289,8 @@ The settings file is plain `key=value` text and safe to edit by hand while Lyra 
 
 ```ini
 theme=system            # system | light | dark
-accent=0                # 0 Brass, 1 Ember, 2 Rose, 3 Iris, 4 Tide, 5 Bone
+accent=default          # default | high-contrast | red | orange | yellow | green | teal | blue | indigo | purple | pink | custom
+custom_accent=#d6a54e   # the colour that custom uses
 reduce_motion=false
 playable_strings=true
 clear_after=true
@@ -569,6 +570,7 @@ src/
     ├── history.rs   encrypted history and credential store access
     ├── keys.rs      the key list and secret keys in the credential store
     ├── key_screens.rs  the Keys page and its dialogs
+    ├── accent.rs    accent colours: their names in the settings, and hex codes
     ├── settings.rs  reading and writing settings.conf
     ├── updates.rs   GitHub release check
     ├── install.rs   installing an update and restarting into it

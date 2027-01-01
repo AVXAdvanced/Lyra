@@ -282,9 +282,8 @@ impl Bar {
             if let Some(tab) = usize::try_from(selected).ok().and_then(|i| row.tabs.get(i)) {
                 hop(&row.selector, (tab.x, tab.width), (PAD, row.width - PAD), if moving { 0.32 } else { 0.0 });
             }
-            change(&row.selector, &["backgroundColor"], motion(animated, 0.2, 0.0, LINEAR), || {
-                row.selector.setBackgroundColor(Some(fill));
-            });
+            // another accent shows at once, as in the window
+            still(|| row.selector.setBackgroundColor(Some(fill)));
             for (i, tab) in row.tabs.iter().enumerate() {
                 let is_active = i as i32 == selected;
                 let touched = self.pressed == Some((level, i));

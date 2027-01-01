@@ -46,8 +46,10 @@ component FormRow inherits VerticalLayout {
             width: 112px;
             text: root.label;
             font-size: 13px;
-            color: root.error != "" ? Theme.brick : root.active ? Theme.accent : Theme.bone-dim;
-            animate color { duration: 160ms; }
+            property <float> wrong: root.error != "" ? 1 : 0;
+            property <float> lit: root.active ? 1 : 0;
+            animate wrong, lit { duration: 160ms; }
+            color: Theme.brick.mix(Theme.accent.mix(Theme.bone-dim, self.lit), self.wrong);
             wrap: word-wrap;
             vertical-alignment: center;
         }
@@ -229,8 +231,9 @@ export component LockForm inherits Rectangle {
         text: root.headline != "" ? root.headline : root.decrypting ? @tr("Decrypt") : @tr("Encrypt");
         font-family: Theme.serif;
         font-size: 28px;
-        color: root.headline != "" ? Theme.brick : Theme.bone;
-        animate color { duration: root.reduce-motion ? 0ms : 240ms; }
+        property <float> wrong: root.headline != "" ? 1 : 0;
+        animate wrong { duration: root.reduce-motion ? 0ms : 240ms; }
+        color: Theme.brick.mix(Theme.bone, self.wrong);
         overflow: elide;
         vertical-alignment: center;
     }

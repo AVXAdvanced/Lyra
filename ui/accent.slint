@@ -1,0 +1,466 @@
+import { Theme } from "theme.slint";
+import { PressFace, Field, DialogButtons } from "widgets.slint";
+
+// A colour typed as hex digits; `valid` is false for anything else.
+export struct TypedColor {
+    valid: bool,
+    value: color,
+}
+
+// Colours as text, from Rust (src/gui/accent.rs).
+export global HexColors {
+    // "#d6a54e"
+    pure callback format(color) -> string;
+    pure callback parse(string) -> TypedColor;
+}
+
+// One choice of accent: what it looks like goes in as children, 22px square.
+component Swatch inherits Rectangle {
+    in property <bool> chosen;
+    in property <string> name;
+    callback clicked();
+
+    width: 32px;
+    height: 32px;
+    accessible-role: button;
+    accessible-label: root.name;
+    accessible-checkable: true;
+    accessible-checked: root.chosen;
+    accessible-action-default => { root.clicked(); }
+
+    face := PressFace {
+        width: 32px;
+        height: 32px;
+        pressed: touch.pressed;
+        // so small that a button's 0.96 wouldn't show
+        least: 0.88;
+        border-radius: 8px;
+        border-width: 1.5px;
+        property <float> picked: root.chosen ? 1 : 0;
+        property <float> outlined: root.chosen || touch.has-hover ? 1 : 0;
+        animate picked, outlined { duration: 140ms; }
+        border-color: Theme.bone.mix(Theme.rule, self.picked).with-alpha(self.outlined);
+
+        Rectangle {
+            width: 22px;
+            height: 22px;
+
+            @children
+        }
+    }
+
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => {
+            face.tap();
+            root.clicked();
+        }
+    }
+}
+
+component Divider inherits Rectangle {
+    width: 13px;
+
+    Rectangle {
+        width: 1px;
+        height: 20px;
+        background: Theme.bone-faint;
+    }
+}
+
+// Every accent in a row: Default and High contrast, the colours, and Custom.
+export component AccentChoices inherits HorizontalLayout {
+    // one of the accents was clicked; Custom asks for its colour instead
+    callback chosen();
+    callback custom();
+
+    function choose(i: int) {
+        Theme.accent-index = i;
+        root.chosen();
+    }
+
+    spacing: 6px;
+
+    // no colour: white, struck through
+    Swatch {
+        name: Theme.accent-names[0];
+        chosen: Theme.accent-index == 0;
+        clicked => { root.choose(0); }
+
+        Rectangle {
+            border-radius: 5px;
+            border-width: 1px;
+            border-color: Theme.bone-faint;
+            background: #ffffff;
+
+            Path {
+                width: 22px;
+                height: 22px;
+                viewbox-width: 22;
+                viewbox-height: 22;
+                commands: "M 4 18 L 18 4";
+                stroke: #e0252b;
+                stroke-width: 2px;
+                stroke-line-cap: round;
+            }
+        }
+    }
+
+    Swatch {
+        name: Theme.accent-names[1];
+        chosen: Theme.accent-index == 1;
+        clicked => { root.choose(1); }
+
+        Rectangle {
+            border-radius: 5px;
+            border-width: 1px;
+            border-color: Theme.bone-faint;
+            background: @linear-gradient(90deg, #000000 0%, #000000 50%, #ffffff 50%, #ffffff 100%);
+        }
+    }
+
+    Divider { }
+
+    // the ones between High contrast and Custom
+    for n in Theme.custom-index - 2: Swatch {
+        name: Theme.accent-names[n + 2];
+        chosen: Theme.accent-index == n + 2;
+        clicked => { root.choose(n + 2); }
+
+        Rectangle {
+            border-radius: 5px;
+            background: Theme.accents[n + 2];
+        }
+    }
+
+    Divider { }
+
+    // the colour picked last, in a ring of all of them
+    Swatch {
+        name: Theme.accent-names[Theme.custom-index];
+        chosen: Theme.accent-index == Theme.custom-index;
+        clicked => { root.custom(); }
+
+        Rectangle {
+            border-radius: 11px;
+            background: @conic-gradient(#f05a5a 0deg, #e8c547 60deg, #7cc45c 120deg, #4fc1c0 180deg, #6a8ff5 240deg, #d07be8 300deg, #f05a5a 360deg);
+
+            Rectangle {
+                width: 14px;
+                height: 14px;
+                border-radius: 7px;
+                border-width: 2px;
+                border-color: Theme.ink;
+                background: Theme.accents[Theme.custom-index];
+            }
+        }
+    }
+}
+
+// Hue around the circle, from red at the top, and saturation outwards.
+component ColorWheel inherits Rectangle {
+    in-out property <float> hue;
+    in-out property <float> saturation;
+    in property <float> brightness;
+    callback edited();
+
+    property <length> radius: self.width / 2;
+
+    height: self.width;
+    border-radius: self.radius;
+    background: @conic-gradient(#ff0000 0deg, #ffff00 60deg, #00ff00 120deg, #00ffff 180deg, #0000ff 240deg, #ff00ff 300deg, #ff0000 360deg);
+
+    // A circle gradient reaches the corners of its square: the rim is at
+    // 1/√2 of that.
+    Rectangle {
+        border-radius: root.radius;
+        background: @radial-gradient(circle, #ffffff 0%, #ffffff00 70.7%);
+    }
+
+    Rectangle {
+        border-radius: root.radius;
+        background: #000000.with-alpha(1 - root.brightness);
+    }
+
+    Rectangle {
+        width: 16px;
+        height: 16px;
+        x: root.radius + root.radius * root.saturation * Math.sin(root.hue * 1deg) - 8px;
+        y: root.radius - root.radius * root.saturation * Math.cos(root.hue * 1deg) - 8px;
+        border-radius: 8px;
+        border-width: 2px;
+        border-color: #ffffff;
+        background: hsv(root.hue, root.saturation, root.brightness);
+        drop-shadow-blur: 4px;
+        drop-shadow-color: #000000.with-alpha(0.6);
+    }
+
+    touch := TouchArea {
+        // a drag that started on the wheel goes on past its rim
+        property <bool> held;
+
+        function pick() {
+            let dx = (self.mouse-x - root.radius) / root.radius;
+            let dy = (self.mouse-y - root.radius) / root.radius;
+            let away = Math.sqrt(dx * dx + dy * dy);
+            // the centre has no direction: keep the hue
+            if away > 0.001 {
+                root.hue = Math.mod(Math.atan2(dx, -dy) / 1deg + 360, 360);
+            }
+            root.saturation = Math.min(1, away);
+            root.edited();
+        }
+
+        mouse-cursor: crosshair;
+        pointer-event(event) => {
+            if event.kind == PointerEventKind.down && event.button == PointerEventButton.left {
+                let dx = (self.mouse-x - root.radius) / root.radius;
+                let dy = (self.mouse-y - root.radius) / root.radius;
+                self.held = dx * dx + dy * dy <= 1;
+                if self.held {
+                    self.pick();
+                }
+            } else if event.kind == PointerEventKind.up || event.kind == PointerEventKind.cancel {
+                self.held = false;
+            }
+        }
+        moved => {
+            if self.held {
+                self.pick();
+            }
+        }
+    }
+}
+
+component BrightnessSlider inherits Rectangle {
+    in-out property <float> value;
+    // at full brightness
+    in property <color> tone;
+    callback edited();
+
+    property <length> room: self.width - self.height;
+
+    height: 18px;
+
+    Rectangle {
+        border-radius: self.height / 2;
+        border-width: 1px;
+        border-color: Theme.rule;
+        background: @linear-gradient(90deg, #000000 0%, root.tone 100%);
+    }
+
+    Rectangle {
+        x: root.room * root.value;
+        width: root.height;
+        border-radius: self.height / 2;
+        border-width: 2px;
+        border-color: #ffffff;
+        background: #000000.mix(root.tone, 1 - root.value);
+        drop-shadow-blur: 4px;
+        drop-shadow-color: #000000.with-alpha(0.6);
+    }
+
+    touch := TouchArea {
+        function pick() {
+            root.value = Math.clamp((self.mouse-x - root.height / 2) / root.room, 0, 1);
+            root.edited();
+        }
+
+        mouse-cursor: pointer;
+        pointer-event(event) => {
+            if event.kind == PointerEventKind.down && event.button == PointerEventButton.left {
+                self.pick();
+            }
+        }
+        moved => { self.pick(); }
+    }
+}
+
+// Picks the custom accent, on a wheel or as a hex code. All of Lyra shows the
+// colour while it's being picked; Cancel, Escape and a click outside put the
+// accent back as it was.
+export component AccentPicker inherits Rectangle {
+    in property <bool> open;
+    // a dialog is open on top; the keyboard goes back here when it closes
+    in property <bool> covered;
+    // the accent is the custom one from now on
+    callback done();
+    callback cancelled();
+
+    property <int> index-before;
+    property <color> color-before;
+    property <float> hue;
+    property <float> saturation;
+    property <float> brightness;
+    property <string> code;
+    property <bool> invalid;
+    property <int> focus-token;
+
+    function show(c: color) {
+        let parts = c.to-hsv();
+        // greys have no hue and black has no saturation: keep the marker there
+        if parts.saturation > 0 && parts.value > 0 {
+            root.hue = parts.hue;
+        }
+        if parts.value > 0 {
+            root.saturation = parts.saturation;
+        }
+        root.brightness = parts.value;
+    }
+
+    function picked() {
+        Theme.custom-accent = hsv(root.hue, root.saturation, root.brightness);
+        root.code = HexColors.format(Theme.custom-accent);
+        root.invalid = false;
+    }
+
+    function confirm() {
+        // the field says so already
+        if !root.invalid {
+            root.done();
+        }
+    }
+
+    function cancel() {
+        Theme.custom-accent = root.color-before;
+        Theme.accent-index = root.index-before;
+        root.cancelled();
+    }
+
+    visible: root.open || self.opacity > 0.01;
+    opacity: root.open ? 1 : 0;
+    animate opacity { duration: 180ms; }
+
+    changed open => {
+        if self.open {
+            root.index-before = Theme.accent-index;
+            root.color-before = Theme.custom-accent;
+            Theme.accent-index = Theme.custom-index;
+            root.show(Theme.custom-accent);
+            root.code = HexColors.format(Theme.custom-accent);
+            root.invalid = false;
+            root.focus-token += 1;
+        }
+    }
+
+    changed covered => {
+        if self.open && !self.covered {
+            root.focus-token += 1;
+        }
+    }
+
+    Rectangle {
+        background: Theme.scrim;
+    }
+
+    TouchArea {
+        clicked => { root.cancel(); }
+    }
+
+    FocusScope {
+        key-pressed(event) => {
+            if event.text == Key.Escape {
+                root.cancel();
+                return accept;
+            }
+            if event.text == Key.Return {
+                root.confirm();
+                return accept;
+            }
+            reject
+        }
+
+        Rectangle {
+            width: Math.min(520px, root.width - 48px);
+            height: layout.preferred-height;
+            x: (root.width - self.width) / 2;
+            y: (root.height - self.height) / 2 + (root.open ? 0px : 24px);
+            animate y { duration: 260ms; easing: cubic-bezier(0.2, 0.9, 0.25, 1); }
+            background: Theme.ink-raised;
+            border-width: 1px;
+            border-color: Theme.rule;
+            border-radius: 10px;
+
+            // clicks inside the panel don't close it
+            TouchArea { }
+
+            layout := VerticalLayout {
+                padding: 28px;
+                spacing: 18px;
+
+                Text {
+                    text: @tr("Custom colour");
+                    font-family: Theme.serif;
+                    font-size: 30px;
+                    color: Theme.bone;
+                }
+
+                HorizontalLayout {
+                    spacing: 28px;
+
+                    ColorWheel {
+                        width: 196px;
+                        hue <=> root.hue;
+                        saturation <=> root.saturation;
+                        brightness: root.brightness;
+                        edited => { root.picked(); }
+                    }
+
+                    VerticalLayout {
+                        horizontal-stretch: 1;
+                        alignment: space-between;
+
+                        VerticalLayout {
+                            spacing: 10px;
+
+                            Text {
+                                text: @tr("Brightness");
+                                font-size: 12px;
+                                color: Theme.bone-dim;
+                            }
+
+                            BrightnessSlider {
+                                value <=> root.brightness;
+                                tone: hsv(root.hue, root.saturation, 1);
+                                edited => { root.picked(); }
+                            }
+                        }
+
+                        Field {
+                            label: @tr("Hex code");
+                            text <=> root.code;
+                            mono: true;
+                            autofocus: true;
+                            // typing or pasting a code replaces the old one
+                            select-on-focus: true;
+                            focus-token: root.focus-token;
+                            edited(text) => {
+                                let typed = HexColors.parse(text);
+                                root.invalid = !typed.valid;
+                                if typed.valid {
+                                    Theme.custom-accent = typed.value;
+                                    root.show(typed.value);
+                                }
+                            }
+                            accepted => { root.confirm(); }
+                        }
+
+                        Text {
+                            text: root.invalid ? @tr("Enter a hex code such as #d6a54e.")
+                                : @tr("Lyra adjusts very dark and very light colours so that text stays readable.");
+                            font-size: 12px;
+                            color: root.invalid ? Theme.brick : Theme.bone-dim;
+                            wrap: word-wrap;
+                        }
+                    }
+                }
+
+                DialogButtons {
+                    action: @tr("Done");
+                    confirm => { root.confirm(); }
+                    cancel => { root.cancel(); }
+                }
+            }
+        }
+    }
+}

@@ -1296,23 +1296,58 @@ msgstr "在“密钥”中创建密钥"
 msgid "Package name"
 msgstr "加密包名称"
 
-msgid "Brass"
-msgstr "黄铜"
+msgctxt "accent colour"
+msgid "Default"
+msgstr "默认"
 
-msgid "Ember"
-msgstr "余烬"
+msgid "High contrast"
+msgstr "高对比度"
 
-msgid "Rose"
-msgstr "玫瑰"
+msgid "Red"
+msgstr "红色"
 
-msgid "Iris"
-msgstr "鸢尾"
+msgid "Orange"
+msgstr "橙色"
 
-msgid "Tide"
-msgstr "潮汐"
+msgid "Yellow"
+msgstr "黄色"
 
-msgid "Bone"
-msgstr "骨白"
+msgid "Green"
+msgstr "绿色"
+
+msgid "Teal"
+msgstr "青色"
+
+msgid "Blue"
+msgstr "蓝色"
+
+msgid "Indigo"
+msgstr "靛蓝色"
+
+msgid "Purple"
+msgstr "紫色"
+
+msgid "Pink"
+msgstr "粉色"
+
+msgctxt "accent colour"
+msgid "Custom"
+msgstr "自定义"
+
+msgid "Custom colour"
+msgstr "自定义颜色"
+
+msgid "Brightness"
+msgstr "亮度"
+
+msgid "Hex code"
+msgstr "十六进制代码"
+
+msgid "Enter a hex code such as #d6a54e."
+msgstr "请输入十六进制代码，例如 #d6a54e。"
+
+msgid "Lyra adjusts very dark and very light colours so that text stays readable."
+msgstr "Lyra 会调整过暗和过亮的颜色，以保证文字清晰可读。"
 
 msgid "Hide"
 msgstr "隐藏"

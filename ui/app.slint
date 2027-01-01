@@ -12,10 +12,11 @@ import { OptionsWindow } from "options.slint";
 import { HistoryPage } from "history.slint";
 import { KeysPage, KeyDialog } from "keys.slint";
 import { TabBar } from "tabs.slint";
+import { AccentPicker, HexColors, TypedColor } from "accent.slint";
 import { Confirm, TranslationInfo, UpdateProgress } from "confirm.slint";
 import { RecoveryWindow } from "recovery.slint";
 
-export { DevScreen, DevScreenGroup, Phase, WebPage, StagedItem, HistoryEntry, HistoryItem, KeyRow, ContactRow, LockChoice, LanguageRow, Library, NoteBlock, NoteRow, NoteCell, ListRow, TouchBarNav, Theme, Flags, RecoveryWindow }
+export { DevScreen, DevScreenGroup, Phase, WebPage, StagedItem, HistoryEntry, HistoryItem, KeyRow, ContactRow, LockChoice, LanguageRow, Library, NoteBlock, NoteRow, NoteCell, ListRow, TouchBarNav, Theme, Flags, HexColors, TypedColor, RecoveryWindow }
 
 export component AppWindow inherits Window {
     title: "Lyra";
@@ -144,6 +145,7 @@ export component AppWindow inherits Window {
 
     // ---- language ----
     in-out property <bool> language-options-open;
+    in-out property <bool> accent-picker-open;
     // the language whose translation badge was clicked
     in-out property <bool> translation-info-open;
     in-out property <LanguageRow> translation-info;
@@ -184,6 +186,7 @@ export component AppWindow inherits Window {
     in property <string> kd-note;
     in property <string> kd-action;
     in-out property <string> kd-name;
+    in-out property <string> kd-name-hint;
     in-out property <string> kd-secret;
     in-out property <string> kd-confirm;
     in-out property <int> kd-mode;
@@ -416,7 +419,7 @@ export component AppWindow inherits Window {
     // for it. The options windows only show settings, so they just close.
     // one of the large panels (options.slint)
     property <bool> panel-open: root.update-options-open || root.language-options-open || root.version-details-open || root.dev-screens-open || root.translation-info-open;
-    out property <bool> dialog-open: root.kd-open || root.confirm-open || root.install-open || root.unmarked-open || root.skipped-open || root.quit-open;
+    out property <bool> dialog-open: root.kd-open || root.confirm-open || root.accent-picker-open || root.install-open || root.unmarked-open || root.skipped-open || root.quit-open;
 
     function go(tab: int, settings-page: int) {
         root.update-options-open = false;
@@ -739,6 +742,7 @@ export component AppWindow inherits Window {
         update-options => { root.update-options-open = true; }
         language-name: root.language-name;
         language-options => { root.language-options-open = true; }
+        accent-requested => { root.accent-picker-open = true; }
         save-on-desktop <=> root.save-on-desktop;
         extract-on-desktop <=> root.extract-on-desktop;
         reveal-after <=> root.reveal-after;
@@ -852,8 +856,10 @@ export component AppWindow inherits Window {
         height: 34px;
         border-radius: 7px;
         clip: true;
-        background: banner-touch.pressed ? Theme.brick.darker(0.15) : banner-touch.has-hover ? Theme.brick.brighter(0.08) : Theme.brick;
-        animate background { duration: 120ms; }
+        property <float> held: banner-touch.pressed ? 1 : 0;
+        property <float> lit: banner-touch.has-hover && !banner-touch.pressed ? 1 : 0;
+        animate held, lit { duration: 120ms; }
+        background: Theme.brick.brighter(0.08 * self.lit).darker(0.15 * self.held);
         opacity: root.update-important ? 1 : 0;
         visible: self.opacity > 0.01;
         animate opacity { duration: root.reduce-motion ? 0ms : 260ms; }
@@ -1184,6 +1190,18 @@ export component AppWindow inherits Window {
         }
     }
 
+    AccentPicker {
+        width: root.width;
+        height: root.height;
+        open: root.accent-picker-open;
+        covered: root.quit-open;
+        done => {
+            root.accent-picker-open = false;
+            root.settings-changed();
+        }
+        cancelled => { root.accent-picker-open = false; }
+    }
+
     KeyDialog {
         width: root.width;
         height: root.height;
@@ -1193,6 +1211,7 @@ export component AppWindow inherits Window {
         note: root.kd-note;
         action: root.kd-action;
         name <=> root.kd-name;
+        name-hint: root.kd-name-hint;
         secret <=> root.kd-secret;
         confirm <=> root.kd-confirm;
         mode <=> root.kd-mode;

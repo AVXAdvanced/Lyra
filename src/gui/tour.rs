@@ -130,8 +130,21 @@ pub fn start_if_requested() {
         (700, Box::new(snap("11-keys", &dir))),
         (100, Box::new(|_| with_app(|app| app.key_new()))),
         (500, Box::new(snap("11a-key-new", &dir))),
+        // typing starts from nothing; without a name, it's the one suggested
+        (100, Box::new(|ui| key(ui, "W".into()))),
+        (300, Box::new(snap("11a2-key-new-typed", &dir))),
+        (100, Box::new(|ui| {
+            assert_eq!(ui.get_kd_name(), "W");
+            key(ui, Key::Backspace.into());
+            assert_eq!(ui.get_kd_name(), "");
+        })),
         (100, Box::new(|_| with_app(|app| app.dialog_submit()))),
         (900, Box::new(snap("11b-key-backup-generated", &dir))),
+        (100, Box::new(|_| with_app(|app| {
+            let st = app.state.borrow();
+            let keys = &st.keys.as_ref().expect("the tour's key list").keys;
+            assert_eq!(keys.last().map(|k| k.name.clone()), Some(tr!("My key")), "the suggested name isn't used");
+        }))),
         (100, Box::new(|ui| {
             ui.set_kd_mode(1);
             ui.invoke_kd_mode_changed(1);
@@ -153,6 +166,9 @@ pub fn start_if_requested() {
             ui.set_keys_expanded(id);
         })),
         (700, Box::new(snap("11e-keys-list", &dir))),
+        // not by copying, which would replace what's on the clipboard
+        (100, Box::new(|_| with_app(|app| app.flash(&tr!("Public key copied"))))),
+        (400, Box::new(snap("11e2-key-copied", &dir))),
         (100, Box::new(|ui| {
             let id = ui.get_default_key_id();
             ui.invoke_key_action(id, 3);
@@ -434,13 +450,52 @@ pub fn start_if_requested() {
         (100, Box::new(|ui| ui.set_confirm_open(false))),
         (100, Box::new(|ui| ui.set_settings_page(0))),
         (500, Box::new(snap("15d-settings-general", &dir))),
+        // another theme or accent shows everywhere at once
+        (100, Box::new(|ui| changes_at_once(ui, 1, 0))),
+        (600, Box::new(unchanged)),
+        (100, Box::new(|ui| changes_at_once(ui, 1, 1))),
+        (600, Box::new(unchanged)),
+        (100, Box::new(|ui| changes_at_once(ui, 2, 7))),
+        (600, Box::new(unchanged)),
+        // the same with the Language window, History and, without motion, Home
+        (100, Box::new(|ui| ui.set_language_options_open(true))),
+        (900, Box::new(|_| {})),
+        (100, Box::new(|ui| changes_at_once(ui, 1, 3))),
+        (600, Box::new(unchanged)),
+        (100, Box::new(|ui| changes_at_once(ui, 2, 1))),
+        (600, Box::new(unchanged)),
+        (100, Box::new(|ui| {
+            ui.set_language_options_open(false);
+            ui.set_tab(1);
+        })),
+        (900, Box::new(|_| {})),
+        (100, Box::new(|ui| changes_at_once(ui, 1, 3))),
+        (600, Box::new(unchanged)),
+        (100, Box::new(|ui| changes_at_once(ui, 2, 1))),
+        (600, Box::new(unchanged)),
+        (100, Box::new(|ui| {
+            ui.set_reduce_motion(true);
+            ui.set_tab(0);
+        })),
+        (1500, Box::new(|_| {})),
+        (100, Box::new(|ui| changes_at_once(ui, 1, 3))),
+        (600, Box::new(unchanged)),
+        (100, Box::new(|ui| changes_at_once(ui, 2, 1))),
+        (600, Box::new(unchanged)),
+        (100, Box::new(|ui| {
+            ui.set_reduce_motion(false);
+            ui.set_tab(3);
+            let theme = ui.global::<Theme>();
+            theme.set_mode(0);
+            theme.set_accent_index(0);
+        })),
         (100, Box::new(|ui| ui.set_tab(0))),
         (900, Box::new(snap("16-home-again", &dir))),
         // light mode, another accent (not saved: only the settings page saves)
         (100, Box::new(|ui| {
             let theme = ui.global::<Theme>();
             theme.set_mode(1);
-            theme.set_accent_index(3);
+            theme.set_accent_index(9);
         })),
         (900, Box::new(snap("17-home-light", &dir))),
         (100, Box::new(|ui| {
@@ -448,6 +503,37 @@ pub fn start_if_requested() {
             ui.set_settings_page(1);
         })),
         (900, Box::new(snap("18-appearance-light", &dir))),
+        // its colour shows everywhere while it's picked; Cancel undoes that
+        (100, Box::new(|ui| ui.set_accent_picker_open(true))),
+        (600, Box::new(snap("18b-custom-accent-light", &dir))),
+        // a typed code replaces the one in the field
+        (100, Box::new(|ui| {
+            for c in "#2f80ed".chars() {
+                key(ui, c.into());
+            }
+        })),
+        (300, Box::new(|ui| {
+            let typed = ui.global::<Theme>().get_custom_accent();
+            assert_eq!(typed, slint::Color::from_rgb_u8(0x2f, 0x80, 0xed), "the typed colour isn't in use");
+            // then the bottom of the wheel, which is cyan
+            let size = ui.window().size().to_logical(ui.window().scale_factor());
+            let (x, y) = (size.width / 2.0 - 134.0, size.height / 2.0 + 90.0);
+            press(ui, x, y);
+            release(ui, x, y);
+        })),
+        (300, Box::new(|ui| {
+            let c = ui.global::<Theme>().get_custom_accent();
+            assert!(c.red() < 60 && c.green() > 200 && c.blue() > 200, "the wheel picked {c:?}");
+        })),
+        (100, Box::new(snap("18b2-custom-accent-wheel", &dir))),
+        (100, Box::new(|ui| key(ui, Key::Escape.into()))),
+        (600, Box::new(|ui| {
+            assert!(!ui.get_accent_picker_open(), "Escape didn't close the colour picker");
+            assert_eq!(ui.global::<Theme>().get_accent_index(), 9, "the accent from before isn't back");
+            ui.global::<Theme>().set_accent_index(1);
+        })),
+        (600, Box::new(snap("18c-high-contrast-light", &dir))),
+        (100, Box::new(|ui| ui.global::<Theme>().set_accent_index(9))),
         (100, Box::new(|ui| ui.set_tab(0))),
         (600, Box::new(snap("19-form-light", &dir))),
         // the logo with the version, on paper
@@ -537,6 +623,32 @@ pub fn start_if_requested() {
 thread_local! {
     /// The next step waits until nothing is running any more.
     static WAITING: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+thread_local! {
+    /// The window right after the theme changed, for [`unchanged`].
+    static AT_ONCE: std::cell::RefCell<Vec<u8>> = const { std::cell::RefCell::new(Vec::new()) };
+}
+
+fn pixels(ui: &AppWindow) -> Vec<u8> {
+    ui.window().take_snapshot().expect("a snapshot").as_bytes().to_vec()
+}
+
+/// Changes the theme and the accent, and keeps what that looks like at once.
+fn changes_at_once(ui: &AppWindow, mode: i32, accent: i32) {
+    let before = pixels(ui);
+    let theme = ui.global::<Theme>();
+    theme.set_mode(mode);
+    theme.set_accent_index(accent);
+    let now = pixels(ui);
+    assert!(now != before, "the theme didn't change");
+    AT_ONCE.set(now);
+}
+
+/// Nothing was still on its way to its new colour.
+fn unchanged(ui: &AppWindow) {
+    let late = pixels(ui).chunks(4).zip(AT_ONCE.take().chunks(4)).filter(|(a, b)| a != b).count();
+    assert_eq!(late, 0, "pixels that changed colour late");
 }
 
 /// Waits for a job, or for a password to be tried on several packages. How

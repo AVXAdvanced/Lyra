@@ -58,8 +58,19 @@ export component InkButton inherits Rectangle {
     callback clicked();
 
     property <length> arrow: root.external ? 16px : 0px;
-    property <color> base: root.gray ? Theme.neutral : root.fill;
-    property <color> label-color: root.quiet && !touch.has-hover ? Theme.bone-dim : root.gray ? root.tone : Theme.on-accent;
+    // each 0 to 1, and animated in place of the colours (see theme.slint)
+    property <float> grayed: root.gray ? 1 : 0;
+    property <float> off: root.enabled ? 0 : 1;
+    animate grayed, off { duration: root.fade; }
+    property <float> lit: touch.has-hover && !touch.pressed ? 1 : 0;
+    property <float> held: touch.pressed ? 1 : 0;
+    animate lit, held { duration: 120ms; }
+    // a quiet button's fill, and its label's full colour
+    property <float> filled: !root.quiet || (root.enabled && touch.has-hover) ? 1 : 0;
+    property <float> plain: root.quiet && !touch.has-hover ? 1 : 0;
+    animate filled, plain { duration: 120ms; }
+    property <color> base: Theme.neutral.mix(root.fill, root.grayed);
+    property <color> label-color: Theme.bone-dim.mix(root.tone.mix(Theme.on-accent, root.grayed), root.plain);
     property <length> margins: root.quiet ? 24px : 36px;
 
     height: 36px;
@@ -82,11 +93,9 @@ export component InkButton inherits Rectangle {
         height: root.height;
         pressed: touch.pressed;
         border-radius: 5px;
-        background: root.quiet && (!root.enabled || !touch.has-hover) ? root.base.with-alpha(0)
-            : !root.enabled ? Theme.neutral.with-alpha(0.45)
-            : touch.pressed ? root.base.darker(0.15)
-            : touch.has-hover ? root.base.brighter(0.1) : root.base;
-        animate background { duration: root.enabled && touch.has-hover ? 120ms : root.fade; }
+        background: Theme.neutral.with-alpha(0.45)
+            .mix(root.base.brighter(0.1 * root.lit).darker(0.15 * root.held), root.off)
+            .transparentize(1 - root.filled);
 
         // label and arrow centred together
         label := Text {
@@ -97,8 +106,7 @@ export component InkButton inherits Rectangle {
             font-family: Theme.serif;
             font-size: 19px;
             letter-spacing: 0.4px;
-            color: root.enabled ? root.label-color : Theme.bone-faint;
-            animate color { duration: root.fade; }
+            color: Theme.bone-faint.mix(root.label-color, root.off);
             vertical-alignment: center;
         }
 
@@ -196,25 +204,38 @@ export component Field inherits Rectangle {
     in-out property <string> text;
     in property <bool> password: false;
     in property <string> suffix;
+    // what's used if it's left empty: shown until something is typed
+    in property <string> placeholder;
     in property <bool> mono;
     // Dialogs bump `focus-token` each time they open; a field with
     // `autofocus` then takes focus, including when it's only just been created.
     in property <bool> autofocus;
     in property <int> focus-token;
+    // and selects what's in it
+    in property <bool> select-on-focus;
     callback accepted();
     callback edited(string);
 
+    function take-focus() {
+        input.focus();
+        if root.select-on-focus {
+            input.select-all();
+        }
+    }
+
     init => {
         if root.autofocus && root.focus-token > 0 {
-            input.focus();
+            root.take-focus();
         }
     }
     changed focus-token => {
         if root.autofocus {
-            input.focus();
+            root.take-focus();
         }
     }
 
+    property <float> focused: input.has-focus ? 1 : 0;
+    animate focused { duration: 150ms; }
     property <bool> show-text: false;
     // wider in a translation whose "Show" or "Hide" needs it
     property <length> show-w: Theme.fit-text ? Math.max(76px, show-measure.preferred-width + 24px) : 76px;
@@ -227,8 +248,19 @@ export component Field inherits Rectangle {
         y: 0px;
         text: root.label;
         font-size: 12px;
-        color: input.has-focus ? Theme.accent : Theme.bone-dim;
-        animate color { duration: 150ms; }
+        color: Theme.accent.mix(Theme.bone-dim, root.focused);
+    }
+
+    if root.placeholder != "" && root.text == "": Text {
+        x: 0px;
+        y: 20px;
+        width: root.width - root.right-room;
+        height: 36px;
+        text: root.placeholder;
+        font-size: 15px;
+        color: Theme.bone-faint;
+        vertical-alignment: center;
+        overflow: elide;
     }
 
     input := TextInput {
@@ -279,8 +311,7 @@ export component Field inherits Rectangle {
     Rectangle {
         y: 58px;
         height: 1px;
-        background: input.has-focus ? Theme.accent : Theme.rule;
-        animate background { duration: 150ms; }
+        background: Theme.accent.mix(Theme.rule, root.focused);
     }
 }
 
@@ -401,9 +432,10 @@ export component Switch inherits Rectangle {
             width: Math.min(root.width, (root.width - root.knob) * self.at + root.knob) + self.lip - self.x;
             height: root.height + self.lip * 2;
             border-radius: face.border-radius + self.lip / 2;
+            property <float> lit: root.checked ? 1 : 0;
+            animate lit { duration: Theme.reduce-motion ? 0ms : 200ms; }
             background: root.locked ? Theme.bone-faint.mix(Theme.neutral, 0.7)
-                : root.checked ? Theme.accent : Theme.bone-dim;
-            animate background { duration: Theme.reduce-motion ? 0ms : 200ms; }
+                : Theme.accent.mix(Theme.bone-dim, self.lit);
         }
     }
 

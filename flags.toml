@@ -14,5 +14,5 @@ disable_dirty = false    # false is normal - leaves "-dirty" off the commit, eve
 
 [app.updating]
 updates = true           # true is normal - update checks, in-app installation and the Updates page
-auto_updates = true      # true is normal - checks without being asked; false forces them off, Check now still works
+auto_updates = true     # true is normal - checks without being asked; false forces them off, Check now still works
 allow_prerelease = true  # true is normal - lets users include pre-releases; false forces that switch off

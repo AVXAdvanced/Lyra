@@ -1,3 +1,4 @@
+import { AccentChoices } from "accent.slint";
 import { Theme, Page } from "theme.slint";
 import { Flags } from "flags.slint";
 import { GrayButton, InkButton, LogoVersion, PressFace, Segmented, Switch, TranslationBadge, WarningTriangle } from "widgets.slint";
@@ -360,6 +361,8 @@ export component SettingsPage inherits Rectangle {
     callback update-options();
     // so does the choice of language
     callback language-options();
+    // the custom accent was clicked: its colour is picked in a dialog
+    callback accent-requested();
     // turning development options on is confirmed first
     callback dev-options-requested();
     callback roundtrip-requested();
@@ -684,41 +687,9 @@ export component SettingsPage inherits Rectangle {
                     label: @tr("Accent colour");
                     note: Theme.accent-names[Theme.accent-index];
 
-                    HorizontalLayout {
-                        spacing: 6px;
-
-                        for c[i] in Theme.accents: Rectangle {
-                            width: 32px;
-                            height: 32px;
-
-                            face := PressFace {
-                                width: 32px;
-                                height: 32px;
-                                pressed: swatch.pressed;
-                                // so small that a button's 0.96 wouldn't show
-                                least: 0.88;
-                                border-radius: 8px;
-                                border-width: 1.5px;
-                                border-color: i == Theme.accent-index ? Theme.bone : swatch.has-hover ? Theme.rule : transparent;
-                                animate border-color { duration: 140ms; }
-
-                                Rectangle {
-                                    width: 22px;
-                                    height: 22px;
-                                    border-radius: 5px;
-                                    background: c;
-                                }
-                            }
-
-                            swatch := TouchArea {
-                                mouse-cursor: pointer;
-                                clicked => {
-                                    face.tap();
-                                    Theme.accent-index = i;
-                                    root.changed();
-                                }
-                            }
-                        }
+                    AccentChoices {
+                        chosen => { root.changed(); }
+                        custom => { root.accent-requested(); }
                     }
                 }
 
@@ -872,8 +843,9 @@ export component SettingsPage inherits Rectangle {
                         border-radius: 10px;
                         border-width: 1px;
                         border-color: self.tone;
-                        background: self.tone.with-alpha(blocked-touch.has-hover ? 0.18 : 0.1);
-                        animate background { duration: 120ms; }
+                        property <float> lit: blocked-touch.has-hover ? 0.18 : 0.1;
+                        animate lit { duration: 120ms; }
+                        background: self.tone.with-alpha(self.lit);
                         accessible-role: button;
                         accessible-label: blocked-title.text + ". " + blocked-text.text;
                         accessible-action-default => { root.blocked-details(); }
@@ -1409,9 +1381,10 @@ component LanguageItem inherits Rectangle {
             y: 4px;
             height: 64px;
             border-radius: 8px;
-            background: root.in-use ? Theme.accent
-                : row-touch.has-hover ? Theme.neutral.with-alpha(0.6) : Theme.neutral.with-alpha(0);
-            animate background { duration: 160ms; }
+            property <float> used: root.in-use ? 1 : 0;
+            property <float> lit: row-touch.has-hover ? 0.6 : 0;
+            animate used, lit { duration: 160ms; }
+            background: Theme.accent.mix(Theme.neutral.with-alpha(self.lit), self.used);
         }
 
         HorizontalLayout {

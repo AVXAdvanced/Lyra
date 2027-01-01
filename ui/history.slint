@@ -53,8 +53,9 @@ component HistoryRow inherits VerticalLayout {
     Rectangle {
         height: 68px;
         border-radius: 6px;
-        background: Theme.bone.with-alpha(head.has-hover || root.open ? 0.035 : 0);
-        animate background { duration: 120ms; }
+        property <float> lit: head.has-hover || root.open ? 0.035 : 0;
+        animate lit { duration: 120ms; }
+        background: Theme.bone.with-alpha(self.lit);
 
         head := TouchArea {
             mouse-cursor: pointer;
@@ -305,8 +306,9 @@ export component HistoryPage inherits Rectangle {
             width: Math.clamp(root.col-w * 0.3, 220px, 340px);
             border-radius: 5px;
             border-width: 1px;
-            border-color: input.has-focus ? Theme.accent : Theme.rule;
-            animate border-color { duration: 150ms; }
+            property <float> focused: input.has-focus ? 1 : 0;
+            animate focused { duration: 150ms; }
+            border-color: Theme.accent.mix(Theme.rule, self.focused);
 
             Text {
                 x: 12px;

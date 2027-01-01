@@ -17,6 +17,7 @@ src/
     ├── history.rs   encrypted history and credential store access
     ├── keys.rs      the key list and secret keys in the credential store
     ├── key_screens.rs  the Keys page and its dialogs
+    ├── accent.rs    accent colours: their names in the settings, and hex codes
     ├── settings.rs  reading and writing settings.conf
     ├── touchbar.rs  the tab bar on the Touch Bar (macOS)
     ├── updates.rs   GitHub release check

@@ -1316,23 +1316,58 @@ msgstr "Создать ключ в разделе «Ключи»"
 msgid "Package name"
 msgstr "Имя пакета"
 
-msgid "Brass"
-msgstr "Латунь"
+msgctxt "accent colour"
+msgid "Default"
+msgstr "По умолчанию"
 
-msgid "Ember"
-msgstr "Уголь"
+msgid "High contrast"
+msgstr "Высокая контрастность"
 
-msgid "Rose"
-msgstr "Роза"
+msgid "Red"
+msgstr "Красный"
 
-msgid "Iris"
-msgstr "Ирис"
+msgid "Orange"
+msgstr "Оранжевый"
 
-msgid "Tide"
-msgstr "Прилив"
+msgid "Yellow"
+msgstr "Жёлтый"
 
-msgid "Bone"
-msgstr "Кость"
+msgid "Green"
+msgstr "Зелёный"
+
+msgid "Teal"
+msgstr "Бирюзовый"
+
+msgid "Blue"
+msgstr "Синий"
+
+msgid "Indigo"
+msgstr "Индиго"
+
+msgid "Purple"
+msgstr "Фиолетовый"
+
+msgid "Pink"
+msgstr "Розовый"
+
+msgctxt "accent colour"
+msgid "Custom"
+msgstr "Свой"
+
+msgid "Custom colour"
+msgstr "Свой цвет"
+
+msgid "Brightness"
+msgstr "Яркость"
+
+msgid "Hex code"
+msgstr "Шестнадцатеричный код"
+
+msgid "Enter a hex code such as #d6a54e."
+msgstr "Введите шестнадцатеричный код, например #d6a54e."
+
+msgid "Lyra adjusts very dark and very light colours so that text stays readable."
+msgstr "Lyra корректирует очень тёмные и очень светлые цвета, чтобы текст оставался читаемым."
 
 msgid "Hide"
 msgstr "Скрыть"

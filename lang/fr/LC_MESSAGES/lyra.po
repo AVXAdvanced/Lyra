@@ -1306,23 +1306,58 @@ msgstr "Créer une clé dans Clés"
 msgid "Package name"
 msgstr "Nom du paquet"
 
-msgid "Brass"
-msgstr "Laiton"
+msgctxt "accent colour"
+msgid "Default"
+msgstr "Par défaut"
 
-msgid "Ember"
-msgstr "Braise"
+msgid "High contrast"
+msgstr "Contraste élevé"
 
-msgid "Rose"
+msgid "Red"
+msgstr "Rouge"
+
+msgid "Orange"
+msgstr "Orange"
+
+msgid "Yellow"
+msgstr "Jaune"
+
+msgid "Green"
+msgstr "Vert"
+
+msgid "Teal"
+msgstr "Bleu canard"
+
+msgid "Blue"
+msgstr "Bleu"
+
+msgid "Indigo"
+msgstr "Indigo"
+
+msgid "Purple"
+msgstr "Violet"
+
+msgid "Pink"
 msgstr "Rose"
 
-msgid "Iris"
-msgstr "Iris"
+msgctxt "accent colour"
+msgid "Custom"
+msgstr "Personnalisée"
 
-msgid "Tide"
-msgstr "Marée"
+msgid "Custom colour"
+msgstr "Couleur personnalisée"
 
-msgid "Bone"
-msgstr "Os"
+msgid "Brightness"
+msgstr "Luminosité"
+
+msgid "Hex code"
+msgstr "Code hexadécimal"
+
+msgid "Enter a hex code such as #d6a54e."
+msgstr "Saisissez un code hexadécimal comme #d6a54e."
+
+msgid "Lyra adjusts very dark and very light colours so that text stays readable."
+msgstr "Lyra ajuste les couleurs très sombres et très claires pour que le texte reste lisible."
 
 msgid "Hide"
 msgstr "Masquer"

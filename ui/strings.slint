@@ -447,11 +447,11 @@ export component Strings inherits Rectangle {
     }
 
     // of string `i` on the drop screen. Under files the landmarks would only
-    // look as if some of them were special, so there every string is plain.
+    // look as if some of them were special, so there every string is plain
+    // (`register` below).
     pure function tone-of(i: int, pos: float) -> color {
         let hue = root.acc-h + (pos - 0.5) * 48;
-        return root.staged ? root.plain-tone(pos)
-            : Math.mod(i, 7) == 3
+        return Math.mod(i, 7) == 3
             // C: the accent, capped so a light accent doesn't glare and a
             // dark one (Bone in the light theme) doesn't go black
             ? oklch((Theme.dark ? Math.min(root.acc-l * 0.78, 0.6) : 0.62) * (1 - root.mark-lift) + root.acc-l * root.mark-lift,
@@ -496,13 +496,20 @@ export component Strings inherits Rectangle {
         animate hum { duration: 400ms; }
         slack: root.slack;
 
-        property <color> base: (self.used && self.on.at-fault) || (root.failed && i == 0) ? Theme.brick
-            : root.failed ? Theme.bone-faint
-            : self.is-item && self.item.selected && !root.working ? Theme.accent
-            : self.is-item && self.item.state == 1 ? Theme.verdigris
-            : self.is-item && self.item.state == 2 ? Theme.brick
-            : root.tone-of(i, self.p);
-        animate base { duration: 260ms; }
+        // what a string stands for, the first that's true: something wrong,
+        // a failure elsewhere, a selected item, or a package ready to open
+        property <bool> chosen: self.is-item && self.item.selected && !root.working;
+        property <float> wrong: (self.used && self.on.at-fault) || (root.failed && i == 0)
+            || (!root.failed && !self.chosen && self.is-item && self.item.state == 2) ? 1 : 0;
+        property <float> dulled: root.failed ? 1 : 0;
+        property <float> picked: self.chosen ? 1 : 0;
+        property <float> ready: self.is-item && self.item.state == 1 ? 1 : 0;
+        property <float> plain: root.staged ? 1 : 0;
+        animate wrong, dulled, picked, ready, plain { duration: 260ms; }
+        property <color> register: root.plain-tone(self.p).mix(root.tone-of(i, self.p), self.plain);
+        property <color> base: Theme.brick.mix(
+            Theme.bone-faint.mix(Theme.accent.mix(Theme.verdigris.mix(self.register, self.ready), self.picked), self.dulled),
+            self.wrong);
         tone: Theme.verdigris.mix(self.base, self.cheer);
 
         // strings with nothing on them stay in the background
@@ -607,8 +614,10 @@ export component FieldString inherits Rectangle {
         // at once, not when a strum would get to a string this far down
         since: root.strumming && !root.reduce-motion ? root.t - root.pluck-t + 0.3 : 100;
         power: root.pluck-power;
-        tone: root.bad ? Theme.brick : root.active ? Theme.accent : Theme.rule;
-        animate tone { duration: 160ms; }
+        property <float> wrong: root.bad ? 1 : 0;
+        property <float> chosen: root.active ? 1 : 0;
+        animate wrong, chosen { duration: 160ms; }
+        tone: Theme.brick.mix(Theme.accent.mix(Theme.rule, self.chosen), self.wrong);
         playable: false;
         pointer-in: false;
     }

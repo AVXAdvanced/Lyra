@@ -618,6 +618,8 @@ fn ask(trial: Trial, status: Status, lock: File) -> Result<(), slint::PlatformEr
     theme.set_serif_covers_language(i18n::serif_covers_current());
     theme.set_fit_text(i18n::current() != i18n::ENGLISH);
     theme.set_mode(settings.theme_mode.clamp(0, 2));
+    theme.set_accent_index(settings.accent);
+    theme.set_custom_accent(settings.custom_accent);
     theme.set_reduce_motion(settings.reduce_motion);
     ui.set_failed_version(trial.update.pending.to.clone().into());
     ui.set_previous_version(trial.update.pending.from.clone().into());

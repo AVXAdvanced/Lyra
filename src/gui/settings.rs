@@ -3,6 +3,10 @@
 use std::fs;
 use std::path::PathBuf;
 
+use slint::Color;
+
+use super::accent;
+
 /// Fewest characters in a password for a new package or key file, unless the
 /// limit is turned off. The note in `ui/settings.slint` mentions the number.
 pub const MIN_PASSWORD: usize = 8;
@@ -32,6 +36,8 @@ pub struct Settings {
     pub theme_mode: i32,
     /// Index into the accent list in `ui/theme.slint`.
     pub accent: i32,
+    /// The custom accent, kept while another one is in use.
+    pub custom_accent: Color,
     /// Show the Development settings page.
     pub dev_options: bool,
     /// A language folder in `lang/`, or empty to follow the system.
@@ -55,6 +61,7 @@ impl Default for Settings {
             history_keep: 2,
             theme_mode: 0,
             accent: 0,
+            custom_accent: Color::from_rgb_u8(0xd6, 0xa5, 0x4e),
             dev_options: false,
             language: String::new(),
         }
@@ -98,7 +105,8 @@ impl Settings {
                         _ => 0,
                     }
                 }
-                "accent" => s.accent = raw.parse().unwrap_or(0),
+                "accent" => s.accent = accent::index(raw),
+                "custom_accent" => s.custom_accent = accent::parse_hex(raw).unwrap_or(s.custom_accent),
                 "reduce_motion" => s.reduce_motion = value,
                 "playable_strings" => s.playable_strings = value,
                 "clear_after" => s.clear_after = value,
@@ -143,8 +151,9 @@ impl Settings {
             _ => "system",
         };
         let text = format!(
-            "theme={theme}\naccent={}\nreduce_motion={}\nplayable_strings={}\nclear_after={}\nreveal_after={}\nsave_on_desktop={}\nextract_on_desktop={}\npassword_limit={}\nupdate_checks={}\nupdate_prereleases={}\nhistory={}\nhistory_names={}\nhistory_keep={}\ndev_options={}\nlanguage={}\n",
-            self.accent,
+            "theme={theme}\naccent={}\ncustom_accent={}\nreduce_motion={}\nplayable_strings={}\nclear_after={}\nreveal_after={}\nsave_on_desktop={}\nextract_on_desktop={}\npassword_limit={}\nupdate_checks={}\nupdate_prereleases={}\nhistory={}\nhistory_names={}\nhistory_keep={}\ndev_options={}\nlanguage={}\n",
+            accent::name(self.accent),
+            accent::hex(self.custom_accent),
             self.reduce_motion,
             self.playable_strings,
             self.clear_after,

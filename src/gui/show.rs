@@ -13,12 +13,12 @@ use std::path::{Path, PathBuf};
 use std::process::{Child, Command};
 
 use chrono::Local;
-use slint::{Model, ModelRc, VecModel};
+use slint::{ComponentHandle, Model, ModelRc, VecModel};
 
 use super::history::{Item, OpenError, Record};
 use super::i18n::{tr, trn};
 use super::tour::{Step, finish, make_package, make_samples, passwords, run_steps, save_snapshot, stage};
-use super::{AppWindow, DevScreen, DevScreenGroup, Phase, WebPage, with_app};
+use super::{AppWindow, DevScreen, DevScreenGroup, Phase, Theme, WebPage, with_app};
 
 /// What a screen is made from.
 struct Setup {
@@ -182,6 +182,14 @@ const SCREENS: &[Screen] = &[
     // Settings
     screen("settings", "Settings: General", |s| settings(s, 0)),
     screen("appearance", "Settings: Appearance", |s| settings(s, 1)),
+    screen("high-contrast", "the same with the High contrast accent", |s| {
+        s.then(100, |ui| ui.global::<Theme>().set_accent_index(1));
+        settings(s, 1);
+    }),
+    screen("custom-accent", "dialog: the custom accent", |s| {
+        settings(s, 1);
+        s.then(300, |ui| ui.set_accent_picker_open(true));
+    }),
     screen("settings-files", "Settings: Files", |s| settings(s, 2)),
     screen("about", "Settings: About", |s| settings(s, 4)),
     screen("development", "Settings: Development", |s| {

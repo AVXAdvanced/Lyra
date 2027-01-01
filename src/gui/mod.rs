@@ -1,5 +1,6 @@
 //! Slint frontend. All state lives here; the `.slint` files only render it.
 
+mod accent;
 mod build_info;
 mod dev;
 mod groups;
@@ -227,8 +228,9 @@ pub fn run() -> Result<(), slint::PlatformError> {
     theme.set_serif_covers_language(i18n::serif_covers_current());
     theme.set_fit_text(i18n::current() != i18n::ENGLISH);
     theme.set_mode(settings.theme_mode.clamp(0, 2));
-    let accents = theme.get_accents_dark().row_count() as i32;
-    theme.set_accent_index(settings.accent.clamp(0, accents - 1));
+    theme.set_accent_index(settings.accent);
+    theme.set_custom_accent(settings.custom_accent);
+    accent::connect(&ui);
     ui.set_reduce_motion(settings.reduce_motion);
     ui.set_playable_strings(settings.playable_strings);
     ui.set_clear_after(settings.clear_after);
@@ -863,6 +865,7 @@ impl App {
         let theme = ui.global::<Theme>();
         st.settings.theme_mode = theme.get_mode();
         st.settings.accent = theme.get_accent_index();
+        st.settings.custom_accent = theme.get_custom_accent();
         st.settings.reduce_motion = ui.get_reduce_motion();
         st.settings.playable_strings = ui.get_playable_strings();
         st.settings.clear_after = ui.get_clear_after();

@@ -11,7 +11,7 @@ component Tab inherits Rectangle {
     in property <string> text;
     in property <bool> active;
     in property <color> active-color;
-    in property <length> inset: 4px;
+    property <length> inset: 4px;
     // a small notification dot at the top right
     in property <bool> dot;
     in property <color> dot-color;
@@ -31,8 +31,9 @@ component Tab inherits Rectangle {
             width: root.width;
             height: root.height - root.inset * 2;
             border-radius: 5px;
-            background: Theme.bone.with-alpha(touch.has-hover && !root.active ? 0.07 : 0);
-            animate background { duration: 140ms; }
+            property <float> lit: touch.has-hover && !root.active ? 0.07 : 0;
+            animate lit { duration: 140ms; }
+            background: Theme.bone.with-alpha(self.lit);
         }
 
         TabLabel {
@@ -41,8 +42,10 @@ component Tab inherits Rectangle {
             horizontal-alignment: center;
             overflow: Theme.fit-text ? TextOverflow.elide : TextOverflow.clip;
             text: root.text;
-            color: root.active ? root.active-color : touch.has-hover ? Theme.bone : Theme.bone-dim;
-            animate color { duration: 160ms; }
+            property <float> chosen: root.active ? 1 : 0;
+            property <float> lit: touch.has-hover ? 1 : 0;
+            animate chosen, lit { duration: 160ms; }
+            color: root.active-color.mix(Theme.bone.mix(Theme.bone-dim, self.lit), self.chosen);
         }
     }
 
@@ -233,9 +236,10 @@ export component TabBar inherits Rectangle {
         x: root.edge * root.split-t + (root.width - self.width) / 2 * (1 - root.split-t);
         border-radius: 8px;
         border-width: 1px;
-        background: root.split ? Theme.ink-raised : Theme.ink-raised.with-alpha(0);
-        border-color: root.split ? Theme.rule : Theme.rule.with-alpha(0);
-        animate background, border-color { duration: 280ms; }
+        property <float> boxed: root.split ? 1 : 0;
+        animate boxed { duration: 280ms; }
+        background: Theme.ink-raised.with-alpha(self.boxed);
+        border-color: Theme.rule.with-alpha(self.boxed);
 
         Selector {
             start: root.pad + main-sizes.start(root.current);
@@ -246,7 +250,6 @@ export component TabBar inherits Rectangle {
             height: parent.height - root.pad * 2;
             reduce-motion: root.reduce-motion;
             background: Theme.accent;
-            animate background { duration: 200ms; }
         }
 
         for t[i] in root.tabs: Tab {

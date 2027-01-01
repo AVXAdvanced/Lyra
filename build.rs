@@ -299,14 +299,14 @@ fn rust_table(catalogs: &[(String, PathBuf)]) -> String {
             .unwrap_or_else(|e| panic!("couldn't parse {}: {e}", path.display()));
         let name = po.metadata.get("X-Language-Name").map_or(code.as_str(), |n| n.trim());
         let plural = plural_rule(&po.metadata, path);
-        // Whether a person has checked the translation; machine translations
-        // say no until someone does.
         // Whether Instrument Serif (Latin and Latin Extended) can write every
         // translation; if not, the app uses the system font for headings.
         let latin = |s: &str| s.chars().all(|c| (c as u32) < 0x250 || ('\u{2000}'..='\u{21FF}').contains(&c));
         let serif = po.entries.iter().all(|e| {
             e.msgstr.as_deref().is_none_or(latin) && e.msgstr_plural.iter().all(|f| latin(f))
         });
+        // Whether a person has checked the translation; machine translations
+        // say no until someone does.
         let checked = match po.metadata.get("X-Translation-Checked").map(|v| v.trim()) {
             Some("yes") => true,
             Some("no") | None => false,
