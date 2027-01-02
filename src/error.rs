@@ -57,6 +57,9 @@ pub enum LyraError {
     #[error("choose at least one key to lock the package with")]
     NoRecipients,
 
+    #[error("a package can be locked with at most {0} keys")]
+    TooManyRecipients(usize),
+
     #[error("this is not a valid key")]
     InvalidKey,
 

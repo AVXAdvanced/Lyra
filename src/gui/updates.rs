@@ -109,7 +109,10 @@ pub fn trusted_release_url(url: &str) -> String {
     let in_repo = url.strip_prefix(REPO_URL).is_some_and(|rest| rest.starts_with('/'));
     // what release page URLs are made of; no quotes, `&`, `^`, spaces…
     let plain = url.chars().all(|c| c.is_ascii_alphanumeric() || "-._~/:%#+".contains(c));
-    if in_repo && plain { url.to_string() } else { releases_url() }
+    // A browser resolves `..` (also written `%2e%2e`), which would lead out of
+    // the repository again. Such an address isn't the same once it's parsed.
+    let direct = url::Url::parse(url).is_ok_and(|parsed| parsed.as_str() == url);
+    if in_repo && plain && direct { url.to_string() } else { releases_url() }
 }
 
 /// The release page of the version that's running.
@@ -1049,6 +1052,9 @@ mod tests {
             "https://evil.example/https://github.com/AVXAdvanced/Lyra/",
             "https://github.com/AVXAdvanced/Lyra/releases&calc.exe",
             "https://github.com/AVXAdvanced/Lyra/a b",
+            "https://github.com/AVXAdvanced/Lyra/../../evil/repo/releases",
+            "https://github.com/AVXAdvanced/Lyra/%2e%2E/.%2e/evil/repo",
+            "https://github.com/AVXAdvanced/Lyra/..",
         ] {
             let url = trusted_release_url(bad);
             assert_eq!(url, releases_url(), "{bad}");

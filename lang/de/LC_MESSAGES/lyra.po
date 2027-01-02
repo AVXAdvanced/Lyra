@@ -518,6 +518,9 @@ msgstr "Erstellen Sie zuerst unter „Schlüssel“ einen Schlüssel oder versch
 msgid "Select at least one key."
 msgstr "Wählen Sie mindestens einen Schlüssel aus."
 
+msgid "Select no more than {} keys."
+msgstr "Wählen Sie höchstens {} Schlüssel aus."
+
 msgid "Use at least {n} character."
 msgid_plural "Use at least {n} characters."
 msgstr[0] "Verwenden Sie mindestens {n} Zeichen."

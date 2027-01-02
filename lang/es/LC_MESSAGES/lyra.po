@@ -518,6 +518,9 @@ msgstr "Cree primero una clave en Claves o proteja el paquete con una contraseñ
 msgid "Select at least one key."
 msgstr "Seleccione al menos una clave."
 
+msgid "Select no more than {} keys."
+msgstr "Seleccione como máximo {} claves."
+
 msgid "Use at least {n} character."
 msgid_plural "Use at least {n} characters."
 msgstr[0] "Use al menos {n} carácter."

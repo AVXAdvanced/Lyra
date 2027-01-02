@@ -511,6 +511,9 @@ msgstr "先に「鍵」で鍵を作成するか、パスワードでパッケー
 msgid "Select at least one key."
 msgstr "鍵を1つ以上選択してください。"
 
+msgid "Select no more than {} keys."
+msgstr "選択できる鍵は{}個までです。"
+
 msgid "Use at least {n} character."
 msgid_plural "Use at least {n} characters."
 msgstr[0] "{n}文字以上にしてください。"

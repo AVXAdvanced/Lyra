@@ -3,13 +3,14 @@ src/
 ├── lib.rs           library entry point and format docs
 ├── pack.rs          encrypting: files → tar → age → .lyra
 ├── unpack.rs        decrypting: .lyra → age → tar → files, with safety checks
-├── format.rs        the 5-byte header
+├── format.rs        the 5-byte header, and the limit on age's own
 ├── keys.rs          keys, fingerprints, key files and generated passphrases
 ├── strength.rs      how hard passwords are to guess: the cost of scrypt
 ├── progress.rs      byte counting for progress callbacks
 ├── error.rs         error types
 ├── release.rs       signed update manifests and the release public keys
 ├── main.rs          app entry point
+├── dlls.rs          where libraries are loaded from (Windows)
 └── gui/
     ├── mod.rs       app state, startup, updates and history
     ├── home.rs      Home: the list, the form, and running jobs
@@ -23,6 +24,7 @@ src/
     ├── updates.rs   GitHub release check
     ├── install.rs   installing an update and restarting into it
     ├── rollback.rs  watching a new version start, and going back if it doesn't
+    ├── owner.rs     who owns the folders updates leave
     ├── notes.rs     release notes: Markdown into blocks the Updates page shows
     ├── build_info.rs  the commit, compiler and libraries of this build
     ├── i18n.rs      translations for text made in Rust

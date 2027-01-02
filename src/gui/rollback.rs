@@ -53,7 +53,7 @@ use slint::winit_030::{WinitWindowAccessor, winit::window::UserAttentionType};
 use super::i18n::{self, tr};
 use super::install::{self, STAGING_PREFIX};
 use super::settings::Settings;
-use super::{Flags, RecoveryWindow, Theme, build_info, updates};
+use super::{Flags, RecoveryWindow, Theme, build_info, owner, updates};
 
 /// Starts Lyra as the watcher described above, instead of its window.
 const WATCH_ARG: &str = "--watch-update";
@@ -292,6 +292,8 @@ fn confirm_at_exit() {
 }
 
 /// Real folders next to `app` (not links to somewhere else) made by updates.
+/// What's in them gets run, so in a folder that others can write to, too,
+/// theirs are passed over.
 fn staging_folders(app: &Path) -> Vec<PathBuf> {
     let Some(entries) = app.parent().and_then(|parent| fs::read_dir(parent).ok()) else { return Vec::new() };
     entries
@@ -299,6 +301,7 @@ fn staging_folders(app: &Path) -> Vec<PathBuf> {
         .filter(|e| e.file_name().to_string_lossy().starts_with(STAGING_PREFIX))
         .map(|e| e.path())
         .filter(|p| fs::symlink_metadata(p).is_ok_and(|m| m.is_dir()))
+        .filter(|p| owner::is_trusted(p, app))
         .collect()
 }
 

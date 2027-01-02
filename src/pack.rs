@@ -173,6 +173,10 @@ fn encrypt(
             if recipients.is_empty() {
                 return Err(LyraError::NoRecipients);
             }
+            // it couldn't be opened again
+            if recipients.len() > format::MAX_RECIPIENTS {
+                return Err(LyraError::TooManyRecipients(format::MAX_RECIPIENTS));
+            }
             format::VERSION_KEYS
         }
     };

@@ -141,6 +141,13 @@ pub fn discard_unfinished(staging: &Path) -> io::Result<()> {
     }
 }
 
+/// Whether Windows would take `name` for a stream hidden behind a file, as in
+/// `notes.txt:hidden.exe`. It doesn't show up in the folder, so it couldn't be
+/// marked as downloaded, or noticed. Real names can't have a colon there.
+fn names_stream(name: &str) -> bool {
+    name.contains(':')
+}
+
 /// The permissions new files don't get on this system (the umask), going by
 /// `folder`, which was just made.
 #[cfg(unix)]
@@ -206,6 +213,9 @@ fn decrypt(
             tar::EntryType::Directory => report.dirs += 1,
             _ => return Err(LyraError::UnsafeEntry(name)),
         }
+        if cfg!(windows) && names_stream(&name) {
+            return Err(LyraError::UnsafeEntry(name));
+        }
         // `unpack_in` refuses `..` components (returns false). It drops the root
         // of an absolute path, so that lands inside the staging folder too.
         if !entry.unpack_in(&contents).map_err(classify_read_error)? {
@@ -248,9 +258,9 @@ pub fn check_unlock(package: &Path, unlock: &Unlock) -> Result<()> {
 
 /// Reads the header and unwraps the package's key: what's left of `input`
 /// is the decrypted (and still to be authenticated) tar stream.
-fn unlock_stream<R: BufRead>(mut input: R, unlock: &Unlock) -> Result<age::stream::StreamReader<R>> {
+fn unlock_stream<R: BufRead>(mut input: R, unlock: &Unlock) -> Result<age::stream::StreamReader<format::Limited<R>>> {
     let version = format::read_header(&mut input)?;
-    let decryptor = age::Decryptor::new_buffered(input)?;
+    let decryptor = age::Decryptor::new_buffered(format::limit_age_header(input)?)?;
     // The header and the age stanzas must agree on how the package is locked.
     if decryptor.is_scrypt() != (version == format::VERSION_PASSWORD) {
         return Err(LyraError::Corrupted);

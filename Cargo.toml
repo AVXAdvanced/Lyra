@@ -18,7 +18,7 @@ keyring = "4.2.0"
 rfd = "0.18.0"
 # timing how strong to make a password (src/strength.rs); already used by age
 scrypt = { version = "0.12.0", default-features = false }
-serde = { version = "1.0.229", features = ["derive"] }
+serde = { version = "1.0.230", features = ["derive"] }
 serde_json = "1.0.154"
 # release notes are Markdown (src/gui/notes.rs); already part of Slint's dependency tree
 pulldown-cmark = { version = "0.13.6", default-features = false }
@@ -52,6 +52,10 @@ objc2-core-graphics = { version = "0.3.2", default-features = false, features = 
 objc2-core-text = { version = "0.3.2", default-features = false, features = ["std", "CTFont", "CTFontDescriptor", "CTFontManager"] }
 objc2-foundation = { version = "0.3.2", default-features = false, features = ["std", "NSArray", "NSKeyValueCoding", "NSObject", "NSSet", "NSString", "NSValue"] }
 objc2-quartz-core = { version = "0.3.2", default-features = false, features = ["std", "objc2-core-foundation", "objc2-core-graphics", "CAAnimation", "CABase", "CALayer", "CAMediaTiming", "CAMediaTimingFunction", "CATextLayer", "CATransaction"] }
+
+[target.'cfg(windows)'.dependencies]
+# where libraries are loaded from (src/dlls.rs) and who owns a folder (src/gui/owner.rs); already part of Slint's dependency tree
+windows-sys = { version = "0.61.2", features = ["Win32_Foundation", "Win32_Security", "Win32_Security_Authorization", "Win32_System_LibraryLoader"] }
 
 [target.'cfg(target_os = "linux")'.dependencies]
 # Not used directly, already part of Slint. This has it load fontconfig when

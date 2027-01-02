@@ -198,3 +198,34 @@ fn check_unlock_finds_whether_a_key_opens_it() {
         Err(LyraError::NeedsKey)
     ));
 }
+
+/// Anyone can make such a file, and age would be busy with it for minutes.
+#[test]
+fn an_endless_header_is_refused_at_once() {
+    let t = tempfile::tempdir().unwrap();
+    let pkg = t.path().join("p.lyra");
+    let header = [&b"age-encryption.org/v1\n"[..], &b"-> a b\n\n".repeat(20_000)].concat();
+    fs::write(&pkg, [b"LYRA\x02", &header[..]].concat()).unwrap();
+    let start = std::time::Instant::now();
+    let result = lyra::check_unlock(&pkg, &Unlock::Keys(vec![SecretKey::generate()]));
+    assert!(matches!(result, Err(LyraError::Corrupted)), "{result:?}");
+    let result = import_key(&[b"LYRK\x01", &header[..]].concat(), SecretString::from("pw".to_string()));
+    assert!(matches!(result, Err(LyraError::Corrupted)), "{result:?}");
+    assert!(start.elapsed() < std::time::Duration::from_secs(5), "{:?}", start.elapsed());
+}
+
+/// The limit on headers leaves room for as many keys as a package can have.
+#[test]
+fn the_most_keys_a_package_can_have_still_open_it() {
+    let t = tempfile::tempdir().unwrap();
+    let mut keys: Vec<SecretKey> = (0..500).map(|_| SecretKey::generate()).collect();
+    let pkg = lock_to(t.path(), &keys.iter().collect::<Vec<_>>());
+    lyra::check_unlock(&pkg, &Unlock::Keys(vec![keys[499].clone()])).unwrap();
+
+    keys.push(SecretKey::generate());
+    let all = Lock::Keys(keys.iter().map(SecretKey::public_key).collect());
+    let out = t.path().join("more.lyra");
+    let result = encrypt_paths_with(&[sample(t.path())], &out, all, &EncryptOptions::default(), &mut noop);
+    assert!(matches!(result, Err(LyraError::TooManyRecipients(500))), "{result:?}");
+    assert!(!out.exists());
+}

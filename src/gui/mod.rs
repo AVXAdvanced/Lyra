@@ -11,6 +11,7 @@ mod install;
 mod key_screens;
 mod keys;
 mod notes;
+mod owner;
 mod quitting;
 mod rollback;
 mod settings;
@@ -1211,9 +1212,10 @@ fn display_path(path: &Path) -> String {
     path.display().to_string()
 }
 
-/// A sentence for the user about what went wrong.
+/// A sentence for the user about what went wrong. File names in it, including
+/// those in the system's own messages, can come from whoever made a package.
 fn error_text(e: &LyraError) -> String {
-    match e {
+    let text = match e {
         LyraError::NoInputs => tr!("There is nothing to encrypt."),
         LyraError::InputNotFound(p) => tr!("{} could not be found.", display_path(p)),
         LyraError::DuplicateName(name) => {
@@ -1229,8 +1231,6 @@ fn error_text(e: &LyraError) -> String {
         LyraError::WrongPassphrase => tr!("Incorrect password."),
         LyraError::Corrupted => tr!("The package is damaged or has been tampered with."),
         LyraError::UnsafeEntry(entry) => {
-            // the name comes from whoever made the package
-            let entry: String = entry.chars().filter(|&c| lyra::is_safe_name_char(c)).collect();
             tr!("The package contains an unsafe item and was rejected: {}", entry)
         }
         LyraError::Declined => tr!("Cancelled. The extracted files were deleted."),
@@ -1239,6 +1239,7 @@ fn error_text(e: &LyraError) -> String {
         LyraError::NeedsPassword => tr!("This package is locked with a password, not a key."),
         LyraError::NoMatchingKey => tr!("None of your keys can open this package."),
         LyraError::NoRecipients => tr!("Select at least one key."),
+        LyraError::TooManyRecipients(most) => tr!("Select no more than {} keys.", most),
         LyraError::InvalidKey => tr!("This is not a valid key."),
         LyraError::NotAKeyFile => tr!("This is not a Lyra key file."),
         LyraError::UnsupportedKeyFile(v) => {
@@ -1246,7 +1247,8 @@ fn error_text(e: &LyraError) -> String {
         }
         LyraError::Crypto(detail) => tr!("Encryption error: {}", detail),
         LyraError::Io(err) => tr!("File error: {}", err),
-    }
+    };
+    text.chars().filter(|&c| lyra::is_safe_name_char(c)).collect()
 }
 
 fn human_bytes(n: u64) -> String {
@@ -1468,5 +1470,21 @@ fn month_name(month: u32) -> String {
         10 => trc!("month", "Oct"),
         11 => trc!("month", "Nov"),
         _ => trc!("month", "Dec"),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The system's messages can have names from inside a package in them.
+    #[test]
+    fn messages_lose_direction_overrides() {
+        let name = "good\u{202e}gpj\n.exe";
+        let io = std::io::Error::other(format!("failed to unpack `{name}`"));
+        for e in [LyraError::Io(io), LyraError::UnsafeEntry(name.into())] {
+            let text = error_text(&e);
+            assert!(text.contains("goodgpj.exe"), "{text:?}");
+        }
     }
 }

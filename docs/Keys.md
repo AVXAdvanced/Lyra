@@ -40,6 +40,8 @@ A key can be backed up or moved to another computer in two ways:
 
 Send someone your public key with **Copy** or **Save…** (a `.lyrapub` file). They add it under **Contacts**, and you add theirs. Both of you see the same fingerprint, a short code such as `NV8S QRRK VVZE 7K85`. Verify it with them in person or on a call to confirm the key belongs to them.
 
+A package locked with your key doesn't prove who made it: anyone who has your public key can make one.
+
 ## A package won't open
 
 - **None of your keys can open this package**: import the key it was locked with under **Keys → Transfer**, or ask the sender to lock it for your public key.

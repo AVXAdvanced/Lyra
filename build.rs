@@ -22,6 +22,10 @@ fn main() {
     let flags = Flags::read();
     if env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("windows") {
         windows_resources(flags.unstable);
+        // libraries only from System32, not from Lyra's own folder (src/dlls.rs)
+        if env::var("CARGO_CFG_TARGET_ENV").as_deref() == Ok("msvc") {
+            println!("cargo:rustc-link-arg-bins=/DEPENDENTLOADFLAG:0x800");
+        }
     }
 
     let catalogs = po_files();

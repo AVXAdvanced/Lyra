@@ -30,6 +30,7 @@ use sha2::{Digest, Sha256};
 use zeroize::Zeroizing;
 
 use crate::error::{LyraError, Result, classify_read_error};
+use crate::format;
 use crate::strength;
 
 /// File extension for exported secret keys (without the dot).
@@ -247,7 +248,7 @@ pub fn import_key(bytes: &[u8], passphrase: SecretString) -> Result<KeyBundle> {
 }
 
 fn open_key_file(payload: &[u8], passphrase: SecretString) -> Result<KeyBundle> {
-    let decryptor = age::Decryptor::new_buffered(payload)?;
+    let decryptor = age::Decryptor::new_buffered(format::limit_age_header(payload)?)?;
     if !decryptor.is_scrypt() {
         return Err(LyraError::Corrupted);
     }

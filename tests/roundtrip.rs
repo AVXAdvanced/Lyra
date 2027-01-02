@@ -414,3 +414,24 @@ fn unfinished_files_are_private_and_always_deleted() {
     assert_eq!(mode, 0o700);
     assert_no_staging_dirs(t.path());
 }
+
+/// On Windows it would be a stream hidden behind `b.txt`; elsewhere a colon is
+/// like any other character.
+#[test]
+fn a_package_cannot_hide_files_behind_others_on_windows() {
+    let t = tempfile::tempdir().unwrap();
+    let pkg = t.path().join("p.lyra");
+    craft(&pkg, 2, |tar| {
+        entry(tar, tar::EntryType::Regular, "b.txt", 0o644, b"text");
+        entry(tar, tar::EntryType::Regular, "b.txt:hidden.exe", 0o644, b"program");
+    });
+    let out = t.path().join("out");
+    let result = dec(&pkg, &out, "pw");
+    if cfg!(windows) {
+        assert!(matches!(result, Err(LyraError::UnsafeEntry(_))), "{result:?}");
+        assert!(!out.exists());
+    } else {
+        assert_eq!(result.unwrap().files, 2);
+    }
+    assert_no_staging_dirs(t.path());
+}
