@@ -877,15 +877,32 @@ mod tests {
         assert_eq!(missing.wait(Duration::from_secs(20)), Status::Ended);
     }
 
+    /// Not a test, but what the next one runs as the app.
+    #[cfg(unix)]
+    #[test]
+    #[ignore = "only does something when another test starts it"]
+    fn stays_open() {
+        if std::env::var_os("LYRA_TEST_STAY_OPEN").is_some() {
+            thread::sleep(Duration::from_secs(60));
+        }
+    }
+
     #[cfg(unix)]
     #[test]
     fn notices_a_frozen_version_and_can_end_it() {
         let f = fixture();
-        // a real program where the app's would be, as it's looked up by path
+        // A real program where the app's would be, as it's looked up by path.
+        // It's a copy of this one: the system's own, such as `sleep`, don't
+        // run under another name or in another place everywhere.
         let program = install::executable(&f.update.app);
         fs::remove_file(&program).unwrap();
-        fs::copy("/bin/sleep", &program).unwrap();
-        let child = Command::new(&program).arg("60").spawn().unwrap();
+        fs::copy(std::env::current_exe().unwrap(), &program).unwrap();
+        let child = Command::new(&program)
+            .args(["--ignored", "--exact", "gui::rollback::tests::stays_open"])
+            .env("LYRA_TEST_STAY_OPEN", "1")
+            .stdout(Stdio::null())
+            .spawn()
+            .unwrap();
         let pid = child.id().to_string();
         // as frozen as it gets
         assert!(Command::new("/bin/kill").args(["-STOP", &pid]).status().unwrap().success());
@@ -913,22 +930,34 @@ mod tests {
         let f = fixture();
         let staging = &f.update.staging;
         let from = |version: &str| Pending { from: version.into(), ..f.update.pending.clone() }.save(staging).unwrap();
+        // Other tests start programs in the meantime, and until such a one
+        // runs, it holds on to the files open here, and so to the lock.
+        let soon_needs_watcher = || {
+            let start = Instant::now();
+            while !needs_watcher(staging, false) {
+                if start.elapsed() > Duration::from_secs(5) {
+                    return false;
+                }
+                thread::sleep(Duration::from_millis(10));
+            }
+            true
+        };
         // the fixture's 0.9.0 wouldn't say that it's watching: no telling
         assert!(!needs_watcher(staging, false));
         from("0.12.1");
         assert!(!needs_watcher(staging, false));
         for version in ["0.13.0", "0.13.1", "1.0.0"] {
             from(version);
-            assert!(needs_watcher(staging, false), "{version}");
+            assert!(soon_needs_watcher(), "{version}");
             assert!(!needs_watcher(staging, true), "{version}");
         }
-        let watching = lock(staging, Duration::ZERO).unwrap();
+        let watching = lock(staging, Duration::from_secs(5)).unwrap();
         assert!(!needs_watcher(staging, false));
         // one watcher at a time
         assert!(lock(staging, Duration::from_millis(50)).is_none());
         drop(watching);
-        assert!(needs_watcher(staging, false));
-        assert!(lock(staging, Duration::ZERO).is_some());
+        assert!(soon_needs_watcher());
+        assert!(lock(staging, Duration::from_secs(5)).is_some());
     }
 
     #[cfg(unix)]
