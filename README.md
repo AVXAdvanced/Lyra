@@ -451,6 +451,9 @@ The second word is the level: `normal`, `important`, `manual` or `hidden`. The s
 
 macOS is best built on a Mac. Elsewhere there's no disk image, and it needs `SDKROOT` set to Apple's macOS SDK, which Apple licenses only for use on its own computers, and `cargo install --locked apple-codesign`.
 
+> [!NOTE]
+> Away from a Mac, the disk image is made with [dmgr](https://github.com/WorriedArrow/dmgr) by WorriedArrow, which writes `.dmg` files on any system without Apple's tools. Thank you for making it!
+
 Building one system adds to what's already there for the others and signs it all again with the level given last, as long as the source hasn't changed in between; otherwise the folder is emptied first. Without the release key, or with `--unsigned`, the files are built but not signed. With `--backup`, the backup key signs.
 
 `unstable` at the end says in the signed manifest that this is an unstable build. **Updates** then shows the new version with the orange logo, and any other with the blue one, whichever kind of Lyra is looking. Versions up to 0.10.0 show every update in blue. The word has to agree with `unstable` in `flags.toml`, or the script stops before building.
