@@ -1,5 +1,6 @@
 import { Theme } from "theme.slint";
 import { PressFace, Field, DialogButtons } from "widgets.slint";
+import { FocusRing, KeyPress, Layer } from "access.slint";
 
 // A colour typed as hex digits; `valid` is false for anything else.
 export struct TypedColor {
@@ -26,7 +27,15 @@ component Swatch inherits Rectangle {
     accessible-label: root.name;
     accessible-checkable: true;
     accessible-checked: root.chosen;
-    accessible-action-default => { root.clicked(); }
+    accessible-enabled: keys.ready;
+    accessible-action-default => { keys.activate(); }
+
+    keys := KeyPress {
+        pressed => {
+            face.tap();
+            root.clicked();
+        }
+    }
 
     face := PressFace {
         width: 32px;
@@ -38,7 +47,7 @@ component Swatch inherits Rectangle {
         border-width: 1.5px;
         property <float> picked: root.chosen ? 1 : 0;
         property <float> outlined: root.chosen || touch.has-hover ? 1 : 0;
-        animate picked, outlined { duration: 140ms; }
+        animate picked, outlined { duration: Theme.reduce-motion ? 0ms : 140ms; }
         border-color: Theme.bone.mix(Theme.rule, self.picked).with-alpha(self.outlined);
 
         Rectangle {
@@ -52,9 +61,45 @@ component Swatch inherits Rectangle {
     touch := TouchArea {
         mouse-cursor: pointer;
         clicked => {
+            keys.by-mouse();
             face.tap();
             root.clicked();
         }
+    }
+
+    FocusRing {
+        shown: keys.here;
+        gap: 2px;
+        radius: 8px;
+    }
+}
+
+// One value of the colour picker, for the keyboard and for screen readers. It
+// lies over what shows the value, and the arrow keys change it.
+component ValueKeys inherits Rectangle {
+    in property <string> label;
+    in property <float> value;
+    in property <float> most: 100;
+    in property <float> by: 5;
+    callback moved(float);
+
+    out property <bool> here: keys.here;
+
+    accessible-role: slider;
+    accessible-label: root.label;
+    accessible-value: Math.round(root.value);
+    accessible-value-minimum: 0;
+    accessible-value-maximum: root.most;
+    accessible-value-step: root.by;
+    accessible-enabled: keys.ready;
+    accessible-action-increment => { keys.step(1); }
+    accessible-action-decrement => { keys.step(-1); }
+
+    keys := KeyPress {
+        layer: 3;
+        enter: false;
+        steps: true;
+        step(way) => { root.moved(Math.clamp(root.value + way * root.by, 0, root.most)); }
     }
 }
 
@@ -182,7 +227,7 @@ component ColorWheel inherits Rectangle {
         background: #000000.with-alpha(1 - root.brightness);
     }
 
-    Rectangle {
+    marker := Rectangle {
         width: 16px;
         height: 16px;
         x: root.radius + root.radius * root.saturation * Math.sin(root.hue * 1deg) - 8px;
@@ -230,6 +275,41 @@ component ColorWheel inherits Rectangle {
             }
         }
     }
+
+    hue-keys := ValueKeys {
+        label: @tr("Hue");
+        value: root.hue;
+        most: 360;
+        moved(to) => {
+            // all the way around is where it started
+            root.hue = Math.mod(to, 360);
+            root.edited();
+        }
+    }
+
+    saturation-keys := ValueKeys {
+        label: @tr("Saturation");
+        value: root.saturation * 100;
+        moved(to) => {
+            root.saturation = to / 100;
+            root.edited();
+        }
+    }
+
+    // around the wheel for the hue, and around the marker for how strong it is
+    FocusRing {
+        shown: hue-keys.here;
+        radius: root.radius;
+    }
+
+    FocusRing {
+        x: marker.x;
+        y: marker.y;
+        width: marker.width;
+        height: marker.height;
+        shown: saturation-keys.here;
+        radius: 8px;
+    }
 }
 
 component BrightnessSlider inherits Rectangle {
@@ -273,6 +353,20 @@ component BrightnessSlider inherits Rectangle {
             }
         }
         moved => { self.pick(); }
+    }
+
+    keys := ValueKeys {
+        label: @tr("Brightness");
+        value: root.value * 100;
+        moved(to) => {
+            root.value = to / 100;
+            root.edited();
+        }
+    }
+
+    FocusRing {
+        shown: keys.here;
+        radius: root.height / 2;
     }
 }
 
@@ -329,7 +423,7 @@ export component AccentPicker inherits Rectangle {
 
     visible: root.open || self.opacity > 0.01;
     opacity: root.open ? 1 : 0;
-    animate opacity { duration: 180ms; }
+    animate opacity { duration: Theme.reduce-motion ? 0ms : 180ms; }
 
     changed open => {
         if self.open {
@@ -358,6 +452,9 @@ export component AccentPicker inherits Rectangle {
     }
 
     FocusScope {
+        enabled: Layer.top <= 3;
+        accessible-role: groupbox;
+        accessible-label: @tr("Custom colour");
         key-pressed(event) => {
             if event.text == Key.Escape {
                 root.cancel();
@@ -375,7 +472,7 @@ export component AccentPicker inherits Rectangle {
             height: layout.preferred-height;
             x: (root.width - self.width) / 2;
             y: (root.height - self.height) / 2 + (root.open ? 0px : 24px);
-            animate y { duration: 260ms; easing: cubic-bezier(0.2, 0.9, 0.25, 1); }
+            animate y { duration: Theme.reduce-motion ? 0ms : 260ms; easing: cubic-bezier(0.2, 0.9, 0.25, 1); }
             background: Theme.ink-raised;
             border-width: 1px;
             border-color: Theme.rule;
@@ -390,6 +487,9 @@ export component AccentPicker inherits Rectangle {
 
                 Text {
                     text: @tr("Custom colour");
+                    // the keyboard goes straight to the hex code
+                    accessible-role: text;
+                    accessible-live-region: polite;
                     font-family: Theme.serif;
                     font-size: 30px;
                     color: Theme.bone;
@@ -415,6 +515,7 @@ export component AccentPicker inherits Rectangle {
 
                             Text {
                                 text: @tr("Brightness");
+                                accessible-role: none;
                                 font-size: 12px;
                                 color: Theme.bone-dim;
                             }
@@ -450,6 +551,8 @@ export component AccentPicker inherits Rectangle {
                                 : @tr("Lyra adjusts very dark and very light colours so that text stays readable.");
                             font-size: 12px;
                             color: root.invalid ? Theme.brick : Theme.bone-dim;
+                            accessible-role: text;
+                            accessible-live-region: root.invalid ? AccessibleLiveness.polite : AccessibleLiveness.off;
                             wrap: word-wrap;
                         }
                     }

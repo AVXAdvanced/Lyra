@@ -3,6 +3,7 @@ import { Theme, Page } from "theme.slint";
 import { Flags } from "flags.slint";
 import { GrayButton, InkButton, LogoVersion, PressFace, Segmented, Switch, TranslationBadge, WarningTriangle } from "widgets.slint";
 import { DevScreenGroup, LanguageRow, Library, NoteBlock } from "types.slint";
+import { FocusRing, KeyPress, ScrollKeys } from "access.slint";
 
 // One block of release notes: a heading, paragraph, list item, quote, code
 // block, table or rule, styled like the rest of Lyra. The text inside is Markdown
@@ -23,6 +24,8 @@ component NoteView inherits VerticalLayout {
     // ---- heading or paragraph ----
     if root.block.kind <= 3: StyledText {
         text: root.block.text;
+        accessible-role: text;
+        accessible-label: root.block.plain;
         default-font-family: root.heading ? Theme.serif : "";
         default-font-size: root.block.kind == 1 ? 26px : root.block.kind == 2 ? 22px : root.block.kind == 3 ? 17px : 13px;
         default-color: Theme.bone;
@@ -38,6 +41,7 @@ component NoteView inherits VerticalLayout {
 
         Text {
             text: root.block.marker;
+            accessible-role: none;
             font-size: 13px;
             color: Theme.bone-dim;
             horizontal-alignment: right;
@@ -48,6 +52,8 @@ component NoteView inherits VerticalLayout {
         StyledText {
             horizontal-stretch: 1;
             text: root.block.text;
+            accessible-role: text;
+            accessible-label: root.block.marker + " " + root.block.plain;
             default-font-size: 13px;
             default-color: Theme.bone;
             link-color: Theme.accent;
@@ -69,6 +75,8 @@ component NoteView inherits VerticalLayout {
         StyledText {
             horizontal-stretch: 1;
             text: root.block.text;
+            accessible-role: text;
+            accessible-label: root.block.plain;
             default-font-size: 13px;
             default-color: Theme.bone-dim;
             link-color: Theme.accent;
@@ -88,6 +96,8 @@ component NoteView inherits VerticalLayout {
 
             StyledText {
                 text: root.block.text;
+                accessible-role: text;
+                accessible-label: root.block.plain;
                 default-font-family: Theme.mono;
                 default-font-size: 12px;
                 default-color: Theme.bone;
@@ -143,6 +153,8 @@ component NoteView inherits VerticalLayout {
 
                             StyledText {
                                 text: cell.text;
+                                accessible-role: text;
+                                accessible-label: cell.plain;
                                 horizontal-alignment: cell.align == 1 ? center : cell.align == 2 ? right : left;
                                 default-font-size: 13px;
                                 default-color: Theme.bone;
@@ -155,6 +167,28 @@ component NoteView inherits VerticalLayout {
                 }
             }
         }
+    }
+}
+
+// A link in the release notes, for the keyboard and for screen readers: in the
+// text it can only be clicked. The ring goes around the text it's in, and
+// what it opens is asked about first, address and all.
+component NoteLinkStop inherits Rectangle {
+    in property <string> label;
+    callback clicked();
+
+    accessible-role: button;
+    accessible-label: root.label;
+    accessible-description: @tr("Opens outside Lyra");
+    accessible-enabled: keys.ready;
+    accessible-action-default => { keys.activate(); }
+
+    keys := KeyPress {
+        pressed => { root.clicked(); }
+    }
+
+    FocusRing {
+        shown: keys.here;
     }
 }
 
@@ -264,12 +298,18 @@ component Notice inherits Rectangle {
 component BuildRow inherits Row {
     // 0 not copied yet, 1 copied, 2 the clipboard refused
     in property <int> copy-state;
+    // see Layer in access.slint
+    in property <int> layer;
     callback copy();
 
     label: @tr("Build");
 
     GrayButton {
         width: Page.control-w;
+        layer: root.layer;
+        about: root.label;
+        // says "Copied", but not that it's "Copy" again
+        accessible-live-region: root.copy-state == 0 ? AccessibleLiveness.off : AccessibleLiveness.polite;
         text: root.copy-state == 1 ? @tr("Copied")
             : root.copy-state == 2 ? @tr("The clipboard could not be used")
             : @tr("Copy");
@@ -277,7 +317,7 @@ component BuildRow inherits Row {
     }
 }
 
-export component SettingsPage inherits Rectangle {
+export component SettingsPage inherits ScrollKeys {
     in property <int> page;
     // the Settings tab is the one on screen
     in property <bool> shown;
@@ -363,6 +403,8 @@ export component SettingsPage inherits Rectangle {
     callback language-options();
     // the custom accent was clicked: its colour is picked in a dialog
     callback accent-requested();
+    // any font but Lyra's own is confirmed first
+    callback font-requested(int);
     // turning development options on is confirmed first
     callback dev-options-requested();
     callback roundtrip-requested();
@@ -404,9 +446,12 @@ export component SettingsPage inherits Rectangle {
         }
     }
 
-    clip: true;
+    content: body.preferred-height;
+    at <=> scroller.content-y;
+    accessible-role: region;
+    accessible-label: root.titles[root.page];
 
-    Flickable {
+    scroller := Flickable {
         width: root.width;
         height: root.height;
         content-height: body.preferred-height;
@@ -442,14 +487,28 @@ export component SettingsPage inherits Rectangle {
                     picture: root.version-image;
                     pressed: logo-touch.pressed;
                     fade: logo-touch.pressed ? 0.7 : logo-touch.has-hover ? 0.85 : 1;
-                    animate fade { duration: 120ms; }
+                    animate fade { duration: Theme.reduce-motion ? 0ms : 120ms; }
                     accessible-role: button;
                     accessible-description: @tr("Show version details");
-                    accessible-action-default => { root.version-details(); }
+                    accessible-enabled: logo-keys.ready;
+                    accessible-action-default => { logo-keys.activate(); }
+
+                    logo-keys := KeyPress {
+                        pressed => {
+                            installed.tap();
+                            root.version-details();
+                        }
+                    }
+
+                    FocusRing {
+                        shown: logo-keys.here;
+                        gap: 6px;
+                    }
 
                     logo-touch := TouchArea {
                         mouse-cursor: MouseCursor.pointer;
                         clicked => {
+                            logo-keys.by-mouse();
                             installed.tap();
                             root.version-details();
                         }
@@ -474,6 +533,7 @@ export component SettingsPage inherits Rectangle {
 
                     GrayButton {
                         width: Page.control-w;
+                        about: parent.label;
                         text: @tr("Change…");
                         clicked => { root.language-options(); }
                     }
@@ -484,6 +544,7 @@ export component SettingsPage inherits Rectangle {
                     note: @tr("After encrypting or decrypting.");
 
                     Switch {
+                        label: parent.label;
                         checked <=> root.clear-after;
                         toggled => { root.changed(); }
                     }
@@ -495,6 +556,7 @@ export component SettingsPage inherits Rectangle {
                         : @tr("Passwords for new packages and key files can be any length.");
 
                     Switch {
+                        label: parent.label;
                         checked <=> root.password-limit;
                         toggled => {
                             if root.password-limit {
@@ -513,6 +575,7 @@ export component SettingsPage inherits Rectangle {
                     note: @tr("Lists the packages you create. The list is encrypted and stays on this computer.");
 
                     Switch {
+                        label: parent.label;
                         checked <=> root.keep-history;
                         toggled => {
                             if root.keep-history {
@@ -531,6 +594,7 @@ export component SettingsPage inherits Rectangle {
                     note: root.history-names ? @tr("Also keeps the names of the files in each package. Turning this off deletes them.") : @tr("Only the number of items and their size are kept.");
 
                     Switch {
+                        label: parent.label;
                         checked <=> root.history-names;
                         enabled: root.keep-history;
                         toggled => { root.changed(); }
@@ -542,6 +606,7 @@ export component SettingsPage inherits Rectangle {
                     note: @tr("Older entries are removed automatically.");
 
                     Segmented {
+                        label: parent.label;
                         width: Page.control-w;
                         options: [@tr("30 days"), @tr("1 year"), @tr("Forever")];
                         selected: root.history-keep;
@@ -558,6 +623,7 @@ export component SettingsPage inherits Rectangle {
                     note: @tr("Adds a Development page with tools for testing Lyra.");
 
                     Switch {
+                        label: parent.label;
                         checked <=> root.dev-options;
                         toggled => {
                             if root.dev-options {
@@ -582,6 +648,7 @@ export component SettingsPage inherits Rectangle {
 
                     GrayButton {
                         width: Page.control-w;
+                        about: parent.label;
                         text: @tr("Run");
                         enabled: root.roundtrip-available;
                         clicked => { root.roundtrip-requested(); }
@@ -595,6 +662,7 @@ export component SettingsPage inherits Rectangle {
 
                     GrayButton {
                         width: Page.control-w;
+                        about: parent.label;
                         text: "Choose…";
                         clicked => { root.screens-requested(); }
                     }
@@ -605,6 +673,7 @@ export component SettingsPage inherits Rectangle {
                     note: @tr("Pretends that a new version is out.");
 
                     Switch {
+                        label: parent.label;
                         checked <=> root.mock-update;
                         toggled => { root.mock-changed(); }
                     }
@@ -615,6 +684,7 @@ export component SettingsPage inherits Rectangle {
                     note: @tr("The mock update is an unstable build.");
 
                     Switch {
+                        label: parent.label;
                         checked <=> root.mock-unstable;
                         toggled => { root.mock-changed(); }
                     }
@@ -625,6 +695,7 @@ export component SettingsPage inherits Rectangle {
                     note: @tr("How the mock update is marked.");
 
                     Segmented {
+                        label: parent.label;
                         width: Page.control-w * 1.4;
                         options: [@tr("Normal"), @tr("Important"), @tr("Manual"), @tr("Newer format")];
                         selected: root.mock-importance;
@@ -640,6 +711,7 @@ export component SettingsPage inherits Rectangle {
                     note: @tr("The mock update failed last time.");
 
                     Segmented {
+                        label: parent.label;
                         width: Page.control-w * 1.4;
                         options: [@tr("Off"), @tr("Not installed"), @tr("Did not start")];
                         selected: root.mock-failure;
@@ -655,6 +727,7 @@ export component SettingsPage inherits Rectangle {
                     note: @tr("Pretends that a newer version cannot be installed.");
 
                     Segmented {
+                        label: parent.label;
                         width: Page.control-w * 2;
                         options: [@tr("Off"), @tr("No info"), @tr("No signature"), @tr("Wrong key"), @tr("Other system")];
                         selected: root.mock-blocked;
@@ -673,6 +746,7 @@ export component SettingsPage inherits Rectangle {
                     note: @tr("System follows the setting of your operating system.");
 
                     Segmented {
+                        label: parent.label;
                         width: Page.control-w;
                         options: [@tr("System"), @tr("Light"), @tr("Dark")];
                         selected: Theme.mode;
@@ -694,12 +768,34 @@ export component SettingsPage inherits Rectangle {
                 }
 
                 Row {
-                    label: @tr("Motion");
-                    note: @tr("Reduced turns off string and file animations.");
+                    label: @tr("Font");
+                    note: @tr("Atkinson and OpenDyslexic can be easier to read.");
 
                     Segmented {
+                        label: parent.label;
+                        width: Page.control-w * 1.5;
+                        options: ["Lyra", @tr("System"), "Atkinson", "OpenDyslexic"];
+                        selected: Theme.font;
+                        asks: true;
+                        changed(i) => {
+                            if i == 0 {
+                                Theme.font = 0;
+                                root.changed();
+                            } else if i != Theme.font {
+                                root.font-requested(i);
+                            }
+                        }
+                    }
+                }
+
+                Row {
+                    label: @tr("Animations");
+                    note: @tr("Includes fades, hover effects and smooth scrolling.");
+
+                    Segmented {
+                        label: parent.label;
                         width: Page.control-w;
-                        options: [@tr("Animated"), @tr("Reduced")];
+                        options: [@tr("Enabled"), @tr("Disabled")];
                         selected: root.reduce-motion ? 1 : 0;
                         changed(i) => {
                             root.reduce-motion = i == 1;
@@ -710,9 +806,10 @@ export component SettingsPage inherits Rectangle {
 
                 Row {
                     label: @tr("Playable strings");
-                    note: root.reduce-motion ? @tr("Needs Motion set to Animated.") : @tr("Move the pointer across the strings to play them.");
+                    note: root.reduce-motion ? @tr("Needs Animations set to Enabled.") : @tr("Move the pointer across the strings to play them.");
 
                     Switch {
+                        label: parent.label;
                         checked <=> root.playable;
                         enabled: !root.reduce-motion;
                         toggled => { root.changed(); }
@@ -727,6 +824,7 @@ export component SettingsPage inherits Rectangle {
                     note: @tr("You can choose another folder when encrypting.");
 
                     Segmented {
+                        label: parent.label;
                         width: Page.control-w;
                         options: [@tr("Next to the files"), @tr("On the desktop")];
                         selected: root.save-on-desktop ? 1 : 0;
@@ -742,6 +840,7 @@ export component SettingsPage inherits Rectangle {
                     note: @tr("The contents always go into a new folder.");
 
                     Segmented {
+                        label: parent.label;
                         width: Page.control-w;
                         options: [@tr("Next to the package"), @tr("On the desktop")];
                         selected: root.extract-on-desktop ? 1 : 0;
@@ -757,6 +856,7 @@ export component SettingsPage inherits Rectangle {
                     note: @tr("Shows the new package or the extracted files.");
 
                     Switch {
+                        label: parent.label;
                         checked <=> root.reveal-after;
                         toggled => { root.changed(); }
                     }
@@ -787,6 +887,7 @@ export component SettingsPage inherits Rectangle {
                             GrayButton {
                                 equal: true;
                                 text: @tr("Options…");
+                                about: @tr("Updates");
                                 clicked => { root.update-options(); }
                             }
 
@@ -844,15 +945,29 @@ export component SettingsPage inherits Rectangle {
                         border-width: 1px;
                         border-color: self.tone;
                         property <float> lit: blocked-touch.has-hover ? 0.18 : 0.1;
-                        animate lit { duration: 120ms; }
+                        animate lit { duration: Theme.reduce-motion ? 0ms : 120ms; }
                         background: self.tone.with-alpha(self.lit);
                         accessible-role: button;
                         accessible-label: blocked-title.text + ". " + blocked-text.text;
-                        accessible-action-default => { root.blocked-details(); }
+                        accessible-enabled: blocked-keys.ready;
+                        accessible-live-region: polite;
+                        accessible-action-default => { blocked-keys.activate(); }
+
+                        blocked-keys := KeyPress {
+                            pressed => { root.blocked-details(); }
+                        }
+
+                        FocusRing {
+                            shown: blocked-keys.here;
+                            radius: 10px;
+                        }
 
                         blocked-touch := TouchArea {
                             mouse-cursor: pointer;
-                            clicked => { root.blocked-details(); }
+                            clicked => {
+                                blocked-keys.by-mouse();
+                                root.blocked-details();
+                            }
                         }
 
                         HorizontalLayout {
@@ -883,6 +998,7 @@ export component SettingsPage inherits Rectangle {
                                     font-weight: 700;
                                     color: Theme.bone;
                                     overflow: elide;
+                                    accessible-role: none;
                                 }
 
                                 blocked-text := Text {
@@ -893,11 +1009,13 @@ export component SettingsPage inherits Rectangle {
                                     font-size: 13px;
                                     color: blocked.tone;
                                     wrap: word-wrap;
+                                    accessible-role: none;
                                 }
                             }
 
                             Text {
                                 text: "›";
+                                accessible-role: none;
                                 font-size: 22px;
                                 color: blocked.tone;
                                 vertical-alignment: center;
@@ -944,10 +1062,13 @@ export component SettingsPage inherits Rectangle {
                             font-size: 30px;
                             color: root.update-state == 4 ? Theme.brick : Theme.bone;
                             horizontal-alignment: center;
+                            accessible-role: text;
+                            accessible-live-region: polite;
                         }
 
                         // empty rather than gone, so the heading stays in place
                         Text {
+                            visible: self.text != "";
                             text: root.update-state == 2 && root.blocked-version != "" ? @tr("You have the latest version that can be installed.")
                                 : root.update-state == 2 ? @tr("Lyra {} is the latest version.", root.version)
                                 : root.update-state == 4 ? root.update-error
@@ -990,6 +1111,7 @@ export component SettingsPage inherits Rectangle {
 
                                             Text {
                                                 text: "!";
+                                                accessible-role: none;
                                                 font-size: 14px;
                                                 font-weight: 800;
                                                 color: root.update-importance == 1 ? Theme.on-accent : Theme.brick;
@@ -1063,6 +1185,7 @@ export component SettingsPage inherits Rectangle {
 
                             Text {
                                 text: root.update-date;
+                                visible: self.text != "";
                                 font-size: 12px;
                                 color: Theme.bone-dim;
                                 vertical-alignment: center;
@@ -1071,6 +1194,8 @@ export component SettingsPage inherits Rectangle {
 
                         Text {
                             text: @tr("A new version is available.", root.version);
+                            accessible-role: text;
+                            accessible-live-region: polite;
                             font-size: 13px;
                             color: Theme.accent;
                         }
@@ -1083,6 +1208,19 @@ export component SettingsPage inherits Rectangle {
                             block: block;
                             first: i == 0;
                             link-clicked(url) => { root.open-note-link(url); }
+
+                            // no room of its own: it lies over the text
+                            if block.links.length > 0: note-links := Rectangle {
+                                height: 0px;
+
+                                for link in block.links: NoteLinkStop {
+                                    y: -28px;
+                                    width: note-links.width;
+                                    height: 24px;
+                                    label: link.label;
+                                    clicked => { root.open-note-link(link.url); }
+                                }
+                            }
                         }
                     }
                     }
@@ -1117,6 +1255,7 @@ export component SettingsPage inherits Rectangle {
 
                     GrayButton {
                         width: Page.control-w;
+                        about: parent.label;
                         text: "AGPL-3.0";
                         external: true;
                         clicked => { root.open-license(); }
@@ -1129,6 +1268,7 @@ export component SettingsPage inherits Rectangle {
 
                     GrayButton {
                         width: Page.control-w;
+                        about: parent.label;
                         text: @tr("Open");
                         clicked => { root.open-settings-file(); }
                     }
@@ -1140,6 +1280,7 @@ export component SettingsPage inherits Rectangle {
 
                     GrayButton {
                         width: Page.control-w;
+                        about: parent.label;
                         text: @tr("Open");
                         external: true;
                         clicked => { root.open-source(); }
@@ -1174,6 +1315,8 @@ export component UpdateOptions inherits VerticalLayout {
             : @tr("Only when you click Check now.");
 
         Switch {
+            layer: 1;
+            label: parent.label;
             locked: !Flags.auto-updates;
             checked <=> root.update-checks;
             toggled => { root.changed(); }
@@ -1185,6 +1328,8 @@ export component UpdateOptions inherits VerticalLayout {
         note: @tr("Also offers test versions, which may have more bugs.");
 
         Switch {
+            layer: 1;
+            label: parent.label;
             locked: !Flags.allow-prerelease;
             checked <=> root.prereleases;
             toggled => { root.prereleases-changed(); }
@@ -1205,7 +1350,9 @@ export component UpdateOptions inherits VerticalLayout {
         note: @tr("Release notes of the installed version.");
 
         GrayButton {
+            layer: 1;
             width: Page.control-w;
+            about: parent.label;
             text: @tr("Open");
             external: true;
             clicked => { root.open-installed-release(); }
@@ -1217,7 +1364,9 @@ export component UpdateOptions inherits VerticalLayout {
         note: @tr("Every version and its release notes.");
 
         GrayButton {
+            layer: 1;
             width: Page.control-w;
+            about: parent.label;
             text: @tr("Open");
             external: true;
             clicked => { root.open-releases(); }
@@ -1247,6 +1396,7 @@ export component VersionDetails inherits VerticalLayout {
     alignment: start;
 
     BuildRow {
+        layer: 1;
         note: root.build-note;
         copy-state: root.copy-state;
         copy => { root.copy(); }
@@ -1331,6 +1481,21 @@ export component VersionDetails inherits VerticalLayout {
         label: "IBM Plex Mono";
         note: @tr("Font by {}, under the SIL Open Font License.", "IBM Corp.");
     }
+
+    Row {
+        label: "Atkinson Hyperlegible Next";
+        note: @tr("Font by {}, under the SIL Open Font License.", "The Atkinson Hyperlegible Next Project Authors");
+    }
+
+    Row {
+        label: "Atkinson Hyperlegible Mono";
+        note: @tr("Font by {}, under the SIL Open Font License.", "The Atkinson Hyperlegible Mono Project Authors");
+    }
+
+    Row {
+        label: "OpenDyslexic";
+        note: @tr("Font by {}, under the SIL Open Font License.", "Abbie Gonzalez");
+    }
 }
 
 // Contents of the "Language" window: follow the system, or pick one of the
@@ -1364,9 +1529,29 @@ component LanguageItem inherits Rectangle {
         height: 72px;
         enabled: !root.in-use;
         mouse-cursor: root.in-use ? MouseCursor.default : MouseCursor.pointer;
+        accessible-role: radio-button;
+        accessible-label: root.lang.name;
+        accessible-description: root.lang.note;
+        accessible-enabled: keys.ready;
+        accessible-checkable: true;
+        accessible-checked: root.in-use;
+        accessible-action-default => { keys.activate(); }
         clicked => {
+            keys.by-mouse();
             face.tap();
             root.choose();
+        }
+
+        keys := KeyPress {
+            layer: 1;
+            // Enter closes the window, as it does everywhere else in it
+            enter: false;
+            pressed => {
+                if !root.in-use {
+                    face.tap();
+                    root.choose();
+                }
+            }
         }
     }
 
@@ -1383,7 +1568,7 @@ component LanguageItem inherits Rectangle {
             border-radius: 8px;
             property <float> used: root.in-use ? 1 : 0;
             property <float> lit: row-touch.has-hover ? 0.6 : 0;
-            animate used, lit { duration: 160ms; }
+            animate used, lit { duration: Theme.reduce-motion ? 0ms : 160ms; }
             background: Theme.accent.mix(Theme.neutral.with-alpha(self.lit), self.used);
         }
 
@@ -1398,6 +1583,8 @@ component LanguageItem inherits Rectangle {
                 badge := TranslationBadge {
                     checked: root.lang.checked;
                     on-accent: root.in-use;
+                    layer: 1;
+                    about: root.lang.name;
                     clicked => {
                         root.tip-dismissed = true;
                         root.about();
@@ -1415,6 +1602,7 @@ component LanguageItem inherits Rectangle {
                     font-size: 14px;
                     font-weight: root.in-use ? 600 : 400;
                     color: root.in-use ? Theme.on-accent : Theme.bone;
+                    accessible-role: none;
                 }
 
                 if root.lang.note != "": Text {
@@ -1422,6 +1610,7 @@ component LanguageItem inherits Rectangle {
                     font-size: 12px;
                     color: root.in-use ? Theme.on-accent.with-alpha(0.75) : Theme.bone-dim;
                     overflow: elide;
+                    accessible-role: none;
                 }
             }
 
@@ -1430,12 +1619,23 @@ component LanguageItem inherits Rectangle {
                 horizontal-stretch: 0;
                 padding-left: 18px;
 
-                if root.in-use: Value {
+                if root.in-use: Text {
+                    font-size: 13px;
+                    horizontal-alignment: right;
                     text: @tr("In use");
                     color: Theme.on-accent;
+                    accessible-role: none;
                 }
             }
         }
+    }
+
+    FocusRing {
+        y: 4px;
+        height: 64px;
+        shown: keys.here;
+        gap: 2px;
+        radius: 8px;
     }
 
     Rectangle {
@@ -1460,7 +1660,7 @@ component LanguageItem inherits Rectangle {
         drop-shadow-color: #000000.with-alpha(0.25);
         opacity: self.up ? 1 : 0;
         visible: self.opacity > 0.01;
-        animate opacity, x { duration: 140ms; delay: self.up ? 350ms : 0ms; }
+        animate opacity, x { duration: Theme.reduce-motion ? 0ms : 140ms; delay: self.up ? 350ms : 0ms; }
 
         tip := VerticalLayout {
             padding-left: 14px;
@@ -1506,6 +1706,8 @@ export component LanguageOptions inherits VerticalLayout {
         note: root.system-note;
 
         Switch {
+            layer: 1;
+            label: parent.label;
             checked <=> root.follow-system;
             toggled => { root.follow-system-changed(); }
         }
@@ -1570,6 +1772,7 @@ export component DevScreens inherits VerticalLayout {
             height: Math.ceil(group.screens.length / self.columns) * (36px + self.gap) - self.gap;
 
             for screen[i] in group.screens: GrayButton {
+                layer: 1;
                 x: Math.mod(i, grid.columns) * (grid.cell + grid.gap);
                 y: Math.floor(i / grid.columns) * (36px + grid.gap);
                 width: grid.cell;

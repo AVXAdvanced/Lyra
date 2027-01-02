@@ -1,22 +1,40 @@
 import { Theme, Page } from "theme.slint";
 import { KeyRow, ContactRow } from "types.slint";
 import { DialogButtons, Field, GrayButton, InkButton, Segmented } from "widgets.slint";
-import { Chevron, Tag, Notice } from "history.slint";
+import { Chevron, Tag, Notice, RowHead } from "history.slint";
+import { FocusRing, KeyPress, Layer, ScrollKeys } from "access.slint";
 
 // Square check or round radio with a name and a fingerprint, for picking keys.
-export component CheckRow inherits Rectangle {
+// Use one of the two below, as a role can't depend on `radio`.
+component PickRow inherits Rectangle {
     in property <string> name;
     in property <string> fingerprint;
     in property <bool> checked;
     in property <bool> radio;
     // "You" next to the user's own keys
     in property <string> badge;
+    // see Layer in access.slint
+    in property <int> layer;
+    out property <bool> ready: keys.ready;
+    // its name, for screen readers
+    out property <string> said: root.badge == "" ? root.name : root.name + ", " + root.badge;
     callback toggled();
+
+    public function activate() {
+        keys.activate();
+    }
+
+    keys := KeyPress {
+        layer: root.layer;
+        // that goes ahead with the form or the dialog
+        enter: false;
+        pressed => { root.toggled(); }
+    }
 
     height: 38px;
     border-radius: 5px;
     property <float> lit: touch.has-hover ? 0.04 : 0;
-    animate lit { duration: 120ms; }
+    animate lit { duration: Theme.reduce-motion ? 0ms : 120ms; }
     background: Theme.bone.with-alpha(root.lit);
 
     Rectangle {
@@ -27,7 +45,7 @@ export component CheckRow inherits Rectangle {
         border-radius: root.radio ? 7px : 3px;
         border-width: 1px;
         property <float> ticked: root.checked ? 1 : 0;
-        animate ticked { duration: 140ms; }
+        animate ticked { duration: Theme.reduce-motion ? 0ms : 140ms; }
         border-color: Theme.accent.mix(Theme.bone-faint, self.ticked);
 
         Rectangle {
@@ -37,7 +55,7 @@ export component CheckRow inherits Rectangle {
             y: (parent.height - self.height) / 2;
             border-radius: root.radio ? 3px : 1px;
             background: Theme.accent;
-            animate width { duration: 160ms; easing: ease-out; }
+            animate width { duration: Theme.reduce-motion ? 0ms : 160ms; easing: ease-out; }
         }
     }
 
@@ -53,6 +71,7 @@ export component CheckRow inherits Rectangle {
             vertical-alignment: center;
             overflow: elide;
             horizontal-stretch: 1;
+            accessible-role: none;
         }
 
         if root.badge != "": VerticalLayout {
@@ -68,6 +87,7 @@ export component CheckRow inherits Rectangle {
                     text: root.badge;
                     font-size: 10px;
                     color: Theme.accent;
+                    accessible-role: none;
                 }
             }
         }
@@ -79,13 +99,45 @@ export component CheckRow inherits Rectangle {
             color: Theme.bone-faint;
             vertical-alignment: center;
             horizontal-stretch: 0;
+            accessible-role: none;
         }
     }
 
     touch := TouchArea {
         mouse-cursor: pointer;
-        clicked => { root.toggled(); }
+        clicked => {
+            keys.by-mouse();
+            root.toggled();
+        }
     }
+
+    FocusRing {
+        shown: keys.here;
+        gap: 0px;
+    }
+}
+
+// any number of them
+export component CheckRow inherits PickRow {
+    accessible-role: checkbox;
+    accessible-label: root.said;
+    accessible-description: root.fingerprint;
+    accessible-enabled: root.ready;
+    accessible-checkable: true;
+    accessible-checked: root.checked;
+    accessible-action-default => { root.activate(); }
+}
+
+// one of them
+component RadioRow inherits PickRow {
+    radio: true;
+    accessible-role: radio-button;
+    accessible-label: root.said;
+    accessible-description: root.fingerprint;
+    accessible-enabled: root.ready;
+    accessible-checkable: true;
+    accessible-checked: root.checked;
+    accessible-action-default => { root.activate(); }
 }
 
 // A read-only block of text that can still be selected and copied by hand,
@@ -104,6 +156,7 @@ component SecretBox inherits Rectangle {
             text: root.label;
             font-size: 12px;
             color: Theme.bone-dim;
+            accessible-role: none;
         }
 
         Rectangle {
@@ -118,6 +171,7 @@ component SecretBox inherits Rectangle {
                 width: parent.width - 24px;
                 text: root.text;
                 read-only: true;
+                accessible-label: root.label;
                 single-line: false;
                 wrap: word-wrap;
                 font-family: Theme.mono;
@@ -168,9 +222,27 @@ export component KeyDialog inherits Rectangle {
 
     property <bool> has-name: root.kind == 1 || root.kind == 2 || root.kind == 3 || root.kind == 7 || root.kind == 8;
 
-    visible: self.opacity > 0.01;
+    // from the start: something invisible can't keep the keyboard
+    visible: root.open || self.opacity > 0.01;
     opacity: root.open ? 1 : 0;
-    animate opacity { duration: 220ms; }
+    animate opacity { duration: Theme.reduce-motion ? 0ms : 220ms; }
+
+    // With nothing to type, the dialog itself has the keyboard. The fields say
+    // for which dialog they want it: the last one's are still there for a
+    // moment when the next opens.
+    changed focus-token => {
+        if root.open && !root.choosing && (root.kind == 6 || (root.kind == 4 && root.mode == 0)) {
+            keys.focus();
+        }
+    }
+
+    // The arrow keys just chose how a key file is protected, and stay there.
+    property <bool> choosing;
+    Timer {
+        interval: 150ms;
+        running: root.choosing;
+        triggered => { root.choosing = false; }
+    }
 
     Rectangle {
         background: Theme.scrim;
@@ -178,10 +250,17 @@ export component KeyDialog inherits Rectangle {
 
     TouchArea { }
 
-    FocusScope {
+    keys := FocusScope {
+        enabled: Layer.top <= 3;
+        accessible-role: groupbox;
+        accessible-label: root.note == "" ? root.heading : root.heading + "\n" + root.note;
         key-pressed(event) => {
             if event.text == Key.Escape && !root.busy {
                 root.cancel();
+                return accept;
+            }
+            if event.text == Key.Return && !root.busy {
+                root.submit();
                 return accept;
             }
             reject
@@ -192,7 +271,7 @@ export component KeyDialog inherits Rectangle {
             height: layout.preferred-height;
             x: (root.width - self.width) / 2;
             y: (root.height - self.height) / 2 + (root.open ? 0px : 40px);
-            animate y { duration: 340ms; easing: cubic-bezier(0.2, 0.9, 0.25, 1); }
+            animate y { duration: Theme.reduce-motion ? 0ms : 340ms; easing: cubic-bezier(0.2, 0.9, 0.25, 1); }
             background: Theme.ink-raised;
             border-width: 1px;
             border-color: Theme.rule;
@@ -208,6 +287,10 @@ export component KeyDialog inherits Rectangle {
                     font-size: 34px;
                     color: Theme.bone;
                     overflow: elide;
+                    // The keyboard goes straight to a field, so this is what
+                    // tells a screen reader that a dialog opened.
+                    accessible-role: text;
+                    accessible-live-region: polite;
                 }
 
                 if root.note != "": Text {
@@ -227,9 +310,9 @@ export component KeyDialog inherits Rectangle {
                         color: Theme.bone-dim;
                     }
 
-                    for c[i] in root.choices: CheckRow {
+                    for c[i] in root.choices: RadioRow {
+                        layer: 3;
                         name: c;
-                        radio: true;
                         checked: i == root.choice;
                         toggled => {
                             root.choice = i;
@@ -240,9 +323,12 @@ export component KeyDialog inherits Rectangle {
 
                 // ---- export: how it's protected ----
                 if root.kind == 4: Segmented {
+                    layer: 3;
+                    label: @tr("Lock with");
                     options: [@tr("Generated passphrase"), @tr("Custom password")];
                     selected: root.mode;
                     changed(i) => {
+                        root.choosing = self.focused;
                         root.mode = i;
                         root.mode-changed(i);
                     }
@@ -269,7 +355,7 @@ export component KeyDialog inherits Rectangle {
                     label: @tr("Password");
                     text <=> root.secret;
                     password: true;
-                    autofocus: true;
+                    autofocus: root.kind == 4 && root.mode == 1 && !root.choosing;
                     focus-token: root.focus-token;
                     accepted => { root.submit(); }
                 }
@@ -286,7 +372,7 @@ export component KeyDialog inherits Rectangle {
                     label: @tr("Name");
                     text <=> root.name;
                     placeholder: root.name-hint;
-                    autofocus: root.kind != 8;
+                    autofocus: root.has-name && root.kind != 8;
                     focus-token: root.focus-token;
                     accepted => { root.submit(); }
                 }
@@ -297,7 +383,7 @@ export component KeyDialog inherits Rectangle {
                     text <=> root.secret;
                     password: true;
                     mono: true;
-                    autofocus: true;
+                    autofocus: root.kind == 5;
                     focus-token: root.focus-token;
                     accepted => { root.submit(); }
                 }
@@ -343,7 +429,7 @@ export component KeyDialog inherits Rectangle {
                     label: @tr("Public key");
                     text <=> root.secret;
                     mono: true;
-                    autofocus: true;
+                    autofocus: root.kind == 8;
                     focus-token: root.focus-token;
                     edited(t) => { root.key-edited(t); }
                     accepted => { root.submit(); }
@@ -357,12 +443,15 @@ export component KeyDialog inherits Rectangle {
                         font-family: root.fingerprint != "" ? Theme.mono : "";
                         font-size: 12px;
                         color: root.fingerprint != "" ? Theme.bone : Theme.bone-dim;
+                        accessible-role: text;
+                        accessible-live-region: polite;
                         vertical-alignment: center;
                         overflow: elide;
                         horizontal-stretch: 1;
                     }
 
                     GrayButton {
+                        layer: 3;
                         text: @tr("Open file…");
                         clicked => { root.open-file(); }
                     }
@@ -380,6 +469,8 @@ export component KeyDialog inherits Rectangle {
                     font-size: 12px;
                     color: Theme.brick;
                     wrap: word-wrap;
+                    accessible-role: text;
+                    accessible-live-region: assertive;
                 }
 
                 DialogButtons {
@@ -463,12 +554,15 @@ component KeyItem inherits VerticalLayout {
         height: 68px;
         border-radius: 6px;
         property <float> lit: head.has-hover || root.open ? 0.035 : 0;
-        animate lit { duration: 120ms; }
+        animate lit { duration: Theme.reduce-motion ? 0ms : 120ms; }
         background: Theme.bone.with-alpha(self.lit);
 
-        head := TouchArea {
-            mouse-cursor: pointer;
-            clicked => { root.toggle(); }
+        head := RowHead {
+            open: root.open;
+            label: root.key.name + (root.key.is-default ? ", " + @tr("Default") : "")
+                + ", " + (root.key.backed-up ? @tr("Backed up") : @tr("Not backed up"));
+            description: root.key.fingerprint + ", " + root.key.detail;
+            toggle => { root.toggle(); }
         }
 
         Tag {
@@ -488,6 +582,7 @@ component KeyItem inherits VerticalLayout {
 
             Text {
                 text: root.key.name;
+                accessible-role: none;
                 font-size: 14px;
                 color: Theme.bone;
                 overflow: elide;
@@ -505,6 +600,7 @@ component KeyItem inherits VerticalLayout {
 
                     def := Text {
                         text: @tr("Default");
+                        accessible-role: none;
                         font-size: 10px;
                         color: Theme.accent;
                     }
@@ -517,6 +613,7 @@ component KeyItem inherits VerticalLayout {
             y: 37px;
             width: parent.width - root.text-x - 60px;
             text: root.key.fingerprint + "   ·   " + root.key.detail;
+            accessible-role: none;
             font-family: Theme.mono;
             font-size: 11px;
             color: Theme.bone-dim;
@@ -528,6 +625,7 @@ component KeyItem inherits VerticalLayout {
             y: 15px;
             width: 170px;
             text: root.key.backed-up ? @tr("Backed up") : @tr("Not backed up");
+            accessible-role: none;
             font-size: 12px;
             color: root.key.backed-up ? Theme.bone-dim : Theme.brick;
             horizontal-alignment: right;
@@ -628,12 +726,14 @@ component ContactItem inherits VerticalLayout {
         height: 68px;
         border-radius: 6px;
         property <float> lit: head.has-hover || root.open ? 0.035 : 0;
-        animate lit { duration: 120ms; }
+        animate lit { duration: Theme.reduce-motion ? 0ms : 120ms; }
         background: Theme.bone.with-alpha(self.lit);
 
-        head := TouchArea {
-            mouse-cursor: pointer;
-            clicked => { root.toggle(); }
+        head := RowHead {
+            open: root.open;
+            label: root.contact.name;
+            description: root.contact.fingerprint + ", " + root.contact.detail;
+            toggle => { root.toggle(); }
         }
 
         Tag {
@@ -647,6 +747,7 @@ component ContactItem inherits VerticalLayout {
             y: 15px;
             width: parent.width - root.text-x - 190px;
             text: root.contact.name;
+            accessible-role: none;
             font-size: 14px;
             color: Theme.bone;
             overflow: elide;
@@ -657,6 +758,7 @@ component ContactItem inherits VerticalLayout {
             y: 37px;
             width: parent.width - root.text-x - 60px;
             text: root.contact.fingerprint + "   ·   " + root.contact.detail;
+            accessible-role: none;
             font-family: Theme.mono;
             font-size: 11px;
             color: Theme.bone-dim;
@@ -800,48 +902,55 @@ export component KeysPage inherits Rectangle {
     }
 
     // ---- your keys / contacts ----
-    if root.listing: Flickable {
+    if root.listing: ScrollKeys {
         x: 0px;
         y: root.head-h + 1px;
         width: root.width;
         height: root.height - root.head-h - 1px;
-        content-height: list.preferred-height;
+        content: list.preferred-height;
+        at <=> scroller.content-y;
+        accessible-role: region;
+        accessible-label: root.titles[root.page];
 
-        list := VerticalLayout {
-            x: root.col-x;
-            width: root.col-w;
-            height: self.preferred-height;
-            padding-top: 6px;
-            padding-bottom: 28px;
-            alignment: start;
+        scroller := Flickable {
+            content-height: list.preferred-height;
 
-            if root.page == 0: VerticalLayout {
-                for k in root.keys: KeyItem {
-                    key: k;
-                    open: root.expanded == k.id;
-                    toggle => { root.expanded = root.expanded == k.id ? "" : k.id; }
-                    act(a) => { root.key-action(k.id, a); }
+            list := VerticalLayout {
+                x: root.col-x;
+                width: root.col-w;
+                height: self.preferred-height;
+                padding-top: 6px;
+                padding-bottom: 28px;
+                alignment: start;
+
+                if root.page == 0: VerticalLayout {
+                    for k in root.keys: KeyItem {
+                        key: k;
+                        open: root.expanded == k.id;
+                        toggle => { root.expanded = root.expanded == k.id ? "" : k.id; }
+                        act(a) => { root.key-action(k.id, a); }
+                    }
                 }
-            }
 
-            if root.page == 1: VerticalLayout {
-                for c in root.contacts: ContactItem {
-                    contact: c;
-                    open: root.expanded == c.id;
-                    toggle => { root.expanded = root.expanded == c.id ? "" : c.id; }
-                    act(a) => { root.contact-action(c.id, a); }
+                if root.page == 1: VerticalLayout {
+                    for c in root.contacts: ContactItem {
+                        contact: c;
+                        open: root.expanded == c.id;
+                        toggle => { root.expanded = root.expanded == c.id ? "" : c.id; }
+                        act(a) => { root.contact-action(c.id, a); }
+                    }
                 }
-            }
 
-            Text {
-                height: 56px;
-                text: root.page == 0
-                    ? @tr("Your secret keys are in this computer's keychain. Only the public keys are shown here.")
-                    : @tr("Contacts are other people's public keys. You can lock packages for them, but not open packages with them.");
-                font-size: 12px;
-                color: Theme.bone-faint;
-                horizontal-alignment: center;
-                vertical-alignment: bottom;
+                Text {
+                    height: 56px;
+                    text: root.page == 0
+                        ? @tr("Your secret keys are in this computer's keychain. Only the public keys are shown here.")
+                        : @tr("Contacts are other people's public keys. You can lock packages for them, but not open packages with them.");
+                    font-size: 12px;
+                    color: Theme.bone-faint;
+                    horizontal-alignment: center;
+                    vertical-alignment: bottom;
+                }
             }
         }
     }
@@ -890,125 +999,138 @@ export component KeysPage inherits Rectangle {
     }
 
     // ---- transfer ----
-    if root.state == 0 && root.page == 2: Flickable {
+    if root.state == 0 && root.page == 2: ScrollKeys {
         x: 0px;
         y: root.head-h + 1px;
         width: root.width;
         height: root.height - root.head-h - 1px;
-        content-height: transfer.preferred-height;
+        content: transfer.preferred-height;
+        at <=> transfer-scroller.content-y;
+        accessible-role: region;
+        accessible-label: root.titles[2];
 
-        transfer := VerticalLayout {
-            x: root.col-x;
-            width: root.col-w;
-            height: self.preferred-height;
-            padding-bottom: 28px;
-            alignment: start;
+        transfer-scroller := Flickable {
+            content-height: transfer.preferred-height;
 
-            Section {
-                text: @tr("MOVE A KEY TO ANOTHER COMPUTER");
-            }
+            transfer := VerticalLayout {
+                x: root.col-x;
+                width: root.col-w;
+                height: self.preferred-height;
+                padding-bottom: 28px;
+                alignment: start;
 
-            Row {
-                label: @tr("Export a key file");
-                note: root.keys.length == 0 ? @tr("You do not have a key yet.") : @tr("Saves a key as a .lyrakey file, locked with a passphrase.");
-
-                GrayButton {
-                    text: @tr("Export…");
-                    enabled: root.keys.length > 0;
-                    clicked => { root.export-key(); }
-                }
-            }
-
-            Row {
-                label: @tr("Import a key file");
-                note: @tr("Opens a .lyrakey file from another computer.");
-
-                GrayButton {
-                    text: @tr("Import…");
-                    clicked => { root.import-file(); }
-                }
-            }
-
-            Row {
-                label: @tr("Enter a recovery key");
-                note: @tr("Restores a key from the recovery key you wrote down.");
-
-                GrayButton {
-                    text: @tr("Enter…");
-                    clicked => { root.enter-recovery(); }
-                }
-            }
-
-            Section {
-                text: @tr("SHARE WITH OTHER PEOPLE");
-            }
-
-            Row {
-                label: root.default-name != "" ? @tr("Your public key: {}", root.default-name) : @tr("Your public key");
-                note: root.default-fingerprint != "" ? root.default-fingerprint : @tr("Create a key first.");
-                mono-note: root.default-fingerprint != "";
-
-                GrayButton {
-                    equal: true;
-                    text: @tr("Copy");
-                    enabled: root.default-id != "";
-                    clicked => { root.key-action(root.default-id, 0); }
+                Section {
+                    text: @tr("MOVE A KEY TO ANOTHER COMPUTER");
                 }
 
-                GrayButton {
-                    equal: true;
-                    text: @tr("Save…");
-                    enabled: root.default-id != "";
-                    clicked => { root.key-action(root.default-id, 1); }
+                Row {
+                    label: @tr("Export a key file");
+                    note: root.keys.length == 0 ? @tr("You do not have a key yet.") : @tr("Saves a key as a .lyrakey file, locked with a passphrase.");
+
+                    GrayButton {
+                        about: parent.label;
+                        text: @tr("Export…");
+                        enabled: root.keys.length > 0;
+                        clicked => { root.export-key(); }
+                    }
                 }
-            }
 
-            Row {
-                label: @tr("Add a contact");
-                note: @tr("Paste a contact's public key or open a .lyrapub file.");
+                Row {
+                    label: @tr("Import a key file");
+                    note: @tr("Opens a .lyrakey file from another computer.");
 
-                GrayButton {
-                    text: @tr("Add…");
-                    clicked => { root.add-contact(); }
+                    GrayButton {
+                        about: parent.label;
+                        text: @tr("Import…");
+                        clicked => { root.import-file(); }
+                    }
                 }
-            }
 
-            Rectangle {
-                height: 20px;
-            }
+                Row {
+                    label: @tr("Enter a recovery key");
+                    note: @tr("Restores a key from the recovery key you wrote down.");
 
-            Rectangle {
-                height: how.preferred-height + 28px;
-                border-radius: 8px;
-                border-width: 1px;
-                border-color: Theme.rule;
-                background: Theme.neutral.with-alpha(0.5);
+                    GrayButton {
+                        about: parent.label;
+                        text: @tr("Enter…");
+                        clicked => { root.enter-recovery(); }
+                    }
+                }
 
-                how := VerticalLayout {
-                    x: 16px;
-                    y: 14px;
-                    width: parent.width - 32px;
-                    height: self.preferred-height;
-                    spacing: 6px;
+                Section {
+                    text: @tr("SHARE WITH OTHER PEOPLE");
+                }
 
-                    Text {
-                        text: @tr("Moving a key safely");
-                        font-size: 13px;
-                        color: Theme.bone;
+                Row {
+                    label: root.default-name != "" ? @tr("Your public key: {}", root.default-name) : @tr("Your public key");
+                    note: root.default-fingerprint != "" ? root.default-fingerprint : @tr("Create a key first.");
+                    mono-note: root.default-fingerprint != "";
+
+                    GrayButton {
+                        about: parent.label;
+                        equal: true;
+                        text: @tr("Copy");
+                        enabled: root.default-id != "";
+                        clicked => { root.key-action(root.default-id, 0); }
                     }
 
-                    Text {
-                        text: @tr("A key file is useless without its passphrase, so keep the two apart. Copy the file with a USB drive or cloud storage, and type the passphrase on the other computer yourself. Never send both in the same message.");
-                        font-size: 12px;
-                        color: Theme.bone-dim;
-                        wrap: word-wrap;
+                    GrayButton {
+                        about: parent.label;
+                        equal: true;
+                        text: @tr("Save…");
+                        enabled: root.default-id != "";
+                        clicked => { root.key-action(root.default-id, 1); }
                     }
+                }
 
-                    Text {
-                        text: @tr("Public keys are not secret. To be sure one belongs to the right person, compare fingerprints in person or by phone.");
-                        font-size: 12px;
-                        color: Theme.bone-dim;
-                        wrap: word-wrap;
+                Row {
+                    label: @tr("Add a contact");
+                    note: @tr("Paste a contact's public key or open a .lyrapub file.");
+
+                    GrayButton {
+                        about: parent.label;
+                        text: @tr("Add…");
+                        clicked => { root.add-contact(); }
+                    }
+                }
+
+                Rectangle {
+                    height: 20px;
+                }
+
+                Rectangle {
+                    height: how.preferred-height + 28px;
+                    border-radius: 8px;
+                    border-width: 1px;
+                    border-color: Theme.rule;
+                    background: Theme.neutral.with-alpha(0.5);
+
+                    how := VerticalLayout {
+                        x: 16px;
+                        y: 14px;
+                        width: parent.width - 32px;
+                        height: self.preferred-height;
+                        spacing: 6px;
+
+                        Text {
+                            text: @tr("Moving a key safely");
+                            font-size: 13px;
+                            color: Theme.bone;
+                        }
+
+                        Text {
+                            text: @tr("A key file is useless without its passphrase, so keep the two apart. Copy the file with a USB drive or cloud storage, and type the passphrase on the other computer yourself. Never send both in the same message.");
+                            font-size: 12px;
+                            color: Theme.bone-dim;
+                            wrap: word-wrap;
+                        }
+
+                        Text {
+                            text: @tr("Public keys are not secret. To be sure one belongs to the right person, compare fingerprints in person or by phone.");
+                            font-size: 12px;
+                            color: Theme.bone-dim;
+                            wrap: word-wrap;
+                        }
                     }
                 }
             }
@@ -1026,13 +1148,15 @@ export component KeysPage inherits Rectangle {
         background: Theme.bone;
         opacity: root.flash-shown ? 1 : 0;
         visible: self.opacity > 0.01;
-        animate opacity { duration: 180ms; }
-        animate y { duration: 220ms; easing: ease-out; }
+        animate opacity { duration: Theme.reduce-motion ? 0ms : 180ms; }
+        animate y { duration: Theme.reduce-motion ? 0ms : 220ms; easing: ease-out; }
 
         flash-text := Text {
             text: root.flash;
             font-size: 12px;
             color: Theme.ink;
+            accessible-role: text;
+            accessible-live-region: polite;
         }
     }
 }

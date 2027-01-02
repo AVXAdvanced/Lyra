@@ -1,6 +1,7 @@
 import { Theme, Page } from "theme.slint";
 import { HistoryEntry } from "types.slint";
 import { GrayButton, InkButton } from "widgets.slint";
+import { FocusRing, KeyPress, Layer, ScrollKeys } from "access.slint";
 
 // Small chevron drawn with a path; points down when closed, up when open.
 export component Chevron inherits Path {
@@ -32,6 +33,40 @@ export component Tag inherits Rectangle {
         color: root.strong ? Theme.accent : Theme.bone-dim;
         horizontal-alignment: center;
         vertical-alignment: center;
+        accessible-role: none;
+    }
+}
+
+// The part of a row that opens and closes it: all of it that's always there.
+// It tells a screen reader everything the row says, so the texts on it have
+// no role of their own.
+export component RowHead inherits TouchArea {
+    in property <bool> open;
+    in property <string> label;
+    in property <string> description;
+    callback toggle();
+
+    mouse-cursor: pointer;
+    accessible-role: button;
+    accessible-label: root.label;
+    accessible-description: root.description;
+    accessible-enabled: keys.ready;
+    accessible-expandable: true;
+    accessible-expanded: root.open;
+    accessible-action-default => { keys.activate(); }
+    accessible-action-expand => { keys.activate(); }
+    clicked => {
+        keys.by-mouse();
+        root.toggle();
+    }
+
+    keys := KeyPress {
+        pressed => { root.toggle(); }
+    }
+
+    FocusRing {
+        shown: keys.here;
+        gap: -2px;
     }
 }
 
@@ -54,12 +89,14 @@ component HistoryRow inherits VerticalLayout {
         height: 68px;
         border-radius: 6px;
         property <float> lit: head.has-hover || root.open ? 0.035 : 0;
-        animate lit { duration: 120ms; }
+        animate lit { duration: Theme.reduce-motion ? 0ms : 120ms; }
         background: Theme.bone.with-alpha(self.lit);
 
-        head := TouchArea {
-            mouse-cursor: pointer;
-            clicked => { root.toggle(); }
+        head := RowHead {
+            open: root.open;
+            label: root.entry.name + ", " + root.entry.when;
+            description: root.entry.detail;
+            toggle => { root.toggle(); }
         }
 
         Tag {
@@ -77,6 +114,7 @@ component HistoryRow inherits VerticalLayout {
             font-size: 14px;
             color: root.entry.missing ? Theme.bone-dim : Theme.bone;
             overflow: elide;
+            accessible-role: none;
         }
 
         Text {
@@ -87,6 +125,7 @@ component HistoryRow inherits VerticalLayout {
             font-size: 12px;
             color: root.entry.missing ? Theme.brick : Theme.bone-dim;
             overflow: elide;
+            accessible-role: none;
         }
 
         Text {
@@ -97,6 +136,7 @@ component HistoryRow inherits VerticalLayout {
             font-size: 12px;
             color: Theme.bone-dim;
             horizontal-alignment: right;
+            accessible-role: none;
         }
 
         Chevron {
@@ -122,6 +162,8 @@ component HistoryRow inherits VerticalLayout {
             y: Math.floor(i / root.cols) * root.item-h;
             width: self.w;
             height: root.item-h;
+            accessible-role: text;
+            accessible-label: item.size == "" ? item.name : item.name + ", " + item.size;
 
             Text {
                 x: 0px;
@@ -133,6 +175,7 @@ component HistoryRow inherits VerticalLayout {
                 font-weight: 600;
                 color: Theme.bone-faint;
                 vertical-alignment: center;
+                accessible-role: none;
             }
 
             Text {
@@ -144,6 +187,7 @@ component HistoryRow inherits VerticalLayout {
                 color: Theme.bone;
                 overflow: elide;
                 vertical-alignment: center;
+                accessible-role: none;
             }
 
             Text {
@@ -156,6 +200,7 @@ component HistoryRow inherits VerticalLayout {
                 color: Theme.bone-faint;
                 horizontal-alignment: right;
                 vertical-alignment: center;
+                accessible-role: none;
             }
             }
         }
@@ -232,6 +277,9 @@ export component Notice inherits VerticalLayout {
         font-size: 34px;
         color: root.tone;
         horizontal-alignment: center;
+        // said when it changes or turns up, e.g. once a search finds nothing
+        accessible-live-region: polite;
+        accessible-role: text;
     }
 
     Text {
@@ -307,7 +355,7 @@ export component HistoryPage inherits Rectangle {
             border-radius: 5px;
             border-width: 1px;
             property <float> focused: input.has-focus ? 1 : 0;
-            animate focused { duration: 150ms; }
+            animate focused { duration: Theme.reduce-motion ? 0ms : 150ms; }
             border-color: Theme.accent.mix(Theme.rule, self.focused);
 
             Text {
@@ -316,6 +364,7 @@ export component HistoryPage inherits Rectangle {
                 height: parent.height;
                 visible: input.text == "";
                 text: @tr("Search {n} package" | "Search {n} packages" % root.total);
+                accessible-role: none;
                 font-size: 13px;
                 color: Theme.bone-faint;
                 vertical-alignment: center;
@@ -327,6 +376,8 @@ export component HistoryPage inherits Rectangle {
                 width: parent.width - 24px;
                 height: parent.height;
                 text <=> root.query;
+                enabled: Layer.top == 0;
+                accessible-label: @tr("Search {n} package" | "Search {n} packages" % root.total);
                 font-size: 13px;
                 color: Theme.bone;
                 vertical-alignment: center;
@@ -352,44 +403,51 @@ export component HistoryPage inherits Rectangle {
     }
 
     // ---- list ----
-    if root.listing: Flickable {
+    if root.listing: ScrollKeys {
         x: 0px;
         y: root.head-h + 1px;
         width: root.width;
         height: root.height - root.head-h - 1px;
-        content-height: list.preferred-height;
+        content: list.preferred-height;
+        at <=> scroller.content-y;
+        accessible-role: region;
+        accessible-label: @tr("History");
 
-        list := VerticalLayout {
-            x: root.col-x;
-            width: root.col-w;
-            height: self.preferred-height;
-            padding-top: 6px;
-            padding-bottom: 28px;
-            alignment: start;
+        scroller := Flickable {
+            content-height: list.preferred-height;
 
-            for e in root.entries: HistoryRow {
-                entry: e;
-                open: root.expanded == e.id;
-                reveal-label: root.reveal-label;
-                toggle => { root.expanded = root.expanded == e.id ? -1 : e.id; }
-                decrypt => { root.decrypt(e.id); }
-                reveal => { root.reveal(e.id); }
-                remove => { root.remove(e.id); }
-            }
+            list := VerticalLayout {
+                x: root.col-x;
+                width: root.col-w;
+                height: self.preferred-height;
+                padding-top: 6px;
+                padding-bottom: 28px;
+                alignment: start;
 
-            if root.entries.length == 0: Notice {
-                padding-top: 72px;
-                heading: @tr("No matches");
-                body: @tr("Nothing in your history matches \u{201c}{}\u{201d}.", root.query);
-            }
+                for e in root.entries: HistoryRow {
+                    entry: e;
+                    open: root.expanded == e.id;
+                    reveal-label: root.reveal-label;
+                    toggle => { root.expanded = root.expanded == e.id ? -1 : e.id; }
+                    decrypt => { root.decrypt(e.id); }
+                    reveal => { root.reveal(e.id); }
+                    remove => { root.remove(e.id); }
+                }
 
-            Text {
-                height: 56px;
-                text: @tr("This list is encrypted and can only be read on this computer.");
-                font-size: 12px;
-                color: Theme.bone-faint;
-                horizontal-alignment: center;
-                vertical-alignment: bottom;
+                if root.entries.length == 0: Notice {
+                    padding-top: 72px;
+                    heading: @tr("No matches");
+                    body: @tr("Nothing in your history matches \u{201c}{}\u{201d}.", root.query);
+                }
+
+                Text {
+                    height: 56px;
+                    text: @tr("This list is encrypted and can only be read on this computer.");
+                    font-size: 12px;
+                    color: Theme.bone-faint;
+                    horizontal-alignment: center;
+                    vertical-alignment: bottom;
+                }
             }
         }
     }

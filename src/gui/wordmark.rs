@@ -22,9 +22,9 @@ const OUTLINE: f32 = 60.0;
 /// Room left and right of the lettering, for the outline.
 const MARGIN: f32 = OUTLINE + 10.0;
 
-/// Longer versions are cut short, so nothing odd in a release's name can
-/// stretch the page.
-const MAX_CHARS: usize = 24;
+/// Longer versions are cut short and end in "…", so nothing odd in a release's
+/// name can stretch the page. Three numbers of nine digits still fit.
+const MAX_CHARS: usize = 29;
 
 struct Colors {
     /// The outline from top to bottom, and the shadow, as on the logo.
@@ -46,8 +46,10 @@ pub fn version_svg(version: &str, unstable: bool) -> Option<String> {
     let outlines = font.outline_glyphs();
     let metrics = font.glyph_metrics(Size::unscaled(), LocationRef::default());
 
+    let cut = version.chars().count() > MAX_CHARS;
+    let shown = version.chars().take(if cut { MAX_CHARS - 1 } else { MAX_CHARS });
     let mut pen = Pen::default();
-    for c in version.chars().take(MAX_CHARS) {
+    for c in shown.chain(cut.then_some('…')) {
         let Some(glyph) = charmap.map(c) else { continue };
         if let Some(outline) = outlines.get(glyph) {
             outline.draw(DrawSettings::unhinted(Size::unscaled(), LocationRef::default()), &mut pen).ok()?;
@@ -161,7 +163,11 @@ mod tests {
     #[test]
     fn odd_versions_stay_short_and_harmless() {
         let long = version_svg(&"9".repeat(5000), false).unwrap();
-        assert_eq!(Some(long), version_svg(&"9".repeat(MAX_CHARS), false));
+        assert_eq!(Some(long), version_svg(&("9".repeat(MAX_CHARS - 1) + "…"), false));
+        // the longest that's shown whole
+        let longest = ["9".repeat(9), "9".repeat(9), "9".repeat(9)].join(".");
+        assert_eq!(longest.len(), MAX_CHARS);
+        assert_ne!(version_svg(&longest, false), version_svg(&(longest[..MAX_CHARS - 1].to_string() + "…"), false));
         // drawn as shapes, never copied into the picture
         assert!(!version_svg("\"/><script>", false).unwrap().contains("script"));
     }

@@ -136,6 +136,8 @@ pub(super) struct Home {
     checking: bool,
     /// The entry Shift-clicking and the arrow keys go from.
     anchor: Option<i32>,
+    /// The entry last selected or let go of: where the arrow keys are.
+    cursor: Option<i32>,
     /// What the last job made, for "Show in Finder".
     result: Option<PathBuf>,
     /// While a job runs, the part of it each entry is, by id.
@@ -239,7 +241,7 @@ type Refusal = (Field, String);
 pub(super) fn connect(ui: &AppWindow) {
     ui.on_browse(browse);
     ui.on_select(|i, toggle, extend| with_app(|app| app.select(i as usize, toggle, extend)));
-    ui.on_select_step(|d| with_app(|app| app.select_step(d)));
+    ui.on_select_step(|d, extend| with_app(|app| app.select_step(d, extend)));
     ui.on_deselect(|| with_app(|app| app.deselect()));
     ui.on_remove_item(|i| with_app(|app| app.remove(i as usize)));
     ui.on_remove_selected(|| with_app(|app| app.remove_selected()));
@@ -411,12 +413,14 @@ impl App {
         let mut st = self.state.borrow_mut();
         let home = &mut st.home;
         let Some(id) = home.entries.get(index).map(|e| e.id) else { return };
+        home.cursor = Some(id);
         if extend {
             // everything shown between the two, whatever groups it's in
             let order = home.shown_order();
             let at = |id: i32| order.iter().position(|&i| home.entries[i].id == id);
             let to = at(id).unwrap_or(0);
             let from = home.anchor.and_then(at).unwrap_or(to);
+            home.anchor = Some(home.entries[order[from]].id);
             let range = from.min(to)..=from.max(to);
             for (k, i) in order.into_iter().enumerate() {
                 home.entries[i].selected = range.contains(&k);
@@ -431,8 +435,9 @@ impl App {
         self.show_items();
     }
 
-    /// The arrow keys: from the selected item to the next or previous one.
-    fn select_step(&self, step: i32) {
+    /// The arrow keys: from the item they're at to the next or previous one.
+    /// With Shift (`extend`), that one is added to the selection.
+    fn select_step(&self, step: i32, extend: bool) {
         let st = self.state.borrow();
         let home = &st.home;
         let order = home.shown_order();
@@ -440,7 +445,7 @@ impl App {
             return;
         }
         let last = order.len() as i32 - 1;
-        let current = order.iter().position(|&i| home.entries[i].selected && Some(home.entries[i].id) == home.anchor);
+        let current = order.iter().position(|&i| Some(home.entries[i].id) == home.cursor);
         let at = match current {
             Some(k) => (k as i32 + step).clamp(0, last),
             None if step > 0 => 0,
@@ -452,16 +457,19 @@ impl App {
         let row = layout.rows.iter().find(|r| r.kind == groups::RowKind::Item && r.item == index);
         let y = row.map(|r| r.y);
         drop(st);
-        self.select(index, false, false);
+        self.select(index, false, extend);
         if let Some(y) = y {
             self.ui().invoke_scroll_to(y);
         }
     }
 
     fn deselect(&self) {
-        for e in &mut self.state.borrow_mut().home.entries {
+        let mut st = self.state.borrow_mut();
+        for e in &mut st.home.entries {
             e.selected = false;
         }
+        st.home.cursor = None;
+        drop(st);
         self.show_items();
     }
 
@@ -665,6 +673,14 @@ impl App {
 
         let (members, staged_packages) = st.home.members();
         let layout = groups::list_layout(&members, &staged_packages);
+        // each entry's place in the list, counting only files
+        let mut places = vec![-1; entries.len()];
+        for (k, i) in st.home.shown_order().into_iter().enumerate() {
+            places[i] = k as i32;
+        }
+        let cursor = entries.iter().position(|e| Some(e.id) == st.home.cursor);
+        ui.set_list_cursor(cursor.map_or(-1, |i| places[i]));
+        ui.set_list_cursor_item(cursor.map_or(-1, |i| i as i32));
         let rows = layout
             .rows
             .iter()
@@ -697,6 +713,7 @@ impl App {
                     y: r.y,
                     item: r.item as i32,
                     group: r.group as i32,
+                    place: if r.kind == groups::RowKind::Item { places[r.item] } else { -1 },
                     turn: about.first().map_or(0, |&i| entries[i].turn),
                     name: name.into(),
                     detail: detail.into(),

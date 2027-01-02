@@ -686,11 +686,23 @@ msgstr "開発オプションをオンにしますか？"
 msgid "Allow short passwords?"
 msgstr "短いパスワードを許可しますか？"
 
+msgid "Use the system's fonts?"
+msgstr "システムのフォントを使用しますか？"
+
+msgid "Use {}?"
+msgstr "{}を使用しますか？"
+
 msgid "Short passwords are easy to guess, and anyone who has a copy of a package or key file can try as many as they like. This only affects new packages and key files."
 msgstr "短いパスワードは簡単に推測されます。パッケージや鍵ファイルのコピーを持つ人は、何度でも試すことができます。この設定は新しいパッケージと鍵ファイルにのみ適用されます。"
 
+msgid "Lyra is laid out for its own fonts. With this one, some elements may look irregular and some text may be cut off. You can change it back at any time."
+msgstr "Lyraは独自のフォントに合わせて設計されています。このフォントでは、一部の要素の表示が不揃いになったり、テキストが途中で切れたりすることがあります。いつでも元に戻せます。"
+
 msgid "Allow"
 msgstr "許可"
+
+msgid "Yes"
+msgstr "はい"
 
 msgid "Run the roundtrip tests?"
 msgstr "往復テストを実行しますか？"
@@ -1122,23 +1134,29 @@ msgstr "ダーク"
 msgid "Accent colour"
 msgstr "アクセントカラー"
 
-msgid "Motion"
-msgstr "動き"
+msgid "Font"
+msgstr "フォント"
 
-msgid "Reduced turns off string and file animations."
-msgstr "「控えめ」にすると、弦とファイルのアニメーションがオフになります。"
+msgid "Atkinson and OpenDyslexic can be easier to read."
+msgstr "Atkinson と OpenDyslexic のほうが読みやすい場合があります。"
 
-msgid "Animated"
+msgid "Animations"
 msgstr "アニメーション"
 
-msgid "Reduced"
-msgstr "控えめ"
+msgid "Includes fades, hover effects and smooth scrolling."
+msgstr "フェード、ホバー効果、スムーズスクロールも含みます。"
+
+msgid "Enabled"
+msgstr "有効"
+
+msgid "Disabled"
+msgstr "無効"
 
 msgid "Playable strings"
 msgstr "弦を鳴らす"
 
-msgid "Needs Motion set to Animated."
-msgstr "「動き」を「アニメーション」にする必要があります。"
+msgid "Needs Animations set to Enabled."
+msgstr "「アニメーション」を「有効」にする必要があります。"
 
 msgid "Move the pointer across the strings to play them."
 msgstr "ポインタを弦の上で動かすと、弦を鳴らせます。"
@@ -1862,3 +1880,12 @@ msgstr "フォント作者：{}（SIL Open Font License）"
 
 msgid "Show version details"
 msgstr "バージョンの詳細を表示"
+
+msgid "Hue"
+msgstr "色相"
+
+msgid "Saturation"
+msgstr "彩度"
+
+msgid "Opens outside Lyra"
+msgstr "Lyra の外で開きます"

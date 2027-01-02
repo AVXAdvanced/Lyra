@@ -1,5 +1,6 @@
 import { Theme } from "theme.slint";
 import { Flags } from "flags.slint";
+import { FocusRing, KeyPress } from "access.slint";
 
 // What's drawn of something that can be pressed: it shrinks at once while held
 // and springs back when let go. The TouchArea belongs beside it rather than in
@@ -21,8 +22,8 @@ export component PressFace inherits Rectangle {
     states [
         held when root.down: {
             size: root.small;
-            in { animate size { duration: 80ms; easing: ease-out; } }
-            out { animate size { duration: 320ms; easing: cubic-bezier(0.3, 2.2, 0.5, 1); } }
+            in { animate size { duration: Theme.reduce-motion ? 0ms : 80ms; easing: ease-out; } }
+            out { animate size { duration: Theme.reduce-motion ? 0ms : 320ms; easing: cubic-bezier(0.3, 2.2, 0.5, 1); } }
         }
     ]
     transform-scale: root.size;
@@ -55,20 +56,27 @@ export component InkButton inherits Rectangle {
     in property <bool> external;
     // how long a change of colour takes, other than on hover
     in property <duration> fade: 120ms;
+    // what it's for, where the label alone doesn't tell without seeing what's
+    // around it, e.g. the setting beside "Open"
+    in property <string> about;
+    // see Layer in access.slint
+    in property <int> layer;
+    // the keyboard is on it
+    out property <bool> focused: keys.here;
     callback clicked();
 
     property <length> arrow: root.external ? 16px : 0px;
     // each 0 to 1, and animated in place of the colours (see theme.slint)
     property <float> grayed: root.gray ? 1 : 0;
     property <float> off: root.enabled ? 0 : 1;
-    animate grayed, off { duration: root.fade; }
+    animate grayed, off { duration: Theme.reduce-motion ? 0ms : root.fade; }
     property <float> lit: touch.has-hover && !touch.pressed ? 1 : 0;
     property <float> held: touch.pressed ? 1 : 0;
-    animate lit, held { duration: 120ms; }
+    animate lit, held { duration: Theme.reduce-motion ? 0ms : 120ms; }
     // a quiet button's fill, and its label's full colour
     property <float> filled: !root.quiet || (root.enabled && touch.has-hover) ? 1 : 0;
     property <float> plain: root.quiet && !touch.has-hover ? 1 : 0;
-    animate filled, plain { duration: 120ms; }
+    animate filled, plain { duration: Theme.reduce-motion ? 0ms : 120ms; }
     property <color> base: Theme.neutral.mix(root.fill, root.grayed);
     property <color> label-color: Theme.bone-dim.mix(root.tone.mix(Theme.on-accent, root.grayed), root.plain);
     property <length> margins: root.quiet ? 24px : 36px;
@@ -80,10 +88,16 @@ export component InkButton inherits Rectangle {
         : Theme.fit-text ? Math.min(label.preferred-width + root.arrow + root.margins, 280px) : label.preferred-width + root.arrow + root.margins;
     horizontal-stretch: 1;
     accessible-role: button;
-    accessible-label: root.text;
-    accessible-enabled: root.enabled;
-    accessible-action-default => {
-        if root.enabled {
+    accessible-label: root.about == "" ? root.text : root.text + ", " + root.about;
+    accessible-description: root.external ? @tr("Opens outside Lyra") : "";
+    accessible-enabled: keys.ready;
+    accessible-action-default => { keys.activate(); }
+
+    keys := KeyPress {
+        layer: root.layer;
+        usable: root.enabled;
+        pressed => {
+            face.tap();
             root.clicked();
         }
     }
@@ -108,6 +122,7 @@ export component InkButton inherits Rectangle {
             letter-spacing: 0.4px;
             color: Theme.bone-faint.mix(root.label-color, root.off);
             vertical-alignment: center;
+            accessible-role: none;
         }
 
         if root.external: Path {
@@ -128,9 +143,14 @@ export component InkButton inherits Rectangle {
         enabled: root.enabled;
         mouse-cursor: root.enabled ? MouseCursor.pointer : MouseCursor.default;
         clicked => {
+            keys.by-mouse();
             face.tap();
             root.clicked();
         }
+    }
+
+    FocusRing {
+        shown: root.focused;
     }
 }
 
@@ -159,6 +179,8 @@ export component DialogButtons inherits HorizontalLayout {
     // the button opens something outside Lyra: it gets a small arrow
     in property <bool> action-external;
     in property <bool> cancel-external;
+    // see Layer in access.slint
+    in property <int> layer: 3;
     callback confirm();
     callback cancel();
 
@@ -169,6 +191,7 @@ export component DialogButtons inherits HorizontalLayout {
 
     if !root.single: GrayButton {
         equal: true;
+        layer: root.layer;
         text: root.ink-cancels ? root.action : root.cancel-text;
         external: root.ink-cancels ? root.action-external : root.cancel-external;
         enabled: root.enabled;
@@ -185,6 +208,7 @@ export component DialogButtons inherits HorizontalLayout {
 
     InkButton {
         equal: true;
+        layer: root.layer;
         text: root.ink-cancels ? root.cancel-text : root.action;
         external: root.ink-cancels ? root.cancel-external : root.action-external;
         enabled: root.enabled;
@@ -213,6 +237,8 @@ export component Field inherits Rectangle {
     in property <int> focus-token;
     // and selects what's in it
     in property <bool> select-on-focus;
+    // see Layer in access.slint; fields like this are only in dialogs
+    in property <int> layer: 3;
     callback accepted();
     callback edited(string);
 
@@ -235,7 +261,7 @@ export component Field inherits Rectangle {
     }
 
     property <float> focused: input.has-focus ? 1 : 0;
-    animate focused { duration: 150ms; }
+    animate focused { duration: Theme.reduce-motion ? 0ms : 150ms; }
     property <bool> show-text: false;
     // wider in a translation whose "Show" or "Hide" needs it
     property <length> show-w: Theme.fit-text ? Math.max(76px, show-measure.preferred-width + 24px) : 76px;
@@ -249,6 +275,8 @@ export component Field inherits Rectangle {
         text: root.label;
         font-size: 12px;
         color: Theme.accent.mix(Theme.bone-dim, root.focused);
+        // the field says it
+        accessible-role: none;
     }
 
     if root.placeholder != "" && root.text == "": Text {
@@ -261,6 +289,7 @@ export component Field inherits Rectangle {
         color: Theme.bone-faint;
         vertical-alignment: center;
         overflow: elide;
+        accessible-role: none;
     }
 
     input := TextInput {
@@ -278,6 +307,8 @@ export component Field inherits Rectangle {
         selection-background-color: Theme.accent.with-alpha(0.35);
         selection-foreground-color: Theme.bone;
         input-type: root.password && !root.show-text ? InputType.password : InputType.text;
+        accessible-label: root.label;
+        accessible-placeholder-text: root.placeholder;
         accepted => { root.accepted(); }
     }
 
@@ -304,7 +335,9 @@ export component Field inherits Rectangle {
         x: root.width - self.width;
         y: 19px;
         width: root.show-w;
+        layer: root.layer;
         text: root.show-text ? @tr("Hide") : @tr("Show");
+        about: root.label;
         clicked => { root.show-text = !root.show-text; }
     }
 
@@ -323,19 +356,67 @@ export component Segmented inherits Rectangle {
     in property <[string]> options;
     in-out property <int> selected;
     in property <bool> enabled: true;
+    // a click only calls `changed`, and the owner moves the selection: for a
+    // choice that's confirmed first
+    in property <bool> asks;
+    // what's being chosen, for screen readers
+    in property <string> label;
+    // see Layer in access.slint
+    in property <int> layer;
+    // the keyboard is on it: a choice made now shouldn't move it elsewhere
+    out property <bool> focused: keys.here;
     callback changed(int);
+
+    // Where the keyboard is: on the selection, except that with `asks` the
+    // arrow keys only go from one to the next, and the space bar picks one.
+    // Otherwise the first would ask before the next could be reached.
+    property <int> spot;
+    property <int> at: root.asks && keys.has-focus ? root.spot : root.selected;
+
+    function pick(i: int) {
+        if !root.asks {
+            root.selected = i;
+        }
+        root.changed(i);
+    }
+
+    accessible-role: radio-group;
+    accessible-label: root.label;
+    accessible-enabled: keys.ready;
+    accessible-item-count: root.options.length;
+    // the keyboard is on the whole control; this says which cell to read
+    accessible-delegate-focus: root.at;
+
+    keys := KeyPress {
+        layer: root.layer;
+        usable: root.enabled;
+        enter: false;
+        steps: true;
+        changed has-focus => { root.spot = root.selected; }
+        pressed => { root.pick(root.spot); }
+        step(by) => {
+            let to = Math.clamp(root.at + by, 0, root.options.length - 1);
+            if to != root.at {
+                root.spot = to;
+                if !root.asks {
+                    self.activate();
+                }
+            }
+        }
+    }
 
     opacity: root.enabled ? 1 : 0.4;
 
     property <length> cell: self.width / Math.max(1, root.options.length);
-    // in a translation, slightly smaller letters before cutting a label short
-    property <float> shrink: Theme.fit-text ? Math.clamp((root.cell - 12px) / Math.max(1px, widest.preferred-width), 0.8, 1) : 1;
+    // in a translation or another font, slightly smaller letters before cutting
+    // a label short
+    property <float> shrink: Theme.fit-text ? Math.clamp((root.cell - 12px) / Math.max(1px, widest.preferred-width), Theme.least-shrink, 1) : 1;
 
     widest := VerticalLayout {
         x: 0px;
         y: 0px;
         visible: false;
-        for opt in root.options: Text { text: opt; font-family: Theme.serif; font-size: 19px; letter-spacing: 0.4px; }
+        for opt in root.options: Text { text: opt; font-family: Theme.serif; font-size: 19px; letter-spacing: 0.4px; accessible-role: none; }
     }
 
     height: 36px;
@@ -360,6 +441,16 @@ export component Segmented inherits Rectangle {
         x: root.cell * i;
         width: root.cell;
         height: root.height;
+        accessible-role: radio-button;
+        accessible-label: opt;
+        accessible-enabled: keys.ready;
+        accessible-checkable: true;
+        accessible-checked: i == root.selected;
+        accessible-item-index: i;
+        accessible-action-default => {
+            root.spot = i;
+            keys.activate();
+        }
 
         face := PressFace {
             width: parent.width;
@@ -379,6 +470,7 @@ export component Segmented inherits Rectangle {
                 color: i == root.selected ? Theme.on-accent : Theme.bone;
                 horizontal-alignment: center;
                 vertical-alignment: center;
+                accessible-role: none;
             }
         }
 
@@ -386,10 +478,14 @@ export component Segmented inherits Rectangle {
             enabled: root.enabled;
             mouse-cursor: root.enabled ? MouseCursor.pointer : MouseCursor.default;
             clicked => {
+                keys.by-mouse();
                 face.tap();
-                root.selected = i;
-                root.changed(i);
+                root.pick(i);
             }
+        }
+
+        FocusRing {
+            shown: keys.here && i == root.at;
         }
     }
 }
@@ -404,7 +500,31 @@ export component Switch inherits Rectangle {
     // settings: the knob goes dull, and its side still tells on from off.
     // Not darker than the track, or the empty half looks like the knob.
     in property <bool> locked;
+    // what it turns on and off, for screen readers
+    in property <string> label;
+    // see Layer in access.slint
+    in property <int> layer;
     callback toggled();
+
+    function flip() {
+        face.tap();
+        root.checked = !root.checked;
+        root.toggled();
+    }
+
+    accessible-role: switch;
+    accessible-label: root.label;
+    accessible-enabled: keys.ready;
+    accessible-checkable: true;
+    accessible-checked: root.checked;
+    accessible-action-default => { keys.activate(); }
+
+    keys := KeyPress {
+        layer: root.layer;
+        usable: root.enabled && !root.locked;
+        enter: false;
+        pressed => { root.flip(); }
+    }
 
     width: 56px;
     height: 23px;
@@ -443,10 +563,13 @@ export component Switch inherits Rectangle {
         enabled: root.enabled && !root.locked;
         mouse-cursor: self.enabled ? MouseCursor.pointer : MouseCursor.default;
         clicked => {
-            face.tap();
-            root.checked = !root.checked;
-            root.toggled();
+            keys.by-mouse();
+            root.flip();
         }
+    }
+
+    FocusRing {
+        shown: keys.here;
     }
 }
 
@@ -476,13 +599,26 @@ export component TranslationBadge inherits Rectangle {
     // drawn on an accent fill: the colours swap so it stays visible
     in property <bool> on-accent;
     out property <bool> hovered: touch.has-hover;
+    // the language it's about, for screen readers
+    in property <string> about;
+    // see Layer in access.slint
+    in property <int> layer;
     callback clicked();
 
     width: 22px;
     height: 22px;
+    accessible-role: button;
+    accessible-label: (root.checked ? @tr("Reviewed translation") : @tr("AI-generated translation")) + ", " + root.about;
+    accessible-enabled: keys.ready;
+    accessible-action-default => { keys.activate(); }
 
-    property <float> scale: touch.pressed ? 0.9 : 1;
-    animate scale { duration: 90ms; }
+    keys := KeyPress {
+        layer: root.layer;
+        pressed => { root.clicked(); }
+    }
+
+    property <float> scale: touch.pressed && !Theme.reduce-motion ? 0.9 : 1;
+    animate scale { duration: Theme.reduce-motion ? 0ms : 90ms; }
     // slightly smaller than its box, to look the same size as the "i"
     property <float> seal: root.scale * 0.92;
 
@@ -537,7 +673,17 @@ export component TranslationBadge inherits Rectangle {
 
     touch := TouchArea {
         mouse-cursor: pointer;
-        clicked => { root.clicked(); }
+        clicked => {
+            keys.by-mouse();
+            root.clicked();
+        }
+    }
+
+    FocusRing {
+        shown: keys.here;
+        gap: 2px;
+        radius: 11px;
+        tone: root.on-accent ? Theme.on-accent : Theme.bone;
     }
 }
 
@@ -581,6 +727,7 @@ export component LogoVersion inherits Rectangle {
             height: root.height;
             source: root.unstable ? @image-url("../assets/lyra_logo_unstable.svg") : @image-url("../assets/lyra_logo.svg");
             opacity: root.fade;
+            accessible-role: none;
         }
 
         number := Image {
@@ -590,6 +737,7 @@ export component LogoVersion inherits Rectangle {
             height: root.height;
             source: root.picture;
             opacity: root.fade;
+            accessible-role: none;
         }
     }
 }

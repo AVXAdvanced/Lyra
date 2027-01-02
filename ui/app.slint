@@ -2,10 +2,20 @@ import "fonts/InstrumentSerif-Regular.ttf";
 import "fonts/InstrumentSerif-Italic.ttf";
 import "fonts/IBMPlexMono-Regular.ttf";
 import "fonts/IBMPlexMono-Medium.ttf";
+import "fonts/AtkinsonHyperlegibleNext-Regular.ttf";
+import "fonts/AtkinsonHyperlegibleNext-Italic.ttf";
+import "fonts/AtkinsonHyperlegibleNext-Bold.ttf";
+import "fonts/AtkinsonHyperlegibleNext-BoldItalic.ttf";
+import "fonts/AtkinsonHyperlegibleMono-Regular.ttf";
+// Not its italics: the regular one isn't marked as italic, so it could be
+// taken for the upright. Slint slants the upright instead.
+import "fonts/OpenDyslexic-Regular.otf";
+import "fonts/OpenDyslexic-Bold.otf";
 
 import { Theme, Page } from "theme.slint";
 import { Flags } from "flags.slint";
-import { DevScreen, DevScreenGroup, Phase, WebPage, StagedItem, HistoryEntry, HistoryItem, KeyRow, ContactRow, LockChoice, LanguageRow, Library, NoteBlock, NoteRow, NoteCell, ListRow, TouchBarNav } from "types.slint";
+import { DevScreen, DevScreenGroup, Phase, WebPage, StagedItem, HistoryEntry, HistoryItem, KeyRow, ContactRow, LockChoice, LanguageRow, Library, NoteBlock, NoteRow, NoteCell, NoteLink, ListRow, TouchBarNav } from "types.slint";
+import { FocusRing, KeyPress, Layer } from "access.slint";
 import { Home } from "home.slint";
 import { SettingsPage, UpdateOptions, LanguageOptions, VersionDetails, DevScreens } from "settings.slint";
 import { OptionsWindow } from "options.slint";
@@ -16,7 +26,7 @@ import { AccentPicker, HexColors, TypedColor } from "accent.slint";
 import { Confirm, TranslationInfo, UpdateProgress } from "confirm.slint";
 import { RecoveryWindow } from "recovery.slint";
 
-export { DevScreen, DevScreenGroup, Phase, WebPage, StagedItem, HistoryEntry, HistoryItem, KeyRow, ContactRow, LockChoice, LanguageRow, Library, NoteBlock, NoteRow, NoteCell, ListRow, TouchBarNav, Theme, Flags, HexColors, TypedColor, RecoveryWindow }
+export { DevScreen, DevScreenGroup, Phase, WebPage, StagedItem, HistoryEntry, HistoryItem, KeyRow, ContactRow, LockChoice, LanguageRow, Library, NoteBlock, NoteRow, NoteCell, NoteLink, ListRow, TouchBarNav, Theme, Flags, HexColors, TypedColor, RecoveryWindow }
 
 export component AppWindow inherits Window {
     title: "Lyra";
@@ -29,6 +39,7 @@ export component AppWindow inherits Window {
     min-width: root.dev-options ? 1000px : 920px;
     min-height: 580px;
     background: Theme.ink;
+    default-font-family: Theme.body;
 
     // ---- state from Rust ----
     in property <[StagedItem]> items;
@@ -121,7 +132,7 @@ export component AppWindow inherits Window {
     in property <bool> roundtrip-available;
     // the screens Development can open; none outside debug builds
     in property <[DevScreenGroup]> dev-screens;
-    in-out property <bool> dev-screens-open;
+    in-out property <bool> dev-screens-open <=> Layer.dev-screens;
     callback open-screen(string);
     in property <string> version;
     // the version drawn like the logo, to go right after it
@@ -137,17 +148,17 @@ export component AppWindow inherits Window {
     in property <string> other-libraries;
     // 0 not copied yet, 1 copied, 2 the clipboard refused
     in-out property <int> build-copy-state;
-    in-out property <bool> version-details-open;
+    in-out property <bool> version-details-open <=> Layer.version-details;
     callback copy-build-info();
     property <string> build-note: (root.build-commit != "" ? root.build-commit + " · " + root.build-date : @tr("Built without Git, commit unknown"))
         + (root.build-development ? " · " + @tr("Development build") : "");
     in property <string> config-path;
 
     // ---- language ----
-    in-out property <bool> language-options-open;
-    in-out property <bool> accent-picker-open;
+    in-out property <bool> language-options-open <=> Layer.language-options;
+    in-out property <bool> accent-picker-open <=> Layer.accent;
     // the language whose translation badge was clicked
-    in-out property <bool> translation-info-open;
+    in-out property <bool> translation-info-open <=> Layer.translation-info;
     in-out property <LanguageRow> translation-info;
     in-out property <bool> language-follow-system: true;
     in property <string> language-name;
@@ -180,7 +191,7 @@ export component AppWindow inherits Window {
     in property <bool> keys-flash-shown;
 
     // ---- key dialog ----
-    in-out property <bool> kd-open;
+    in-out property <bool> kd-open <=> Layer.keys;
     in property <int> kd-kind;
     in property <string> kd-heading;
     in property <string> kd-note;
@@ -206,9 +217,12 @@ export component AppWindow inherits Window {
     // messages), 9 delete a key, 10 remove a contact,
     // 11 an important update is waiting, 12 a release that can't be installed,
     // 13 open a link from the release notes, 14 install an update again that
-    // failed, 15 install an update, 16 something on Home went wrong
+    // failed, 15 install an update, 16 something on Home went wrong,
+    // 17 allow short passwords, 18 use another font than Lyra's own
     in-out property <int> confirm-kind;
-    in-out property <bool> confirm-open;
+    in-out property <bool> confirm-open <=> Layer.confirm;
+    // for kind 18: the font to use, as in Theme.font
+    property <int> font-asked;
     in property <string> notice-heading;
     in property <string> notice-message;
     in property <bool> notice-passed;
@@ -221,14 +235,14 @@ export component AppWindow inherits Window {
     // Extracted files that couldn't be marked as downloaded. Not one of the
     // kinds above, since another question must never replace it: a decryption
     // is waiting for the answer.
-    in-out property <bool> unmarked-open;
+    in-out property <bool> unmarked-open <=> Layer.unmarked;
     in property <string> unmarked-message;
     in property <string> unmarked-files;
 
     // Links and special files that were left out of a new package.
-    in-out property <bool> skipped-open;
+    in-out property <bool> skipped-open <=> Layer.skipped;
     // asked before closing the window while a package is being made or opened
-    in-out property <bool> quit-open;
+    in-out property <bool> quit-open <=> Layer.quit;
     callback quit-confirmed();
     in property <string> skipped-files;
 
@@ -246,7 +260,7 @@ export component AppWindow inherits Window {
     in property <string> update-error;
     in property <string> last-checked: @tr("never");
     in-out property <bool> mock-update;
-    in-out property <bool> update-options-open;
+    in-out property <bool> update-options-open <=> Layer.update-options;
     // a newer release is known (or the mock is on)
     in property <bool> update-available;
     // There's something on the Updates page: a dot leads there, on Settings
@@ -281,7 +295,7 @@ export component AppWindow inherits Window {
     in property <int> blocked-problem;
 
     // ---- installing an update ----
-    in-out property <bool> install-open;
+    in-out property <bool> install-open <=> Layer.install;
     in property <string> install-version;
     // 0 preparing, 1 downloading, 2 verifying, 3 installing, 4 restarting,
     // 5 failed, 6 installed but could not restart
@@ -299,7 +313,11 @@ export component AppWindow inherits Window {
     callback browse(bool);
     // an item's index, whether to toggle it, and whether to extend to it
     callback select(int, bool, bool);
-    callback select-step(int);
+    callback select-step(int, bool);
+    // the file the arrow keys are at: its place in the list and its index among
+    // the items, or -1 for none
+    in property <int> list-cursor: -1;
+    in property <int> list-cursor-item: -1;
     callback deselect();
     callback remove-item(int);
     callback remove-selected();
@@ -446,7 +464,7 @@ export component AppWindow inherits Window {
         sub-dot: bar.sub-dot,
         dot-color: root.blocked-problem == 3 ? #e0664a : Theme.accents-dark[Theme.accent-index],
         accent: Theme.accents-dark[Theme.accent-index],
-        serif: Theme.serif-covers-language,
+        font: Theme.font == 0 && !Theme.serif-covers-language ? 1 : Theme.font,
         fit: Theme.fit-text,
         reduce-motion: root.reduce-motion,
         enabled: !root.dialog-open && !root.panel-open,
@@ -563,7 +581,7 @@ export component AppWindow inherits Window {
         height: root.height;
         opacity: root.tab == 0 ? 1 : 0;
         visible: self.opacity > 0.01;
-        animate opacity { duration: 220ms; }
+        animate opacity { duration: Theme.reduce-motion ? 0ms : 220ms; }
         phase: root.phase;
         active: root.tab == 0 && !root.dialog-open;
         drag-over: root.drag-over;
@@ -608,7 +626,9 @@ export component AppWindow inherits Window {
         reveal-label: root.reveal-label;
         browse(folders) => { root.browse(folders); }
         select(i, toggle, extend) => { root.select(i, toggle, extend); }
-        select-step(d) => { root.select-step(d); }
+        select-step(d, extend) => { root.select-step(d, extend); }
+        cursor: root.list-cursor;
+        cursor-item: root.list-cursor-item;
         deselect => { root.deselect(); }
         remove(i) => { root.remove-item(i); }
         remove-selected => { root.remove-selected(); }
@@ -642,7 +662,7 @@ export component AppWindow inherits Window {
         height: root.height - 68px;
         opacity: root.tab == 1 ? 1 : 0;
         visible: self.opacity > 0.01;
-        animate opacity { duration: 220ms; }
+        animate opacity { duration: Theme.reduce-motion ? 0ms : 220ms; }
         state: root.history-state;
         error: root.history-error;
         error-detail: root.history-error-detail;
@@ -678,7 +698,7 @@ export component AppWindow inherits Window {
         height: root.height - 68px;
         opacity: root.tab == 2 ? 1 : 0;
         visible: self.opacity > 0.01;
-        animate opacity { duration: 220ms; }
+        animate opacity { duration: Theme.reduce-motion ? 0ms : 220ms; }
         page: root.keys-page;
         state: root.keys-state;
         error: root.keys-error;
@@ -707,7 +727,7 @@ export component AppWindow inherits Window {
         height: root.height - 68px;
         opacity: root.tab == 3 ? 1 : 0;
         visible: self.opacity > 0.01;
-        animate opacity { duration: 220ms; }
+        animate opacity { duration: Theme.reduce-motion ? 0ms : 220ms; }
         shown: root.tab == 3;
         page: root.settings-page;
         keep-history <=> root.keep-history;
@@ -743,6 +763,11 @@ export component AppWindow inherits Window {
         language-name: root.language-name;
         language-options => { root.language-options-open = true; }
         accent-requested => { root.accent-picker-open = true; }
+        font-requested(i) => {
+            root.font-asked = i;
+            root.confirm-kind = 18;
+            root.confirm-open = true;
+        }
         save-on-desktop <=> root.save-on-desktop;
         extract-on-desktop <=> root.extract-on-desktop;
         reveal-after <=> root.reveal-after;
@@ -858,11 +883,22 @@ export component AppWindow inherits Window {
         clip: true;
         property <float> held: banner-touch.pressed ? 1 : 0;
         property <float> lit: banner-touch.has-hover && !banner-touch.pressed ? 1 : 0;
-        animate held, lit { duration: 120ms; }
+        animate held, lit { duration: Theme.reduce-motion ? 0ms : 120ms; }
         background: Theme.brick.brighter(0.08 * self.lit).darker(0.15 * self.held);
         opacity: root.update-important ? 1 : 0;
         visible: self.opacity > 0.01;
         animate opacity { duration: root.reduce-motion ? 0ms : 260ms; }
+        accessible-role: button;
+        accessible-label: @tr("Important update available");
+        accessible-enabled: banner-keys.ready;
+        // said when it turns up
+        accessible-live-region: polite;
+        accessible-action-default => { banner-keys.activate(); }
+
+        banner-keys := KeyPress {
+            usable: root.update-important;
+            pressed => { banner-touch.clicked(); }
+        }
 
         banner-row := HorizontalLayout {
             padding-left: 12px;
@@ -881,6 +917,7 @@ export component AppWindow inherits Window {
 
                 Text {
                     text: "!";
+                    accessible-role: none;
                     font-size: 12px;
                     font-weight: 800;
                     color: Theme.on-accent;
@@ -891,6 +928,7 @@ export component AppWindow inherits Window {
 
             Text {
                 text: @tr("Important update available");
+                accessible-role: none;
                 font-size: 14px;
                 font-weight: 700;
                 color: Theme.on-accent;
@@ -906,6 +944,14 @@ export component AppWindow inherits Window {
                 root.settings-page = 3;
                 root.tab = 3;
             }
+        }
+
+        // inside it, as the banner cuts off what's around it
+        FocusRing {
+            shown: banner-keys.here;
+            gap: -3px;
+            radius: 7px;
+            tone: Theme.on-accent;
         }
     }
 
@@ -1093,7 +1139,7 @@ export component AppWindow inherits Window {
             : "";
         heading-color: root.confirm-kind == 8 ? (root.notice-passed ? Theme.verdigris : Theme.brick)
             : root.confirm-kind == 11 || root.confirm-kind == 16 || (root.confirm-kind == 12 && root.blocked-problem == 3) ? Theme.brick
-            : root.confirm-kind == 12 || root.confirm-kind == 14 || root.confirm-kind == 17 ? Theme.amber
+            : root.confirm-kind == 12 || root.confirm-kind == 14 || root.confirm-kind == 17 || root.confirm-kind == 18 ? Theme.amber
             : Theme.bone;
         cancel-text: root.confirm-kind == 11 ? @tr("Later") : root.confirm-kind == 16 ? @tr("Close") : @tr("Cancel");
         heading: root.confirm-kind == 1 ? @tr("Open the settings file?")
@@ -1110,6 +1156,8 @@ export component AppWindow inherits Window {
             : root.confirm-kind == 14 ? @tr("Try to install Lyra {} again?", root.update-version)
             : root.confirm-kind == 15 ? @tr("Update to Lyra {}?", root.update-version)
             : root.confirm-kind == 17 ? @tr("Allow short passwords?")
+            : root.confirm-kind == 18 && root.font-asked == 1 ? @tr("Use the system's fonts?")
+            : root.confirm-kind == 18 ? @tr("Use {}?", root.font-asked == 2 ? "Atkinson Hyperlegible" : "OpenDyslexic")
             : root.confirm-kind >= 9 ? root.ask-heading
             : @tr("Start a new history?");
         message: root.confirm-kind == 1 ? @tr("Close Lyra before you edit this file. Lyra overwrites it whenever a setting changes. Invalid values go back to their defaults.")
@@ -1130,6 +1178,7 @@ export component AppWindow inherits Window {
             : root.confirm-kind == 14 && root.update-failure == 2 ? @tr("Last time, this version did not start correctly, and the previous one was restored. The same may happen again.") + "\n\n" + root.update-effect
             : root.confirm-kind == 14 ? @tr("This update could not be installed last time. The same may happen again.") + "\n\n" + root.update-effect
             : root.confirm-kind == 17 ? @tr("Short passwords are easy to guess, and anyone who has a copy of a package or key file can try as many as they like. This only affects new packages and key files.")
+            : root.confirm-kind == 18 ? @tr("Lyra is laid out for its own fonts. With this one, some elements may look irregular and some text may be cut off. You can change it back at any time.")
             : root.confirm-kind >= 9 ? root.ask-message
             : @tr("The old list cannot be read. It is deleted with its key, and a new one is started. Your packages stay where they are.");
         action: root.confirm-kind == 1 ? @tr("Show file")
@@ -1145,6 +1194,7 @@ export component AppWindow inherits Window {
             : root.confirm-kind == 15 ? @tr("Update now")
             : root.confirm-kind == 16 ? @tr("Open Keys")
             : root.confirm-kind == 17 ? @tr("Allow")
+            : root.confirm-kind == 18 ? @tr("Yes")
             : @tr("Start over");
         action-external: root.confirm-kind == 7 || root.confirm-kind == 13
             || (root.confirm-kind == 11 && !root.update-installable);
@@ -1177,6 +1227,9 @@ export component AppWindow inherits Window {
                 root.tab = 2;
             } else if root.confirm-kind == 17 {
                 root.password-limit = false;
+                root.settings-changed();
+            } else if root.confirm-kind == 18 {
+                Theme.font = root.font-asked;
                 root.settings-changed();
             } else if root.confirm-kind >= 9 {
                 root.ask-confirmed();
@@ -1282,6 +1335,7 @@ export component AppWindow inherits Window {
         width: root.width;
         height: root.height;
         open: root.quit-open;
+        layer: 4;
         cancel-default: true;
         heading: @tr("Close Lyra?");
         heading-color: Theme.amber;

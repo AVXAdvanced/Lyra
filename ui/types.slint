@@ -13,9 +13,9 @@ export struct TouchBarNav {
     sub-dot: int,
     dot-color: color,
     accent: color,
-    // the serif has the language's letters
-    serif: bool,
-    // a translation: every tab as wide as its label
+    // like Theme.font, but 1 too if the serif lacks the language's letters
+    font: int,
+    // a translation or another font: every tab as wide as its label
     fit: bool,
     reduce-motion: bool,
     enabled: bool,
@@ -51,6 +51,8 @@ export struct ListRow {
     // the item's index in the staged items
     item: int,
     group: int,
+    // a staged item's place among them from the top of the list, from 0
+    place: int,
     // its place among the ones that land with it
     turn: int,
     // a group's package name, and "2 items, 70 KiB"
@@ -123,6 +125,8 @@ export struct LockChoice {
 // One cell of a table in the release notes.
 export struct NoteCell {
     text: styled-text,
+    // the same without formatting, for screen readers
+    plain: string,
     // 0 start, 1 centre, 2 end
     align: int,
     // its column's part of the table's width, relative to the others
@@ -132,6 +136,12 @@ export struct NoteCell {
 export struct NoteRow {
     header: bool,
     cells: [NoteCell],
+}
+
+// A link in the release notes: what it's on, and where it goes.
+export struct NoteLink {
+    label: string,
+    url: string,
 }
 
 // One block of release notes, from their Markdown (src/gui/notes.rs).
@@ -144,6 +154,10 @@ export struct NoteBlock {
     // a list item's bullet or number, e.g. "•" or "3."
     marker: string,
     text: styled-text,
+    // the same without formatting, for screen readers
+    plain: string,
+    // the links in it, a table's included
+    links: [NoteLink],
     // a table's rows; empty for every other kind
     rows: [NoteRow],
 }

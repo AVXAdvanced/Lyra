@@ -12,7 +12,8 @@ export global Theme {
     // 0 follows the system, 1 light, 2 dark
     in-out property <int> mode: 0;
     in-out property <int> accent-index: 0;
-    // Settings > Appearance > Motion, for the widgets used on every page
+    // Settings > Appearance > Animations. Every `animate` has to take no time at all
+    // while this is on, fades and hover effects included.
     in-out property <bool> reduce-motion;
 
     out property <bool> dark: self.mode == 2 || (self.mode == 0 && Palette.color-scheme != ColorScheme.light);
@@ -60,15 +61,32 @@ export global Theme {
     // (Russian, Chinese…) headings use the system font instead, rather than
     // mixing the two within a word. Set from Rust when the language changes.
     in-out property <bool> serif-covers-language: true;
-    // Every language but English: buttons and tabs widen a little for a
+    // Every language but English. Set from Rust when the language changes.
+    in-out property <bool> translated: false;
+
+    // Settings > Appearance > Font: 0 Lyra's own, 1 the system's, 2 Atkinson
+    // Hyperlegible, 3 OpenDyslexic. The same order as in src/gui/font.rs.
+    // Letters that a font doesn't have come from the system's.
+    in-out property <int> font: 0;
+    // the name of the system's monospaced font
+    pure callback system-mono() -> string;
+
+    // In a translation or another font, buttons and tabs widen a little for a
     // longer label, and past their widest end it with "…" instead of letting
-    // it spill out. English is laid out to fit as written. Set from Rust when
-    // the language changes.
-    in-out property <bool> fit-text: false;
-    out property <string> serif: self.serif-covers-language ? "Instrument Serif" : "";
+    // it spill out. English in Lyra's own fonts is laid out to fit as written.
+    out property <bool> fit-text: self.translated || self.font != 0;
+    // how small a label may get before it's cut short; OpenDyslexic is large
+    // and wide for its size
+    out property <float> least-shrink: self.font == 3 ? 0.6 : 0.8;
+
+    // Everything that doesn't set a font, through each window's
+    // `default-font-family`. Empty is the system's font.
+    out property <string> body: self.font == 2 ? "Atkinson Hyperlegible Next" : self.font == 3 ? "OpenDyslexic" : "";
+    // headings, tabs and buttons: a serif only in Lyra's own fonts
+    out property <string> serif: self.font == 0 && self.serif-covers-language ? "Instrument Serif" : self.body;
     // the "Lyra" wordmark, which is always Latin
     out property <string> wordmark: "Instrument Serif";
-    out property <string> mono: "IBM Plex Mono";
+    out property <string> mono: self.font == 1 ? self.system-mono() : self.font == 2 ? "Atkinson Hyperlegible Mono" : "IBM Plex Mono";
 }
 
 // Home's strings once files are on them, each file on its own.

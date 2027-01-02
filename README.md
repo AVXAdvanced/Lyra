@@ -23,6 +23,7 @@ Lyra packs files and folders into a single encrypted `.lyra` file, locked with a
 - [Keys](#keys)
 - [History](#history)
 - [Settings](#settings)
+- [Keyboard and screen readers](#keyboard-and-screen-readers)
 - [Translations](#translations)
 - [Where Lyra keeps its files](#where-lyra-keeps-its-files)
 - [The .lyra format](#the-lyra-format)
@@ -212,7 +213,8 @@ Changes are saved immediately. Buttons with a small arrow open a page on GitHub 
 | --- | --- | --- |
 | Theme | System | System, light or dark. |
 | Accent colour | Default | *Default* is a plain bone without any colour. *High contrast* makes all of Lyra black and white, with stronger text and lines. Then Red, Orange, Yellow, Green, Teal, Blue, Indigo, Purple or Pink, or *Custom*: any colour, from a colour wheel or as a hex code. Lyra adjusts very dark and very light ones so that text stays readable. |
-| Motion | Animated | *Reduced* keeps the strings and files still. |
+| Font | Lyra | *Lyra* uses Instrument Serif for headings and buttons, IBM Plex Mono for keys, and the system's font for the rest. *System* uses only the system's fonts. *Atkinson* (Atkinson Hyperlegible) keeps similar letters and digits apart, and *OpenDyslexic* has heavier, wider letters that some people with dyslexia prefer. Letters that a font doesn't have are shown in the system's. The logo stays the same. Lyra is laid out for its own fonts, so it asks before using another: some elements may look irregular, and some text may be cut off. |
+| Animations | Enabled | *Disabled* turns off all animations, including fades, hover effects and smooth scrolling. Progress still shows as it happens. |
 | Playable strings | On | The background strings lean towards the pointer and glow around it. Move across them to pluck them. |
 
 **Files**
@@ -247,6 +249,25 @@ A release that is signed, but made in a way your version of Lyra is too old to u
 **Development** is hidden unless **Development options** is turned on in **General** (off by default). It contains tools for testing Lyra, such as running the roundtrip tests and showing mock updates. The roundtrip tests need cargo and the source checkout Lyra was built in. A Lyra built without development options (see [Build flags](#build-flags)) has neither the switch nor the page.
 
 **About** shows the installed version beside the logo, the commit it was built from (**Copy** puts the build details on the clipboard for a bug report), and buttons to open the license, the settings file and this repository. Clicking the logo opens the version details: the system, the encryption, the libraries Lyra is built with, and credits.
+
+## Keyboard and screen readers
+
+Everything in Lyra can be used without a mouse, and has a name and a state for screen readers such as VoiceOver (macOS), Narrator and NVDA (Windows) and Orca (Linux).
+
+| Key | What it does |
+| --- | --- |
+| Tab, Shift+Tab | To the next or previous control. An outline shows where you are. |
+| Space | Presses a button, flips a switch, ticks a key. |
+| Enter | Presses a button. Anywhere else on Home it starts encrypting or decrypting, and in a dialog it picks the highlighted button. |
+| Arrow keys | Move between tabs, between the choices of a setting, and through the files on Home. |
+| Shift+Up, Shift+Down | Select several files. |
+| Delete | Removes the selected files from the list. |
+| Page Up, Page Down, Home, End | Scroll a page that doesn't fit in the window. |
+| Escape | Closes a dialog or window. On Home it lets go of the selection, and then clears the list. |
+
+Lyra says by itself when files were added, what it's working on, how it went, and what's wrong with the form. While a dialog is open, the page behind it can still be read, but not used.
+
+Files can be moved into an existing group only by dragging. Without a mouse, select the files that belong together and choose **Group**.
 
 ## Translations
 
@@ -291,6 +312,7 @@ The settings file is plain `key=value` text and safe to edit by hand while Lyra 
 theme=system            # system | light | dark
 accent=default          # default | high-contrast | red | orange | yellow | green | teal | blue | indigo | purple | pink | custom
 custom_accent=#d6a54e   # the colour that custom uses
+font=lyra               # lyra | system | atkinson | opendyslexic
 reduce_motion=false
 playable_strings=true
 clear_after=true
@@ -576,6 +598,8 @@ src/
     ├── keys.rs      the key list and secret keys in the credential store
     ├── key_screens.rs  the Keys page and its dialogs
     ├── accent.rs    accent colours: their names in the settings, and hex codes
+    ├── font.rs      fonts: their names in the settings, and the system's monospaced one
+    ├── motion.rs    reduced motion for what Slint moves by itself
     ├── settings.rs  reading and writing settings.conf
     ├── updates.rs   GitHub release check
     ├── install.rs   installing an update and restarting into it
@@ -587,7 +611,8 @@ src/
     ├── quitting.rs  stopping and cleaning up when Lyra quits during a job
     ├── dev.rs       development options (roundtrip tests)
     └── tour.rs      screenshot tour (debug builds only)
-ui/                  Slint files for every screen, plus the theme and fonts
+ui/                  Slint files for every screen, plus the theme and fonts;
+                     access.slint has what the keyboard and screen readers need
 lang/                translations, one .po file per language (see lang/README.md)
 Languages.md         every language Lyra may support, and its status
 assets/              app icons (SVG sources and their rendered files) and the disk image background
@@ -603,4 +628,4 @@ tests/keys.rs        key packages, key files, recovery keys and public keys
 
 Lyra is licensed under the [GNU Affero General Public License v3.0](LICENSE).
 
-The bundled fonts, IBM Plex Mono and Instrument Serif, are under the SIL Open Font License. Their license texts are in `ui/fonts/`.
+The bundled fonts, IBM Plex Mono, Instrument Serif, Atkinson Hyperlegible Next and Mono, and OpenDyslexic, are under the SIL Open Font License. Their license texts are in `ui/fonts/`.

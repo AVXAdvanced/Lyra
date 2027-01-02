@@ -686,11 +686,23 @@ msgstr "开启开发选项？"
 msgid "Allow short passwords?"
 msgstr "允许使用短密码？"
 
+msgid "Use the system's fonts?"
+msgstr "使用系统字体？"
+
+msgid "Use {}?"
+msgstr "使用 {}？"
+
 msgid "Short passwords are easy to guess, and anyone who has a copy of a package or key file can try as many as they like. This only affects new packages and key files."
 msgstr "短密码很容易被猜出，任何拥有加密包或密钥文件副本的人都可以无限次尝试。此设置仅影响新的加密包和密钥文件。"
 
+msgid "Lyra is laid out for its own fonts. With this one, some elements may look irregular and some text may be cut off. You can change it back at any time."
+msgstr "Lyra 的界面是按自带字体设计的。使用此字体时，部分元素可能显示不整齐，部分文字可能被截断。您可以随时改回来。"
+
 msgid "Allow"
 msgstr "允许"
+
+msgid "Yes"
+msgstr "是"
 
 msgid "Run the roundtrip tests?"
 msgstr "运行往返测试？"
@@ -1122,23 +1134,29 @@ msgstr "深色"
 msgid "Accent colour"
 msgstr "强调色"
 
-msgid "Motion"
-msgstr "动效"
+msgid "Font"
+msgstr "字体"
 
-msgid "Reduced turns off string and file animations."
-msgstr "“减弱”会关闭琴弦和文件动画。"
+msgid "Atkinson and OpenDyslexic can be easier to read."
+msgstr "Atkinson 和 OpenDyslexic 可能更易于阅读。"
 
-msgid "Animated"
-msgstr "完整"
+msgid "Animations"
+msgstr "动画"
 
-msgid "Reduced"
-msgstr "减弱"
+msgid "Includes fades, hover effects and smooth scrolling."
+msgstr "包括淡入淡出、悬停效果和平滑滚动。"
+
+msgid "Enabled"
+msgstr "启用"
+
+msgid "Disabled"
+msgstr "禁用"
 
 msgid "Playable strings"
 msgstr "弹奏琴弦"
 
-msgid "Needs Motion set to Animated."
-msgstr "需要将“动效”设为“完整”。"
+msgid "Needs Animations set to Enabled."
+msgstr "需要将“动画”设为“启用”。"
 
 msgid "Move the pointer across the strings to play them."
 msgstr "将指针划过琴弦即可弹奏。"
@@ -1862,3 +1880,12 @@ msgstr "字体作者：{}，采用 SIL Open Font License 许可。"
 
 msgid "Show version details"
 msgstr "显示版本详情"
+
+msgid "Hue"
+msgstr "色相"
+
+msgid "Saturation"
+msgstr "饱和度"
+
+msgid "Opens outside Lyra"
+msgstr "在 Lyra 之外打开"

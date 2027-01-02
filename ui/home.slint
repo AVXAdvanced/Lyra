@@ -4,6 +4,7 @@ import { GrayButton } from "widgets.slint";
 import { Strings, Clearing } from "strings.slint";
 import { FileList } from "files.slint";
 import { LockForm } from "form.slint";
+import { FocusRing, KeyPress } from "access.slint";
 
 // Home, from the first file dropped to how it went, is one screen with the
 // same strings throughout. Files that are added land on them, with the form
@@ -29,6 +30,9 @@ export component Home inherits Rectangle {
     in property <bool> can-split;
     in property <bool> any-selected;
     in property <string> summary;
+    // the file the arrow keys are at (see FileList)
+    in property <int> cursor: -1;
+    in property <int> cursor-item: -1;
 
     // ---- the form ----
     in property <bool> decrypting;
@@ -65,7 +69,8 @@ export component Home inherits Rectangle {
 
     callback browse(bool);
     callback select(int, bool, bool);
-    callback select-step(int);
+    // the arrow keys: up or down one, and whether that adds to the selection
+    callback select-step(int, bool);
     callback deselect();
     callback remove(int);
     callback remove-selected();
@@ -140,8 +145,10 @@ export component Home inherits Rectangle {
     // The next thing to type, or the list when there's nothing to type, so
     // that Enter always goes ahead.
     public function focus-form() {
-        scope.focus();
-        form.focus-password();
+        if !form.choosing {
+            files.focus-list();
+            form.focus-password();
+        }
     }
 
     // Around everything, so the strings can be played wherever they show.
@@ -156,7 +163,7 @@ export component Home inherits Rectangle {
                 root.browse(false);
             } else if !root.empty && !root.working && self.mouse-x < root.list-w {
                 // past the last file: lets go of the selection
-                scope.focus();
+                files.focus-list();
                 root.deselect();
             }
         }
@@ -231,6 +238,8 @@ export component Home inherits Rectangle {
                 overflow: elide;
                 accessible-role: text;
                 accessible-label: self.text;
+                // how a job went
+                accessible-live-region: welcome.told ? AccessibleLiveness.polite : AccessibleLiveness.off;
             }
 
             measure := Text {
@@ -247,6 +256,32 @@ export component Home inherits Rectangle {
                 text: welcome.told ? @tr("Drop or click to add more") : "";
                 font-size: 16px;
                 color: Theme.bone-dim;
+                accessible-role: none;
+            }
+
+            // A click anywhere adds more files by now (see `zone`). This is
+            // that for the keyboard and for screen readers.
+            if welcome.told: Rectangle {
+                x: (parent.width - self.width) / 2;
+                y: subline.y;
+                width: subline.preferred-width + 16px;
+                height: subline.preferred-height;
+                accessible-role: button;
+                accessible-label: subline.text;
+                accessible-enabled: more-keys.ready;
+                accessible-action-default => { more-keys.activate(); }
+
+                more-keys := KeyPress {
+                    pressed => {
+                        if root.empty {
+                            root.browse(false);
+                        }
+                    }
+                }
+
+                FocusRing {
+                    shown: more-keys.here;
+                }
             }
 
             if welcome.inviting: GrayButton {
@@ -277,6 +312,8 @@ export component Home inherits Rectangle {
             opacity: root.staged ? 1 : 0;
             visible: self.opacity > 0.01;
             animate opacity { duration: root.reduce-motion ? 0ms : 240ms; }
+            // it only hears what the list and the form don't use themselves
+            focus-on-tab-navigation: false;
 
             key-pressed(event) => {
                 if !root.active || !root.staged || root.working {
@@ -291,11 +328,13 @@ export component Home inherits Rectangle {
                     return accept;
                 }
                 if event.text == Key.UpArrow {
-                    root.select-step(-1);
+                    files.focus-list();
+                    root.select-step(-1, event.modifiers.shift);
                     return accept;
                 }
                 if event.text == Key.DownArrow {
-                    root.select-step(1);
+                    files.focus-list();
+                    root.select-step(1, event.modifiers.shift);
                     return accept;
                 }
                 if event.text == Key.Escape {
@@ -355,7 +394,9 @@ export component Home inherits Rectangle {
                 drag-items(i, y) => { root.drag-items(i, y); }
                 drop-items(i) => { root.drop-items(i); }
                 reveal-result => { root.reveal-result(); }
-                take-focus => { scope.focus(); }
+                take-focus => { self.focus-list(); }
+                cursor: root.cursor;
+                cursor-item: root.cursor-item;
                 focus-form => { root.focus-form(); }
             }
 
@@ -436,6 +477,8 @@ export component Home inherits Rectangle {
                 horizontal-alignment: center;
                 vertical-alignment: center;
                 wrap: word-wrap;
+                // the percentage below says it
+                accessible-role: none;
                 opacity: parent.counting ? 0 : 1;
                 animate opacity { duration: root.reduce-motion ? 0ms : 120ms; }
             }
@@ -454,6 +497,8 @@ export component Home inherits Rectangle {
                 animate opacity { duration: root.reduce-motion ? 0ms : 160ms; delay: root.reduce-motion ? 0ms : 100ms; }
                 accessible-role: progress-indicator;
                 accessible-label: parent.counting ? root.work-caption : root.work-prep;
+                // what it's doing, not every percent
+                accessible-live-region: polite;
                 accessible-value: Math.round(root.progress * 100);
                 accessible-value-minimum: 0;
                 accessible-value-maximum: 100;
@@ -467,6 +512,7 @@ export component Home inherits Rectangle {
                 color: Theme.bone-dim;
                 horizontal-alignment: center;
                 overflow: elide;
+                accessible-role: none;
                 opacity: parent.counting ? 1 : 0;
                 animate opacity { duration: root.reduce-motion ? 0ms : 160ms; delay: root.reduce-motion ? 0ms : 100ms; }
             }

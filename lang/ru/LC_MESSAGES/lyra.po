@@ -702,11 +702,23 @@ msgstr "Включить параметры разработчика?"
 msgid "Allow short passwords?"
 msgstr "Разрешить короткие пароли?"
 
+msgid "Use the system's fonts?"
+msgstr "Использовать системные шрифты?"
+
+msgid "Use {}?"
+msgstr "Использовать {}?"
+
 msgid "Short passwords are easy to guess, and anyone who has a copy of a package or key file can try as many as they like. This only affects new packages and key files."
 msgstr "Короткие пароли легко подобрать: тот, у кого есть копия пакета или файла ключа, может перебирать их сколько угодно. Настройка касается только новых пакетов и файлов ключей."
 
+msgid "Lyra is laid out for its own fonts. With this one, some elements may look irregular and some text may be cut off. You can change it back at any time."
+msgstr "Интерфейс Lyra рассчитан на собственные шрифты. С этим шрифтом некоторые элементы могут выглядеть неровно, а часть текста может быть обрезана. Вернуть прежний шрифт можно в любой момент."
+
 msgid "Allow"
 msgstr "Разрешить"
+
+msgid "Yes"
+msgstr "Да"
 
 msgid "Run the roundtrip tests?"
 msgstr "Запустить сквозные тесты?"
@@ -1142,23 +1154,29 @@ msgstr "Тёмная"
 msgid "Accent colour"
 msgstr "Цвет акцента"
 
-msgid "Motion"
+msgid "Font"
+msgstr "Шрифт"
+
+msgid "Atkinson and OpenDyslexic can be easier to read."
+msgstr "Atkinson и OpenDyslexic могут быть удобнее для чтения."
+
+msgid "Animations"
 msgstr "Анимация"
 
-msgid "Reduced turns off string and file animations."
-msgstr "«Меньше» отключает анимацию струн и файлов."
+msgid "Includes fades, hover effects and smooth scrolling."
+msgstr "Включая плавное появление, эффекты наведения и плавную прокрутку."
 
-msgid "Animated"
-msgstr "Полная"
+msgid "Enabled"
+msgstr "Включена"
 
-msgid "Reduced"
-msgstr "Меньше"
+msgid "Disabled"
+msgstr "Отключена"
 
 msgid "Playable strings"
 msgstr "Играть на струнах"
 
-msgid "Needs Motion set to Animated."
-msgstr "Для этого нужна полная анимация."
+msgid "Needs Animations set to Enabled."
+msgstr "Для параметра «Анимация» нужно выбрать «Включена»."
 
 msgid "Move the pointer across the strings to play them."
 msgstr "Проведите указателем по струнам, чтобы сыграть на них."
@@ -1902,3 +1920,12 @@ msgstr "Автор шрифта: {}. Лицензия SIL Open Font License."
 
 msgid "Show version details"
 msgstr "Показать сведения о версии"
+
+msgid "Hue"
+msgstr "Оттенок"
+
+msgid "Saturation"
+msgstr "Насыщенность"
+
+msgid "Opens outside Lyra"
+msgstr "Открывается вне Lyra"

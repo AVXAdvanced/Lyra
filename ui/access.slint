@@ -1,0 +1,201 @@
+import { Theme } from "theme.slint";
+
+// What using Lyra without a mouse is made of: with the keyboard alone, or with
+// a screen reader such as VoiceOver or Narrator. Slint knows what its own Text
+// and TextInput are, and nothing about the rest. So everything that can be
+// clicked needs three things: an `accessible-role` with a label and an
+// `accessible-action-default`, a KeyPress, and a FocusRing.
+
+// What's open on top of what. Only what's on top can be reached with Tab, or
+// used from a screen reader, which can read the page behind a dialog.
+// Layers: 0 the pages, 1 a large panel (options.slint), 2 about a translation,
+// 3 the dialogs, 4 closing Lyra.
+export global Layer {
+    in-out property <bool> update-options;
+    in-out property <bool> language-options;
+    in-out property <bool> version-details;
+    in-out property <bool> dev-screens;
+    in-out property <bool> translation-info;
+    in-out property <bool> keys;
+    in-out property <bool> confirm;
+    in-out property <bool> accent;
+    in-out property <bool> install;
+    in-out property <bool> unmarked;
+    in-out property <bool> skipped;
+    in-out property <bool> quit;
+
+    out property <int> top: self.quit ? 4
+        : self.keys || self.confirm || self.accent || self.install || self.unmarked || self.skipped ? 3
+        : self.translation-info ? 2
+        : self.update-options || self.language-options || self.version-details || self.dev-screens ? 1
+        : 0;
+
+    // Everything used without the mouse gets the next number, and each layer
+    // remembers its last one: that's what gets the keyboard back once whatever
+    // it opened is closed.
+    in-out property <int> uses;
+    in-out property <[int]> last: [0, 0, 0, 0, 0];
+}
+
+// Lets the control it's in be reached with Tab and pressed with the space bar
+// or Enter. It takes no room and no clicks.
+export component KeyPress inherits FocusScope {
+    in property <int> layer;
+    // the control can be used right now
+    in property <bool> usable: true;
+    // Enter presses it too; off where Enter goes ahead with the whole form
+    in property <bool> enter: true;
+    // the arrow keys call `step`
+    in property <bool> steps;
+    // the keyboard is on it
+    out property <bool> here: root.has-focus && root.layer >= Layer.top;
+    // it can be used, with nothing open on top
+    out property <bool> ready: root.usable && root.layer >= Layer.top;
+    // it was reached with Tab, rather than by clicking something
+    out property <bool> tabbed;
+    callback pressed();
+    callback step(int);
+
+    property <int> use;
+    property <int> top: Layer.top;
+
+    public function activate() {
+        if root.ready {
+            Layer.uses += 1;
+            Layer.last[root.layer] = Layer.uses;
+            root.use = Layer.uses;
+            root.pressed();
+        }
+    }
+
+    // It was clicked: whatever that opens doesn't give the keyboard back.
+    public function by-mouse() {
+        Layer.last[root.layer] = 0;
+    }
+
+    changed top => {
+        if root.top == root.layer && root.use != 0 && root.use == Layer.last[root.layer] {
+            root.focus();
+        }
+    }
+
+    x: 0px;
+    width: 0px;
+    enabled: root.layer >= Layer.top;
+    // a screen reader may still stop at one that can't be used right now
+    focus-on-tab-navigation: root.usable;
+    focus-gained(reason) => { root.tabbed = reason == FocusReason.tab-navigation; }
+    key-pressed(event) => {
+        if event.modifiers.control || event.modifiers.alt || event.modifiers.meta {
+            return reject;
+        }
+        if event.text == Key.Space || (root.enter && event.text == Key.Return) {
+            if !event.repeat {
+                root.activate();
+            }
+            return accept;
+        }
+        if root.steps && root.ready {
+            if event.text == Key.LeftArrow || event.text == Key.UpArrow {
+                root.step(-1);
+                return accept;
+            }
+            if event.text == Key.RightArrow || event.text == Key.DownArrow {
+                root.step(1);
+                return accept;
+            }
+        }
+        reject
+    }
+}
+
+// Takes the keyboard when a screen reader moves it to something Tab goes past:
+// one of several tabs or files. Without it, Slint would look for the next
+// thing that can have it, and the screen reader would be taken there.
+export component Landing inherits FocusScope {
+    in property <int> layer;
+
+    x: 0px;
+    width: 0px;
+    enabled: root.layer >= Layer.top;
+    focus-on-tab-navigation: false;
+}
+
+// The outline around what has the keyboard. It goes around whatever holds it,
+// or the size it's given.
+export component FocusRing inherits Rectangle {
+    in property <bool> shown;
+    in property <length> gap: 3px;
+    in property <length> radius: 5px;
+    in property <color> tone: Theme.bone;
+
+    if root.shown: Rectangle {
+        x: -root.gap;
+        y: -root.gap;
+        width: root.width + root.gap * 2;
+        height: root.height + root.gap * 2;
+        border-width: 2px;
+        border-color: root.tone;
+        border-radius: Math.max(0px, root.radius + root.gap);
+    }
+}
+
+// Around a Flickable: scrolls it with the keyboard. Slint hides what's
+// scrolled out of view from screen readers, so they need this as well.
+export component ScrollKeys inherits FocusScope {
+    in property <int> layer;
+    in property <length> view: root.height;
+    in property <length> content;
+    // the Flickable's `content-y`
+    in-out property <length> at;
+    // its own stop for Tab, while there's anything to scroll
+    in property <bool> stop: true;
+
+    function to(y: length) {
+        root.at = Math.clamp(y, Math.min(0px, root.view - root.content), 0px);
+    }
+
+    public function press(key: string) -> EventResult {
+        if root.content <= root.view {
+            return reject;
+        }
+        if key == Key.UpArrow {
+            root.to(root.at + 48px);
+            return accept;
+        }
+        if key == Key.DownArrow {
+            root.to(root.at - 48px);
+            return accept;
+        }
+        if key == Key.PageUp {
+            root.to(root.at + root.view * 0.85);
+            return accept;
+        }
+        if key == Key.PageDown {
+            root.to(root.at - root.view * 0.85);
+            return accept;
+        }
+        if key == Key.Home {
+            root.to(0px);
+            return accept;
+        }
+        if key == Key.End {
+            root.to(root.view - root.content);
+            return accept;
+        }
+        reject
+    }
+
+    enabled: root.layer >= Layer.top;
+    focus-on-click: false;
+    focus-on-tab-navigation: root.stop && root.content > root.view;
+    key-pressed(event) => { root.press(event.text) }
+
+    @children
+
+    FocusRing {
+        shown: root.has-focus && root.stop;
+        gap: -3px;
+        radius: 8px;
+    }
+}

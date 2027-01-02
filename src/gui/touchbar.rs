@@ -30,6 +30,8 @@ use slint::{ComponentHandle, Model, ModelRc, SharedString};
 use super::{AppWindow, TouchBarNav, with_app};
 
 const SERIF: &[u8] = include_bytes!("../../ui/fonts/InstrumentSerif-Regular.ttf");
+const ATKINSON: &[u8] = include_bytes!("../../ui/fonts/AtkinsonHyperlegibleNext-Regular.ttf");
+const OPENDYSLEXIC: &[u8] = include_bytes!("../../ui/fonts/OpenDyslexic-Regular.otf");
 const ITEM: &str = "io.github.avxadvanced.lyra.pages";
 
 /// The Touch Bar's height, and what the boxes fill of it.
@@ -210,9 +212,8 @@ struct Bar {
     /// What the sub box shows. Like `shown-sub` in tabs.slint it keeps the
     /// outgoing tabs while they fade.
     shown_sub: i32,
-    serif: Option<CFRetained<CTFont>>,
-    /// Whether the labels are in the serif.
-    in_serif: bool,
+    /// The font the labels are in, and its number in [`TouchBarNav`].
+    font: Option<(i32, CFRetained<CTFont>)>,
     pressed: Option<(Level, usize)>,
     width: CGFloat,
 }
@@ -227,16 +228,17 @@ impl Bar {
             // held by its right edge, which stays put when its width changes
             sub.frame.setAnchorPoint(CGPoint::new(1.0, 0.5));
         });
-        Self { root, main, sub, shown_sub: 0, serif: serif(), in_serif: true, pressed: None, width: 0.0 }
+        Self { root, main, sub, shown_sub: 0, font: None, pressed: None, width: 0.0 }
     }
 
     /// Shows `nav`, moving there if `animated`.
     fn show(&mut self, nav: &TouchBarNav, animated: bool) {
         let split = nav.subs.row_count() > 0;
-        let refont = self.in_serif != nav.serif;
-        self.in_serif = nav.serif;
-        let font = self.serif.clone().filter(|_| nav.serif).or_else(system_font);
-        let Some(font) = font else { return };
+        let refont = self.font.as_ref().is_none_or(|(number, _)| *number != nav.font);
+        if refont {
+            self.font = font(nav.font).map(|font| (nav.font, font));
+        }
+        let Some((_, font)) = self.font.clone() else { return };
         let tabs = strings(&nav.tabs);
         if refont || tabs != self.main.labels {
             self.main.set_labels(tabs, &font);
@@ -255,11 +257,11 @@ impl Bar {
         self.main.x = if split { 0.0 } else { ((self.width - self.main.width) / 2.0).max(0.0) };
         self.sub.x = self.width - self.sub.width;
 
-        let moving = animated && !nav.reduce_motion;
+        let animated = animated && !nav.reduce_motion;
         let motion = |on: bool, seconds, delay, curve| if on { Motion(seconds, delay, curve) } else { NONE };
         let wait = |seconds| if split { seconds } else { 0.0 };
 
-        let slide = motion(moving, 0.42, 0.0, SLIDE);
+        let slide = motion(animated, 0.42, 0.0, SLIDE);
         place(&self.main.frame, self.main.x, self.main.width, slide);
         let shown = if split { 1.0 } else { 0.0 };
         change(&self.main.frame, &["backgroundColor", "borderColor"], motion(animated, 0.28, 0.0, LINEAR), || {
@@ -267,7 +269,7 @@ impl Bar {
             self.main.frame.setBorderColor(Some(&color(RULE, shown)));
         });
         let away = if split { 0.0 } else { 28.0 };
-        place(&self.sub.frame, self.sub.x + away, self.sub.width, motion(moving, 0.42, wait(0.08), SLIDE));
+        place(&self.sub.frame, self.sub.x + away, self.sub.width, motion(animated, 0.42, wait(0.08), SLIDE));
         change(&self.sub.frame, &["opacity"], motion(animated, 0.24, wait(0.12), LINEAR), || {
             self.sub.frame.setOpacity(shown as f32);
         });
@@ -280,7 +282,7 @@ impl Bar {
         ];
         for (level, row, selected, dot, fill, active) in rows {
             if let Some(tab) = usize::try_from(selected).ok().and_then(|i| row.tabs.get(i)) {
-                hop(&row.selector, (tab.x, tab.width), (PAD, row.width - PAD), if moving { 0.32 } else { 0.0 });
+                hop(&row.selector, (tab.x, tab.width), (PAD, row.width - PAD), if animated { 0.32 } else { 0.0 });
             }
             // another accent shows at once, as in the window
             still(|| row.selector.setBackgroundColor(Some(fill)));
@@ -311,11 +313,11 @@ impl Bar {
                     tab.dot.setPosition(CGPoint::new(tab.x + tab.width - 6.0, HEIGHT - 8.0));
                     tab.dot.setBackgroundColor(Some(&dot_color));
                 });
-                change(&tab.dot, &["bounds", "cornerRadius"], motion(moving, 0.28, 0.0, POP), || {
+                change(&tab.dot, &["bounds", "cornerRadius"], motion(animated, 0.28, 0.0, POP), || {
                     tab.dot.setBounds(rect(0.0, 0.0, size, size));
                     tab.dot.setCornerRadius(size / 2.0);
                 });
-                change(&tab.dot, &["opacity"], motion(moving, 0.18, 0.0, LINEAR), || {
+                change(&tab.dot, &["opacity"], motion(animated, 0.18, 0.0, LINEAR), || {
                     tab.dot.setOpacity(if dotted { 1.0 } else { 0.0 });
                 });
             }
@@ -464,9 +466,20 @@ fn strings(model: &ModelRc<SharedString>) -> Vec<SharedString> {
     model.iter().collect()
 }
 
+/// The font with this number in [`TouchBarNav`].
+fn font(number: i32) -> Option<CFRetained<CTFont>> {
+    let data = match number {
+        0 => SERIF,
+        2 => ATKINSON,
+        3 => OPENDYSLEXIC,
+        _ => return system_font(),
+    };
+    bundled_font(data).or_else(system_font)
+}
+
 /// Slint keeps its fonts to itself, so Core Text gets its own copy.
-fn serif() -> Option<CFRetained<CTFont>> {
-    let data = CFData::from_static_bytes(SERIF);
+fn bundled_font(data: &'static [u8]) -> Option<CFRetained<CTFont>> {
+    let data = CFData::from_static_bytes(data);
     // SAFETY: the function returns an array of font descriptors
     unsafe {
         let found = CTFontManagerCreateFontDescriptorsFromData(&data);
@@ -663,7 +676,9 @@ mod tests {
     }
 
     #[test]
-    fn the_serif_loads() {
-        assert!(serif().is_some());
+    fn the_fonts_load() {
+        for data in [SERIF, ATKINSON, OPENDYSLEXIC] {
+            assert!(bundled_font(data).is_some());
+        }
     }
 }

@@ -5,7 +5,7 @@ use std::path::PathBuf;
 
 use slint::Color;
 
-use super::accent;
+use super::{accent, font};
 
 /// Fewest characters in a password for a new package or key file, unless the
 /// limit is turned off. The note in `ui/settings.slint` mentions the number.
@@ -38,6 +38,8 @@ pub struct Settings {
     pub accent: i32,
     /// The custom accent, kept while another one is in use.
     pub custom_accent: Color,
+    /// Index into the font list in `src/gui/font.rs`.
+    pub font: i32,
     /// Show the Development settings page.
     pub dev_options: bool,
     /// A language folder in `lang/`, or empty to follow the system.
@@ -62,6 +64,7 @@ impl Default for Settings {
             theme_mode: 0,
             accent: 0,
             custom_accent: Color::from_rgb_u8(0xd6, 0xa5, 0x4e),
+            font: 0,
             dev_options: false,
             language: String::new(),
         }
@@ -107,6 +110,7 @@ impl Settings {
                 }
                 "accent" => s.accent = accent::index(raw),
                 "custom_accent" => s.custom_accent = accent::parse_hex(raw).unwrap_or(s.custom_accent),
+                "font" => s.font = font::index(raw),
                 "reduce_motion" => s.reduce_motion = value,
                 "playable_strings" => s.playable_strings = value,
                 "clear_after" => s.clear_after = value,
@@ -151,9 +155,10 @@ impl Settings {
             _ => "system",
         };
         let text = format!(
-            "theme={theme}\naccent={}\ncustom_accent={}\nreduce_motion={}\nplayable_strings={}\nclear_after={}\nreveal_after={}\nsave_on_desktop={}\nextract_on_desktop={}\npassword_limit={}\nupdate_checks={}\nupdate_prereleases={}\nhistory={}\nhistory_names={}\nhistory_keep={}\ndev_options={}\nlanguage={}\n",
+            "theme={theme}\naccent={}\ncustom_accent={}\nfont={}\nreduce_motion={}\nplayable_strings={}\nclear_after={}\nreveal_after={}\nsave_on_desktop={}\nextract_on_desktop={}\npassword_limit={}\nupdate_checks={}\nupdate_prereleases={}\nhistory={}\nhistory_names={}\nhistory_keep={}\ndev_options={}\nlanguage={}\n",
             accent::name(self.accent),
             accent::hex(self.custom_accent),
+            font::name(self.font),
             self.reduce_motion,
             self.playable_strings,
             self.clear_after,

@@ -3,6 +3,7 @@ import { LockChoice } from "types.slint";
 import { GrayButton, InkButton, QuietButton, Segmented } from "widgets.slint";
 import { CheckRow } from "keys.slint";
 import { FieldString } from "strings.slint";
+import { Layer } from "access.slint";
 
 // Which field of the form a problem belongs to; matches `Field` in
 // src/gui/home.rs.
@@ -45,10 +46,12 @@ component FormRow inherits VerticalLayout {
         Text {
             width: 112px;
             text: root.label;
+            // what's in the row says it
+            accessible-role: none;
             font-size: 13px;
             property <float> wrong: root.error != "" ? 1 : 0;
             property <float> lit: root.active ? 1 : 0;
-            animate wrong, lit { duration: 160ms; }
+            animate wrong, lit { duration: Theme.reduce-motion ? 0ms : 160ms; }
             color: Theme.brick.mix(Theme.accent.mix(Theme.bone-dim, self.lit), self.wrong);
             wrap: word-wrap;
             vertical-alignment: center;
@@ -71,6 +74,8 @@ component FormRow inherits VerticalLayout {
 
     if root.error != "": Text {
         text: root.error;
+        accessible-role: text;
+        accessible-live-region: assertive;
         font-size: 13px;
         color: Theme.brick;
         wrap: word-wrap;
@@ -88,6 +93,8 @@ component Input inherits Rectangle {
     in property <string> suffix;
     in property <bool> enabled: true;
     in property <string> label;
+    // what's wrong with it, for screen readers
+    in property <string> error;
     // takes focus whenever this changes, and when it's created after that
     in property <bool> autofocus;
     in property <int> focus-token;
@@ -128,7 +135,7 @@ component Input inherits Rectangle {
         width: root.suffix == "" ? parent.width : Math.min(self.preferred-width + 2px, parent.width - sfx.width);
         height: parent.height;
         text <=> root.text;
-        enabled: root.enabled;
+        enabled: root.enabled && Layer.top == 0;
         font-size: 15px;
         color: Theme.bone;
         vertical-alignment: center;
@@ -137,6 +144,7 @@ component Input inherits Rectangle {
         selection-foreground-color: Theme.bone;
         input-type: root.password && !root.reveal ? InputType.password : InputType.text;
         accessible-label: root.label;
+        accessible-description: root.error;
         edited => { root.edited(self.text); }
         accepted => { root.accepted(); }
     }
@@ -146,6 +154,7 @@ component Input inherits Rectangle {
         width: root.suffix == "" ? 0px : self.preferred-width;
         height: input.height;
         text: root.suffix;
+        visible: self.text != "";
         font-size: 15px;
         color: Theme.bone-faint;
         vertical-alignment: center;
@@ -202,6 +211,14 @@ export component LockForm inherits Rectangle {
 
     property <bool> wants-password: root.decrypting ? root.needs-password : root.lock-mode == 0;
     property <int> focus-token;
+    // The arrow keys just chose what to do or how to lock, and stay there
+    // rather than going on to the password.
+    out property <bool> choosing;
+    Timer {
+        interval: 150ms;
+        running: root.choosing;
+        triggered => { root.choosing = false; }
+    }
     // the password fields show what's typed; off again for the next files
     property <bool> show-password;
 
@@ -236,14 +253,22 @@ export component LockForm inherits Rectangle {
         color: Theme.brick.mix(Theme.bone, self.wrong);
         overflow: elide;
         vertical-alignment: center;
+        // a failed job is said here
+        accessible-role: text;
+        accessible-live-region: polite;
     }
 
     if root.mixed: Segmented {
         y: Stave.top - 48px;
         width: parent.width;
+        label: @tr("Encrypt") + " / " + @tr("Decrypt");
+        enabled: root.enabled;
         options: [root.encrypt-label, root.decrypt-label];
         selected: root.decrypting ? 1 : 0;
-        changed(i) => { root.mode-changed(i == 1); }
+        changed(i) => {
+            root.choosing = self.focused;
+            root.mode-changed(i == 1);
+        }
     }
 
     // ---- the fields ----
@@ -280,6 +305,7 @@ export component LockForm inherits Rectangle {
                 reduce-motion: root.reduce-motion;
 
                 name := Input {
+                    error: name-row.error;
                     label: @tr("Package name");
                     text <=> root.pkg-name;
                     suffix: ".lyra";
@@ -293,6 +319,7 @@ export component LockForm inherits Rectangle {
             }
 
             FormRow {
+                reduce-motion: root.reduce-motion;
                 label: root.decrypting ? @tr("Extract into") : @tr("Save in");
 
                 HorizontalLayout {
@@ -303,7 +330,7 @@ export component LockForm inherits Rectangle {
                         font-size: 15px;
                         color: Theme.bone;
                         overflow: elide;
-                        accessible-label: self.text;
+                        accessible-label: (root.decrypting ? @tr("Extract into") : @tr("Save in")) + ": " + self.text;
                         vertical-alignment: center;
                         horizontal-stretch: 1;
                         min-width: 0px;
@@ -312,6 +339,7 @@ export component LockForm inherits Rectangle {
                     QuietButton {
                         horizontal-stretch: 0;
                         text: @tr("Change…");
+                        about: root.decrypting ? @tr("Extract into") : @tr("Save in");
                         enabled: root.enabled;
                         clicked => { root.choose-folder(); }
                     }
@@ -319,13 +347,16 @@ export component LockForm inherits Rectangle {
             }
 
             if !root.decrypting: FormRow {
+                reduce-motion: root.reduce-motion;
                 label: @tr("Lock with");
                 on-string: false;
 
                 Segmented {
+                    label: @tr("Lock with");
                     options: [@tr("Password"), @tr("Keys")];
                     selected: root.lock-mode;
                     changed(i) => {
+                        root.choosing = self.focused;
                         root.lock-mode = i;
                         root.lock-mode-changed();
                         root.focus-form();
@@ -342,13 +373,14 @@ export component LockForm inherits Rectangle {
 
                 HorizontalLayout {
                     password := Input {
+                        error: password-row.error;
                         label: @tr("Password");
                         text <=> root.password;
                         password: true;
                         reveal: root.show-password;
                         autofocus: true;
                         focus-token: root.focus-token;
-                        may-focus: root.active;
+                        may-focus: root.active && !root.choosing;
                         enabled: root.enabled && !root.checking;
                         edited => {
                             password-row.pluck(0.2);
@@ -371,6 +403,7 @@ export component LockForm inherits Rectangle {
                         QuietButton {
                             width: show-measure.preferred-width + 24px;
                             text: root.show-password ? @tr("Hide") : @tr("Show");
+                            about: @tr("Password");
                             clicked => { root.show-password = !root.show-password; }
                         }
                     }
@@ -385,6 +418,7 @@ export component LockForm inherits Rectangle {
                 reduce-motion: root.reduce-motion;
 
                 again := Input {
+                    error: confirm-row.error;
                     label: @tr("Confirm password");
                     text <=> root.confirm;
                     password: true;
@@ -448,6 +482,8 @@ export component LockForm inherits Rectangle {
 
                 Text {
                     text: root.error;
+                    accessible-role: text;
+                    accessible-live-region: assertive;
                     font-size: 13px;
                     color: Theme.brick;
                     wrap: word-wrap;

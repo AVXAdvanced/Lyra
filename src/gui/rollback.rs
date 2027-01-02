@@ -53,7 +53,7 @@ use slint::winit_030::{WinitWindowAccessor, winit::window::UserAttentionType};
 use super::i18n::{self, tr};
 use super::install::{self, STAGING_PREFIX};
 use super::settings::Settings;
-use super::{Flags, RecoveryWindow, Theme, build_info, owner, updates};
+use super::{Flags, RecoveryWindow, Theme, build_info, font, motion, owner, updates};
 
 /// Starts Lyra as the watcher described above, instead of its window.
 const WATCH_ARG: &str = "--watch-update";
@@ -619,11 +619,13 @@ fn ask(trial: Trial, status: Status, lock: File) -> Result<(), slint::PlatformEr
     ui.global::<Flags>().set_unstable(build_info::UNSTABLE);
     let theme = ui.global::<Theme>();
     theme.set_serif_covers_language(i18n::serif_covers_current());
-    theme.set_fit_text(i18n::current() != i18n::ENGLISH);
+    theme.set_translated(i18n::current() != i18n::ENGLISH);
     theme.set_mode(settings.theme_mode.clamp(0, 2));
     theme.set_accent_index(settings.accent);
     theme.set_custom_accent(settings.custom_accent);
+    font::apply(&theme, settings.font);
     theme.set_reduce_motion(settings.reduce_motion);
+    motion::apply(settings.reduce_motion);
     ui.set_failed_version(trial.update.pending.to.clone().into());
     ui.set_previous_version(trial.update.pending.from.clone().into());
     ui.set_silent(status == Status::Silent);

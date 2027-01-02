@@ -1,6 +1,7 @@
 import { Theme } from "theme.slint";
 import { DialogButtons, InkButton } from "widgets.slint";
 import { LanguageRow } from "types.slint";
+import { Layer, ScrollKeys } from "access.slint";
 
 // Small advisory dialog: a heading, an explanation and two choices, in the
 // same button row as the other dialogs. Going ahead is normally the
@@ -25,13 +26,15 @@ export component Confirm inherits Rectangle {
     in property <bool> must-answer;
     // a dialog is open on top; the keyboard goes back here when it closes
     in property <bool> covered;
+    // see Layer in access.slint
+    in property <int> layer: 3;
     callback confirm();
     callback cancel();
 
     // from the start: something invisible can't keep the keyboard
     visible: root.open || self.opacity > 0.01;
     opacity: root.open ? 1 : 0;
-    animate opacity { duration: 180ms; }
+    animate opacity { duration: Theme.reduce-motion ? 0ms : 180ms; }
 
     changed open => {
         if self.open {
@@ -58,7 +61,12 @@ export component Confirm inherits Rectangle {
         }
     }
 
+    // The keyboard starts out on the dialog itself: a screen reader reads what
+    // it says, and Enter picks the highlighted button. Tab goes to the buttons.
     keys := FocusScope {
+        enabled: root.layer >= Layer.top;
+        accessible-role: groupbox;
+        accessible-label: root.heading + "\n" + root.message;
         key-pressed(event) => {
             if event.text == Key.Escape {
                 if root.must-answer {
@@ -84,7 +92,7 @@ export component Confirm inherits Rectangle {
             height: layout.preferred-height;
             x: (root.width - self.width) / 2;
             y: (root.height - self.height) / 2 + (root.open ? 0px : 24px);
-            animate y { duration: 260ms; easing: cubic-bezier(0.2, 0.9, 0.25, 1); }
+            animate y { duration: Theme.reduce-motion ? 0ms : 260ms; easing: cubic-bezier(0.2, 0.9, 0.25, 1); }
             background: Theme.ink-raised;
             border-width: 1px;
             border-color: Theme.rule;
@@ -119,23 +127,32 @@ export component Confirm inherits Rectangle {
                     border-radius: 6px;
                     clip: true;
 
-                    scroller := Flickable {
-                        content-height: list.preferred-height + 20px;
+                    ScrollKeys {
+                        layer: root.layer;
+                        content: list.preferred-height + 20px;
+                        at <=> scroller.content-y;
+                        accessible-role: region;
+                        accessible-label: root.heading;
 
-                        list := Text {
-                            x: 12px;
-                            y: 10px;
-                            width: scroller.width - 24px;
-                            text: root.details;
-                            font-size: 12px;
-                            color: Theme.bone;
-                            wrap: char-wrap;
+                        scroller := Flickable {
+                            content-height: list.preferred-height + 20px;
+
+                            list := Text {
+                                x: 12px;
+                                y: 10px;
+                                width: scroller.width - 24px;
+                                text: root.details;
+                                font-size: 12px;
+                                color: Theme.bone;
+                                wrap: char-wrap;
+                            }
                         }
                     }
                 }
 
                 DialogButtons {
                     padding-top: 10px;
+                    layer: root.layer;
                     action: root.single ? @tr("OK") : root.action;
                     action-external: !root.single && root.action-external;
                     cancel-text: root.cancel-text;
@@ -167,9 +184,10 @@ export component TranslationInfo inherits Rectangle {
     callback close();
     callback learn-more();
 
-    visible: self.opacity > 0.01;
+    // from the start: something invisible can't keep the keyboard
+    visible: root.open || self.opacity > 0.01;
     opacity: root.open ? 1 : 0;
-    animate opacity { duration: 180ms; }
+    animate opacity { duration: Theme.reduce-motion ? 0ms : 180ms; }
 
     changed open => {
         if self.open {
@@ -192,6 +210,9 @@ export component TranslationInfo inherits Rectangle {
     }
 
     keys := FocusScope {
+        enabled: Layer.top <= 2;
+        accessible-role: groupbox;
+        accessible-label: heading.text + "\n" + message.text;
         key-pressed(event) => {
             if event.text == Key.Escape || event.text == Key.Return {
                 root.close();
@@ -205,7 +226,7 @@ export component TranslationInfo inherits Rectangle {
             height: layout.preferred-height;
             x: (root.width - self.width) / 2;
             y: (root.height - self.height) / 2 + (root.open ? 0px : 24px);
-            animate y { duration: 260ms; easing: cubic-bezier(0.2, 0.9, 0.25, 1); }
+            animate y { duration: Theme.reduce-motion ? 0ms : 260ms; easing: cubic-bezier(0.2, 0.9, 0.25, 1); }
             background: Theme.ink-raised;
             border-width: 1px;
             border-color: Theme.rule;
@@ -217,7 +238,7 @@ export component TranslationInfo inherits Rectangle {
                 padding: 28px;
                 spacing: 12px;
 
-                Text {
+                heading := Text {
                     text: root.lang.checked ? @tr("Reviewed translation")
                         : @tr("AI-generated translation");
                     font-family: Theme.serif;
@@ -226,7 +247,7 @@ export component TranslationInfo inherits Rectangle {
                     wrap: word-wrap;
                 }
 
-                Text {
+                message := Text {
                     text: root.lang.checked ? @tr("A fluent speaker has reviewed this translation into {}. If you still find a mistake, report it on GitHub.", root.lang.name)
                         : @tr("This translation into {} was made with AI, and no fluent speaker has reviewed it yet. Some of it may sound odd or be wrong. If something is unclear, switch to English.", root.lang.name);
                     font-size: 13px;
@@ -236,6 +257,7 @@ export component TranslationInfo inherits Rectangle {
 
                 DialogButtons {
                     padding-top: 10px;
+                    layer: 2;
                     action: @tr("Close");
                     cancel-text: @tr("Learn more");
                     cancel-external: true;
@@ -270,12 +292,20 @@ export component UpdateProgress inherits Rectangle {
     property <bool> failed: root.step >= 5;
     property <bool> can-cancel: root.step <= 2;
 
-    visible: self.opacity > 0.01;
+    // from the start: something invisible can't keep the keyboard
+    visible: root.open || self.opacity > 0.01;
     opacity: root.open ? 1 : 0;
-    animate opacity { duration: 180ms; }
+    animate opacity { duration: Theme.reduce-motion ? 0ms : 180ms; }
 
     changed open => {
         if self.open {
+            keys.focus();
+        }
+    }
+
+    // the button that had the keyboard may be gone by now
+    changed failed => {
+        if root.open {
             keys.focus();
         }
     }
@@ -288,6 +318,9 @@ export component UpdateProgress inherits Rectangle {
     TouchArea { }
 
     keys := FocusScope {
+        enabled: Layer.top <= 3;
+        accessible-role: groupbox;
+        accessible-label: heading.text;
         key-pressed(event) => {
             if event.text == Key.Escape {
                 if root.failed {
@@ -313,7 +346,7 @@ export component UpdateProgress inherits Rectangle {
             height: layout.preferred-height;
             x: (root.width - self.width) / 2;
             y: (root.height - self.height) / 2 + (root.open ? 0px : 24px);
-            animate y { duration: 260ms; easing: cubic-bezier(0.2, 0.9, 0.25, 1); }
+            animate y { duration: Theme.reduce-motion ? 0ms : 260ms; easing: cubic-bezier(0.2, 0.9, 0.25, 1); }
             background: Theme.ink-raised;
             border-width: 1px;
             border-color: Theme.rule;
@@ -323,7 +356,9 @@ export component UpdateProgress inherits Rectangle {
                 padding: 28px;
                 spacing: 12px;
 
-                Text {
+                heading := Text {
+                    accessible-role: text;
+                    accessible-live-region: polite;
                     text: root.step == 6 ? @tr("Lyra could not restart")
                         : root.failed ? @tr("Update not installed")
                         : root.step == 4 ? @tr("Restarting Lyra")
@@ -336,6 +371,8 @@ export component UpdateProgress inherits Rectangle {
 
                 if root.failed: Text {
                     text: root.error;
+                    accessible-role: text;
+                    accessible-live-region: assertive;
                     font-size: 13px;
                     color: Theme.bone-dim;
                     wrap: word-wrap;
@@ -347,7 +384,9 @@ export component UpdateProgress inherits Rectangle {
                     HorizontalLayout {
                         spacing: 12px;
 
-                        Text {
+                        step-name := Text {
+                            accessible-role: text;
+                            accessible-live-region: polite;
                             text: root.step == 0 ? @tr("Preparing")
                                 : root.step == 1 ? @tr("Downloading")
                                 : root.step == 2 ? @tr("Verifying")
@@ -374,6 +413,11 @@ export component UpdateProgress inherits Rectangle {
                         border-radius: 3px;
                         background: Theme.rule;
                         clip: true;
+                        accessible-role: progress-indicator;
+                        accessible-label: step-name.text;
+                        accessible-value: root.step == 0 ? 0 : root.step == 1 ? Math.round(Math.clamp(root.progress, 0, 1) * 100) : 100;
+                        accessible-value-minimum: 0;
+                        accessible-value-maximum: 100;
 
                         Rectangle {
                             x: 0px;
@@ -413,6 +457,7 @@ export component UpdateProgress inherits Rectangle {
 
                     InkButton {
                         gray: true;
+                        layer: 3;
                         text: @tr("Cancel");
                         enabled: root.can-cancel;
                         clicked => {

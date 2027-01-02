@@ -3279,7 +3279,7 @@ dependencies = [
 
 [[package]]
 name = "lyra"
-version = "0.14.0"
+version = "0.15.0"
 dependencies = [
  "age",
  "arboard",
@@ -3289,6 +3289,7 @@ dependencies = [
  "flate2",
  "fontique",
  "getrandom 0.4.3",
+ "i-slint-core",
  "keyring",
  "objc2 0.6.5",
  "objc2-app-kit 0.3.2",

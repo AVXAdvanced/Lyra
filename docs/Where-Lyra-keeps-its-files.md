@@ -18,6 +18,7 @@ The settings file is plain `key=value` text and safe to edit by hand while Lyra 
 theme=system            # system | light | dark
 accent=default          # default | high-contrast | red | orange | yellow | green | teal | blue | indigo | purple | pink | custom
 custom_accent=#d6a54e   # the colour that custom uses
+font=lyra               # lyra | system | atkinson | opendyslexic
 reduce_motion=false
 playable_strings=true
 clear_after=true

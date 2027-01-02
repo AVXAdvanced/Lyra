@@ -157,15 +157,15 @@ component LyreString inherits Rectangle {
     // The string bends a few px towards the pointer. Nothing once the pointer
     // is right on it, so crossing it to pluck doesn't make it jump sides.
     property <float> lean: root.closeness * root.away * 0.6 * root.give;
-    animate lean { duration: 240ms; easing: ease-out; }
+    animate lean { duration: Theme.reduce-motion ? 0ms : 240ms; easing: ease-out; }
     // and lights up just around the pointer
     property <float> spot: root.closeness * 0.7;
-    animate spot { duration: 180ms; }
+    animate spot { duration: Theme.reduce-motion ? 0ms : 180ms; }
     property <float> spot-half: 150px / Math.max(1px, root.width);
 
     // the whole string lights up while a pluck rings
     property <float> glow: Math.min(1, root.henv * 1.2);
-    animate glow { duration: 180ms; }
+    animate glow { duration: Theme.reduce-motion ? 0ms : 180ms; }
 
     property <length> last-y: -1px;
     changed pointer-in => {
@@ -394,7 +394,7 @@ export component Strings inherits Rectangle {
         : root.drag-over ? 2.6
         : root.working || root.checking ? 1
         : root.staged ? 0 : 0.35;
-    animate hum { duration: 600ms; }
+    animate hum { duration: Theme.reduce-motion ? 0ms : 600ms; }
 
     // ---- what sits on them ----
     // How far a row is from its place in the list because its string is, at
@@ -432,13 +432,13 @@ export component Strings inherits Rectangle {
 
     // how much of the accent's colourfulness plain strings get
     property <float> tint: root.drag-over ? 0.7 : 0.55;
-    animate tint { duration: 700ms; }
+    animate tint { duration: Theme.reduce-motion ? 0ms : 700ms; }
     // how far their lightness moves towards the accent's (0 at rest)
     property <float> lift-tone: root.drag-over ? 0.45 : 0;
-    animate lift-tone { duration: 700ms; }
+    animate lift-tone { duration: Theme.reduce-motion ? 0ms : 700ms; }
     // the C strings become the plain accent when files are on their way
     property <float> mark-lift: root.drag-over ? 1 : 0;
-    animate mark-lift { duration: 700ms; }
+    animate mark-lift { duration: Theme.reduce-motion ? 0ms : 700ms; }
 
     // the colour of a plain string at `pos` from the top (0) to the bottom (1)
     pure function plain-tone(pos: float) -> color {
@@ -493,7 +493,7 @@ export component Strings inherits Rectangle {
         power: root.pluck-power;
         // the one being worked on is the one that sounds
         hum: root.working && self.in-job && self.done > 0 && self.done < 1 ? 2.4 : root.hum;
-        animate hum { duration: 400ms; }
+        animate hum { duration: Theme.reduce-motion ? 0ms : 400ms; }
         slack: root.slack;
 
         // what a string stands for, the first that's true: something wrong,
@@ -505,7 +505,7 @@ export component Strings inherits Rectangle {
         property <float> picked: self.chosen ? 1 : 0;
         property <float> ready: self.is-item && self.item.state == 1 ? 1 : 0;
         property <float> plain: root.staged ? 1 : 0;
-        animate wrong, dulled, picked, ready, plain { duration: 260ms; }
+        animate wrong, dulled, picked, ready, plain { duration: Theme.reduce-motion ? 0ms : 260ms; }
         property <color> register: root.plain-tone(self.p).mix(root.tone-of(i, self.p), self.plain);
         property <color> base: Theme.brick.mix(
             Theme.bone-faint.mix(Theme.accent.mix(Theme.verdigris.mix(self.register, self.ready), self.picked), self.dulled),
@@ -515,7 +515,7 @@ export component Strings inherits Rectangle {
         // strings with nothing on them stay in the background
         property <float> presence: !root.staged || self.cheer > 0.02 || root.drag-over ? 1
             : i == 0 || self.used ? 0.85 : root.failed ? 0.6 : 0.36;
-        animate presence { duration: 400ms; }
+        animate presence { duration: Theme.reduce-motion ? 0ms : 400ms; }
         fade: self.presence * Math.clamp((root.list-end + 14px - self.y0) / 14px, 0, 1);
 
         end: (root.form-x - root.x0) / (root.x1 - root.x0);
@@ -616,7 +616,7 @@ export component FieldString inherits Rectangle {
         power: root.pluck-power;
         property <float> wrong: root.bad ? 1 : 0;
         property <float> chosen: root.active ? 1 : 0;
-        animate wrong, chosen { duration: 160ms; }
+        animate wrong, chosen { duration: Theme.reduce-motion ? 0ms : 160ms; }
         tone: Theme.brick.mix(Theme.accent.mix(Theme.rule, self.chosen), self.wrong);
         playable: false;
         pointer-in: false;

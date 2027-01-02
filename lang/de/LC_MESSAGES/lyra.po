@@ -694,11 +694,23 @@ msgstr "Entwickleroptionen einschalten?"
 msgid "Allow short passwords?"
 msgstr "Kurze Passwörter erlauben?"
 
+msgid "Use the system's fonts?"
+msgstr "Systemschriften verwenden?"
+
+msgid "Use {}?"
+msgstr "{} verwenden?"
+
 msgid "Short passwords are easy to guess, and anyone who has a copy of a package or key file can try as many as they like. This only affects new packages and key files."
 msgstr "Kurze Passwörter sind leicht zu erraten, und wer eine Kopie eines Pakets oder einer Schlüsseldatei hat, kann beliebig viele ausprobieren. Die Änderung gilt nur für neue Pakete und Schlüsseldateien."
 
+msgid "Lyra is laid out for its own fonts. With this one, some elements may look irregular and some text may be cut off. You can change it back at any time."
+msgstr "Lyra ist für die eigenen Schriften gestaltet. Mit dieser können manche Elemente ungleichmäßig aussehen und manche Texte abgeschnitten sein. Sie können das jederzeit wieder ändern."
+
 msgid "Allow"
 msgstr "Erlauben"
+
+msgid "Yes"
+msgstr "Ja"
 
 msgid "Run the roundtrip tests?"
 msgstr "Roundtrip-Tests ausführen?"
@@ -1132,23 +1144,29 @@ msgstr "Dunkel"
 msgid "Accent colour"
 msgstr "Akzentfarbe"
 
-msgid "Motion"
-msgstr "Bewegung"
+msgid "Font"
+msgstr "Schriftart"
 
-msgid "Reduced turns off string and file animations."
-msgstr "„Reduziert“ schaltet die Saiten- und Dateianimationen aus."
+msgid "Atkinson and OpenDyslexic can be easier to read."
+msgstr "Atkinson und OpenDyslexic können leichter lesbar sein."
 
-msgid "Animated"
-msgstr "Animiert"
+msgid "Animations"
+msgstr "Animationen"
 
-msgid "Reduced"
-msgstr "Reduziert"
+msgid "Includes fades, hover effects and smooth scrolling."
+msgstr "Gilt auch für Überblendungen, Hover-Effekte und sanftes Scrollen."
+
+msgid "Enabled"
+msgstr "Aktiviert"
+
+msgid "Disabled"
+msgstr "Deaktiviert"
 
 msgid "Playable strings"
 msgstr "Spielbare Saiten"
 
-msgid "Needs Motion set to Animated."
-msgstr "Dafür muss „Bewegung“ auf „Animiert“ stehen."
+msgid "Needs Animations set to Enabled."
+msgstr "„Animationen“ muss auf „Aktiviert“ stehen."
 
 msgid "Move the pointer across the strings to play them."
 msgstr "Bewegen Sie den Zeiger über die Saiten, um sie zu spielen."
@@ -1882,3 +1900,12 @@ msgstr "Schriftart von {}, unter der SIL Open Font License."
 
 msgid "Show version details"
 msgstr "Versionsdetails anzeigen"
+
+msgid "Hue"
+msgstr "Farbton"
+
+msgid "Saturation"
+msgstr "Sättigung"
+
+msgid "Opens outside Lyra"
+msgstr "Wird außerhalb von Lyra geöffnet"

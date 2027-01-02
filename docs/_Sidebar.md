@@ -8,6 +8,7 @@
 - [History](History.md)
 - [Updates](Updates.md)
 - [Settings](Settings.md)
+- [Keyboard and screen readers](Keyboard-and-screen-readers.md)
 - [Translations](Translations.md)
 - [Troubleshooting](Troubleshooting.md)
 

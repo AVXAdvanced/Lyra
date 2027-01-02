@@ -10,9 +10,9 @@
 //! re-written in the Markdown it understands.
 
 use pulldown_cmark::{Alignment, Event, HeadingLevel, Options, Parser, Tag, TagEnd};
-use slint::{ModelRc, SharedString, StyledText, VecModel};
+use slint::{ModelRc, StyledText, VecModel};
 
-use super::{NoteBlock, NoteCell, NoteRow};
+use super::{NoteBlock, NoteCell, NoteLink, NoteRow};
 
 /// The longest notes shown; anything past this is cut at a block boundary.
 const MAX_LEN: usize = 20_000;
@@ -41,8 +41,12 @@ pub struct Block {
     pub marker: String,
     /// The inline content in the Markdown `StyledText` understands.
     pub markdown: String,
-    /// The same without any formatting, if that Markdown is ever refused.
+    /// The same without any formatting: for screen readers, and if that
+    /// Markdown is ever refused.
     pub plain: String,
+    /// The links in it, a table's included: the text each is on, and its
+    /// address.
+    pub links: Vec<(String, String)>,
     /// A table's rows; empty for every other kind.
     pub rows: Vec<Row>,
     /// A table's columns, as many as each row has cells.
@@ -57,6 +61,7 @@ impl Block {
             marker: String::new(),
             markdown: String::new(),
             plain: String::new(),
+            links: Vec::new(),
             rows: Vec::new(),
             columns: Vec::new(),
         }
@@ -96,12 +101,21 @@ fn to_note_block(b: Block) -> NoteBlock {
         styled(&b.markdown, &b.plain)
     };
     let rows: Vec<NoteRow> = b.rows.iter().map(|row| to_note_row(row, &b.columns)).collect();
-    NoteBlock { kind: b.kind as i32, depth: b.depth, marker: SharedString::from(b.marker), text, rows: model(rows) }
+    let links = b.links.into_iter().map(|(label, url)| NoteLink { label: label.into(), url: url.into() });
+    NoteBlock {
+        kind: b.kind as i32,
+        depth: b.depth,
+        marker: b.marker.into(),
+        text,
+        plain: b.plain.into(),
+        links: model(links.collect()),
+        rows: model(rows),
+    }
 }
 
 fn to_note_row(row: &Row, columns: &[Column]) -> NoteRow {
     let cells = row.cells.iter().zip(columns);
-    let cells = cells.map(|(cell, column)| NoteCell { text: styled(&cell.markdown, &cell.plain), align: column.align, share: column.share as f32 });
+    let cells = cells.map(|(cell, column)| NoteCell { text: styled(&cell.markdown, &cell.plain), plain: (&cell.plain).into(), align: column.align, share: column.share as f32 });
     NoteRow { header: row.header, cells: model(cells.collect()) }
 }
 
@@ -118,8 +132,8 @@ enum Frame {
     Strong,
     Emphasis,
     Strike,
-    /// a link to this address
-    Link(String),
+    /// a link to this address, and where its text starts in `plain`
+    Link(String, usize),
     /// an image's alt text, which isn't shown
     Image,
 }
@@ -174,7 +188,7 @@ impl Builder {
                     let linked = self.in_link();
                     let block = self.open(Kind::Paragraph);
                     block.plain.push_str(&text);
-                    push_text(&mut block.markdown, &text, !linked);
+                    push_text(&mut block.markdown, &mut block.links, &text, !linked);
                 }
             }
             Event::Code(code) => {
@@ -258,7 +272,10 @@ impl Builder {
             Tag::Strong => self.frame(Frame::Strong),
             Tag::Emphasis => self.frame(Frame::Emphasis),
             Tag::Strikethrough => self.frame(Frame::Strike),
-            Tag::Link { dest_url, .. } => self.frame(Frame::Link(dest_url.to_string())),
+            Tag::Link { dest_url, .. } => {
+                let at = self.open(Kind::Paragraph).plain.len();
+                self.frame(Frame::Link(dest_url.to_string(), at));
+            }
             Tag::Image { .. } => self.frame(Frame::Image),
             Tag::Table(alignments) => {
                 self.finish();
@@ -294,7 +311,11 @@ impl Builder {
             }
             TagEnd::TableCell => {
                 // empty cells count too, or the rest would move over
-                let cell = self.take().map(|b| Cell { markdown: b.markdown, plain: b.plain }).unwrap_or_default();
+                let block = self.take();
+                let (cell, links) = block.map(|b| (Cell { markdown: b.markdown, plain: b.plain }, b.links)).unwrap_or_default();
+                if let Some(table) = self.table.as_mut() {
+                    table.links.extend(links);
+                }
                 self.length += cell.plain.len() + 1;
                 if let Some(row) = self.table.as_mut().and_then(|t| t.rows.last_mut()) {
                     row.cells.push(cell);
@@ -348,8 +369,13 @@ impl Builder {
             Frame::Strong => wrap(&inner, "**"),
             Frame::Emphasis => wrap(&inner, "*"),
             Frame::Strike => wrap(&inner, "~~"),
-            Frame::Link(url) => match safe_url(&url) {
-                Some(url) if !inner.trim().is_empty() => format!("[{inner}](<{url}>)"),
+            Frame::Link(url, start) => match safe_url(&url) {
+                Some(url) if !inner.trim().is_empty() => {
+                    let wrapped = format!("[{inner}](<{url}>)");
+                    let label = block.plain.get(start..).unwrap_or_default().trim().to_string();
+                    block.links.push((label, url));
+                    wrapped
+                }
                 _ => inner,
             },
             Frame::Image => String::new(),
@@ -362,7 +388,7 @@ impl Builder {
     }
 
     fn in_link(&self) -> bool {
-        self.frames.iter().any(|(f, _)| matches!(f, Frame::Link(_)))
+        self.frames.iter().any(|(f, _)| matches!(f, Frame::Link(..)))
     }
 
     /// Ends the current block, keeping it if it has anything to show.
@@ -419,8 +445,8 @@ fn text_width(text: &str) -> usize {
 
 /// `text` as literal Markdown: every ASCII punctuation mark escaped, so
 /// nothing in it is read as formatting. Bare web addresses become links, as
-/// on GitHub, unless the text is already part of one.
-fn push_text(out: &mut String, text: &str, autolink: bool) {
+/// on GitHub, unless the text is already part of one, and are added to `links`.
+fn push_text(out: &mut String, links: &mut Vec<(String, String)>, text: &str, autolink: bool) {
     let mut rest = text;
     while autolink && let Some(start) = find_url(rest) {
         escape_into(out, &rest[..start]);
@@ -436,6 +462,7 @@ fn push_text(out: &mut String, text: &str, autolink: bool) {
                 out.push('[');
                 escape_into(out, url);
                 out.push_str(&format!("](<{safe}>)"));
+                links.push((url.to_string(), safe));
             }
             None => escape_into(out, url),
         }
@@ -623,5 +650,21 @@ mod tests {
         // a link to something else keeps its text but isn't a link
         let blocks = parse("[click](file:///Applications/Calculator.app)");
         assert_eq!(blocks[0].markdown, "click");
+        assert!(blocks[0].links.is_empty());
+    }
+
+    #[test]
+    fn links_are_listed() {
+        let links = |md: &str| parse(md).into_iter().flat_map(|b| b.links).collect::<Vec<_>>();
+        let link = |label: &str, url: &str| (label.to_string(), url.to_string());
+        // with the text they're on, without its formatting
+        assert_eq!(links("See [the **full** notes](https://e.com/a) for more."), [link("the full notes", "https://e.com/a")]);
+        // bare addresses, as the address itself
+        assert_eq!(links("Go to https://e.com/b."), [link("https://e.com/b", "https://e.com/b")]);
+        // in a table, and one after another
+        assert_eq!(links("| a |\n|-|\n| [1](https://e.com/1) |\n| [2](https://e.com/2) |"), [
+            link("1", "https://e.com/1"),
+            link("2", "https://e.com/2"),
+        ]);
     }
 }

@@ -23,9 +23,12 @@ export component RecoveryWindow inherits Window {
     width: 480px;
     height: layout.preferred-height;
     background: Theme.ink-raised;
+    default-font-family: Theme.body;
     forward-focus: keys;
 
     keys := FocusScope {
+        accessible-role: groupbox;
+        accessible-label: heading.text + "\n" + explanation.text;
         key-pressed(event) => {
             if event.text == Key.Return {
                 if root.silent {
@@ -44,7 +47,7 @@ export component RecoveryWindow inherits Window {
         padding: 28px;
         spacing: 12px;
 
-        Text {
+        heading := Text {
             text: root.silent ? @tr("Lyra {} is taking longer than usual", root.failed-version)
                 : @tr("Lyra {} did not start correctly", root.failed-version);
             font-family: Theme.serif;
@@ -53,7 +56,7 @@ export component RecoveryWindow inherits Window {
             wrap: word-wrap;
         }
 
-        Text {
+        explanation := Text {
             text: root.silent ? @tr("It may still be starting, or waiting for you to answer a message from your computer. You can keep waiting, or close it and restore Lyra {}. Your packages, keys and settings are kept.", root.previous-version)
                 : @tr("Lyra {} is still on this computer and can be restored. Your packages, keys and settings are kept.", root.previous-version);
             font-size: 13px;
@@ -73,6 +76,8 @@ export component RecoveryWindow inherits Window {
             font-size: 13px;
             color: Theme.brick;
             wrap: word-wrap;
+            accessible-role: text;
+            accessible-live-region: assertive;
         }
 
         DialogButtons {

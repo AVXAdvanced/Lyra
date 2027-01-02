@@ -19,6 +19,8 @@ src/
     ├── keys.rs      the key list and secret keys in the credential store
     ├── key_screens.rs  the Keys page and its dialogs
     ├── accent.rs    accent colours: their names in the settings, and hex codes
+    ├── font.rs      fonts: their names in the settings, and the system's monospaced one
+    ├── motion.rs    reduced motion for what Slint moves by itself
     ├── settings.rs  reading and writing settings.conf
     ├── touchbar.rs  the tab bar on the Touch Bar (macOS)
     ├── updates.rs   GitHub release check
@@ -31,7 +33,8 @@ src/
     ├── quitting.rs  stopping and cleaning up when Lyra quits during a job
     ├── dev.rs       development options (roundtrip tests)
     └── tour.rs      screenshot tour (debug builds only)
-ui/                  Slint files for every screen, plus the theme and fonts
+ui/                  Slint files for every screen, plus the theme and fonts;
+                     access.slint has what the keyboard and screen readers need
 lang/                translations, one .po file per language (see lang/README.md)
 Languages.md         every language Lyra may support, and its status
 assets/              app icons (SVG sources and their rendered files) and the disk image background

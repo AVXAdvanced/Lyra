@@ -1053,7 +1053,7 @@ pub fn start_groups_if_requested() {
         (6000, Box::new(snap("g7-rest-encrypted", &dir))),
         (100, Box::new(move |_| with_app(|app| app.stage(many)))),
         (600, Box::new(snap("g8-many", &dir))),
-        (100, Box::new(|ui| ui.invoke_select_step(-1))),
+        (100, Box::new(|ui| ui.invoke_select_step(-1, false))),
         (400, Box::new(snap("g9-scrolled-to-end", &dir))),
         (100, Box::new(|ui| ui.window().set_size(slint::LogicalSize::new(920.0, 580.0)))),
         (100, Box::new(|_| with_app(|app| app.split_all()))),

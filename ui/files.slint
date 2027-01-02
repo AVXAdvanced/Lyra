@@ -2,6 +2,7 @@ import { Theme, Stave } from "theme.slint";
 import { StagedItem, ListRow } from "types.slint";
 import { GrayButton, QuietButton } from "widgets.slint";
 import { Clearing } from "strings.slint";
+import { FocusRing, KeyPress, Landing, Layer } from "access.slint";
 
 // The short type label in front of a name; filled for packages, so they stand
 // apart from what gets encrypted.
@@ -21,6 +22,7 @@ component TypeTag inherits Rectangle {
         font-weight: 600;
         color: root.item.package ? Theme.on-accent : root.item.is-dir ? Theme.bone-dim : Theme.accent;
         vertical-alignment: center;
+        accessible-role: none;
     }
 }
 
@@ -58,7 +60,12 @@ component AddField inherits Rectangle {
     accessible-role: button;
     accessible-label: root.purpose;
     accessible-description: root.purpose == root.text ? "" : root.text;
-    accessible-action-default => { root.clicked(); }
+    accessible-enabled: keys.ready;
+    accessible-action-default => { keys.activate(); }
+
+    keys := KeyPress {
+        pressed => { root.clicked(); }
+    }
 
     // always lit a little, so that it's seen to be a button
     property <float> glow: touch.pressed ? 0.26 : touch.has-hover ? 0.17 : 0.06;
@@ -85,11 +92,21 @@ component AddField inherits Rectangle {
         overflow: elide;
         transform-rotation: root.lean;
         transform-origin: { x: self.width / 2, y: self.height / 2 };
+        accessible-role: none;
     }
 
     touch := TouchArea {
         mouse-cursor: pointer;
-        clicked => { root.clicked(); }
+        clicked => {
+            keys.by-mouse();
+            root.clicked();
+        }
+    }
+
+    FocusRing {
+        shown: keys.here;
+        gap: -5px;
+        radius: 10px;
     }
 }
 
@@ -137,7 +154,7 @@ component GroupName inherits Rectangle {
                 root.width - Math.max(detail.width, only.width - 12px) - suffix.width - 98px);
             height: parent.height;
             text: root.info.name;
-            enabled: root.enabled;
+            enabled: root.enabled && Layer.top == 0;
             font-family: Theme.serif;
             font-size: 22px;
             color: Theme.bone;
@@ -168,10 +185,11 @@ component GroupName inherits Rectangle {
         y: (parent.height - self.height) / 2;
         width: self.preferred-width;
         text: @tr("Encrypt only this");
+        about: root.info.name;
         enabled: root.enabled;
-        // faded rather than hidden, so screen readers still find it
-        opacity: root.enabled && root.pointed ? 1 : 0;
-        animate opacity { duration: 140ms; }
+        // faded rather than hidden, so screen readers and Tab still find it
+        opacity: root.enabled && (root.pointed || self.focused) ? 1 : 0;
+        animate opacity { duration: Theme.reduce-motion ? 0ms : 140ms; }
         clicked => { root.encrypt(); }
     }
 
@@ -247,6 +265,10 @@ export component FileList inherits Rectangle {
     callback reveal-result();
     // take the keyboard away from whatever has it
     callback take-focus();
+    // the file the arrow keys are at: its place in the list and its index, or
+    // -1 for none
+    in property <int> cursor: -1;
+    in property <int> cursor-item: -1;
     callback focus-form();
 
     // How far down the files go. A long list ends at the line below it, which
@@ -265,6 +287,12 @@ export component FileList inherits Rectangle {
     // Brings the row at `y` into view, e.g. one reached with the arrow keys.
     public function scroll-to(y: length) {
         root.list-y = Math.clamp(root.list-y, -y, tail.lowest - Stave.top - y - Stave.pitch);
+    }
+
+    // Puts the keyboard on the list, which has the arrow keys go through the
+    // files (see `scope` in home.slint).
+    public function focus-list() {
+        list-keys.focus();
     }
 
     // as far as it can be scrolled, also when files have gone or the window
@@ -288,6 +316,9 @@ export component FileList inherits Rectangle {
         width: actions.x - self.x - 12px;
         height: 59px;
         text: root.summary;
+        // files were added or removed
+        accessible-role: text;
+        accessible-live-region: root.gone ? AccessibleLiveness.off : AccessibleLiveness.polite;
         font-family: Theme.serif;
         font-size: 28px;
         color: Theme.bone;
@@ -333,267 +364,346 @@ export component FileList inherits Rectangle {
     }
 
     // ---- the files ----
-    list := Flickable {
+    // One stop for Tab. Which file is being read follows the arrow keys.
+    Rectangle {
         x: 0px;
         y: Stave.top;
         width: parent.width;
         height: root.height - 68px - self.y;
-        // the last row can be scrolled up to the line below the list
-        content-height: root.rows-height + self.height - Math.min(root.rows-height, tail.lowest - Stave.top);
-        content-y <=> root.list-y;
-        // dragging moves items; the wheel still scrolls
-        interactive: false;
+        accessible-role: AccessibleRole.list;
+        accessible-label: root.summary;
+        accessible-item-count: root.items.length;
+        accessible-delegate-focus: root.cursor;
 
-        for r[k] in root.rows: row := Rectangle {
-            property <StagedItem> item: root.items[r.item];
-            property <bool> is-item: r.kind == 0;
-            property <bool> hovered: hover.has-hover || remove.has-hover;
-            property <bool> dragging;
-            // the pointer's place in the list, and in the row
-            property <length> drag-y;
-            property <length> grab;
-            // pressed on a selected item: it's only selected alone once let
-            // go, so that all of them can be dragged
-            property <bool> pending;
-            // others are being dragged into its group
-            property <bool> target: root.drop-group >= 0 && root.drop-group == r.group && (r.kind == 1 || (self.is-item && !item.package));
-
-            // new files drop onto their strings, one after another
-            property <float> landed: 0;
-            init => { self.landed = 1; }
-            animate landed {
-                duration: root.reduce-motion ? 0ms : 460ms;
-                delay: root.reduce-motion ? 0ms : Math.min(r.turn, 11) * 32ms;
-                easing: cubic-bezier(0.3, 1.5, 0.5, 1);
+        // outside the Flickable, which would scroll to it
+        list-keys := KeyPress {
+            enter: false;
+            pressed => {
+                if root.cursor-item >= 0 && !root.busy {
+                    root.select(root.cursor-item, true, false);
+                }
             }
+        }
 
-            // when others come and go above it, it moves to another string
-            property <length> slot: r.y;
-            animate slot { duration: root.reduce-motion ? 0ms : 280ms; easing: cubic-bezier(0.3, 1.3, 0.5, 1); }
-            // in the hand, and springing back when it's let go
-            property <length> away: row.dragging ? row.drag-y - row.grab - row.slot : 0px;
-            animate away { duration: row.dragging || root.reduce-motion ? 0ms : 280ms; easing: cubic-bezier(0.3, 1.3, 0.5, 1); }
+        FocusRing {
+            shown: list-keys.here && list-keys.tabbed && root.cursor < 0;
+            gap: -4px;
+            radius: 8px;
+        }
 
-            // how far what's at `x` is from where it would be on a still string
-            pure function off(x: length) -> length {
-                return root.lift(k, x) - (1 - self.landed) * 22px + 4px;
-            }
+        list := Flickable {
+            width: parent.width;
+            height: parent.height;
+            // the last row can be scrolled up to the line below the list
+            content-height: root.rows-height + self.height - Math.min(root.rows-height, tail.lowest - Stave.top);
+            content-y <=> root.list-y;
+            // dragging moves items; the wheel still scrolls
+            interactive: false;
 
-            x: 0px;
-            y: row.slot + row.away;
-            z: row.dragging ? 10 : 0;
-            width: list.width;
-            height: Stave.pitch;
-            // with many files most are out of sight, and needn't follow their
-            // strings
-            visible: self.y + root.list-y > -2 * Stave.pitch && self.y + root.list-y < list.height + Stave.pitch;
-            // What the form isn't about right now steps back, and so do files
-            // whose turn hasn't come yet.
-            property <float> presence: root.leaving ? 0
-                : root.working ? (r.to <= r.from ? 0.3 : root.progress > r.from ? 1 : 0.55)
-                : self.is-item && !item.active ? 0.45 : 1;
-            animate presence { duration: root.reduce-motion ? 0ms : root.leaving ? 300ms : 180ms; }
-            // gone with its string at the end of a long list
-            property <float> above: row.dragging ? 1
-                : Math.clamp((root.end + 14px - Stave.top - root.list-y - self.y - self.height) / 14px, 0, 1);
-            opacity: Math.min(1, self.landed) * self.presence * self.above;
+            for r[k] in root.rows: row := Rectangle {
+                property <StagedItem> item: root.items[r.item];
+                property <bool> is-item: r.kind == 0;
+                property <bool> hovered: hover.has-hover || remove.has-hover;
+                property <bool> dragging;
+                // the pointer's place in the list, and in the row
+                property <length> drag-y;
+                property <length> grab;
+                // pressed on a selected item: it's only selected alone once let
+                // go, so that all of them can be dragged
+                property <bool> pending;
+                // others are being dragged into its group
+                property <bool> target: root.drop-group >= 0 && root.drop-group == r.group && (r.kind == 1 || (self.is-item && !item.package));
 
-            property <float> glow: root.busy || row.dragging ? 0
-                : row.target ? 0.2
-                : row.is-item && item.selected ? 0.24
-                : row.is-item && row.hovered ? 0.07 : 0;
-            animate glow { duration: root.reduce-motion ? 0ms : 110ms; }
+                // new files drop onto their strings, one after another
+                property <float> landed: 0;
+                init => { self.landed = 1; }
+                animate landed {
+                    duration: root.reduce-motion ? 0ms : 460ms;
+                    delay: root.reduce-motion ? 0ms : Math.min(r.turn, 11) * 32ms;
+                    easing: cubic-bezier(0.3, 1.5, 0.5, 1);
+                }
 
-            if row.glow > 0.004: Glow {
-                tone: row.target || (row.is-item && item.selected) ? Theme.accent : Theme.bone;
-                strength: row.glow;
-            }
+                // when others come and go above it, it moves to another string
+                property <length> slot: r.y;
+                animate slot { duration: root.reduce-motion ? 0ms : 280ms; easing: cubic-bezier(0.3, 1.3, 0.5, 1); }
+                // in the hand, and springing back when it's let go
+                property <length> away: row.dragging ? row.drag-y - row.grab - row.slot : 0px;
+                animate away { duration: row.dragging || root.reduce-motion ? 0ms : 280ms; easing: cubic-bezier(0.3, 1.3, 0.5, 1); }
 
-            // held in the hand
-            if row.dragging: Rectangle {
-                x: 14px;
-                width: parent.width - 28px;
-                border-radius: 8px;
-                border-width: 1px;
-                border-color: Theme.accent;
-                background: Theme.ink-raised;
-            }
+                // how far what's at `x` is from where it would be on a still string
+                pure function off(x: length) -> length {
+                    return root.lift(k, x) - (1 - self.landed) * 22px + 4px;
+                }
 
-            hover := TouchArea {
-                enabled: row.is-item && !root.busy;
-                mouse-cursor: row.dragging ? MouseCursor.grabbing : MouseCursor.default;
-                pointer-event(e) => {
-                    if e.button != PointerEventButton.left {
-                        return;
-                    }
-                    if e.kind == PointerEventKind.down {
-                        root.take-focus();
-                        row.grab = self.mouse-y;
-                        row.pending = item.selected && !e.modifiers.control && !e.modifiers.shift;
-                        if !row.pending {
-                            root.select(r.item, e.modifiers.control, e.modifiers.shift);
+                x: 0px;
+                y: row.slot + row.away;
+                z: row.dragging ? 10 : 0;
+                width: list.width;
+                height: Stave.pitch;
+                // with many files most are out of sight, and needn't follow their
+                // strings
+                visible: self.y + root.list-y > -2 * Stave.pitch && self.y + root.list-y < list.height + Stave.pitch;
+                // What the form isn't about right now steps back, and so do files
+                // whose turn hasn't come yet.
+                property <float> presence: root.leaving ? 0
+                    : root.working ? (r.to <= r.from ? 0.3 : root.progress > r.from ? 1 : 0.55)
+                    : self.is-item && !item.active ? 0.45 : 1;
+                animate presence { duration: root.reduce-motion ? 0ms : root.leaving ? 300ms : 180ms; }
+                // gone with its string at the end of a long list
+                property <float> above: row.dragging ? 1
+                    : Math.clamp((root.end + 14px - Stave.top - root.list-y - self.y - self.height) / 14px, 0, 1);
+                opacity: Math.min(1, self.landed) * self.presence * self.above;
+
+                property <float> glow: root.busy || row.dragging ? 0
+                    : row.target ? 0.2
+                    : row.is-item && item.selected ? 0.24
+                    : row.is-item && row.hovered ? 0.07 : 0;
+                animate glow { duration: root.reduce-motion ? 0ms : 110ms; }
+
+                if row.glow > 0.004: Glow {
+                    tone: row.target || (row.is-item && item.selected) ? Theme.accent : Theme.bone;
+                    strength: row.glow;
+                }
+
+                // held in the hand
+                if row.dragging: Rectangle {
+                    x: 14px;
+                    width: parent.width - 28px;
+                    border-radius: 8px;
+                    border-width: 1px;
+                    border-color: Theme.accent;
+                    background: Theme.ink-raised;
+                }
+
+                hover := TouchArea {
+                    enabled: row.is-item && !root.busy;
+                    visible: row.is-item;
+                    mouse-cursor: row.dragging ? MouseCursor.grabbing : MouseCursor.default;
+                    // all of the file's row in one go; the texts on it have
+                    // no role of their own
+                    accessible-role: list-item;
+                    accessible-label: item.name + (item.status == "" ? "" : ", " + item.status) + ", " + item.size;
+                    accessible-description: item.tag;
+                    accessible-enabled: !root.busy && Layer.top == 0;
+                    accessible-item-index: r.place;
+                    accessible-item-selectable: true;
+                    accessible-item-selected: item.selected;
+                    // adds to the selection, as there's no Ctrl to hold
+                    accessible-action-default => {
+                        if !root.busy && Layer.top == 0 {
+                            root.select(r.item, true, false);
                         }
-                    } else if row.dragging {
-                        row.dragging = false;
-                        root.drop-items(r.item);
-                    } else if e.kind == PointerEventKind.up && row.pending {
-                        root.select(r.item, false, false);
+                    }
+
+                    land := Landing {
+                        key-pressed(event) => {
+                            if event.text == Key.Space && !root.busy {
+                                root.select(r.item, true, false);
+                                return accept;
+                            }
+                            reject
+                        }
+                    }
+
+                    FocusRing {
+                        shown: land.has-focus || (list-keys.here && list-keys.tabbed && r.place == root.cursor && row.is-item);
+                        gap: -3px;
+                        radius: 8px;
+                    }
+
+                    pointer-event(e) => {
+                        if e.button != PointerEventButton.left {
+                            return;
+                        }
+                        if e.kind == PointerEventKind.down {
+                            root.take-focus();
+                            row.grab = self.mouse-y;
+                            row.pending = item.selected && !e.modifiers.control && !e.modifiers.shift;
+                            if !row.pending {
+                                root.select(r.item, e.modifiers.control, e.modifiers.shift);
+                            }
+                        } else if row.dragging {
+                            row.dragging = false;
+                            root.drop-items(r.item);
+                        } else if e.kind == PointerEventKind.up && row.pending {
+                            root.select(r.item, false, false);
+                        }
+                    }
+                    moved => {
+                        if self.pressed && !item.package && (row.dragging || Math.abs(self.mouse-y - self.pressed-y) > 5px) {
+                            // measured before the row moves under it
+                            row.drag-y = row.y + self.mouse-y;
+                            row.dragging = true;
+                            // the line below the list counts as below every file,
+                            // also when it covers some of them
+                            root.drag-items(r.item, Stave.top + row.drag-y + root.list-y >= tail.y
+                                ? Math.max(row.drag-y, root.rows-height + Stave.pitch) : row.drag-y);
+                        }
                     }
                 }
-                moved => {
-                    if self.pressed && !item.package && (row.dragging || Math.abs(self.mouse-y - self.pressed-y) > 5px) {
-                        // measured before the row moves under it
-                        row.drag-y = row.y + self.mouse-y;
-                        row.dragging = true;
-                        // the line below the list counts as below every file,
-                        // also when it covers some of them
-                        root.drag-items(r.item, Stave.top + row.drag-y + root.list-y >= tail.y
-                            ? Math.max(row.drag-y, root.rows-height + Stave.pitch) : row.drag-y);
+
+                if row.is-item: TypeTag {
+                    x: root.pad;
+                    y: (parent.height - self.height) / 2 + row.off(self.x + self.width / 2);
+                    item: row.item;
+                }
+
+                // held over a place where it would start a package of its own
+                property <bool> parting: row.dragging && root.drop-group == -2;
+
+                if row.is-item: name := Text {
+                    x: root.pad + 62px;
+                    y: row.off(self.x + Math.min(self.width, self.preferred-width) / 2);
+                    width: row.parting ? parent.width * 0.4 - self.x
+                        : size.x - self.x - 12px - (item.status == "" ? 0px : status.width + 14px);
+                    height: parent.height;
+                    text: item.name;
+                    font-size: 15px;
+                    color: Theme.bone;
+                    overflow: elide;
+                    vertical-alignment: center;
+                    accessible-role: none;
+                    transform-rotation: root.tilt(k, self.x + Math.min(self.width, self.preferred-width) / 2);
+                    transform-origin: { x: Math.min(self.width, self.preferred-width) / 2, y: self.height / 2 };
+                }
+
+                status := Text {
+                    visible: row.is-item;
+                    x: size.x - self.width - 14px;
+                    y: row.off(self.x + self.width / 2);
+                    width: Math.min(self.preferred-width, parent.width * 0.35);
+                    height: parent.height;
+                    text: item.status;
+                    font-size: 13px;
+                    color: item.state == 1 ? Theme.verdigris : item.state == 2 ? Theme.brick : Theme.bone-dim;
+                    overflow: elide;
+                    vertical-alignment: center;
+                    accessible-role: none;
+                }
+
+                size := Text {
+                    x: parent.width - self.width - 52px;
+                    y: row.off(self.x + self.width / 2);
+                    width: 84px;
+                    height: parent.height;
+                    text: item.size;
+                    font-family: Theme.mono;
+                    font-size: 12px;
+                    color: Theme.bone-dim;
+                    horizontal-alignment: right;
+                    vertical-alignment: center;
+                    accessible-role: none;
+                    visible: row.is-item && !row.parting && !(row.dragging && root.drag-count > 1);
+                }
+
+                // Said on the file itself, which is on top of the place meant.
+                if row.parting: Text {
+                    x: parent.width * 0.4 + 12px;
+                    width: parent.width - self.x - (root.drag-count > 1 ? 64px : 28px);
+                    height: parent.height;
+                    text: @tr("Drop here to create a separate package");
+                    font-size: 13px;
+                    color: Theme.accent;
+                    horizontal-alignment: right;
+                    vertical-alignment: center;
+                    wrap: word-wrap;
+                    overflow: elide;
+                }
+
+                // how many are being dragged
+                if row.dragging && root.drag-count > 1: Rectangle {
+                    x: parent.width - self.width - 28px;
+                    y: (parent.height - self.height) / 2;
+                    width: Math.max(20px, count.preferred-width + 12px);
+                    height: 20px;
+                    border-radius: 10px;
+                    background: Theme.accent;
+
+                    count := Text {
+                        text: root.drag-count;
+                        font-size: 11px;
+                        font-weight: 600;
+                        color: Theme.on-accent;
+                        horizontal-alignment: center;
+                        vertical-alignment: center;
                     }
                 }
-            }
 
-            if row.is-item: TypeTag {
-                x: root.pad;
-                y: (parent.height - self.height) / 2 + row.off(self.x + self.width / 2);
-                item: row.item;
-            }
+                if row.is-item && row.hovered && !row.dragging && !root.busy: Path {
+                    x: remove.x + (remove.width - self.width) / 2;
+                    y: (parent.height - self.height) / 2 + row.off(remove.x);
+                    width: 12px;
+                    height: 12px;
+                    viewbox-width: 10;
+                    viewbox-height: 10;
+                    commands: "M 1.5 1.5 L 8.5 8.5 M 8.5 1.5 L 1.5 8.5";
+                    stroke: remove.has-hover ? Theme.brick : Theme.bone-dim;
+                    stroke-width: 1.3px;
+                    fill: transparent;
+                }
 
-            // held over a place where it would start a package of its own
-            property <bool> parting: row.dragging && root.drop-group == -2;
+                remove := TouchArea {
+                    x: parent.width - 44px;
+                    width: 36px;
+                    enabled: row.is-item && !root.busy;
+                    visible: row.is-item;
+                    mouse-cursor: pointer;
+                    accessible-role: button;
+                    accessible-label: @tr("Remove") + ", " + item.name;
+                    accessible-enabled: self.enabled && Layer.top == 0;
+                    accessible-action-default => {
+                        if self.enabled && Layer.top == 0 {
+                            root.remove(r.item);
+                        }
+                    }
+                    clicked => { root.remove(r.item); }
 
-            if row.is-item: name := Text {
-                x: root.pad + 62px;
-                y: row.off(self.x + Math.min(self.width, self.preferred-width) / 2);
-                width: row.parting ? parent.width * 0.4 - self.x
-                    : size.x - self.x - 12px - (item.status == "" ? 0px : status.width + 14px);
-                height: parent.height;
-                text: item.name;
-                font-size: 15px;
-                color: Theme.bone;
-                overflow: elide;
-                vertical-alignment: center;
-                transform-rotation: root.tilt(k, self.x + Math.min(self.width, self.preferred-width) / 2);
-                transform-origin: { x: Math.min(self.width, self.preferred-width) / 2, y: self.height / 2 };
-            }
+                    // Tab goes past it: Delete removes the selected files
+                    Landing {
+                        key-pressed(event) => {
+                            if event.text == Key.Space || event.text == Key.Return {
+                                root.remove(r.item);
+                                return accept;
+                            }
+                            reject
+                        }
+                    }
+                }
 
-            status := Text {
-                visible: row.is-item;
-                x: size.x - self.width - 14px;
-                y: row.off(self.x + self.width / 2);
-                width: Math.min(self.preferred-width, parent.width * 0.35);
-                height: parent.height;
-                text: item.status;
-                font-size: 13px;
-                color: item.state == 1 ? Theme.verdigris : item.state == 2 ? Theme.brick : Theme.bone-dim;
-                overflow: elide;
-                vertical-alignment: center;
-            }
+                if r.kind == 1: GroupName {
+                    y: row.off(120px);
+                    info: r;
+                    enabled: !root.busy && !root.decrypting;
+                    pointed: root.pointed-group == r.group;
+                    opacity: root.decrypting ? 0.45 : 1;
+                    rename(t) => { root.rename-group(r.group, t); }
+                    encrypt => { root.encrypt-group(r.group); }
+                    done => { root.focus-form(); }
+                }
 
-            size := Text {
-                x: parent.width - self.width - 52px;
-                y: row.off(self.x + self.width / 2);
-                width: 84px;
-                height: parent.height;
-                text: item.size;
-                font-family: Theme.mono;
-                font-size: 12px;
-                color: Theme.bone-dim;
-                horizontal-alignment: right;
-                vertical-alignment: center;
-                visible: row.is-item && !row.parting && !(row.dragging && root.drag-count > 1);
-            }
-
-            // Said on the file itself, which is on top of the place meant.
-            if row.parting: Text {
-                x: parent.width * 0.4 + 12px;
-                width: parent.width - self.x - (root.drag-count > 1 ? 64px : 28px);
-                height: parent.height;
-                text: @tr("Drop here to create a separate package");
-                font-size: 13px;
-                color: Theme.accent;
-                horizontal-alignment: right;
-                vertical-alignment: center;
-                wrap: word-wrap;
-                overflow: elide;
-            }
-
-            // how many are being dragged
-            if row.dragging && root.drag-count > 1: Rectangle {
-                x: parent.width - self.width - 28px;
-                y: (parent.height - self.height) / 2;
-                width: Math.max(20px, count.preferred-width + 12px);
-                height: 20px;
-                border-radius: 10px;
-                background: Theme.accent;
-
-                count := Text {
-                    text: root.drag-count;
-                    font-size: 11px;
-                    font-weight: 600;
-                    color: Theme.on-accent;
-                    horizontal-alignment: center;
+                if r.kind == 2: Text {
+                    x: root.pad;
+                    y: row.off(self.x + self.width / 2);
+                    height: parent.height;
+                    text: @tr("Packages");
+                    font-family: Theme.serif;
+                    font-size: 22px;
+                    color: Theme.bone-dim;
                     vertical-alignment: center;
                 }
             }
 
-            if row.is-item && row.hovered && !row.dragging && !root.busy: Path {
-                x: remove.x + (remove.width - self.width) / 2;
-                y: (parent.height - self.height) / 2 + row.off(remove.x);
-                width: 12px;
-                height: 12px;
-                viewbox-width: 10;
-                viewbox-height: 10;
-                commands: "M 1.5 1.5 L 8.5 8.5 M 8.5 1.5 L 1.5 8.5";
-                stroke: remove.has-hover ? Theme.brick : Theme.bone-dim;
-                stroke-width: 1.3px;
-                fill: transparent;
+            // the string a new group would start on
+            Rectangle {
+                visible: root.drop-group == -2;
+                x: 14px;
+                y: Math.clamp(root.drop-line-y, -root.list-y, tail.y - Stave.top - root.list-y);
+                z: 5;
+                width: list.width - 28px;
+                height: Stave.pitch;
+                border-radius: 8px;
+                background: Theme.accent.mix(Theme.ink, 0.16);
             }
-
-            remove := TouchArea {
-                x: parent.width - 44px;
-                width: 36px;
-                enabled: row.is-item && !root.busy;
-                visible: row.is-item;
-                mouse-cursor: pointer;
-                accessible-role: button;
-                accessible-label: @tr("Remove");
-                clicked => { root.remove(r.item); }
-            }
-
-            if r.kind == 1: GroupName {
-                y: row.off(120px);
-                info: r;
-                enabled: !root.busy && !root.decrypting;
-                pointed: root.pointed-group == r.group;
-                opacity: root.decrypting ? 0.45 : 1;
-                rename(t) => { root.rename-group(r.group, t); }
-                encrypt => { root.encrypt-group(r.group); }
-                done => { root.focus-form(); }
-            }
-
-            if r.kind == 2: Text {
-                x: root.pad;
-                y: row.off(self.x + self.width / 2);
-                height: parent.height;
-                text: @tr("Packages");
-                font-family: Theme.serif;
-                font-size: 22px;
-                color: Theme.bone-dim;
-                vertical-alignment: center;
-            }
-        }
-
-        // the string a new group would start on
-        Rectangle {
-            visible: root.drop-group == -2;
-            x: 14px;
-            y: Math.clamp(root.drop-line-y, -root.list-y, tail.y - Stave.top - root.list-y);
-            z: 5;
-            width: list.width - 28px;
-            height: Stave.pitch;
-            border-radius: 8px;
-            background: Theme.accent.mix(Theme.ink, 0.16);
         }
     }
 
@@ -653,6 +763,8 @@ export component FileList inherits Rectangle {
             transform-origin: { x: self.width / 2, y: self.height / 2 };
             accessible-role: text;
             accessible-label: self.text;
+            // how a job went
+            accessible-live-region: root.told ? AccessibleLiveness.polite : AccessibleLiveness.off;
         }
 
         measure := Text {
@@ -666,6 +778,7 @@ export component FileList inherits Rectangle {
         subline := Text {
             y: headline.y + headline.height + 6px;
             width: root.width;
+            visible: self.text != "";
             text: !offer.roomy || root.drag-over || root.told || root.decrypting ? ""
                 : root.several ? @tr("Drag files between groups to move them.")
                 : root.can-split ? @tr("Drag a file below the others to create a separate package.")

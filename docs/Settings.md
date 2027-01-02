@@ -18,7 +18,8 @@ Changes are saved immediately. Buttons with a small arrow open a page on GitHub 
 | --- | --- | --- |
 | Theme | System | System, light or dark. |
 | Accent colour | Default | *Default* is a plain bone without any colour. *High contrast* makes all of Lyra black and white, with stronger text and lines. Then Red, Orange, Yellow, Green, Teal, Blue, Indigo, Purple or Pink, or *Custom*: any colour, from a colour wheel or as a hex code. Lyra adjusts very dark and very light ones so that text stays readable. |
-| Motion | Animated | *Reduced* keeps the strings and files still. |
+| Font | Lyra | *Lyra* uses Instrument Serif for headings and buttons, IBM Plex Mono for keys, and the system's font for the rest. *System* uses only the system's fonts. *Atkinson* (Atkinson Hyperlegible) keeps similar letters and digits apart, and *OpenDyslexic* has heavier, wider letters that some people with dyslexia prefer. Letters that a font doesn't have are shown in the system's. The logo stays the same. Lyra is laid out for its own fonts, so it asks before using another: some elements may look irregular, and some text may be cut off. |
+| Animations | Enabled | *Disabled* turns off all animations, including fades, hover effects and smooth scrolling. Progress still shows as it happens. |
 | Playable strings | On | The background strings lean towards the pointer and glow around it. Move across them to pluck them. |
 
 ## Files

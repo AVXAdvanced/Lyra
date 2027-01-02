@@ -3,6 +3,7 @@
 mod accent;
 mod build_info;
 mod dev;
+mod font;
 mod groups;
 mod history;
 mod home;
@@ -10,6 +11,7 @@ mod i18n;
 mod install;
 mod key_screens;
 mod keys;
+mod motion;
 mod notes;
 mod owner;
 mod quitting;
@@ -227,12 +229,14 @@ pub fn run() -> Result<(), slint::PlatformError> {
     ui.set_language_follow_system(settings.language.is_empty());
     let theme = ui.global::<Theme>();
     theme.set_serif_covers_language(i18n::serif_covers_current());
-    theme.set_fit_text(i18n::current() != i18n::ENGLISH);
+    theme.set_translated(i18n::current() != i18n::ENGLISH);
     theme.set_mode(settings.theme_mode.clamp(0, 2));
     theme.set_accent_index(settings.accent);
     theme.set_custom_accent(settings.custom_accent);
+    font::apply(&theme, settings.font);
     accent::connect(&ui);
     ui.set_reduce_motion(settings.reduce_motion);
+    motion::apply(settings.reduce_motion);
     ui.set_playable_strings(settings.playable_strings);
     ui.set_clear_after(settings.clear_after);
     ui.set_reveal_after(settings.reveal_after);
@@ -437,6 +441,10 @@ pub fn run() -> Result<(), slint::PlatformError> {
             // back after a while, perhaps after sleep: don't wait for the timer
             WindowEvent::Focused(true) => {
                 with_app(|app| app.background_update_check());
+                // on Windows, Slint goes back to the system's choice of
+                // motion right after this
+                #[cfg(windows)]
+                slint::Timer::single_shot(Duration::ZERO, || with_app(|app| motion::apply(app.ui().get_reduce_motion())));
                 return EventResult::Propagate;
             }
             _ => return EventResult::Propagate,
@@ -867,7 +875,12 @@ impl App {
         st.settings.theme_mode = theme.get_mode();
         st.settings.accent = theme.get_accent_index();
         st.settings.custom_accent = theme.get_custom_accent();
-        st.settings.reduce_motion = ui.get_reduce_motion();
+        st.settings.font = theme.get_font();
+        let reduce_motion = ui.get_reduce_motion();
+        if reduce_motion != st.settings.reduce_motion {
+            motion::switch(reduce_motion);
+        }
+        st.settings.reduce_motion = reduce_motion;
         st.settings.playable_strings = ui.get_playable_strings();
         st.settings.clear_after = ui.get_clear_after();
         st.settings.reveal_after = ui.get_reveal_after();
@@ -915,7 +928,7 @@ impl App {
         let ui = self.ui();
         let theme = ui.global::<Theme>();
         theme.set_serif_covers_language(i18n::serif_covers_current());
-        theme.set_fit_text(i18n::current() != i18n::ENGLISH);
+        theme.set_translated(i18n::current() != i18n::ENGLISH);
         {
             let mut st = self.state.borrow_mut();
             st.settings.language = setting;

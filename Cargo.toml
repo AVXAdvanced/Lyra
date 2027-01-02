@@ -1,6 +1,6 @@
 [package]
 name = "lyra"
-version = "0.14.0"
+version = "0.15.0"
 edition = "2024"
 
 [dependencies]
@@ -14,6 +14,9 @@ ed25519-dalek = { version = "3.0.0", default-features = false, features = ["zero
 # unpacking downloaded updates (.tar.gz); already part of the dependency tree
 flate2 = "1.1.11"
 getrandom = "0.4.3"
+# Slint's own switch for reduced motion (src/gui/motion.rs), which `slint` doesn't
+# pass on. Not a stable API, so always exactly the version Slint itself uses.
+i-slint-core = { version = "=1.19.1", default-features = false }
 keyring = "4.2.0"
 rfd = "0.18.0"
 # timing how strong to make a password (src/strength.rs); already used by age
@@ -50,7 +53,7 @@ objc2-app-kit = { version = "0.3.2", default-features = false, features = ["std"
 objc2-core-foundation = { version = "0.3.2", default-features = false, features = ["std", "CFArray", "CFCGTypes", "CFData"] }
 objc2-core-graphics = { version = "0.3.2", default-features = false, features = ["std", "CGColor"] }
 objc2-core-text = { version = "0.3.2", default-features = false, features = ["std", "CTFont", "CTFontDescriptor", "CTFontManager"] }
-objc2-foundation = { version = "0.3.2", default-features = false, features = ["std", "NSArray", "NSKeyValueCoding", "NSObject", "NSSet", "NSString", "NSValue"] }
+objc2-foundation = { version = "0.3.2", default-features = false, features = ["std", "NSArray", "NSKeyValueCoding", "NSObject", "NSSet", "NSString", "NSUserDefaults", "NSValue"] }
 objc2-quartz-core = { version = "0.3.2", default-features = false, features = ["std", "objc2-core-foundation", "objc2-core-graphics", "CAAnimation", "CABase", "CALayer", "CAMediaTiming", "CAMediaTimingFunction", "CATextLayer", "CATransaction"] }
 
 [target.'cfg(windows)'.dependencies]

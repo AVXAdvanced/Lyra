@@ -1,5 +1,6 @@
 import { Theme } from "theme.slint";
 import { PressFace } from "widgets.slint";
+import { FocusRing, KeyPress, Landing } from "access.slint";
 
 component TabLabel inherits Text {
     font-family: Theme.serif;
@@ -9,6 +10,12 @@ component TabLabel inherits Text {
 
 component Tab inherits Rectangle {
     in property <string> text;
+    // its place among the others
+    in property <int> index;
+    // it can be used, with no dialog open
+    in property <bool> ready: true;
+    // the keyboard is on it
+    in property <bool> focused;
     in property <bool> active;
     in property <color> active-color;
     property <length> inset: 4px;
@@ -18,6 +25,22 @@ component Tab inherits Rectangle {
     in property <string> dot-label;
     in property <bool> reduce-motion;
     callback clicked();
+
+    accessible-role: tab;
+    accessible-label: root.text;
+    accessible-description: root.dot ? root.dot-label : "";
+    accessible-enabled: root.ready;
+    accessible-item-index: root.index;
+    accessible-item-selectable: true;
+    accessible-item-selected: root.active;
+    accessible-action-default => {
+        if root.ready {
+            face.tap();
+            root.clicked();
+        }
+    }
+
+    land := Landing { }
 
     face := PressFace {
         width: root.width;
@@ -32,11 +55,17 @@ component Tab inherits Rectangle {
             height: root.height - root.inset * 2;
             border-radius: 5px;
             property <float> lit: touch.has-hover && !root.active ? 0.07 : 0;
-            animate lit { duration: 140ms; }
+            animate lit { duration: Theme.reduce-motion ? 0ms : 140ms; }
             background: Theme.bone.with-alpha(self.lit);
         }
 
-        TabLabel {
+        // Like TabLabel, but a Text itself: `none` only takes those away from
+        // screen readers, which get the name from the tab.
+        Text {
+            accessible-role: none;
+            font-family: Theme.serif;
+            font-size: 19px;
+            letter-spacing: 0.4px;
             // in a translation, as wide as the tab allows and then "…"
             width: Theme.fit-text ? root.width - 10px : self.preferred-width;
             horizontal-alignment: center;
@@ -44,7 +73,7 @@ component Tab inherits Rectangle {
             text: root.text;
             property <float> chosen: root.active ? 1 : 0;
             property <float> lit: touch.has-hover ? 1 : 0;
-            animate chosen, lit { duration: 160ms; }
+            animate chosen, lit { duration: Theme.reduce-motion ? 0ms : 160ms; }
             color: root.active-color.mix(Theme.bone.mix(Theme.bone-dim, self.lit), self.chosen);
         }
     }
@@ -62,8 +91,6 @@ component Tab inherits Rectangle {
         opacity: root.dot ? 1 : 0;
         visible: self.opacity > 0.01;
         animate opacity { duration: root.reduce-motion ? 0ms : 180ms; }
-        accessible-role: image;
-        accessible-label: root.dot-label;
     }
 
     touch := TouchArea {
@@ -72,6 +99,13 @@ component Tab inherits Rectangle {
             face.tap();
             root.clicked();
         }
+    }
+
+    FocusRing {
+        y: root.inset;
+        height: root.height - root.inset * 2;
+        shown: root.focused || land.has-focus;
+        gap: 2px;
     }
 }
 
@@ -220,7 +254,7 @@ export component TabBar inherits Rectangle {
     property <float> split-t: root.split ? 1 : 0;
     animate split-t { duration: root.slide; easing: cubic-bezier(0.2, 0.9, 0.25, 1); }
     property <float> sub-t: root.split ? 1 : 0;
-    animate sub-t { duration: root.slide; easing: cubic-bezier(0.2, 0.9, 0.25, 1); delay: root.split ? 80ms : 0ms; }
+    animate sub-t { duration: root.slide; easing: cubic-bezier(0.2, 0.9, 0.25, 1); delay: root.split && !root.reduce-motion ? 80ms : 0ms; }
 
     height: 68px;
     // opaque, so scrolled page content slides under the bar instead of through it
@@ -237,9 +271,13 @@ export component TabBar inherits Rectangle {
         border-radius: 8px;
         border-width: 1px;
         property <float> boxed: root.split ? 1 : 0;
-        animate boxed { duration: 280ms; }
+        animate boxed { duration: Theme.reduce-motion ? 0ms : 280ms; }
         background: Theme.ink-raised.with-alpha(self.boxed);
         border-color: Theme.rule.with-alpha(self.boxed);
+        accessible-role: tab-list;
+        accessible-label: "Lyra";
+        accessible-item-count: root.tabs.length;
+        accessible-delegate-focus: root.current;
 
         Selector {
             start: root.pad + main-sizes.start(root.current);
@@ -252,18 +290,32 @@ export component TabBar inherits Rectangle {
             background: Theme.accent;
         }
 
-        for t[i] in root.tabs: Tab {
-            x: root.pad + main-sizes.start(i);
-            width: main-sizes.size(i);
-            height: parent.height;
-            text: t;
-            active: i == root.current;
-            active-color: Theme.on-accent;
-            dot: i == root.dot;
-            dot-color: root.dot-color;
-            dot-label: root.dot-label;
-            reduce-motion: root.reduce-motion;
-            clicked => { root.current = i; }
+        // one stop for Tab; from there, the arrow keys open the others
+        main-keys := KeyPress {
+            width: parent.width;
+            focus-on-click: false;
+            steps: true;
+            step(by) => {
+                self.focus();
+                root.current = Math.clamp(root.current + by, 0, root.tabs.length - 1);
+            }
+
+            for t[i] in root.tabs: Tab {
+                x: root.pad + main-sizes.start(i);
+                width: main-sizes.size(i);
+                height: parent.height;
+                text: t;
+                index: i;
+                ready: main-keys.ready;
+                focused: main-keys.here && i == root.current;
+                active: i == root.current;
+                active-color: Theme.on-accent;
+                dot: i == root.dot;
+                dot-color: root.dot-color;
+                dot-label: root.dot-label;
+                reduce-motion: root.reduce-motion;
+                clicked => { root.current = i; }
+            }
         }
     }
 
@@ -274,7 +326,11 @@ export component TabBar inherits Rectangle {
         x: root.width - self.width - root.edge + 28px * (1 - root.sub-t);
         opacity: root.split ? 1 : 0;
         visible: self.opacity > 0.01;
-        animate opacity { duration: 240ms; delay: root.split ? 120ms : 0ms; }
+        animate opacity { duration: Theme.reduce-motion ? 0ms : 240ms; delay: root.split && !root.reduce-motion ? 120ms : 0ms; }
+        accessible-role: tab-list;
+        accessible-label: root.tabs[root.current];
+        accessible-item-count: root.shown-subs.length;
+        accessible-delegate-focus: root.shown-sub;
 
         Selector {
             start: root.pad + sub-sizes.start(root.shown-sub);
@@ -287,21 +343,38 @@ export component TabBar inherits Rectangle {
             background: Theme.neutral;
         }
 
-        for s[i] in root.shown-subs: Tab {
-            x: root.pad + sub-sizes.start(i);
-            width: sub-sizes.size(i);
-            height: parent.height;
-            text: s;
-            active: i == root.shown-sub;
-            active-color: Theme.bone;
-            dot: i == root.sub-dot;
-            dot-color: root.dot-color;
-            dot-label: root.dot-label;
-            reduce-motion: root.reduce-motion;
-            // the outgoing tabs while they fade out don't belong to this page
-            clicked => {
-                if root.split {
-                    root.sub-clicked(i);
+        sub-keys := KeyPress {
+            width: parent.width;
+            focus-on-click: false;
+            usable: root.split;
+            steps: true;
+            step(by) => {
+                self.focus();
+                let to = Math.clamp(root.shown-sub + by, 0, root.shown-subs.length - 1);
+                if to != root.shown-sub {
+                    root.sub-clicked(to);
+                }
+            }
+
+            for s[i] in root.shown-subs: Tab {
+                x: root.pad + sub-sizes.start(i);
+                width: sub-sizes.size(i);
+                height: parent.height;
+                text: s;
+                index: i;
+                ready: sub-keys.ready;
+                focused: sub-keys.here && i == root.shown-sub;
+                active: i == root.shown-sub;
+                active-color: Theme.bone;
+                dot: i == root.sub-dot;
+                dot-color: root.dot-color;
+                dot-label: root.dot-label;
+                reduce-motion: root.reduce-motion;
+                // the outgoing tabs while they fade out don't belong to this page
+                clicked => {
+                    if root.split {
+                        root.sub-clicked(i);
+                    }
                 }
             }
         }

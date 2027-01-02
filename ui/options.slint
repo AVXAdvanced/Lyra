@@ -1,5 +1,6 @@
 import { Theme, Page } from "theme.slint";
 import { DialogButtons, LogoVersion } from "widgets.slint";
+import { Layer, ScrollKeys } from "access.slint";
 
 // A large panel for a page's less-used options. It opens like a
 // confirmation (scrim, fade, slight rise) but fills most of the window, with
@@ -19,19 +20,22 @@ export component OptionsWindow inherits Rectangle {
     // gap between the panel and the window edge
     property <length> margin: Math.clamp(Math.min(root.width, root.height) * 0.05, 24px, 56px);
 
-    visible: self.opacity > 0.01;
+    // from the start: something invisible can't keep the keyboard
+    visible: root.open || self.opacity > 0.01;
     opacity: root.open ? 1 : 0;
-    animate opacity { duration: 200ms; }
+    animate opacity { duration: Theme.reduce-motion ? 0ms : 200ms; }
 
     changed open => {
         if self.open {
+            Layer.last[1] = 0;
             keys.focus();
             scroller.content-y = 0px;
         }
     }
 
     changed covered => {
-        if self.open && !self.covered {
+        // back to what opened it, if that was used with the keyboard
+        if self.open && !self.covered && Layer.last[1] == 0 {
             keys.focus();
         }
     }
@@ -44,13 +48,21 @@ export component OptionsWindow inherits Rectangle {
         clicked => { root.close(); }
     }
 
-    keys := FocusScope {
+    keys := ScrollKeys {
+        layer: 1;
+        view: scroller.height;
+        content: scroller.content-height;
+        at <=> scroller.content-y;
+        stop: false;
+        focus-on-tab-navigation: true;
+        accessible-role: groupbox;
+        accessible-label: root.logo-version == "" ? root.heading : @tr("Lyra {}", root.logo-version);
         key-pressed(event) => {
             if event.text == Key.Escape || event.text == Key.Return {
                 root.close();
                 return accept;
             }
-            reject
+            self.press(event.text)
         }
 
         Rectangle {
@@ -58,7 +70,7 @@ export component OptionsWindow inherits Rectangle {
             height: root.height - root.margin * 2;
             x: root.margin;
             y: root.margin + (root.open ? 0px : 32px);
-            animate y { duration: 300ms; easing: cubic-bezier(0.2, 0.9, 0.25, 1); }
+            animate y { duration: Theme.reduce-motion ? 0ms : 300ms; easing: cubic-bezier(0.2, 0.9, 0.25, 1); }
             background: Theme.ink-raised;
             border-width: 1px;
             border-color: Theme.rule;
@@ -126,6 +138,7 @@ export component OptionsWindow inherits Rectangle {
 
                 DialogButtons {
                     padding-top: 20px;
+                    layer: 1;
                     action: @tr("Done");
                     single: true;
                     confirm => { root.close(); }
