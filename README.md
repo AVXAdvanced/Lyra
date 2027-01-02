@@ -3,7 +3,7 @@
 </p>
 
 > [!NOTE]
-> Happy New Years!
+> Happy New Year!
 
 Lyra packs files and folders into a single encrypted `.lyra` file, locked with a password or a key, and unpacks them again. It's a desktop app for macOS, Windows and Linux, written in Rust with a [Slint](https://slint.dev) interface. Encryption is handled by [age](https://age-encryption.org); Lyra doesn't implement any cryptography of its own.
 
