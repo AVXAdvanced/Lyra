@@ -9,8 +9,9 @@ use crate::gui::quitting::{self, Running, Unfinished};
 const FILES_SHOWN: usize = 200;
 
 /// How many packages a password is tried on at once. Each try derives a key
-/// with scrypt, which usually takes between 256 MiB and 1 GiB of memory.
-const PASSWORD_TRIES_AT_ONCE: usize = 2;
+/// with scrypt, which usually takes between 256 MiB and 1 GiB of memory, but
+/// up to 4 GiB if whoever made the package wants it to.
+const PASSWORD_TRIES_AT_ONCE: usize = 1;
 
 /// How a job that leaves nothing to do ends on Home: the strings light up the
 /// rest of the way, then draw the files together (400 ms, see
@@ -150,8 +151,8 @@ impl App {
         Ok(())
     }
 
-    /// Tries a password on every package that still needs one, a couple at a
-    /// time.
+    /// Tries a password on every package that still needs one,
+    /// [`PASSWORD_TRIES_AT_ONCE`] at a time.
     fn try_password(&self, secret: SecretString, targets: Vec<(i32, PathBuf)>) {
         self.state.borrow_mut().home.checking = true;
         let ui = self.ui();
