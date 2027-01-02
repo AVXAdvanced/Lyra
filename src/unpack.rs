@@ -1,9 +1,11 @@
 //! Decrypt: `.lyra` -> age -> tar -> files on disk.
 
+use std::cell::Cell;
 use std::fs::{self, File};
-use std::io::{self, BufRead, BufReader};
+use std::io::{self, BufRead, BufReader, Read};
 use std::iter;
 use std::path::{Path, PathBuf};
+use std::rc::Rc;
 use std::sync::atomic::AtomicBool;
 
 use age::secrecy::SecretString;
@@ -12,6 +14,7 @@ use crate::Unlock;
 use crate::downloaded;
 use crate::error::{LyraError, Result, classify_read_error};
 use crate::format;
+use crate::keys::is_safe_name_char;
 use crate::progress::{TrackedReader, Tracker, is_set};
 use crate::strength;
 
@@ -99,7 +102,51 @@ pub fn decrypt_package_watched(
     match decrypt(package, dest_dir, unlock, progress, watch) {
         // whichever way it failed
         Err(_) if is_set(Some(cancel)) => Err(LyraError::Cancelled),
-        result => result,
+        result => result.map_err(safe_to_show),
+    }
+}
+
+/// The most that's read to get from one entry to the next: its header and the
+/// records in front of it, such as a long name. tar reads those into memory
+/// whole, however long the package says they are.
+const MAX_BETWEEN_ENTRIES: u64 = 1024 * 1024;
+
+/// A reader that fails once `left` bytes have been read.
+struct Metered<R> {
+    inner: R,
+    left: Rc<Cell<u64>>,
+}
+
+impl<R: Read> Read for Metered<R> {
+    fn read(&mut self, buf: &mut [u8]) -> io::Result<usize> {
+        let left = self.left.get();
+        if left == 0 && !buf.is_empty() {
+            return Err(io::Error::new(io::ErrorKind::InvalidData, "too much between two entries"));
+        }
+        let most = buf.len().min(usize::try_from(left).unwrap_or(usize::MAX));
+        let n = self.inner.read(&mut buf[..most])?;
+        self.left.set(left - n as u64);
+        Ok(n)
+    }
+}
+
+/// Names in a package are up to whoever made it, and end up in errors. Takes
+/// out what could make one pass for a message of Lyra's own.
+fn safe_to_show(e: LyraError) -> LyraError {
+    const LONGEST: usize = 200;
+    let clean = |text: &str| -> String {
+        let mut safe = text.chars().filter(|&c| is_safe_name_char(c));
+        let mut shown: String = safe.by_ref().take(LONGEST - 1).collect();
+        if safe.next().is_some() {
+            shown.push('…');
+        }
+        shown
+    };
+    match e {
+        LyraError::UnsafeEntry(name) => LyraError::UnsafeEntry(clean(&name)),
+        // the system's own errors don't have names in them; tar's do
+        LyraError::Io(e) if e.raw_os_error().is_none() => LyraError::Io(io::Error::new(e.kind(), clean(&e.to_string()))),
+        e => e,
     }
 }
 
@@ -190,7 +237,8 @@ fn decrypt(
     let contents = staging.0.join("files");
     fs::create_dir(&contents)?;
 
-    let mut archive = tar::Archive::new(plaintext);
+    let left = Rc::new(Cell::new(MAX_BETWEEN_ENTRIES));
+    let mut archive = tar::Archive::new(Metered { inner: plaintext, left: left.clone() });
     archive.set_preserve_permissions(false);
     archive.set_overwrite(false);
     // The permissions are up to whoever made the package. Like tar and unzip,
@@ -198,11 +246,16 @@ fn decrypt(
     archive.set_mask(withheld(&contents)?);
     let mut report = DecryptReport::default();
 
-    for entry in archive.entries().map_err(classify_read_error)? {
+    let mut entries = archive.entries().map_err(classify_read_error)?;
+    loop {
+        left.set(MAX_BETWEEN_ENTRIES);
+        let Some(entry) = entries.next() else { break };
         if is_set(Some(watch.cancel)) {
             return Err(LyraError::Cancelled);
         }
         let mut entry = entry.map_err(classify_read_error)?;
+        // a file's contents can be as long as they like
+        left.set(u64::MAX);
         let name = entry.path().map_err(classify_read_error)?.display().to_string();
 
         // Lyra only ever writes regular files and directories. Anything else
@@ -223,6 +276,7 @@ fn decrypt(
         }
     }
 
+    left.set(u64::MAX);
     // tar stops at its end-of-archive marker. Drain the rest so age verifies the
     // final chunk: this is what detects a truncated or extended package.
     let mut rest = archive.into_inner();

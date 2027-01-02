@@ -14,9 +14,13 @@ use age::secrecy::SecretString;
 /// The lowest cost (log2 N) used for anything new: 256 MiB of memory, and
 /// about a second on a slow computer.
 pub(crate) const MIN: u8 = 18;
-/// The highest cost used, and the highest accepted when opening something. The
-/// cost is up to whoever made a package, and each step doubles the memory it
-/// takes: this one is 4 GiB, and age would accept far more on a fast computer.
+/// The highest cost used for anything new: 1 GiB of memory. A faster computer
+/// could do more in the time, but a smaller one has to be able to open it.
+const MAX_NEW: u8 = 20;
+/// The highest cost accepted when opening something, which Lyra up to 0.14.0
+/// could also pick. The cost is up to whoever made a package, and each step
+/// doubles the memory it takes: this one is 4 GiB, and age would accept far
+/// more on a fast computer.
 pub(crate) const MAX: u8 = 22;
 
 /// How long deriving a key should take.
@@ -44,7 +48,7 @@ pub(crate) fn identity(passphrase: SecretString) -> Identity {
 fn cost_for(sample: Duration) -> u8 {
     let mut time = sample;
     let mut cost = SAMPLE_LOG_N;
-    while time < TARGET && cost < MAX {
+    while time < TARGET && cost < MAX_NEW {
         time *= 2;
         cost += 1;
     }
@@ -78,6 +82,7 @@ mod tests {
         assert_eq!(cost_for(Duration::from_millis(100)), MIN);
         assert_eq!(cost_for(Duration::from_secs(60)), MIN);
         // nor does one that's too fast to measure run off
-        assert_eq!(cost_for(Duration::ZERO), MAX);
+        assert_eq!(cost_for(Duration::ZERO), MAX_NEW);
+        assert_eq!(cost_for(Duration::from_micros(250)), MAX_NEW);
     }
 }

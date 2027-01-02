@@ -341,7 +341,7 @@ fn passwords_are_never_weaker_than_the_minimum() {
     let header = String::from_utf8_lossy(&bytes[5..200]).into_owned();
     let stanza = header.lines().find(|l| l.starts_with("-> scrypt ")).unwrap();
     let cost: u8 = stanza.rsplit(' ').next().unwrap().parse().unwrap();
-    assert!((18..=22).contains(&cost), "{cost}");
+    assert!((18..=20).contains(&cost), "{cost}");
 }
 
 /// The memory it takes is up to whoever made the package. This one would take
