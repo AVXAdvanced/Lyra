@@ -255,7 +255,6 @@ fn craft(pkg: &Path, cost: u8, fill: impl FnOnce(&mut tar::Builder<Vec<u8>>)) {
     out.finish().unwrap();
 }
 
-#[cfg(unix)]
 fn entry(tar: &mut tar::Builder<Vec<u8>>, kind: tar::EntryType, name: &str, mode: u32, data: &[u8]) {
     let mut header = tar::Header::new_gnu();
     header.set_entry_type(kind);
